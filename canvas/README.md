@@ -18,4 +18,4 @@ npm test                                # app de test engine/fixtures/apps/Runti
 
 Prérequis : Node 22+, SDK .NET 10 (PATH ou `%LOCALAPPDATA%\Microsoft\dotnet`).
 
-Le moteur et le loader viennent de pp-toolkit (`engine/fx/`, `validators/pa-formulas/model.mjs`) ; le contrat entre les deux est le modèle JSON. Pris en charge et limites : section « Exécution locale » de `docs/tests.md` de pp-toolkit.
+Point de départ : le runtime de tests de pp-toolkit (octobre 2026). Les deux projets évoluent séparément ; le loader produit le modèle JSON lu par le moteur (`engine/Model.cs`).
