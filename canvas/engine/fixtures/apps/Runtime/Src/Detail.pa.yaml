@@ -1,0 +1,11 @@
+Screens:
+  Detail:
+    Children:
+      - lblTache:
+          Control: Label@2.5.1
+          Properties:
+            Text: =tache
+      - btnRetour:
+          Control: Classic/Button@2.2.0
+          Properties:
+            OnSelect: =Back()

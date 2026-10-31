@@ -1,0 +1,40 @@
+# Cas « … (échec) » : doivent échouer ; les autres : réussir (node engine/runtime-test.mjs)
+Suite: Runtime
+Cases:
+  - Name: Démarrage
+    Steps:
+      - Assert(lblTitre.Text = "Tâches (2) — Ana — 1", lblTitre.Text)
+  - Name: Saisie, collection, Reset
+    Steps:
+      - Assert(txtNom.Text = "Nouvelle", txtNom.Text)
+      - SetProperty(txtNom.Text, "Tester")
+      - Select(btnAjouter)
+      - Assert(CountRows(Taches) = 3 && Last(Taches).Nom = "Tester")
+      - Assert(txtNom.Text = "Nouvelle", "Reset")
+      - Assert(Total = 3 && lblTitre.Text = "Tâches (3) — Ana — 1", lblTitre.Text)
+  - Name: Self
+    Steps:
+      - Assert(btnAjouter.Text = "Ajouter", btnAjouter.Text)
+  - Name: Navigation et contexte
+    Steps:
+      - Select(btnDetail)
+      - Assert(lblTache.Text = "Écrire", lblTache.Text)
+      - Select(btnRetour)
+      - Assert(lblTitre.Text = "Tâches (2) — Ana — 2", lblTitre.Text)
+  - Name: Patch, Remove, Filter à plusieurs conditions
+    Steps:
+      - |-
+        Patch(Taches, First(Taches), {Fait: true})
+      - Assert(CountRows(Filter(Taches, Fait, StartsWith(Nom, "R"))) = 1)
+      - Remove(Taches, Last(Taches))
+      - Assert(CountRows(Taches) = 1 && First(Taches).Fait)
+  - Name: État neuf à chaque cas
+    Steps:
+      - Assert(CountRows(Taches) = 2)
+  - Name: Assert faux (échec)
+    Steps:
+      - Assert(1 = 2, "faux")
+      - Trace("jamais")
+  - Name: Formule invalide (échec)
+    Steps:
+      - Assert(inconnu = 1)

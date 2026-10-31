@@ -1,0 +1,8 @@
+App:
+  Properties:
+    Formulas: |-
+      =Total = CountRows(Taches);
+      Titre = "Tâches (" & Total & ")";
+    OnStart: |-
+      =Set(utilisateur, "Ana");
+      ClearCollect(Taches, {Nom: "Écrire", Fait: false}, {Nom: "Relire", Fait: true})

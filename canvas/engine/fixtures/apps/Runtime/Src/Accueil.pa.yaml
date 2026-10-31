@@ -1,0 +1,25 @@
+Screens:
+  Accueil:
+    Properties:
+      OnVisible: |-
+        =UpdateContext({visites: visites + 1})
+    Children:
+      - txtNom:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            Default: ="Nouvelle"
+      - btnAjouter:
+          Control: Classic/Button@2.2.0
+          Properties:
+            OnSelect: |-
+              =Collect(Taches, {Nom: txtNom.Text, Fait: false}); Reset(txtNom)
+            Text: =If(Self.DisplayMode = DisplayMode.Edit, "Ajouter", "-")
+      - btnDetail:
+          Control: Classic/Button@2.2.0
+          Properties:
+            OnSelect: |-
+              =Navigate(Detail, ScreenTransition.None, {tache: First(Taches).Nom})
+      - lblTitre:
+          Control: Label@2.5.1
+          Properties:
+            Text: =Titre & " — " & utilisateur & " — " & visites

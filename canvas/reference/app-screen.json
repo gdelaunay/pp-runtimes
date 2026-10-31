@@ -1,0 +1,43 @@
+{
+ "_source": "Écrit à la main, le MCP ne décrit ni App ni Screen. Noms des propriétés d'entrée vérifiés par compile_canvas (le 27/10/2026 : toute autre propriété → « Unknown property »). Types, enums et descriptions : doc officielle, power-platform/power-fx/reference/object-app.md et powerapps-docs/maker/canvas-apps/controls/control-screen.md. Sans type : non documenté.",
+ "App": {
+  "name": "App",
+  "inputs": {
+   "BackEnabled": { "type": "Boolean", "description": "Geste retour de l'appareil (Power Apps mobile) : écran précédent si activé, liste des apps sinon." },
+   "ConfirmExit": { "type": "Boolean", "description": "Demande confirmation avant de fermer l'app." },
+   "ConfirmExitMessage": { "type": "Text", "description": "Message de la confirmation de sortie." },
+   "Formulas": { "type": "Formulas", "description": "Formules nommées, fonctions et types définis par l'utilisateur." },
+   "MinScreenHeight": { "type": "Number", "description": "Hauteur minimale des écrans (app réactive)." },
+   "MinScreenWidth": { "type": "Number", "description": "Largeur minimale des écrans (app réactive)." },
+   "OnError": { "type": "Behavior", "description": "Gestion globale des erreurs." },
+   "OnStart": { "type": "Behavior", "description": "Exécuté au démarrage de l'app. Navigate n'y est pas permis : utiliser StartScreen." },
+   "SizeBreakpoints": { "type": "Table", "description": "Seuils de largeur des tailles d'écran (Screen.Size)." },
+   "StartScreen": { "type": "Screen", "description": "Premier écran affiché." },
+   "Theme": { "description": "Thème de l'app (ex. PowerAppsTheme)." }
+  },
+  "outputs": {
+   "ActiveScreen": { "type": "Screen", "description": "Écran affiché." },
+   "StudioVersion": { "type": "Text", "description": "Version de Studio qui a publié l'app." }
+  }
+ },
+ "Screen": {
+  "name": "Screen",
+  "inputs": {
+   "BackgroundImage": { "type": "Image", "description": "Image de fond de l'écran." },
+   "ContentLanguage": { "type": "Text", "description": "Langue du contenu, si différente de celle de l'app." },
+   "Fill": { "type": "Color", "description": "Couleur de fond." },
+   "Height": { "type": "Number", "description": "Hauteur de l'écran ; défile verticalement si l'appareil est plus petit (app réactive)." },
+   "ImagePosition": { "type": "Enum", "enum": "ImagePosition", "values": ["Center", "Fill", "Fit", "Stretch", "Tile"], "description": "Position de l'image de fond." },
+   "LoadingSpinner": { "type": "Enum", "enum": "LoadingSpinner", "values": ["Controls", "Data", "None"], "description": "Indicateur de chargement jusqu'à l'affichage des contrôles de premier niveau." },
+   "LoadingSpinnerColor": { "type": "Color", "description": "Couleur de l'indicateur de chargement." },
+   "OnHidden": { "type": "Behavior", "description": "Exécuté quand l'utilisateur quitte l'écran." },
+   "OnVisible": { "type": "Behavior", "description": "Exécuté à l'arrivée sur l'écran. Peut tourner en parallèle d'App.OnStart (non bloquant)." },
+   "Width": { "type": "Number", "description": "Largeur de l'écran ; défile horizontalement si l'appareil est plus étroit (app réactive)." }
+  },
+  "outputs": {
+   "Name": { "type": "Text", "description": "Nom de l'écran." },
+   "Orientation": { "type": "Enum", "enum": "Layout", "values": ["Horizontal", "Vertical"], "description": "Horizontal si Width > Height." },
+   "Size": { "type": "Number", "description": "Taille d'écran 1 à 4 (ScreenSize : Small, Medium, Large, ExtraLarge), d'après App.SizeBreakpoints." }
+  }
+ }
+}
