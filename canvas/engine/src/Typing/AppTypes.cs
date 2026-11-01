@@ -1,0 +1,373 @@
+// Types d'une app, que Studio déduit sans déclaration : symboles (contrôles, écrans, sources, enums, fonctions des
+// composants et de l'utilisateur), variables globales (Set), de contexte (UpdateContext, Navigate), collections (Collect),
+// formules nommées et lignes des galeries et formulaires, inférés par passes successives sur toutes les formules.
+// Le runtime évalue ensuite chaque formule avec les symboles finaux (Globals, Contexts).
+using System.Globalization;
+using Microsoft.PowerFx;
+using Microsoft.PowerFx.Core.Binding;
+using Microsoft.PowerFx.Core.Functions;
+using Microsoft.PowerFx.Core.Localization;
+using Microsoft.PowerFx.Core.Parser;
+using Microsoft.PowerFx.Core.Types;
+using Microsoft.PowerFx.Core.Utils;
+using Microsoft.PowerFx.Syntax;
+using Microsoft.PowerFx.Types;
+using PpCanvas.Model;
+using Formula = PpCanvas.Model.Formula;
+
+namespace PpCanvas.Typing;
+
+// Formule d'action hors de tout élément (étape de test…), typée dans la portée de l'app. Locals : enregistrements propres
+// à la formule (TestCaseResult…)
+sealed record Script(string Text, RecordType? Locals = null);
+
+sealed class AppTypes
+{
+    // Syntaxe des formules : en-US (séparateur virgule), comme les sources pa.yaml
+    static readonly CultureInfo EnUs = new("en-US");
+    const int MaxPasses = 5;
+
+    // Formule à typer : d'un élément (Owner) ou script
+    sealed record Source(Element? Owner, string Property, Formula Formula, RecordType? Locals);
+
+    readonly CanvasApp _app;
+    readonly List<Source> _sources;
+    readonly StudioEngine _engine;
+    readonly Dictionary<string, Element> _elements;
+    readonly Dictionary<string, OptionSet> _enums = new(StringComparer.Ordinal);
+    readonly Dictionary<string, TableType> _tables;
+    // Noms connus mais non typés : sources opaques, contrôles hors catalogue
+    readonly HashSet<string> _opaque = new(StringComparer.Ordinal);
+
+    // Inféré au fil des passes ; un nom déclaré sans type connu (null) est différé
+    readonly Dictionary<string, FormulaType?> _globals = new(StringComparer.Ordinal);
+    readonly Dictionary<string, FormulaType?> _collections = new(StringComparer.Ordinal);
+    readonly Dictionary<string, FormulaType?> _named = new(StringComparer.Ordinal);
+    readonly Dictionary<string, Dictionary<string, FormulaType?>> _contexts = new(StringComparer.Ordinal);
+    readonly Dictionary<string, FormulaType?> _items = new(StringComparer.Ordinal);
+    readonly Dictionary<string, RecordType> _records = new(StringComparer.Ordinal);
+
+    public PowerFxConfig Config { get; }
+    // Symboles de l'app : objets globaux, sources, éléments, formules nommées, variables et collections typées
+    public SymbolTable Globals { get; }
+    // Variables de contexte de chaque écran
+    public IReadOnlyDictionary<string, SymbolTable> Contexts { get; }
+    // Formules nommées de App.Formulas, dans l'ordre de déclaration
+    public IReadOnlyList<(string Name, string Text)> NamedFormulas { get; }
+
+    public AppTypes(CanvasApp app, IEnumerable<Script>? scripts = null)
+    {
+        _app = app;
+        _elements = app.Elements.GroupBy(e => e.Name).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        _sources = [.. app.Elements.SelectMany(e => e.Formulas.Select(f => new Source(e, f.Key, f.Value, null))),
+            .. (scripts ?? []).Select(s => new Source(null, "", new Formula(s.Text, true), s.Locals))];
+
+        Config = new PowerFxConfig(Features.PowerFxV1);
+        Config.EnableSetFunction();
+        Config.SymbolTable.EnableMutationFunctions();
+
+        var builtIn = new HashSet<string>(Config.EnumStore.EnumSymbols.Select(e => e.EntityName.Value));
+        var enums = new Dictionary<string, IEnumerable<string>>();
+        foreach (var (name, values) in CanvasLibrary.Enums) enums[name] = values;
+        foreach (var (name, values) in app.Enums) enums[name] = enums.TryGetValue(name, out var v) ? v.Union(values) : values;
+        foreach (var (name, values) in enums.Where(e => !builtIn.Contains(e.Key)))
+        {
+            var os = Types.MakeOptionSet(name, values);
+            _enums[name] = os;
+            Config.AddOptionSet(os);
+        }
+        var dataOptionSets = new Dictionary<string, OptionSet>(StringComparer.Ordinal);
+        foreach (var (name, values) in app.Data.OptionSets)
+        {
+            if (_enums.ContainsKey(name) || builtIn.Contains(name)) continue;
+            var os = Types.MakeOptionSet(name, values, boolean: app.Data.BooleanOptionSets.Contains(name));
+            dataOptionSets[name] = os;
+            Config.AddOptionSet(os);
+        }
+
+        _tables = Types.DataSources(app.Data.Sources, dataOptionSets);
+        foreach (var s in app.Data.Sources.Where(s => !_tables.ContainsKey(s.Name))) _opaque.Add(s.Name);
+        foreach (var e in app.Elements.Where(e => e.Kind == ElementKind.Control && e.Control == null)) _opaque.Add(e.Name);
+
+        CanvasLibrary.AddFunctions(Config, new StudioEngine(Config));
+        _engine = new StudioEngine(Config);
+
+        AddComponentFunctions();
+        AddUserDefinitions();
+        NamedFormulas = [.. _sources.Where(s => s.Owner?.Kind == ElementKind.App && s.Property == "Formulas").SelectMany(s => NamedFormulaTexts(s.Formula.Text))];
+        for (var pass = 0; pass < MaxPasses; pass++)
+            if (!Infer()) break;
+
+        Globals = Symbols(final: true);
+        Contexts = _contexts.ToDictionary(c => c.Key, c => ContextTable(c.Key, c.Value, final: true), StringComparer.Ordinal);
+    }
+
+    // ---- Déclarations ----
+
+    // Fonctions des composants, dans l'espace de noms de la définition et/ou de chaque instance (Comp.Fn(x)) selon leur portée :
+    // hors de cet espace, l'appel est une fonction inconnue
+    void AddComponentFunctions()
+    {
+        foreach (var e in _app.Elements)
+            foreach (var (name, fn) in e.Functions)
+            {
+                var here = e.Kind == ElementKind.Component ? FunctionScope.Definition : FunctionScope.Instance;
+                if (fn.Scope != FunctionScope.All && fn.Scope != here) continue;
+                var parameters = fn.Params.Select(p => Types.Property(p.Type, _enums)._type).ToArray();
+                try { Config.AddFunction(new ComponentFunctionInfo(e.Name, name, Types.Property(fn.Returns, _enums)._type, parameters, fn.Behavior)); }
+                catch (Exception) { }
+            }
+    }
+
+    // Arguments vérifiés et convertis comme pour une fonction standard (Text et Boolean acceptés pour Number, vérifié par compile_canvas)
+    sealed class ComponentFunctionInfo(string component, string name, DType returns, DType[] parameters, bool behavior)
+        : BuiltinFunction(new DPath().Append(new DName(component)), name, name, (_) => name, FunctionCategories.Behavior,
+            returns, 0, parameters.Length, parameters.Length, parameters)
+    {
+        readonly int _arity = parameters.Length;
+
+        public override bool IsSelfContained => !behavior;
+
+        public override IEnumerable<TexlStrings.StringGetter[]> GetSignatures()
+        {
+            yield return Enumerable.Repeat<TexlStrings.StringGetter>(_ => Name, _arity).ToArray();
+        }
+    }
+
+    // Types utilisateur (Personne := Type({Nom: Text})) et fonctions utilisateur (Nom(x: Number): Number = …) de App.Formulas
+    void AddUserDefinitions()
+    {
+        foreach (var source in _sources.Where(s => s.Owner?.Kind == ElementKind.App && s.Property == "Formulas"))
+        {
+            var parsed = ParseFormulas(source.Formula.Text);
+            if (parsed.DefinedTypes.Any())
+            {
+                var types = DefinedTypeResolver.ResolveTypes(parsed.DefinedTypes, ReadOnlySymbolTable.Compose(Config.SymbolTable, ReadOnlySymbolTable.PrimitiveTypesTableInstance), out _);
+                Config.SymbolTable.AddTypes(types);
+            }
+            if (!parsed.UDFs.Any()) continue;
+            _engine.Current = null;
+            foreach (var udf in UserDefinedFunction.CreateFunctions(parsed.UDFs.Where(u => u.IsParseValid), _engine.CreateResolver(), out _))
+                try { Config.SymbolTable.AddFunction(udf); } catch (Exception) { }
+        }
+    }
+
+    static ParseUserDefinitionResult ParseFormulas(string text) => UserDefinitions.Parse(text,
+        new ParserOptions { NumberIsFloat = true, Culture = EnUs, AllowEqualOnlyNamedFormulas = true, AllowsSideEffects = true }, Features.PowerFxV1);
+
+    // App.Formulas : formules nommées (Nom = expression;)
+    static IEnumerable<(string Name, string Text)> NamedFormulaTexts(string text) =>
+        ParseFormulas(text).NamedFormulas.Select(nf =>
+        {
+            var span = nf.Formula.ParseTree.GetCompleteSpan();
+            return (nf.Ident.Name.Value, text[span.Min..span.Lim]);
+        });
+
+    // ---- Symboles ----
+
+    // En cours d'inférence, les noms sans type connu sont différés ; à la fin (final), seuls les noms typés sont déclarés
+    SymbolTable Symbols(bool final)
+    {
+        var g = new SymbolTable { DebugName = "app" };
+        CanvasLibrary.AddGlobals(g);
+        foreach (var (name, type) in _tables) g.AddVariable(name, type, mutable: true);
+        if (!final)
+        {
+            foreach (var name in _opaque) TryAdd(g, name, FormulaType.Deferred);
+            TryAdd(g, "PowerAppsTheme", FormulaType.Deferred);
+        }
+        foreach (var e in _app.Elements) TryAdd(g, e.Symbol, Record(e));
+        Declare(g, _named, final);
+        Declare(g, _globals, final, mutable: true);
+        Declare(g, _collections, final, mutable: true);
+        return g;
+    }
+
+    SymbolTable ContextTable(string screen, Dictionary<string, FormulaType?> vars, bool final)
+    {
+        var table = new SymbolTable { DebugName = screen };
+        Declare(table, vars, final, mutable: true);
+        return table;
+    }
+
+    static void Declare(SymbolTable table, Dictionary<string, FormulaType?> types, bool final, bool mutable = false)
+    {
+        foreach (var (name, type) in types)
+            if (type != null || !final) TryAdd(table, name, type ?? FormulaType.Deferred, mutable);
+    }
+
+    static void TryAdd(SymbolTable table, string name, FormulaType type, bool mutable = false)
+    {
+        if (table.TryLookupSlot(name, out _)) return;
+        try { table.AddVariable(name, type, mutable); } catch (ArgumentException) { }
+    }
+
+    TableType? Items(string name) => _items.TryGetValue(name, out var t) ? t as TableType : null;
+
+    // Record d'un élément : ses propriétés typées ; Selected, AllItems… d'après les lignes de ses Items
+    RecordType Record(Element e)
+    {
+        if (_records.TryGetValue(e.Name, out var cached)) return cached;
+        var record = RecordType.Empty();
+        var items = Items(e.Name);
+        foreach (var (prop, type) in e.Props)
+        {
+            var t = (prop, items) switch
+            {
+                ("Selected" or "LastSubmit" or "Updates", not null) => items.ToRecord(),
+                ("SelectedItems" or "AllItems", not null) => items,
+                _ => Types.Property(type, _enums),
+            };
+            try { record = record.Add(prop, t); } catch (ArgumentException) { }
+        }
+        if (e.Kind == ElementKind.App && !e.Props.ContainsKey("ActiveScreen")) record = record.Add("ActiveScreen", Types.Opaque);
+        return _records[e.Name] = record;
+    }
+
+    // Portée d'une formule : paramètres, enregistrements locaux, ThisItem (Studio n'expose pas les colonnes de la ligne
+    // sans ThisItem.), variables de contexte de l'écran ; Self et Parent via le moteur
+    ReadOnlySymbolTable Scope(Source source, ReadOnlySymbolTable globals)
+    {
+        var local = new SymbolTable { DebugName = "formula" };
+        var tables = new List<ReadOnlySymbolTable> { local };
+        foreach (var (name, type) in source.Formula.Params ?? new Dictionary<string, string>()) TryAdd(local, name, Types.Property(type, _enums));
+        if (source.Locals != null) tables.Add(ReadOnlySymbolTable.NewFromRecord(source.Locals));
+
+        var e = source.Owner;
+        var scope = e?.ItemScope;
+        if (scope == e?.Name && source.Property == e?.Items) scope = null;
+        if (scope != null)
+        {
+            if (Items(scope) is { } items)
+            {
+                var row = items.ToRecord();
+                // Galerie : la ligne expose aussi IsSelected
+                if (_elements.TryGetValue(scope, out var owner) && owner.Items == "Items" && !row.FieldNames.Contains("IsSelected"))
+                    row = row.Add("IsSelected", FormulaType.Boolean);
+                local.AddVariable("ThisItem", row);
+            }
+            else local.AddVariable("ThisItem", FormulaType.Deferred);
+        }
+
+        if (e?.Screen != null && _contexts.TryGetValue(e.Screen, out var ctx)) tables.Add(ContextTable(e.Screen, ctx, final: false));
+        tables.Add(globals);
+        return ReadOnlySymbolTable.Compose([.. tables]);
+    }
+
+    CheckResult? Check(Source source, string text, bool behavior, ReadOnlySymbolTable globals)
+    {
+        try
+        {
+            var e = source.Owner;
+            var symbols = Scope(source, globals);
+            _engine.Current = symbols;
+            _engine.SelfType = e == null || e.Kind == ElementKind.App ? null : Record(e);
+            _engine.ParentType = e?.Parent != null && _elements.TryGetValue(e.Parent, out var parent) ? Record(parent) : null;
+            var check = new CheckResult(_engine).SetText(text, new ParserOptions { AllowsSideEffects = behavior, NumberIsFloat = true, Culture = EnUs })
+                .SetBindingInfo(symbols);
+            check.ApplyErrors();
+            return check;
+        }
+        catch (Exception) { return null; }
+    }
+
+    // ---- Inférence ----
+
+    // Une passe : types des variables, formules nommées et Items d'après les formules ; true si quelque chose a changé
+    bool Infer()
+    {
+        var changed = false;
+        var globals = Symbols(final: false);
+        foreach (var source in _sources)
+        {
+            if (source.Owner?.Kind == ElementKind.App && source.Property == "Formulas")
+            {
+                foreach (var (name, text) in NamedFormulaTexts(source.Formula.Text))
+                {
+                    var nf = Check(source, text, false, globals);
+                    changed |= Merge(_named, name, nf?.Binding is { } nb ? Known(nb.GetType(nf.Parse.Root)) : null);
+                }
+                continue;
+            }
+            var check = Check(source, source.Formula.Text, source.Formula.Behavior, globals);
+            if (check?.Binding is not { } binding) continue;
+
+            var e = source.Owner;
+            if (e != null && source.Property == e.Items && Known(binding.GetType(check.Parse.Root)) is { IsTable: true } table)
+                changed |= Merge(_items, e.Name, table);
+
+            if (!source.Formula.Behavior) continue;
+            foreach (var call in Calls(check.Parse.Root))
+            {
+                var args = call.Args.ChildNodes;
+                switch (call.Head.Name.Value)
+                {
+                    case "Set" when args.Count == 2 && args[0] is FirstNameNode v:
+                        changed |= Merge(_globals, v.Ident.Name.Value, Known(binding.GetType(args[1])));
+                        break;
+                    case "UpdateContext" when args.Count == 1 && e?.Screen != null:
+                        changed |= Context(e.Screen, args[0], binding);
+                        break;
+                    case "Navigate" when args.Count == 3 && args[0] is FirstNameNode screen:
+                        changed |= Context(screen.Ident.Name.Value, args[2], binding);
+                        break;
+                    case "Collect" or "ClearCollect" when args.Count >= 2 && args[0] is FirstNameNode c && !_tables.ContainsKey(c.Ident.Name.Value):
+                        changed |= Merge(_collections, c.Ident.Name.Value, null);
+                        foreach (var item in args.Skip(1))
+                        {
+                            if (Known(binding.GetType(item)) is not { } it) continue;
+                            var rows = it.IsTable ? it : it.IsRecord ? it.ToTable() : DType.CreateTable(new TypedName(it, new DName("Value")));
+                            changed |= Merge(_collections, c.Ident.Name.Value, rows);
+                        }
+                        break;
+                }
+            }
+        }
+        if (changed) _records.Clear();
+        return changed;
+    }
+
+    bool Context(string screen, TexlNode arg, TexlBinding binding)
+    {
+        if (arg is not RecordNode record) return false;
+        if (!_contexts.TryGetValue(screen, out var ctx)) _contexts[screen] = ctx = new(StringComparer.Ordinal);
+        var changed = false;
+        for (var i = 0; i < record.Ids.Count; i++)
+            changed |= Merge(ctx, record.Ids[i].Name.Value, Known(binding.GetType(record.ChildNodes[i])));
+        return changed;
+    }
+
+    // Type exploitable pour l'inférence : ni erreur, ni inconnu, ni Blank()
+    static DType? Known(DType type) =>
+        type.IsError || type.Kind is DKind.Unknown or DKind.Deferred or DKind.ObjNull or DKind.Void ? null : type;
+
+    // Déclare le nom ; avec un type : union des colonnes des records et tables, sinon le premier type reste
+    // (le moteur signalera l'écart à l'exécution, comme Studio)
+    static bool Merge(Dictionary<string, FormulaType?> map, string name, DType? type)
+    {
+        if (!map.TryGetValue(name, out var current) || current == null)
+        {
+            if (type == null) return map.TryAdd(name, null);
+            map[name] = FormulaType.Build(type);
+            return true;
+        }
+        if (type == null) return false;
+        var union = DType.Union(current._type, type, useLegacyDateTimeAccepts: false, Features.PowerFxV1);
+        if (union.IsError || union == current._type || union.Kind != current._type.Kind) return false;
+        map[name] = FormulaType.Build(union);
+        return true;
+    }
+
+    static List<CallNode> Calls(TexlNode root)
+    {
+        var visitor = new CallCollector();
+        root.Accept(visitor);
+        return visitor.Calls;
+    }
+
+    sealed class CallCollector : IdentityTexlVisitor
+    {
+        public readonly List<CallNode> Calls = [];
+        public override void PostVisit(CallNode node) => Calls.Add(node);
+    }
+}

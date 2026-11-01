@@ -1,0 +1,18 @@
+Id: e89e005b-ba17-4de2-9088-679b2e189bc7
+Suite: Suite A
+Description: desc suite A
+Cases:
+  - Id: 71e1434a-17d8-4e2a-863e-ab613d93c381
+    Name: Cas 1
+    Description: desc cas 1
+    Steps:
+      - Description: étape un
+        Formula: SetProperty(txtTest.Text, "abc")
+      - Description: étape deux
+        Formula: Select(btnTest)
+      - Description: Assert(lblTest.Text = "abc"; "msg")
+        Formula: Assert(lblTest.Text = "abc", "msg")
+  - Id: 52b0d912-c49a-48de-96c3-80ee7daf19a5
+    Name: Cas 2
+    Steps:
+      - Trace("deux")

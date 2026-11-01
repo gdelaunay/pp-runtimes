@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>pp-canvas</AssemblyName>
+    <RootNamespace>PpCanvas</RootNamespace>
+    <!-- Messages du moteur : anglais (ressource de repli) et français -->
+    <SatelliteResourceLanguages>en-US;fr-FR</SatelliteResourceLanguages>
+    <!-- Membres internes du moteur (TexlFunction, DType, liaison) : fonctions propres aux canvas -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.PowerFx.Core" Version="1.8.1" />
+    <PackageReference Include="Microsoft.PowerFx.Interpreter" Version="1.8.1" />
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
+    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <Publicize Include="Microsoft.PowerFx.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Catalogue des contrôles, lu par Loading/Catalog -->
+    <EmbeddedResource Include="../../reference/*.json" LogicalName="reference/%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="PpCanvas.Tests" />
+  </ItemGroup>
+
+</Project>

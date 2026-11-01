@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/PpCanvas.csproj" />
+  <Project Path="tests/PpCanvas.Tests.csproj" />
+</Solution>

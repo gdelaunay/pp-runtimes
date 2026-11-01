@@ -1,0 +1,44 @@
+// pp-canvas test <dossier de l'app> : joue les tests Test Studio (tests/*.yaml) de la canvas app sur le runtime.
+// Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
+using System.Text;
+using PpCanvas.Loading;
+using PpCanvas.Testing;
+
+Console.OutputEncoding = Encoding.UTF8;
+
+if (args is not ["test", var dir])
+{
+    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app>");
+    return 2;
+}
+
+List<SuiteReport> suites;
+try
+{
+    var appDir = Path.GetFullPath(dir);
+    suites = await new TestRunner(AppLoader.Load(appDir), TestLoader.Load(appDir)).RunAsync();
+}
+catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+{
+    Console.Error.WriteLine(e.Message);
+    return 2;
+}
+
+static string Color(string text, int code) => Console.IsOutputRedirected ? text : $"\e[{code}m{text}\e[0m";
+
+foreach (var suite in suites)
+{
+    Console.WriteLine(suite.Name);
+    foreach (var c in suite.Cases)
+        Console.WriteLine(c.Status switch
+        {
+            CaseStatus.Passed => $"  {Color("✓", 32)} {c.Name}",
+            CaseStatus.Failed => $"  {Color("✗", 31)} {c.Name}{Color($" — {(c.Step != null ? $"étape {c.Step} : " : "")}{c.Message}", 31)}",
+            _ => $"  {Color("-", 90)} {c.Name}{Color($" ({c.Message})", 90)}",
+        });
+}
+var cases = suites.SelectMany(s => s.Cases).ToList();
+var failed = cases.Count(c => c.Status == CaseStatus.Failed);
+var skipped = cases.Count(c => c.Status == CaseStatus.Skipped);
+Console.WriteLine($"\n{cases.Count(c => c.Status == CaseStatus.Passed)} réussi(s), {failed} échoué(s){(skipped > 0 ? $", {skipped} ignoré(s)" : "")}");
+return failed > 0 ? 1 : 0;

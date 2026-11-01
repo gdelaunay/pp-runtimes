@@ -1,0 +1,28 @@
+# Copie de pp-toolkit/apps/pptst_testcomposants : tables Dataverse et choix (app.msapr), composant de bibliothèque (opaque)
+Suite: Dataverse
+Cases:
+  - Name: Set de records successifs
+    Steps:
+      - Assert(gRec.Nom = "y" && gRec.Age = 4)
+  # Écart connu : Studio type la variable par l'union des champs, le Set du moteur refuse ensuite un record incomplet
+  - Name: Set de records aux champs différents (écart connu)
+    Steps:
+      - "Set(gAutre, {a: 1})"
+      - "Set(gAutre, {b: 2})"
+  - Name: Table Dataverse en mémoire
+    Steps:
+      - Assert(CountRows('Essais pp') = 0)
+      - |-
+        Collect('Essais pp', {Libellé: "a", État: 'État (Essais pp)'.Ouvert}, {Libellé: "b"})
+      - Assert(CountRows(Filter('Essais pp', État = 'État (Essais pp)'.Ouvert)) = 1)
+      - Select(b4)
+      - Assert(lEssais.Text = "a / 1", lEssais.Text)
+  - Name: Variable globale et navigation
+    Steps:
+      - Select(b2)
+      - Select(b4)
+      - Assert(l1.Text = "1", l1.Text)
+  - Name: Notify
+    Steps:
+      - Select(b9)
+      - Assert(true)

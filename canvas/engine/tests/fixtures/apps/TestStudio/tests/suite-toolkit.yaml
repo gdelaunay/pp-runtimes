@@ -1,0 +1,25 @@
+Suite: Suite toolkit
+Id: e24ce1c6-30fd-539e-ae9c-a488e4241238
+Description: Écrite dans pp-toolkit
+Cases:
+  - Name: Saisie recopiée
+    Id: 036a2c9a-4788-50af-8331-9ce56102b869
+    Description: Doit réussir
+    Steps:
+      - Description: Saisir xyz
+        Formula: SetProperty(txtTest.Text, "xyz")
+      - Select(btnTest)
+      - Assert(lblTest.Text = "xyz", "label = xyz")
+  - Name: Échec attendu
+    Id: e60194e6-a618-5529-85b8-2b5fdc034b76
+    Description: Doit échouer sur l'Assert
+    Steps:
+      - SetProperty(txtTest.Text, "abc")
+      - Select(btnTest)
+      - Assert(lblTest.Text = "autre", "échec volontaire")
+  - Name: Sans description
+    Id: 661932fb-94a8-5cd4-b114-c81312d84587
+    Steps:
+      - SetProperty(txtTest.Text, "1,5")
+      - Select(btnTest)
+      - Assert(lblTest.Text = "1,5", "virgule dans une chaîne")

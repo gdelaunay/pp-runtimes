@@ -1,0 +1,138 @@
+// Exécution des tests Test Studio sur le runtime. Chaque cas part d'une app neuve (OnStart, écran de départ), joue
+// OnTestCaseStart, ses étapes dans l'ordre (arrêt au premier Assert faux ou à la première erreur), puis OnTestCaseComplete.
+// OnTestSuiteComplete après le dernier cas de la suite.
+using Microsoft.PowerFx.Types;
+using PpCanvas.Execution;
+using PpCanvas.Model;
+using PpCanvas.Typing;
+
+namespace PpCanvas.Testing;
+
+enum CaseStatus { Passed, Failed, Skipped }
+
+// Step : numéro de l'étape en échec (1 pour la première)
+sealed record CaseReport(string Id, string Name, CaseStatus Status, int? Step, string? Message, IReadOnlyList<Trace> Traces, IReadOnlyList<string> Notifications);
+sealed record SuiteReport(string Id, string Name, IReadOnlyList<CaseReport> Cases)
+{
+    public int Passed => Cases.Count(c => c.Status == CaseStatus.Passed);
+    public int Failed => Cases.Count(c => c.Status == CaseStatus.Failed);
+}
+
+sealed class TestRunner
+{
+    // Enregistrements de résultat (champs de la doc Microsoft, Working with Test Studio), relevés dans Studio : TestCaseResult
+    // dans OnTestCaseComplete seulement, TestSuiteResult dans OnTestSuiteComplete seulement
+    static readonly RecordType TraceType = RecordType.Empty().Add("Message", FormulaType.String).Add("Timestamp", FormulaType.DateTime);
+
+    static readonly RecordType TestCaseResult = RecordType.Empty()
+        .Add("TestCaseName", FormulaType.String).Add("TestCaseDescription", FormulaType.String).Add("TestCaseId", FormulaType.String)
+        .Add("TestSuiteName", FormulaType.String).Add("TestSuiteDescription", FormulaType.String).Add("TestSuiteId", FormulaType.String)
+        .Add("StartTime", FormulaType.DateTime).Add("EndTime", FormulaType.DateTime)
+        .Add("Traces", TraceType.ToTable())
+        .Add("Success", FormulaType.Boolean).Add("TestFailureMessage", FormulaType.String);
+
+    static readonly RecordType TestSuiteResult = RecordType.Empty()
+        .Add("TestSuiteName", FormulaType.String).Add("TestSuiteDescription", FormulaType.String).Add("TestSuiteId", FormulaType.String)
+        .Add("StartTime", FormulaType.DateTime).Add("EndTime", FormulaType.DateTime)
+        .Add("TestsPassed", FormulaType.Number).Add("TestsFailed", FormulaType.Number);
+
+    readonly AppTests _tests;
+    readonly Runtime _runtime;
+
+    public TestRunner(CanvasApp app, AppTests tests)
+    {
+        _tests = tests;
+        // Les formules des tests participent à l'inférence des types (Set dans une étape…)
+        var scripts = tests.Suites.SelectMany(s => s.Cases).SelectMany(c => c.Steps).Select(s => new Script(s.Formula))
+            .Concat(tests.Properties.Select(p => new Script(p.Value, Locals(p.Key))));
+        _runtime = new Runtime(app, scripts);
+    }
+
+    static RecordType? Locals(string property) => property switch
+    {
+        "OnTestCaseComplete" => RecordType.Empty().Add("TestCaseResult", TestCaseResult),
+        "OnTestSuiteComplete" => RecordType.Empty().Add("TestSuiteResult", TestSuiteResult),
+        _ => null,
+    };
+
+    string? Property(string name) => _tests.Properties.GetValueOrDefault(name);
+
+    public async Task<List<SuiteReport>> RunAsync()
+    {
+        var reports = new List<SuiteReport>();
+        foreach (var suite in _tests.Suites)
+        {
+            var start = DateTime.UtcNow;
+            var cases = new List<CaseReport>();
+            foreach (var c in suite.Cases) cases.Add(await RunCaseAsync(suite, c));
+            var report = new SuiteReport(suite.Id, suite.Name, cases);
+            if (Property("OnTestSuiteComplete") is { } onComplete)
+            {
+                var result = FormulaValue.NewRecordFromFields(TestSuiteResult,
+                    new NamedValue("TestSuiteName", FormulaValue.New(suite.Name)),
+                    new NamedValue("TestSuiteDescription", FormulaValue.New(suite.Description ?? "")),
+                    new NamedValue("TestSuiteId", FormulaValue.New(suite.Id)),
+                    new NamedValue("StartTime", FormulaValue.New(start)),
+                    new NamedValue("EndTime", FormulaValue.New(DateTime.UtcNow)),
+                    new NamedValue("TestsPassed", FormulaValue.New((double)report.Passed)),
+                    new NamedValue("TestsFailed", FormulaValue.New((double)report.Failed)));
+                await _runtime.EvalAsync(null, onComplete, true, null, Local("TestSuiteResult", result));
+            }
+            reports.Add(report);
+        }
+        return reports;
+    }
+
+    async Task<CaseReport> RunCaseAsync(TestSuite suite, TestCase c)
+    {
+        _runtime.Reset();
+        var start = DateTime.UtcNow;
+        CaseReport Report(CaseStatus status, int? step, string? message) =>
+            new(c.Id, c.Name, status, step, message, [.. _runtime.Traces], [.. _runtime.Notifications]);
+
+        // Cas sans étape : non jouable dans Test Studio
+        if (c.Steps.Count == 0) return Report(CaseStatus.Skipped, null, "aucune étape");
+
+        int? failedStep = null;
+        string? failure = null;
+        if (await _runtime.StartAsync() is { } startError) failure = $"démarrage de l'app : {startError}";
+        else if (Property("OnTestCaseStart") is { } onStart && Failure(await _runtime.EvalAsync(null, onStart, true, null)) is { } e)
+            failure = $"OnTestCaseStart : {e}";
+        else
+            for (var i = 0; i < c.Steps.Count; i++)
+                if (Failure(await _runtime.EvalAsync(null, c.Steps[i].Formula, true, null)) is { } message)
+                {
+                    (failedStep, failure) = (i + 1, message);
+                    break;
+                }
+
+        if (Property("OnTestCaseComplete") is { } onComplete)
+        {
+            var traces = _runtime.Traces.Select(t => FormulaValue.NewRecordFromFields(TraceType,
+                new NamedValue("Message", FormulaValue.New(t.Message)), new NamedValue("Timestamp", FormulaValue.New(t.Timestamp))));
+            var result = FormulaValue.NewRecordFromFields(TestCaseResult,
+                new NamedValue("TestCaseName", FormulaValue.New(c.Name)),
+                new NamedValue("TestCaseDescription", FormulaValue.New(c.Description ?? "")),
+                new NamedValue("TestCaseId", FormulaValue.New(c.Id)),
+                new NamedValue("TestSuiteName", FormulaValue.New(suite.Name)),
+                new NamedValue("TestSuiteDescription", FormulaValue.New(suite.Description ?? "")),
+                new NamedValue("TestSuiteId", FormulaValue.New(suite.Id)),
+                new NamedValue("StartTime", FormulaValue.New(start)),
+                new NamedValue("EndTime", FormulaValue.New(DateTime.UtcNow)),
+                new NamedValue("Traces", FormulaValue.NewTable(TraceType, traces)),
+                new NamedValue("Success", FormulaValue.New(failure == null)),
+                new NamedValue("TestFailureMessage", FormulaValue.New(failure ?? "")));
+            await _runtime.EvalAsync(null, onComplete, true, null, Local("TestCaseResult", result));
+        }
+        return Report(failure == null ? CaseStatus.Passed : CaseStatus.Failed, failedStep, failure);
+    }
+
+    // Échec d'une formule : erreur d'évaluation ou Assert faux (le premier message)
+    string? Failure(FormulaValue value)
+    {
+        if (value is ErrorValue error) return Runtime.Errors(error);
+        return _runtime.AssertFailures.Count > 0 ? _runtime.AssertFailures[0] : null;
+    }
+
+    static RecordValue Local(string name, RecordValue value) => FormulaValue.NewRecordFromFields(new NamedValue(name, value));
+}
