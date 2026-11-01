@@ -7,11 +7,7 @@ namespace PpCanvas.Loading;
 
 // Type : nom du catalogue (Text, Number, Enum, Behavior…), absent si non documenté. Default : formule par défaut.
 // Params : paramètres d'une propriété fonction de composant
-sealed record PropertyDef(string? Type, string? Default = null, string? Enum = null, List<string>? Values = null, IReadOnlyList<Parameter>? Params = null)
-{
-    // Type du modèle : nom du catalogue, Enum:<nom> pour un enum
-    public string ModelType => Type == "Enum" && Enum != null ? $"Enum:{Enum}" : Type ?? "Untyped";
-}
+sealed record PropertyDef(string? Type, string? Default = null, string? Enum = null, List<string>? Values = null, IReadOnlyList<Parameter>? Params = null);
 
 sealed record Nesting(bool Replicates);
 

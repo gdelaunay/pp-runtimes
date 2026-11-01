@@ -1,0 +1,92 @@
+// Galeries : ligne courante (évaluée ou sélectionnée), ThisItem, Selected, AllItems, Select d'une ligne
+using Microsoft.PowerFx.Types;
+using PpCanvas.Model;
+
+namespace PpCanvas.Execution;
+
+sealed partial class Runtime
+{
+    // Ligne en cours d'évaluation par galerie (1 = première) ; ligne sélectionnée (état d'une exécution)
+    readonly Dictionary<string, int> _rows = new(StringComparer.Ordinal);
+    readonly Dictionary<string, int> _selected = new(StringComparer.Ordinal);
+
+    static bool IsGallery(Element e) => e.Control == "Gallery";
+
+    // Galerie dont la ligne est en portée de l'élément
+    Element? GalleryOf(Element e) =>
+        e.ItemScope is { } scope && _elements.TryGetValue(scope, out var g) && IsGallery(g) ? g : null;
+
+    // Select(contrôle) : son OnSelect. Select(galerie, ligne, contrôle?) : sélectionne la ligne, puis OnSelect du contrôle
+    // (ou de la galerie) dans cette ligne. Un contrôle de galerie sélectionne aussi sa ligne
+    async Task<FormulaValue> SelectAsync(Element e, int? row, Element? child)
+    {
+        if (IsGallery(e))
+        {
+            var index = row ?? await RowAsync(e);
+            _selected[e.Name] = index;
+            return await InRowAsync(e.Name, index, () => RunAsync(child ?? e, "OnSelect"));
+        }
+        if (GalleryOf(e) is { } g) _selected[g.Name] = await RowAsync(g);
+        return await RunAsync(e, "OnSelect");
+    }
+
+    // Ligne de la galerie : celle en cours d'évaluation, sinon la ligne sélectionnée
+    async Task<int> RowAsync(Element g) => _rows.TryGetValue(g.Name, out var row) ? row : await SelectedRowAsync(g);
+
+    // Ligne sélectionnée : choisie (Select), sinon Default, sinon la première ; 0 si la galerie est vide
+    async Task<int> SelectedRowAsync(Element g)
+    {
+        var rows = Rows(await ItemsAsync(g));
+        if (_selected.TryGetValue(g.Name, out var index)) return Math.Min(index, rows.Count);
+        if (Formula(g, "Default") is { } text && await EvalAsync(g, text, false, null, rowScope: false) is RecordValue d
+            && rows.FindIndex(r => Same(d, r)) is var found and >= 0)
+            return found + 1;
+        return rows.Count > 0 ? 1 : 0;
+    }
+
+    async Task<T> InRowAsync<T>(string gallery, int row, Func<Task<T>> action)
+    {
+        var had = _rows.TryGetValue(gallery, out var previous);
+        _rows[gallery] = row;
+        try { return await action(); }
+        finally
+        {
+            if (had) _rows[gallery] = previous;
+            else _rows.Remove(gallery);
+        }
+    }
+
+    async Task<FormulaValue?> GalleryPropertyAsync(Element g, string property, FormulaType type)
+    {
+        switch (property)
+        {
+            case "Selected":
+                var rows = Rows(await ItemsAsync(g));
+                var index = await SelectedRowAsync(g);
+                return index > 0 ? Coerce(rows[index - 1], type) : FormulaValue.NewBlank(type);
+            case "AllItems":
+                return await ItemsAsync(g) is { } table ? Coerce(table, type) : FormulaValue.NewBlank(type);
+            case "AllItemsCount":
+                return FormulaValue.New((double)Rows(await ItemsAsync(g)).Count);
+        }
+        return null;
+    }
+
+    // ThisItem d'un élément de galerie (sa ligne, avec IsSelected si la formule s'en sert : sans, la ligne reste celle de la
+    // table pour Patch(T, ThisItem, …)) ou de formulaire (son enregistrement) ; null si inconnu
+    async Task<RecordValue?> ThisItemAsync(string scope, bool isSelected)
+    {
+        if (!_elements.TryGetValue(scope, out var owner) || _types.ItemsOf(scope) is not { } items) return null;
+        var type = items.ToRecord();
+        if (IsForm(owner)) return await FormRecordAsync(owner) is { } record ? Conform(record, type) : null;
+        if (!IsGallery(owner)) return null;
+        var rows = Rows(await ItemsAsync(owner));
+        var row = await RowAsync(owner);
+        if (row < 1 || row > rows.Count) return null;
+        if (!isSelected) return Conform(rows[row - 1], type);
+        var withSelected = type.FieldNames.Contains("IsSelected") ? type : type.Add("IsSelected", FormulaType.Boolean);
+        var selected = FormulaValue.New(row == await SelectedRowAsync(owner));
+        return FormulaValue.NewRecordFromFields(withSelected, Conform(rows[row - 1], withSelected).Fields
+            .Select(f => f.Name == "IsSelected" ? new NamedValue("IsSelected", selected) : f));
+    }
+}

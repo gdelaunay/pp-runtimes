@@ -1,0 +1,41 @@
+# Statut attendu de chaque cas : tests/TestStudioTests.cs
+Suite: Contrôles
+Cases:
+  - Name: Galerie
+    Steps:
+      - Assert(galTaches.Selected.Nom = "Écrire" && galTaches.AllItemsCount = 2)
+      - Select(galTaches, 2)
+      - Assert(galTaches.Selected.Nom = "Relire", galTaches.Selected.Nom)
+      - Assert(lblNom.Text = "Relire *", lblNom.Text)
+      - Select(galTaches, 1, btnFait)
+      - Assert(First(Taches).Fait && galTaches.Selected.Nom = "Écrire")
+  - Name: Formulaire en modification
+    Steps:
+      - Select(galTaches, 2)
+      - Assert(frmTache.Mode = FormMode.Edit && txtCarteNom.Text = "Relire", txtCarteNom.Text)
+      - SetProperty(txtCarteNom.Text, "Relu")
+      - Assert(frmTache.Unsaved && frmTache.Updates.Nom = "Relu")
+      - Select(btnEnregistrer)
+      - Assert(CountRows(Taches) = 2 && Last(Taches).Nom = "Relu", Last(Taches).Nom)
+      - Assert(frmTache.LastSubmit.Nom = "Relu" && !frmTache.Unsaved)
+  - Name: Formulaire en création
+    Steps:
+      - NewForm(frmTache)
+      - Assert(frmTache.Mode = FormMode.New && IsBlank(txtCarteNom.Text))
+      - SetProperty(txtCarteNom.Text, "Créer")
+      - SubmitForm(frmTache)
+      - Assert(CountRows(Taches) = 3 && Last(Taches).Nom = "Créer")
+      - Assert(frmTache.Mode = FormMode.Edit && txtCarteNom.Text = "Créer")
+  - Name: Listes de choix
+    Steps:
+      - Assert(lblStatut.Text = "Fermé", lblStatut.Text)
+      - |-
+        SetProperty(ddStatut.Selected, {Value: "Ouvert"})
+      - Assert(lblStatut.Text = "Ouvert", lblStatut.Text)
+      - Assert(CountRows(cmbTaches.SelectedItems) = 1 && cmbTaches.Selected.Nom = "Relire")
+  - Name: Case à cocher
+    Steps:
+      - SetProperty(chkUrgent.Value, true)
+      - Assert(urgent && chkUrgent.Value)
+      - Reset(chkUrgent)
+      - Assert(!chkUrgent.Value)

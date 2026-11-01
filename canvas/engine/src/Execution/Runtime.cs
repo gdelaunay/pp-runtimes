@@ -1,6 +1,7 @@
 // Exécution d'une canvas app sur l'interpréteur Power Fx : état (variables, collections, sources en mémoire, contexte des
 // écrans, valeurs saisies), propriétés des contrôles évaluées à la lecture, fonctions canvas à effets (ICanvasHost).
-// Types : ceux inférés par AppTypes. Hors champ : Self/Parent dans les galeries (ThisItem), composants, connecteurs.
+// Types : ceux inférés par AppTypes. Contrôles : Runtime.Controls (saisie, listes), Runtime.Galleries, Runtime.Forms.
+// Hors champ : composants, connecteurs.
 using System.Globalization;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Logging;
@@ -12,19 +13,12 @@ namespace PpCanvas.Execution;
 
 sealed record Trace(string Message, DateTime Timestamp);
 
-sealed class Runtime : ICanvasHost, ITracer
+sealed partial class Runtime : ICanvasHost, ITracer
 {
     // Syntaxe des formules : en-US (séparateur virgule), comme les sources pa.yaml ; messages en français
     static readonly CultureInfo EnUs = new("en-US");
     static readonly CultureInfo FrFr = new("fr-FR");
     const int MaxDepth = 64;
-
-    // Propriété de sortie d'un contrôle de saisie → propriété d'entrée qui l'initialise
-    static readonly Dictionary<string, string> InputOf = new(StringComparer.Ordinal)
-    {
-        ["Text"] = "Default", ["Value"] = "Default", ["SelectedDate"] = "DefaultDate", ["Selected"] = "Default",
-        ["SelectedText"] = "Default", ["SelectedItems"] = "DefaultSelectedItems", ["HtmlText"] = "Default",
-    };
 
     readonly CanvasApp _app;
     readonly AppTypes _types;
@@ -77,6 +71,7 @@ sealed class Runtime : ICanvasHost, ITracer
         }
         _contextValues = _types.Contexts.ToDictionary(c => c.Key, c => Blank(c.Value), StringComparer.Ordinal);
         _overrides.Clear();
+        ResetControls();
         _history.Clear();
         _screens.Clear();
         CurrentScreen = null;
@@ -120,10 +115,13 @@ sealed class Runtime : ICanvasHost, ITracer
     // ---- Évaluation ----
 
     // Formule évaluée dans l'état courant. Owner : élément de la formule (Self, Parent, contexte de son écran) ; null : script,
-    // sur l'écran courant. Locals : enregistrements propres à la formule (TestCaseResult…)
-    public async Task<FormulaValue> EvalAsync(Element? owner, string text, bool behavior, FormulaType? expected, RecordValue? locals = null)
+    // sur l'écran courant. Locals : enregistrements propres à la formule (TestCaseResult…) ; à défaut, ThisItem de la galerie
+    // ou du formulaire de l'élément (sauf rowScope = false : Items de la galerie elle-même, ses propriétés propres)
+    public async Task<FormulaValue> EvalAsync(Element? owner, string text, bool behavior, FormulaType? expected, RecordValue? locals = null, bool rowScope = true)
     {
         if (_depth >= MaxDepth) return Error("référence circulaire ou imbrication trop profonde", expected);
+        if (locals == null && rowScope && owner?.ItemScope is { } scope && await ThisItemAsync(scope, text.Contains("IsSelected")) is { } row)
+            locals = FormulaValue.NewRecordFromFields(new NamedValue("ThisItem", row));
         var screen = owner?.Screen ?? CurrentScreen;
         var key = $"{screen}\u0001{owner?.Name}\u0001{behavior}\u0001{expected?._type}\u0001{locals?.Type._type}\u0001{text}";
         if (!_compiled.TryGetValue(key, out var compiled)) _compiled[key] = compiled = Compile(owner, text, behavior, expected, locals?.Type, screen);
@@ -198,28 +196,31 @@ sealed class Runtime : ICanvasHost, ITracer
 
     // ---- Propriétés des contrôles ----
 
-    // Valeur saisie (SetProperty), sinon formule de la propriété, sinon celle de l'entrée qui l'initialise, sinon défaut du catalogue
-    public async Task<FormulaValue> PropertyAsync(Element e, string property, FormulaType type)
-    {
-        if (_overrides.TryGetValue($"{e.Name}.{property}", out var value)) return Coerce(value, type);
-        if (Formula(e, property) is { } text) return Coerce(await EvalAsync(e, text, false, type), type);
-        if (InputOf.TryGetValue(property, out var input) && Formula(e, input) is { } initial)
-            return Coerce(await EvalAsync(e, initial, false, null), type);
-        return FormulaValue.NewBlank(type);
-    }
-
+    // Formule de la propriété (hors propriété d'action), sinon défaut du catalogue
     static string? Formula(Element e, string property) =>
         e.Formulas.GetValueOrDefault(property) is { Behavior: false } formula ? formula.Text : e.Defaults.GetValueOrDefault(property);
 
-    // Valeur simple vers le type de la propriété (Text: =5, SetProperty(txt.Text, 5) : acceptés par Studio ; le moteur
-    // vérifie le type attendu sans convertir la valeur)
+    // Valeur vers le type attendu (le moteur vérifie le type attendu sans convertir la valeur) : valeur simple en texte
+    // (Text: =5, SetProperty(txt.Text, 5) : acceptés par Studio), record et table ramenés aux colonnes du type
     static FormulaValue Coerce(FormulaValue value, FormulaType type)
     {
         if (value is ErrorValue || value.Type == type || value is BlankValue) return value;
         if (type == FormulaType.String && value is PrimitiveValue<double> or PrimitiveValue<decimal> or BooleanValue)
             return FormulaValue.New(Convert.ToString(value.ToObject(), CultureInfo.InvariantCulture) ?? "");
+        if (type is RecordType rt && value is RecordValue record) return Conform(record, rt);
+        if (type is TableType tt && value is TableValue table)
+            return FormulaValue.NewTable(tt.ToRecord(), Rows(table).Select(r => Conform(r, tt.ToRecord())));
         return value;
     }
+
+    // Record aux colonnes du type : champs absents vides, valeurs converties
+    static RecordValue Conform(RecordValue record, RecordType type) =>
+        FormulaValue.NewRecordFromFields(type, type.FieldNames.Select(n =>
+        {
+            var field = type.GetFieldType(n);
+            var value = record.Type.FieldNames.Contains(n) ? record.GetField(n) : FormulaValue.NewBlank(field);
+            return new NamedValue(n, value.Type == field ? value : Coerce(value, field));
+        }));
 
     // ---- Fonctions canvas ----
 
@@ -229,13 +230,16 @@ sealed class Runtime : ICanvasHost, ITracer
         switch (name)
         {
             case "Select" when args is [ControlRecord c, ..]:
-                return await RunAsync(c.Element, "OnSelect") is ErrorValue error ? error : ok;
+                var row = args.Count > 1 && args[1] is NumberValue n ? (int)n.Value : (int?)null;
+                var child = args.Count > 2 && args[2] is ControlRecord inRow ? inRow.Element : null;
+                return await SelectAsync(c.Element, row, child) is ErrorValue error ? error : ok;
             case "SetProperty" when args is [StringValue target, var value]:
-                _overrides[target.Value] = value;
-                return ok;
+                return await SetPropertyAsync(target.Value, value) is ErrorValue setError ? setError : ok;
             case "Reset" when args is [ControlRecord c]:
-                foreach (var key in _overrides.Keys.Where(k => k.StartsWith(c.Element.Name + ".", StringComparison.Ordinal)).ToList()) _overrides.Remove(key);
+                ResetControl(c.Element);
                 return ok;
+            case "SubmitForm" or "NewForm" or "EditForm" or "ViewForm" or "ResetForm" when args is [ControlRecord { Element.Items: "DataSource" } form]:
+                return await FormActionAsync(name, form.Element) is ErrorValue formError ? formError : ok;
             case "Navigate" when args is [ControlRecord { Element.Kind: ElementKind.Screen } screen, ..]:
                 if (CurrentScreen != null)
                 {

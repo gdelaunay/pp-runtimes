@@ -217,9 +217,16 @@ sealed class AppLoader
         var props = new Dictionary<string, string>();
         foreach (var map in maps)
             foreach (var (name, def) in map ?? [])
-                if (def.Type is not ("Behavior" or "Formulas") && !IsEvent(name)) props.TryAdd(name, def.ModelType);
+                if (def.Type is not ("Behavior" or "Formulas") && !IsEvent(name)) props.TryAdd(name, TypeOf(def, name));
         return props;
     }
+
+    // Enums des sorties dont le catalogue ne donne pas le nom (formulaire)
+    static readonly Dictionary<string, string> OutputEnums = new() { ["Mode"] = "FormMode", ["ErrorKind"] = "ErrorKind" };
+
+    // Type du modèle : nom du catalogue, Enum:<nom> pour un enum
+    static string TypeOf(PropertyDef def, string property) =>
+        def.Type == "Enum" && (def.Enum ?? OutputEnums.GetValueOrDefault(property)) is { } name ? $"Enum:{name}" : def.Type ?? "Untyped";
 
     static bool IsEvent(string property) => property.Length > 2 && property.StartsWith("On", StringComparison.Ordinal) && char.IsUpper(property[2]);
 

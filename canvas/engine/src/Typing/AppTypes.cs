@@ -204,6 +204,9 @@ sealed class AppTypes
 
     TableType? Items(string name) => _items.TryGetValue(name, out var t) ? t as TableType : null;
 
+    // Lignes d'une galerie ou d'un formulaire (type de ThisItem), d'après ses Items ou son DataSource
+    public TableType? ItemsOf(string name) => Items(name);
+
     // Record d'un élément : ses propriétés typées ; Selected, AllItems… d'après les lignes de ses Items
     RecordType Record(Element e)
     {

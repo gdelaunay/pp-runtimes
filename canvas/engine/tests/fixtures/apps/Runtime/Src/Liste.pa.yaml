@@ -1,0 +1,61 @@
+Screens:
+  Liste:
+    Children:
+      - galTaches:
+          Control: Gallery
+          Variant: Vertical
+          Properties:
+            Items: =Taches
+          Children:
+            - lblNom:
+                Control: Label
+                Properties:
+                  Text: =ThisItem.Nom & If(ThisItem.IsSelected, " *", "")
+            - btnFait:
+                Control: Classic/Button
+                Properties:
+                  OnSelect: |-
+                    =Patch(Taches, ThisItem, {Fait: !ThisItem.Fait})
+      - frmTache:
+          Control: Form
+          Layout: Vertical
+          Properties:
+            DataSource: =Taches
+            Item: =galTaches.Selected
+            OnSuccess: =Notify("Enregistré")
+          Children:
+            - crdNom:
+                Control: TypedDataCard
+                Variant: ClassicTextualEdit
+                Properties:
+                  DataField: ="Nom"
+                  Default: =ThisItem.Nom
+                  Update: =txtCarteNom.Text
+                Children:
+                  - txtCarteNom:
+                      Control: Classic/TextInput
+                      Properties:
+                        Default: =Parent.Default
+      - btnEnregistrer:
+          Control: Classic/Button
+          Properties:
+            OnSelect: =SubmitForm(frmTache)
+      - ddStatut:
+          Control: Classic/DropDown
+          Properties:
+            Items: =["Ouvert", "Fermé"]
+            Default: ="Fermé"
+      - lblStatut:
+          Control: Label
+          Properties:
+            Text: =ddStatut.Selected.Value
+      - cmbTaches:
+          Control: Classic/ComboBox
+          Properties:
+            Items: =Taches
+            DefaultSelectedItems: =Filter(Taches, Fait)
+      - chkUrgent:
+          Control: Classic/CheckBox
+          Properties:
+            OnCheck: =Set(urgent, true)
+            OnUncheck: =Set(urgent, false)

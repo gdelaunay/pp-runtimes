@@ -9,7 +9,7 @@ public class LoaderTests
     public void Elements()
     {
         var app = Fixtures.Load("Runtime");
-        Assert.Equal(["Accueil", "Detail"], app.Screens);
+        Assert.Equal(["Accueil", "Detail", "Liste"], app.Screens);
 
         var txt = app.Element("txtNom");
         Assert.Equal((ElementKind.Control, "Classic/TextInput", "Accueil", "Accueil"), (txt.Kind, txt.Control, txt.Parent, txt.Screen));
@@ -21,6 +21,19 @@ public class LoaderTests
 
         Assert.True(app.Element("btnAjouter").Formulas["OnSelect"].Behavior);
         Assert.Equal("App", app.Element("App").Symbol);
+    }
+
+    [Fact]
+    public void GalleriesAndForms()
+    {
+        var app = Fixtures.Load("Runtime");
+        // Galerie : ThisItem pour ses descendants et ses propres formules, sauf Items
+        Assert.Equal(("galTaches", "Items"), (app.Element("galTaches").ItemScope, app.Element("galTaches").Items));
+        Assert.Equal("galTaches", app.Element("lblNom").ItemScope);
+        // Formulaire : ThisItem pour ses cartes ; Mode typé par l'enum FormMode (absent du catalogue)
+        var form = app.Element("frmTache");
+        Assert.Equal(("DataSource", "Enum:FormMode"), (form.Items, form.Props["Mode"]));
+        Assert.Equal("frmTache", app.Element("txtCarteNom").ItemScope);
     }
 
     [Fact]
