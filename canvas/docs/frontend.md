@@ -1,6 +1,6 @@
 # Frontend d'HyperpowerApps (plan — idée, rien de codé)
 
-> Note de conception, à lire comme une **exploration**. Aucun frontend n'existe. Elle prolonge [docs/runtime.md](runtime.md) (le moteur d'exécution, `RecalcEngine`) et suppose ses acquis : le callback `onUpdate` de `SetFormula` comme source de vérité, les ~30 fonctions canvas à effets à écrire. Ce qui suit **ne vaut que pour une MVP moderne** ; les contrôles *classiques* de Power Apps ne sont pas Fluent et sortent du cadre assumé ici.
+> Note de conception, à lire comme une **exploration**. Aucun frontend n'existe. Elle prolonge [runtime.md](runtime.md) (le moteur d'exécution) et suppose ses acquis : le callback `onUpdate` de `RecalcEngine.SetFormula` comme source de vérité (à brancher, le moteur évalue aujourd'hui à la lecture), les fonctions canvas à effets (en grande partie faites). Ce qui suit **ne vaut que pour une MVP moderne** ; les contrôles *classiques* de Power Apps ne sont pas Fluent et sortent du cadre assumé ici.
 
 ## Le point qui rend le frontend bon marché (et les limites)
 
@@ -9,7 +9,7 @@ Deux faits, vérifiés en lisant l'écosystème Fluent, pas en le réinventant :
 1. **Power Apps a construit ses contrôles modernes sur Fluent.** Même design system, mêmes jetons. Le « catalogue de contrôles → composants » des contrôles modernes est donc un **mapping quasi 1:1** vers des composants existants, pas une écriture de rendu. `Button`, `TextInput`, `Dropdown`, `ComboBox`, `Checkbox`, `Toggle`, `Slider`, `SpinButton`, `Rating`, `Label`, etc. existent déjà ; `Gallery`, `Form`, `Table` se **montent** à partir des primitives Fluent (`FluentList`, `FluentTable`, `FluentForm`) au lieu de s'inventer. Coût réel : du câblage (props Power Apps ↔ props Fluent), des **semaines**, pas des mois de création.
 2. **`@fluentui/web-components` sont agnostiques du framework.** Les mêmes `<fluent-*>` personnalisables se rendent identiques pilotés depuis React et depuis du JS vanilla. Donc le renderer n'est pas écrit deux fois pour les deux plans ci-dessous : **Fluent WC est la couche commune**. C'est ce qui rend la bascule React → htmx bon marché au lieu de coûteux, et c'est le contraire du « tu devras tout réécrire » qu'on pourrait craindre.
 
-**Le frontend est le morceau le moins risqué du projet.** La difficulté reste la pile d'exécution ([runtime.md](runtime.md) sections A et B : `RecalcEngine`, fonctions à effets, délégation). Le « joli » est presque gratuit — d'où la stratégie : valider le dur d'abord, le test runner sans rendu, et le frontend quand le modèle d'état est prouvé.
+**Le frontend est le morceau le moins risqué du projet.** La difficulté reste la pile d'exécution ([runtime.md](runtime.md) sections A et B : `RecalcEngine`, fonctions à effets, délégation). Le « joli » est presque gratuit — d'où la stratégie : valider le dur d'abord (le test runner sans rendu, fait), et le frontend quand le modèle d'état est prouvé.
 
 **Limites à poser franchement :**
 - *Périmètre* : contrôles modernes uniquement. Une app en contrôles classiques ou avec des composants PCF custom ne se rendra pas fidèlement. C'est une frontière de scope, pas un bug.
@@ -106,7 +106,7 @@ Le protocole reste identique, donc seul le rendu change :
 
 ## Ordre logique (cohérent avec runtime.md)
 
-1. **Runner de tests headless** (plan A) — `RecalcEngine` + les fonctions à effets, **sans aucun front**. Valide le dur.
+1. **Runner de tests headless** (plan A, fait) — l'interpréteur + les fonctions à effets, **sans aucun front**. Valide le dur.
 2. **Protocole `/event` + paquet `{name,value}`** figé — déjà nécessaire pour le runner.
 3. **v1 React/Fluent** sur le protocole — démontre `pp apps preview`.
 4. **v2 htmx** sur le même protocole — si le low-tech a du sens une fois la valeur prouvée.
@@ -118,4 +118,4 @@ Le protocole reste identique, donc seul le rendu change :
 - *`useSyncExternalStore`* : la voie la plus propre pour le plan React, mais à confirmer avec le thème Fluent (`FluentProvider`) en contexte de mises à jour externes.
 - *hype* : ne pas vendre « on clone Power Apps ». Vendre « un runtime Power Fx qui tourne où on veut, avec un front de ton choix ». Le frontend n'est pas l'argument — le moteur l'est.
 
-Code de référence : `engine/fx/` (le moteur), [docs/runtime.md](runtime.md) (le plan), `docs/tests.md` (pp-toolkit) (le contrat de tests qui partage `/event`).
+Code de référence : `engine/` (le moteur), [runtime.md](runtime.md) (le plan), `docs/tests.md` (pp-toolkit) (le contrat de tests qui partage `/event`).

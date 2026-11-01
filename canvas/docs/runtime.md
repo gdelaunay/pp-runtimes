@@ -1,25 +1,41 @@
-# Runtime local des canvas apps (spécification — idée, pas implémenté)
+# Runtime local des canvas apps
 
-> Note d'intention. Rien ici n'est codé. Le propos : consigner ce qui a été compris en explorant [microsoft/Power-Fx](https://github.com/microsoft/power-fx) — à savoir qu'un runtime local (et un lanceur de tests hors ligne) est **réaliste**, parce que les briques lourdes existent déjà, chez Microsoft en open source ou dans pp-toolkit.
+Exécuter une canvas app hors du cloud Microsoft, sur le moteur Power Fx open source (MIT). Aujourd'hui le moteur exécute les tests Test Studio d'une app, sans rendu ; le reste (données, composants, rendu, serveur) est à faire. Les briques lourdes existent déjà, chez Microsoft en open source ou dans ce dépôt : un runtime local est **réaliste**.
 
 ## Le mythe à tuer : « il faudrait ré-implémenter Power Fx »
 
 Non. Le **moteur** est open source. Le **format .msapr** est entièrement compris et roundtripé par pp-toolkit (`docs/tests.md` (pp-toolkit), `docs/canvas.md` (pp-toolkit)). Ce qui manque n'est pas un langage, c'est un **contexte d'exécution** : une mémoire de variables, des formules liées, un ordonnanceur. `RecalcEngine` (Microsoft.PowerFx.Interpreter) fournit déjà la quasi-totalité de ce contexte, y compris le caractère « réactif ».
 
-## État des lieux des briques
+## État actuel
 
-### Déjà dans pp-toolkit (`engine/fx/`, 1022 l. de C#)
+Le moteur (`engine/`, C# .NET 10, `Microsoft.PowerFx.Core` et `Interpreter` 1.8.1) type les formules d'une app et exécute ses tests. Le `loader/` lit l'app (`Src/*.pa.yaml`, `.msapr`, `tests/*.yaml`) et produit le modèle JSON de `engine/Model.cs`.
 
-| Fichier | Rôle | Ce qu'il exploite de Power-Fx |
-|---|---|---|
-| `Program.cs` | pont stdin/stdout | — |
-| `Model.cs` | modèle d'app en JSON (contrôles, formules, sources, enums) | — |
-| `Types.cs` | chaînes du catalogue → `FormulaType` | `Core.Types` |
-| `CanvasEngine.cs` | **hérite de `Engine`** : Self/Parent résolus, `Filter` multi-conditions | `Core.Binding` |
-| `CanvasLibrary.cs` | **signatures** des fonctions canvas (Navigate, Notify, Choices…), **sans corps** | `Core.Functions` |
-| `AppChecker.cs` | inférence + vérification statique des formules | `Core.Parser/Binding` |
+| Fichier | Rôle |
+|---|---|
+| `Program.cs` | pont stdin/stdout : tests à exécuter, ou vérification des formules |
+| `Model.cs` | modèle d'app en JSON (contrôles, formules, sources, enums) ; tests |
+| `Types.cs` | chaînes du catalogue → `FormulaType` |
+| `CanvasEngine.cs` | hérite de `Engine` : Self/Parent résolus, `Filter` multi-conditions (typage) |
+| `CanvasLibrary.cs` | signatures des fonctions canvas (Navigate, Notify, Choices…) ; l'appel est confié à l'hôte `ICanvasHost` |
+| `AppChecker.cs` | inférence et vérification statique des formules ; types repris par le runtime |
+| `Runtime.cs` | exécution : état, évaluation des formules, fonctions canvas à effets |
+| `TestRunner.cs` | suites et cas Test Studio, rapport |
 
-**Tout est statique** : aucun fichier n'évalue une formule. `Microsoft.PowerFx.Interpreter` est référencé dans `PpFx.csproj` mais **aucun `using` ne l'exploite**. Le runtime est à 100 % devant nous, mais il est à moitié livré.
+```
+npm install
+node run-tests.mjs <dossier de l'app>    # joue tests/*.yaml
+npm test                                 # app de test engine/fixtures/apps/Runtime
+```
+
+**Fonctionnement.** Évaluation sur `Engine` (pas `RecalcEngine`) : chaque contrôle est un `RecordValue` dont les propriétés sont évaluées à chaque lecture. Pas de graphe de dépendances ni de notification de changement, ce qui suffit sans rendu ; le rendu aura besoin d'`onUpdate` (voir « Ce qu'il reste à écrire »). Chaque cas de test part d'une app neuve.
+
+**Pris en charge.**
+
+- Propriétés des contrôles : formule, défaut du catalogue, valeur saisie par `SetProperty`, sortie d'un contrôle de saisie initialisée par son entrée (`Text` ← `Default`…) ; `Self`, `Parent`, formules nommées de `App.Formulas`.
+- `App.OnStart`, écran de départ, `Set`, `UpdateContext`, `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `Select`, `Reset`, `Notify`, `Trace`, `Assert`, `SetProperty`, `Collect`, `ClearCollect`, `Patch`, `Remove`, `Filter` à plusieurs conditions.
+- Sans effet : `Launch`, `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Concurrent` ; `Param` vide. Les autres fonctions canvas donnent une erreur « non pris en charge ».
+
+Le runtime de tests de pp-toolkit (`engine/`, d'où vient ce code) couvre en plus les galeries, les formulaires, les listes de choix et les contrôles de saisie modernes (`RuntimeControls.cs`) : à reprendre ici.
 
 ### Déjà open source chez Microsoft
 
@@ -34,18 +50,11 @@ Dans `src/libraries/Microsoft.PowerFx.Interpreter/` :
 - **Implémentations déjà là** (dans `Functions/LibraryMutation.cs`) : `Collect`, `ClearCollect`, `Patch`, `PatchSingleRecord`, `PatchAggregate`, `Clear`. (Vérifié par `grep -l` : présents comme `*Impl : *Function, IFunctionInvoker`.)
 - **`Microsoft.PowerFx.Types`** : `RecordValue`, `TableValue`, `NumberValue`… = simples conteneurs de données, **sans réseau**. Une source Dataverse ou SQL peut donc être un `TableValue` construit en mémoire.
 
-### Le trou : les fonctions canvas propriétaires
+### Les fonctions canvas propriétaires
 
-Ce que Power Apps fait et que l'open source ne fournit **pas** (les noms existent dans le catalogue `Core` pour typer et binder, pas l'exécution) : `Set` / `SetVariable`, `UpdateContext`, `Navigate`, `Notify`, `Trace`, `Reset`, `Concurrent`, `Param`, `Launch`…
+Ce que Power Apps fait et que l'open source ne fournit **pas** (les noms existent dans le catalogue `Core` pour typer et binder, pas l'exécution) : `Navigate`, `Notify`, `UpdateContext`, `Reset`, `Select`, `SubmitForm`, `Concurrent`, `Param`, `Launch`… Ce sont des effets sur l'environnement, donc du code applicatif, pas du compilateur : `CanvasLibrary` déclare la signature, `Runtime.InvokeAsync` l'effet. `Set` est une fonction du moteur ; `Collect`, `Patch`, `Remove` aussi (`LibraryMutation.cs`).
 
-**Faible coût** : ce sont des effets simples à écrire —
-
-- `SetVariable(x, e)` → `engine.UpdateVariable("x", eval(e))`
-- `UpdateContext(...)` → idem en contexte local d'écran
-- `Navigate(s, …)` → muter un état global « écran courant » + dérouler `OnVisible` / `OnHidden` des écrans (la seule qui mérite d'y réfléchir : cycle de vie)
-- `Notify`, `Trace` → journaliser pour le rapport de tests
-
-≈ 30 fonctions, quelques lignes chacune. La fonctionnalité intéressante n'est pas le langage, c'est l'effet sur l'environnement — donc du code applicatif, pas du compilateur.
+Restent, parmi les ~50 signatures de `CanvasLibrary` : `SubmitForm` et les fonctions de formulaire, `Concurrent` (séquentiel suffirait), `User`, `Errors`, `Revert`, `Relate` / `Unrelate`, `SaveData` / `LoadData`, `Launch` et `Param` avec des valeurs configurables, `Choices` et `DataSourceInfo` sur les vraies colonnes.
 
 ### `Microsoft.PowerFx.Connectors` ne sert pas à ça
 
@@ -53,16 +62,9 @@ Vérifié : c'est un **client OData / HTTP** (`PowerPlatformConnectorClient`, `O
 
 ## Deux produits possibles
 
-### A. Lanceur de tests local — `pp apps tests run`
+### A. Lanceur de tests local : fait
 
-Pas de réactif, pas de rendu : dérouler les étapes dans l'ordre sur un `RecalcEngine` qui garde l'état entre les appels.
-
-1. Charger le `.msapr` : arbre des contrôles → `SetFormula` pour chaque propriété (ou les formules nécessaires au test, au minimum), sources de données → `TableValue` (fakes depuis CSV ou fixtures, vrais connecteurs plus tard).
-2. Écrire dans l'`RecalcEngine` les variables initiales.
-3. Pour chaque étape, `EvalAsync(step.Formula)` dans un contexte qui implémente les fonctions de test : `Assert(cond, msg)` enregistre pass/fail, `Select(btn)` déclenche `OnSelect` du bouton, `SetProperty(C.P, v)` écrase une formule, `Trace` journalise.
-4. Rapport (JUnit / JSON).
-
-Économise un pipeline : plus besoin de publier et d'ouvrir un Playwright sur le play link. C'est le **noyau** du runtime complet ci-dessous, sans le frontend. Sous-ensemble atteignable en premier : les tests purement locaux (variables, collections, assertions sur `Label.Text`), sans connecteur.
+Pas de réactif, pas de rendu : les étapes d'un cas sont déroulées dans l'ordre sur l'état d'une app neuve (`TestRunner`). `Assert(cond, msg)` enregistre pass/fail, `Select(btn)` joue `OnSelect`, `SetProperty(C.P, v)` fixe une valeur saisie, `Trace` journalise ; rapport JSON par cas. Plus besoin de publier ni d'ouvrir un Playwright sur le play link. C'est le **noyau** du runtime complet ci-dessous, sans le frontend. Reste : rapport JUnit, données de test.
 
 ### B. Runtime complet, avec frontend
 
@@ -112,19 +114,18 @@ WS  →  { name: "Label1.Text", value: "Bonjour Bob" }
 
 ## Ce qu'il reste à écrire (dans l'ordre de difficulté)
 
-1. **Switch `Engine` → `RecalcEngine`** dans `CanvasEngine.cs` (une ligne de base class ; garder la config Studio — `Krafs.Publicizer` est déjà là pour les membres internes).
-2. **~30 implémentations de fonctions canvas** avec effet sur l'état (`Set`, `Navigate`, `UpdateContext`, `Notify`, `Trace`, `Reset`, `Concurrent`, `Param`…) — signatures déjà dans `CanvasLibrary.cs`.
-3. **Mapping contrôles → formules** : lire `msapp/Controls/*.json`, `SetFormula("Label1.Text", …)` pour chaque propriété avec sa formule (le parsing de l'arbre est déjà fait par `AppChecker.cs`, en sens inverse).
-4. **Boucle d'événements** : exposer un chemin `OnSelect` / `OnChange` évaluable ; pour les tests, chaque étape en déclenche un.
-5. **Sources de données** : fixture CSV / tableau en mémoire → `TableValue` + `UpdateVariable`. Les connecteurs Dataverse plus tard (Dataverse live pour l'intégration, fakes pour l'offline / CI).
+1. **Contrôles** : reprendre de pp-toolkit (`engine/fx/RuntimeControls.cs`) galeries, formulaires, listes de choix, saisie moderne ; compléter : composants, timers, validation des formulaires (`Valid`), galeries imbriquées, `App.ActiveScreen`.
+2. **Sources de données** : lignes chargées depuis un CSV ou un JSON → `TableValue`, typées d'après `tables/*.yaml` (choix, lookups, relations, clés pour `Patch`). Connecteurs Dataverse plus tard (live pour l'intégration, fakes pour l'offline / CI).
+3. **Fonctions canvas restantes** (voir « Les fonctions canvas propriétaires »).
+4. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`) ou suivre les dépendances soi-même ; `CanvasEngine` hérite aujourd'hui d'`Engine`, garder la config Studio (`Krafs.Publicizer` donne accès aux membres internes).
+5. **Serveur** : process qui reste lancé, avec un chemin d'événement (`OnSelect` / `OnChange` évaluables) et un WebSocket ; aujourd'hui un aller-retour `spawnSync` par commande.
 6. **Frontend** *(moderne seulement, Fluent)* : mapping contrôle → `<fluent-*>` / composant Fluent, `SetFormula` pour descendre les props, callback `onUpdate` → WebSocket pour les faire remonter. Les Web Components Fluent autorisent à livrer le même rendu en React (v1) et en htmx (v2 low-tech) sans réécrire le renderer.
 
 ## Pièges
 
-- **Fonctions `*` non typées** : `Assert`, `SetProperty`, `Trace`, `TestCaseInfo`… absents de `engine/fx/` → à ajouter à `CanvasLibrary.cs` (signatures) et aux tests d'abord (`docs/tests.md` « Limites »).
 - **Délégation OData** : une formule `Filter(Orders, …)` sur un faux ne se délègue pas comme Dataverse. Les fakes doivent respecter la sémantique, ou le test devient faux-positif. Ce n'est pas un obstacle, c'est une exigence d'implémentation des fakes.
 - **Rendu : limité aux contrôles modernes.** Les contrôles *classiques* ne sont pas Fluent : une app qui en utilise se rendra mal en MVP. C'est une limite de scope assumée (voir « Frontend »), pas une difficulté — mais elle borne la parité. Le vrai travail restant est la sémantique runtime (focus, sélection, navigation), pas les composants.
-- **`engine/fx` est en C# .NET 10** : les briques `RecalcEngine`/`Connectors` aussi (net8+), cohérent — mais le pont Node↔.NET est aujourd'hui `spawnSync` sur un binaire compilé ; un runtime long-temps-vivant avec un front exige un process serveur, pas un aller-retour par commande.
+- **`engine/` est en C# .NET 10** : les briques `RecalcEngine`/`Connectors` aussi (net8+), cohérent — mais le pont Node↔.NET est aujourd'hui `spawnSync` sur un binaire compilé ; un runtime long-temps-vivant avec un front exige un process serveur, pas un aller-retour par commande.
 
 ## Et autour (purement prospectif)
 
