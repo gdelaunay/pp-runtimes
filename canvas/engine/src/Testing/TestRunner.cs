@@ -12,7 +12,8 @@ enum CaseStatus { Passed, Failed, Skipped }
 
 // Step : numéro de l'étape en échec (1 pour la première)
 sealed record CaseReport(string Id, string Name, CaseStatus Status, int? Step, string? Message, IReadOnlyList<Trace> Traces, IReadOnlyList<string> Notifications);
-sealed record SuiteReport(string Id, string Name, IReadOnlyList<CaseReport> Cases)
+// Error : échec de OnTestSuiteComplete
+sealed record SuiteReport(string Id, string Name, IReadOnlyList<CaseReport> Cases, string? Error = null)
 {
     public int Passed => Cases.Count(c => c.Status == CaseStatus.Passed);
     public int Failed => Cases.Count(c => c.Status == CaseStatus.Failed);
@@ -76,7 +77,8 @@ sealed class TestRunner
                     new NamedValue("EndTime", FormulaValue.New(DateTime.UtcNow)),
                     new NamedValue("TestsPassed", FormulaValue.New((double)report.Passed)),
                     new NamedValue("TestsFailed", FormulaValue.New((double)report.Failed)));
-                await _runtime.EvalAsync(null, onComplete, true, null, Local("TestSuiteResult", result));
+                if (await _runtime.EvalAsync(null, onComplete, true, null, Local("TestSuiteResult", result)) is ErrorValue error)
+                    report = report with { Error = $"OnTestSuiteComplete : {Runtime.Errors(error)}" };
             }
             reports.Add(report);
         }
@@ -122,7 +124,9 @@ sealed class TestRunner
                 new NamedValue("Traces", FormulaValue.NewTable(TraceType, traces)),
                 new NamedValue("Success", FormulaValue.New(failure == null)),
                 new NamedValue("TestFailureMessage", FormulaValue.New(failure ?? "")));
-            await _runtime.EvalAsync(null, onComplete, true, null, Local("TestCaseResult", result));
+            // Échec de OnTestCaseComplete : signalé sur le cas, s'il avait réussi
+            if (await _runtime.EvalAsync(null, onComplete, true, null, Local("TestCaseResult", result)) is ErrorValue error && failure == null)
+                failure = $"OnTestCaseComplete : {Runtime.Errors(error)}";
         }
         return Report(failure == null ? CaseStatus.Passed : CaseStatus.Failed, failedStep, failure);
     }

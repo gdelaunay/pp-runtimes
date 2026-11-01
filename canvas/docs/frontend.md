@@ -118,4 +118,4 @@ Le protocole reste identique, donc seul le rendu change :
 - *`useSyncExternalStore`* : la voie la plus propre pour le plan React, mais à confirmer avec le thème Fluent (`FluentProvider`) en contexte de mises à jour externes.
 - *hype* : ne pas vendre « on clone Power Apps ». Vendre « un runtime Power Fx qui tourne où on veut, avec un front de ton choix ». Le frontend n'est pas l'argument — le moteur l'est.
 
-Code de référence : `engine/` (le moteur), [runtime.md](runtime.md) (le plan), `docs/tests.md` (pp-toolkit) (le contrat de tests qui partage `/event`).
+Code de référence : `engine/src/` (le moteur), [runtime.md](runtime.md) (le plan), `docs/tests.md` (pp-toolkit) (le contrat de tests qui partage `/event`).

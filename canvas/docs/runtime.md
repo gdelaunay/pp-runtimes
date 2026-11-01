@@ -8,32 +8,34 @@ Non. Le **moteur** est open source. Le **format .msapr** est entièrement compri
 
 ## État actuel
 
-Le moteur (`engine/`, C# .NET 10, `Microsoft.PowerFx.Core` et `Interpreter` 1.8.1) type les formules d'une app et exécute ses tests. Le `loader/` lit l'app (`Src/*.pa.yaml`, `.msapr`, `tests/*.yaml`) et produit le modèle JSON de `engine/Model.cs`.
+Le moteur (`engine/`, C# .NET 10, `Microsoft.PowerFx.Core` et `Interpreter` 1.8.1) charge une app, type ses formules et exécute ses tests Test Studio. Une couche par dossier de `engine/src/` :
 
-| Fichier | Rôle |
+| Dossier | Rôle |
 |---|---|
-| `Program.cs` | pont stdin/stdout : tests à exécuter, ou vérification des formules |
-| `Model.cs` | modèle d'app en JSON (contrôles, formules, sources, enums) ; tests |
-| `Types.cs` | chaînes du catalogue → `FormulaType` |
-| `CanvasEngine.cs` | hérite de `Engine` : Self/Parent résolus, `Filter` multi-conditions (typage) |
-| `CanvasLibrary.cs` | signatures des fonctions canvas (Navigate, Notify, Choices…) ; l'appel est confié à l'hôte `ICanvasHost` |
-| `AppChecker.cs` | inférence et vérification statique des formules ; types repris par le runtime |
-| `Runtime.cs` | exécution : état, évaluation des formules, fonctions canvas à effets |
-| `TestRunner.cs` | suites et cas Test Studio, rapport |
+| `Model/` | app chargée : éléments (App, écrans, composants, contrôles) et leurs formules, sources de données, enums |
+| `Loading/` | lecture de l'app : `Src/*.pa.yaml` (YamlDotNet), `.msapr` (sources Dataverse, choix), catalogue des contrôles (`reference/`, embarqué) |
+| `Typing/` | ce que Studio ajoute au moteur : fonctions canvas (`CanvasLibrary`), Self/Parent et `Filter` multi-conditions (`StudioEngine`), types du catalogue et de Dataverse (`Types`), inférence des variables, collections et lignes de galerie (`AppTypes`) |
+| `Execution/` | `Runtime` : état, évaluation des formules, fonctions canvas à effets (`ICanvasHost`) ; réécritures pour le moteur standard (`FormulaRewriter`) |
+| `Testing/` | lecture de `tests/*.yaml`, exécution des suites et des cas, rapport |
+| `Program.cs` | CLI `pp-canvas test <app>` |
+
+`engine/tests/` : tests xUnit sur trois apps (`fixtures/apps`) : `Runtime`, écrite pour le moteur ; `TestStudio` et `Dataverse`, copiées de pp-toolkit avec leur `.msapr`.
 
 ```
-npm install
-node run-tests.mjs <dossier de l'app>    # joue tests/*.yaml
-npm test                                 # app de test engine/fixtures/apps/Runtime
+dotnet run --project engine/src -- test <dossier de l'app>   # joue tests/*.yaml
+dotnet test engine                                           # tests du moteur
 ```
 
-**Fonctionnement.** Évaluation sur `Engine` (pas `RecalcEngine`) : chaque contrôle est un `RecordValue` dont les propriétés sont évaluées à chaque lecture. Pas de graphe de dépendances ni de notification de changement, ce qui suffit sans rendu ; le rendu aura besoin d'`onUpdate` (voir « Ce qu'il reste à écrire »). Chaque cas de test part d'une app neuve.
+**Fonctionnement.** Studio ne déclare aucun type : `AppTypes` les déduit de toutes les formules de l'app (et des tests), par passes successives, avec `StudioEngine`. L'évaluation se fait ensuite sur le moteur standard (`Engine`, pas `RecalcEngine`) avec ces symboles : chaque contrôle est un `RecordValue` dont les propriétés sont évaluées à chaque lecture. Pas de graphe de dépendances ni de notification de changement, ce qui suffit sans rendu ; le rendu aura besoin d'`onUpdate` (voir « Ce qu'il reste à écrire »). Chaque cas de test part d'une app neuve.
 
 **Pris en charge.**
 
 - Propriétés des contrôles : formule, défaut du catalogue, valeur saisie par `SetProperty`, sortie d'un contrôle de saisie initialisée par son entrée (`Text` ← `Default`…) ; `Self`, `Parent`, formules nommées de `App.Formulas`.
 - `App.OnStart`, écran de départ, `Set`, `UpdateContext`, `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `Select`, `Reset`, `Notify`, `Trace`, `Assert`, `SetProperty`, `Collect`, `ClearCollect`, `Patch`, `Remove`, `Filter` à plusieurs conditions.
 - Sans effet : `Launch`, `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Concurrent` ; `Param` vide. Les autres fonctions canvas donnent une erreur « non pris en charge ».
+- Tables Dataverse de l'app (`.msapr`) : typées (colonnes, choix, lookups), vides en mémoire.
+
+**Écart connu.** `Set(v, {a: 1}); Set(v, {b: 2})` : Studio type `v` par l'union des champs, que le `Set` du moteur refuse ensuite pour un record incomplet (cas « écart connu » de l'app `Dataverse`). À traiter par un `Set` canvas qui complète le record.
 
 Le runtime de tests de pp-toolkit (`engine/`, d'où vient ce code) couvre en plus les galeries, les formulaires, les listes de choix et les contrôles de saisie modernes (`RuntimeControls.cs`) : à reprendre ici.
 
@@ -74,7 +76,7 @@ apps/<App>/tests/*.yaml  +  apps/<App>/<App>.msapr
     ┌───────────────────────────────┐
     │     Runtime (C#)              │
     │  Control Tree (msapp/…)       │
-    │  + RecalcEngine               │  ← brancher sur CanvasEngine
+    │  + RecalcEngine               │  ← avec la config d'AppTypes
     │  + fonctions canvas à écrire  │  ← ~30 effets
     │  + sources CSV ↔ TableValue   │
     │  + event loop (OnSelect…)     │
@@ -117,15 +119,14 @@ WS  →  { name: "Label1.Text", value: "Bonjour Bob" }
 1. **Contrôles** : reprendre de pp-toolkit (`engine/fx/RuntimeControls.cs`) galeries, formulaires, listes de choix, saisie moderne ; compléter : composants, timers, validation des formulaires (`Valid`), galeries imbriquées, `App.ActiveScreen`.
 2. **Sources de données** : lignes chargées depuis un CSV ou un JSON → `TableValue`, typées d'après `tables/*.yaml` (choix, lookups, relations, clés pour `Patch`). Connecteurs Dataverse plus tard (live pour l'intégration, fakes pour l'offline / CI).
 3. **Fonctions canvas restantes** (voir « Les fonctions canvas propriétaires »).
-4. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`) ou suivre les dépendances soi-même ; `CanvasEngine` hérite aujourd'hui d'`Engine`, garder la config Studio (`Krafs.Publicizer` donne accès aux membres internes).
-5. **Serveur** : process qui reste lancé, avec un chemin d'événement (`OnSelect` / `OnChange` évaluables) et un WebSocket ; aujourd'hui un aller-retour `spawnSync` par commande.
+4. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`) ou suivre les dépendances soi-même ; garder la config Studio d'`AppTypes` (`Krafs.Publicizer` donne accès aux membres internes du moteur).
+5. **Serveur** : process qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect` / `OnChange` évaluables) et un WebSocket ; aujourd'hui la CLI joue les tests et s'arrête.
 6. **Frontend** *(moderne seulement, Fluent)* : mapping contrôle → `<fluent-*>` / composant Fluent, `SetFormula` pour descendre les props, callback `onUpdate` → WebSocket pour les faire remonter. Les Web Components Fluent autorisent à livrer le même rendu en React (v1) et en htmx (v2 low-tech) sans réécrire le renderer.
 
 ## Pièges
 
 - **Délégation OData** : une formule `Filter(Orders, …)` sur un faux ne se délègue pas comme Dataverse. Les fakes doivent respecter la sémantique, ou le test devient faux-positif. Ce n'est pas un obstacle, c'est une exigence d'implémentation des fakes.
 - **Rendu : limité aux contrôles modernes.** Les contrôles *classiques* ne sont pas Fluent : une app qui en utilise se rendra mal en MVP. C'est une limite de scope assumée (voir « Frontend »), pas une difficulté — mais elle borne la parité. Le vrai travail restant est la sémantique runtime (focus, sélection, navigation), pas les composants.
-- **`engine/` est en C# .NET 10** : les briques `RecalcEngine`/`Connectors` aussi (net8+), cohérent — mais le pont Node↔.NET est aujourd'hui `spawnSync` sur un binaire compilé ; un runtime long-temps-vivant avec un front exige un process serveur, pas un aller-retour par commande.
 
 ## Et autour (purement prospectif)
 

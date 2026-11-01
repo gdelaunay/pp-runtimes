@@ -36,9 +36,10 @@ foreach (var suite in suites)
             CaseStatus.Failed => $"  {Color("✗", 31)} {c.Name}{Color($" — {(c.Step != null ? $"étape {c.Step} : " : "")}{c.Message}", 31)}",
             _ => $"  {Color("-", 90)} {c.Name}{Color($" ({c.Message})", 90)}",
         });
+    if (suite.Error != null) Console.WriteLine(Color($"  {suite.Error}", 31));
 }
 var cases = suites.SelectMany(s => s.Cases).ToList();
 var failed = cases.Count(c => c.Status == CaseStatus.Failed);
 var skipped = cases.Count(c => c.Status == CaseStatus.Skipped);
 Console.WriteLine($"\n{cases.Count(c => c.Status == CaseStatus.Passed)} réussi(s), {failed} échoué(s){(skipped > 0 ? $", {skipped} ignoré(s)" : "")}");
-return failed > 0 ? 1 : 0;
+return failed > 0 || suites.Any(s => s.Error != null) ? 1 : 0;
