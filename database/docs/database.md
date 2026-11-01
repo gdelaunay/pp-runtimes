@@ -2,7 +2,7 @@
 
 > Nom de travail : **DataWorld**. Note de conception, à lire comme une **exploration**. Rien ici n'est codé, et rien n'est un clone : DataWorld n'est pas une copie de Dataverse, c'est **un moteur de données local dont la surface ressemble à celle qu'une canvas app attend** (tables typées, relations, écritures, une API OData-like) — bâti sur du SQL ouvert, sans service Microsoft dans la chaîne.
 >
-> Il s'articule avec [runtime.md](../../canvas/docs/runtime.md) (le moteur d'exécution) et [frontend.md](../../canvas/docs/frontend.md) (la projection visuelle) : Runtime = le cerveau, Frontend = les yeux, **DataWorld = la mémoire persistante**. Les trois docs sont des pistes, pas un programme.
+> Il s'articule avec le [runtime canvas](../../canvas/README.md) (le moteur d'exécution) et son [frontend](../../canvas/frontend/README.md) (la projection visuelle) : Runtime = le cerveau, Frontend = les yeux, **DataWorld = la mémoire persistante**. Les trois docs sont des pistes, pas un programme.
 
 ## Ce que DataWorld n'est PAS
 
@@ -11,7 +11,7 @@
 - **pas un rehosting de Dataverse** : pas le code, pas le service managé, pas les solutions/ALM, pas le Common Data Model « complet ».
 - **pas une base CRM/Dynamics** : pas la logique métier, pas les processus, pas les modules (ventes, service…).
 - **pas un PaaS** : DataWorld tourne **chez le client**, sur un SQL que le client possède.
-- **pas un substitut de licence** : si la donnée est dans DataWorld, il n'y a pas de service Microsoft à « multiplexer » — la clause de licence Microsoft n'a plus rien à couvrir (voir [runtime.md](../../canvas/docs/runtime.md) « Et autour »). C'est une conséquence du design, pas un argument commercial.
+- **pas un substitut de licence** : si la donnée est dans DataWorld, il n'y a pas de service Microsoft à « multiplexer » — la clause de licence Microsoft n'a plus rien à couvrir (voir la [roadmap canvas](../../canvas/ROADMAP.md) « Et autour »). C'est une conséquence du design, pas un argument commercial.
 
 Le concept légitime retenu : **une surface de données compatible avec ce qu'une canvas attend, construite de zéro sur des briques ouvertes.** Ré-implémenter une interface OData est un droit (c'est un standard ouvert) ; ré-héberger un service Microsoft ne l'est pas. DataWorld est du premier côté.
 
@@ -144,7 +144,7 @@ Hors v1, **explicitement** : Dynamics/CRM, workflows/règles métier côté serv
 - La portabilité se joue sur un **dialecte de DDL + de types** au-dessus d'un noyau ANSI, **pas** sur des features serveur : les types viennent du YAML, les contraintes SQL restent minimales.
 - ⚠️ Nuance de distribution : surveiller le SQL que tu **distribues** (binaires SQL Server), pas celui auquel tu te connectes. SQLite = domaine public, Postgres = ouvert → ça colle à l'angle DataWorld.
 
-## Ordre de travail sensé (cohérent avec runtime.md)
+## Ordre de travail sensé (cohérent avec la roadmap canvas)
 
 1. **méta YAML → DDL SQLite** + types, PK GUID, `rowversion`, audit, `owner`.
 2. **driver niveau 0** (fetch + `TableValue`, aucune délégation) → branché sur le **runner de tests** avec fixtures CSV.
@@ -162,4 +162,4 @@ Le fil reste le même que pour les deux autres pistes : **la valeur est dans le 
 - *N:n* : supportable (table d'intersection + deux fonctions), mais vérifier les cas où l'app attend une *collection typée* en navigation, côté typage `engine/fx`.
 - *Le nom* : **DataWorld** est un nom de travail, à confirmer (et à vérifier côté marques déposées avant d'en faire une vitrine).
 
-Code de référence : `engine/fx` (types + délégation), `tables/*.yaml` (le méta), [runtime.md](../../canvas/docs/runtime.md) (le moteur), [frontend.md](../../canvas/docs/frontend.md) (la projection), `docs/tables.md` (pp-toolkit) (les schémas YAML actuels).
+Code de référence : `engine/fx` (types + délégation), `tables/*.yaml` (le méta), [runtime canvas](../../canvas/README.md) (le moteur), [frontend](../../canvas/frontend/README.md) (la projection), `docs/tables.md` (pp-toolkit) (les schémas YAML actuels).
