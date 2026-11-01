@@ -11,6 +11,17 @@ Console.OutputEncoding = Encoding.UTF8;
 
 try
 {
+    // TEMP portage : dump <app> <sortie> → modèle, tests et rapport en JSON
+    if (args is ["dump", var dir, var outPrefix])
+    {
+        var model = AppLoader.Load(dir);
+        File.WriteAllText(outPrefix + ".model.json", JsonSerializer.Serialize(model, Json.Options));
+        var (properties, suites) = TestLoader.Load(dir);
+        File.WriteAllText(outPrefix + ".tests.json", JsonSerializer.Serialize(new { properties, suites }, Json.Options));
+        if (suites.Count > 0)
+            File.WriteAllText(outPrefix + ".report.json", JsonSerializer.Serialize(await new TestRunner(new TestRun(model, properties, suites)).RunAsync(), Json.Options));
+        return 0;
+    }
     using var input = JsonDocument.Parse(Console.In.ReadToEnd());
     if (input.RootElement.TryGetProperty("tests", out var tests))
     {
