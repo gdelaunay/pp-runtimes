@@ -1,7 +1,8 @@
 // Tables Dataverse : lignes des données de test (RunContext.Data) typées d'après la table d'AppTypes (choix, lookups,
 // relations 1-N), rechargées à chaque Reset. Lookups et relations lus dans l'état courant de la table liée (un Patch de la
-// ligne visée s'y voit). Ligne retrouvée par sa clé primaire (Patch, Remove, formulaires), clé générée à l'ajout. Texte plus
-// long que la longueur maximale de la colonne rejeté à l'écriture.
+// ligne visée s'y voit). Ligne retrouvée par sa clé primaire (Patch, Remove, formulaires), clé générée à l'ajout. Relate /
+// Unrelate : lookup de la ligne visée mis à la ligne de la relation, ou vidé. Texte plus long que la longueur
+// maximale de la colonne rejeté à l'écriture.
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.IR;
@@ -66,7 +67,7 @@ sealed partial class Runtime
         if (column?.Type == "Relation")
             return type is TableType related && column.Targets is [var t] && SourceOf(t) is { } target
                 && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid key
-                ? new RelatedTable(this, source, target, key, related.ToRecord())
+                ? new RelatedTable(this, source, target, key, related.ToRecord(), column.Referencing)
                 : EmptyOf(type);
         if (column == null || !row.TryGetValue(name, out var value)) return EmptyOf(type);
         switch (column.Type, value)
@@ -144,18 +145,26 @@ sealed partial class Runtime
         public override object ToObject() => inner.ToObject();
     }
 
-    // Relation 1-N : lignes actuelles de la table liée dont un lookup vise la ligne
-    sealed class RelatedTable(Runtime runtime, DataSource source, DataSource target, Guid id, RecordType type) : TableValue(type)
+    // Relation 1-N : lignes actuelles de la table liée dont le lookup de la relation vise la ligne
+    sealed class RelatedTable(Runtime runtime, DataSource source, DataSource target, Guid id, RecordType type, string? referencing) : TableValue(type)
     {
-        readonly List<string> _lookups = target.Columns!.Where(c => c.Type == "Lookup" && c.Targets is [var x]
-            && string.Equals(x, source.LogicalName, StringComparison.OrdinalIgnoreCase)).Select(c => c.Name).ToList();
+        // Table parente, table liée et clé de la ligne visée (Relate / Unrelate)
+        public DataSource Source => source;
+        public DataSource Target => target;
+        public Guid Id => id;
 
-        public override IEnumerable<DValue<RecordValue>> Rows => runtime.CurrentRows(target)
-            .Where(r => _lookups.Any(l => r.Type.FieldNames.Contains(l) && r.GetField(l) is RecordValue linked && HasKey(linked, source.PrimaryKey, id)))
-            .Select(r => DValue<RecordValue>.Of(r.Type == Type.ToRecord() ? r : new RecordView(r, Type.ToRecord())))
-            .ToList();
+        // Lookup de la table liée visé par la relation (ReferencingAttribute du .msapr)
+        public string? Lookup { get; } = target.Columns!.FirstOrDefault(c => c.Type == "Lookup"
+            && string.Equals(c.Logical ?? c.Name, referencing, StringComparison.OrdinalIgnoreCase))?.Name;
 
-        public RelatedTable As(RecordType type) => new(runtime, source, target, id, type);
+        public override IEnumerable<DValue<RecordValue>> Rows => Lookup is { } lookup
+            ? runtime.CurrentRows(target)
+                .Where(r => r.Type.FieldNames.Contains(lookup) && r.GetField(lookup) is RecordValue linked && HasKey(linked, source.PrimaryKey, id))
+                .Select(r => DValue<RecordValue>.Of(r.Type == Type.ToRecord() ? r : new RecordView(r, Type.ToRecord())))
+                .ToList()
+            : [];
+
+        public RelatedTable As(RecordType type) => new(runtime, source, target, id, type, referencing);
     }
 
     // Table en mémoire dont une ligne est retrouvée par sa clé primaire (Patch, Remove, formulaires), sinon par ses champs de
@@ -221,6 +230,17 @@ sealed partial class Runtime
             return base.PatchCoreAsync(baseRecord, changeRecord, cancel);
         }
 
+        // Relate / Unrelate : ligne retrouvée comme pour Patch (null : introuvable), puis un de ses champs remplacé
+        public RecordValue? Find(RecordValue record) => IndexOf(record) is var i and >= 0 ? _sourceMutableIndex[i].Value : null;
+
+        public void ReplaceField(RecordValue row, string field, FormulaValue value)
+        {
+            var rows = _sourceMutableIndex;
+            var index = Enumerable.Range(0, rows.Count).First(i => rows[i].IsValue && ReferenceEquals(rows[i].Value, row));
+            _sourceMutableIndex[index] = DValue<RecordValue>.Of(FormulaValue.NewRecordFromFields(row.Type,
+                row.Fields.Select(f => f.Name == field ? new NamedValue(field, value) : f)));
+        }
+
         // Clé générée à l'ajout (Collect, SubmitForm en création), comme Dataverse
         public override Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
         {
@@ -230,4 +250,26 @@ sealed partial class Runtime
             return base.AppendAsync(record, cancel);
         }
     }
+
+    // Relate(relation, ligne) : le lookup de la ligne dans la table liée vise la ligne de la relation ;
+    // Unrelate : il est vidé, mais seulement s'il vise aujourd'hui la ligne de la relation. Ligne retrouvée
+    // comme pour Patch ; introuvable ou hors de la relation : erreur NotFound, rien n'est changé.
+    FormulaValue Relate(string name, RelatedTable relation, RecordValue record, bool relate, FormulaType returnType)
+    {
+        if (relation.Lookup is not { } lookup
+            || !_types.Globals.TryLookupSlot(relation.Target.Name, out var slot) || _globalValues.Get(slot) is not KeyedTable keyed)
+            return Error($"{name} : relation non prise en charge", returnType);
+        if (keyed.Find(record) is not { } row)
+            return NotFound($"{name} : ligne introuvable", returnType);
+        if (!relate && !(row.GetField(lookup) is RecordValue linked && HasKey(linked, relation.Source.PrimaryKey, relation.Id)))
+            return NotFound($"{name} : la ligne n'est pas dans cette relation", returnType);
+        var field = keyed.Type.ToRecord().GetFieldType(lookup);
+        keyed.ReplaceField(row, lookup, relate && field is RecordType linkedType
+            ? new LinkedRecord(this, relation.Source, relation.Id, linkedType)
+            : FormulaValue.NewBlank(field));
+        return FormulaValue.New(true);
+    }
+
+    static FormulaValue NotFound(string message, FormulaType type) =>
+        FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = message }, type);
 }

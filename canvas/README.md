@@ -67,6 +67,7 @@ Une couche par dossier de `engine/src/` :
   - `Choices(T.Col)` : valeurs du choix ;
   - `Defaults(T)` : record de la forme de `T`, valeurs par défaut des colonnes d'après le `.msapr` (booléen, choix), vide sinon ;
   - `DataSourceInfo(T, info, Col)` : `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies.
+  - `Relate` / `Unrelate` : sur une relation 1-N d'une ligne (`ligne.'Tâches pp'` ; lookup visé : `ReferencingAttribute` de la relation dans le `.msapr`), le lookup de la ligne visée dans la table liée est mis à cette ligne, ou vidé (`Unrelate`, seulement s'il vise aujourd'hui la ligne de la relation). Ligne introuvable ou hors de la relation : erreur `NotFound`, rien n'est changé.
 
   Sans effet : `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Concurrent`. Les autres fonctions canvas donnent une erreur « non pris en charge ».
 - **Test Studio** : `OnTestCaseStart`, `OnTestCaseComplete` (son erreur fait échouer le cas), `OnTestSuiteComplete` (son erreur est signalée sur la suite) ; un cas sans étape est ignoré, comme dans Studio.
@@ -74,6 +75,7 @@ Une couche par dossier de `engine/src/` :
 **Limites.**
 
 - Composants de bibliothèque, connecteurs, Dataverse en direct.
+- Relations N:N non prises en charge : `ManyToManyRelationships` du `.msapr` ignorés (comme la clé `ManyToMany` des données de test), `Relate` / `Unrelate` ne visent que les relations 1-N (piste : table d'intersection, `database/docs/database.md`).
 - Contraintes de Dataverse : seule la longueur maximale d'un texte est vérifiée à l'écriture (pas `Required`, `MinValue`, `MaxValue`). Le `Message` d'une erreur d'écriture est celui du runtime, pas celui du serveur.
 - Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite du moteur Power Fx 1.8.1.
 - Une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur.

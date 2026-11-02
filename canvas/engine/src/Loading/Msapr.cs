@@ -84,12 +84,12 @@ sealed class Msapr(string file)
                 }
                 columns.Add(column with { Default = DefaultValue(a, column, optionValues) });
             }
-            // Relations 1-N : table des lignes liées (Projet.'Tâches pp')
+            // Relations 1-N : table des lignes liées (Projet.'Tâches pp') ; Referencing : lookup visé (pptst_projet)
             foreach (var r in Array(meta["OneToManyRelationships"]))
             {
                 var nav = Str(r?["ReferencedEntityNavigationPropertyName"]);
                 if (nav != null && Str(names?[nav]) is { } display)
-                    columns.Add(new Column(nav, display, "Relation", [Str(r?["ReferencingEntity"])!]));
+                    columns.Add(new Column(nav, display, "Relation", [Str(r?["ReferencingEntity"])!], Referencing: Str(r?["ReferencingAttribute"])));
             }
             sources.Add(new DataSource(name, Str(s["LogicalName"]) ?? Str(meta["LogicalName"]), columns,
                 Str(meta["PrimaryIdAttribute"]), Str(meta["PrimaryNameAttribute"]), Str(s["EntitySetName"])));

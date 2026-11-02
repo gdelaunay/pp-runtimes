@@ -1,6 +1,7 @@
 // Fonctions canvas hors navigation, saisie et formulaires : User() et Param() (RunContext), Launch (noté dans le rapport),
 // SaveData / LoadData / ClearData (stockage en mémoire, propre au cas), Errors et Revert (erreurs du dernier SubmitForm, Patch
-// ou Collect en échec par table), Choices (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), Defaults (Runtime.Data).
+// ou Collect en échec par table), Choices (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), Defaults et
+// Relate / Unrelate (Runtime.Data).
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Typing;
@@ -65,6 +66,11 @@ sealed partial class Runtime
                 return FormulaValue.NewTable(choices.ToRecord(), os.LogicalNames
                     .Select(n => os.TryGetValue(n.Value, out var option) ? option : null).OfType<OptionSetValue>()
                     .Select(o => FormulaValue.NewRecordFromFields(choices.ToRecord(), new NamedValue("Value", o))));
+            // Premier argument : colonne de relation d'une ligne (RelatedTable), comme ThisItem.'Tâches pp'
+            case "Relate" or "Unrelate" when args is [RelatedTable relation, RecordValue record]:
+                return Relate(name, relation, record, name == "Relate", returnType);
+            case "Relate" or "Unrelate":
+                return Error($"{name} : attendu une relation d'une ligne (ligne.'Relation')", returnType);
             // Colonne réécrite en texte (FormulaRewriter), évaluée comme argument de portée
             case "DataSourceInfo" when args.Count > 1:
                 var info = args[1] is LambdaFormulaValue l1 ? await l1.EvalAsync() : args[1];

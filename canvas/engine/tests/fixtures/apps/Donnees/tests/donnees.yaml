@@ -99,3 +99,17 @@ Cases:
       - SubmitForm(frmProjet)
       - |-
         Assert(frmProjet.ErrorKind = ErrorKind.Sync && CountRows(Errors('Projets pp')) = 1 && First('Projets pp').'Code (maker)' <> Concat(Sequence(61), "x"), "rejeté à l'écriture par le runtime (non vérifié dans Studio)")
+  - Name: Relate et Unrelate
+    Steps:
+      - |-
+        Relate(Last('Projets pp').'Tâches pp', First('Tâches pp'))
+      - Assert(CountRows(First('Projets pp').'Tâches pp') = 1 && CountRows(Last('Projets pp').'Tâches pp') = 2, "tâche déplacée vers Beta")
+      - Assert(First('Tâches pp').Projet.Nom = "Beta", First('Tâches pp').Projet.Nom)
+      - |-
+        Unrelate(Last('Projets pp').'Tâches pp', First('Tâches pp'))
+      - Assert(IsBlank(First('Tâches pp').Projet) && CountRows(Last('Projets pp').'Tâches pp') = 1, "tâche détachée")
+      - |-
+        Assert(IsError(Unrelate(Last('Projets pp').'Tâches pp', LookUp('Tâches pp', Titre = "Relire, corriger"))), "tâche d'Alpha, hors de la relation de Beta : erreur, rien n'est changé")
+      - Assert(LookUp('Tâches pp', Titre = "Relire, corriger").Projet.Nom = "Alpha", "toujours liée à Alpha")
+      - |-
+        Assert(IsError(Relate(First('Projets pp').'Tâches pp', {Titre: "absente"})), "ligne introuvable")

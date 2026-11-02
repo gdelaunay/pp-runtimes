@@ -57,6 +57,7 @@ public class TestStudioTests
         { "Donnees", "Column propre à chaque erreur", "Passed" },
         { "Donnees", "Remove en échec sans Errors", "Passed" },
         { "Donnees", "Contraintes de colonne sans rejet", "Passed" },
+        { "Donnees", "Relate et Unrelate", "Passed" },
         { "TestStudio", "Cas 1", "Passed" },
         { "TestStudio", "Cas 2", "Passed" },
         { "TestStudio", "Casse", "Skipped" },

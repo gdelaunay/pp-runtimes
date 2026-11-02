@@ -72,9 +72,11 @@ sealed record DataSource(string Name, string? LogicalName, IReadOnlyList<Column>
 // Type : Text, Number, Boolean, DateTime, Date, Guid, Image, File, Untyped, Lookup et Relation (Targets : tables liées),
 // Choice et Choices (OptionSet : nom du choix). Logical : nom logique d'un lookup (Name : sa propriété de navigation).
 // Required, MaxLength, MinValue, MaxValue : contraintes (DataSourceInfo, rejet à l'écriture). Default : valeur par défaut
-// (Defaults), booléen ou libellé d'un choix
+// (Defaults), booléen ou libellé d'un choix. Referencing : nom logique du lookup visé par une relation 1-N
+// (ReferencingAttribute du .msapr)
 sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null,
-    string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null, object? Default = null)
+    string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null, object? Default = null,
+    string? Referencing = null)
 {
     // Noms sous lesquels la colonne est désignée : formules, nom logique, nom d'affichage
     public IEnumerable<string> Names => new[] { Name, Logical, Display }.OfType<string>();

@@ -26,7 +26,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Fonctions canvas restantes** : `Relate` / `Unrelate` ; `Concurrent` peut rester séquentiel.
+1. **Fonctions canvas restantes** : `Concurrent` peut rester séquentiel.
 2. **Rapport JUnit** pour la CI.
 3. **Connecteurs et Dataverse en direct** : en direct pour l'intégration, simulés pour le hors ligne et la CI.
 4. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
