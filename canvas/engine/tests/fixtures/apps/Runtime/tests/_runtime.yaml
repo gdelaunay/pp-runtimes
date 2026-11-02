@@ -1,0 +1,6 @@
+# Réglages de l'exécution locale : User() et Param()
+User:
+  FullName: Ana Test
+  Email: ana@test.fr
+Params:
+  mode: demo

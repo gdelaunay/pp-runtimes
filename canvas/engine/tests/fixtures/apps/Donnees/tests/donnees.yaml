@@ -1,0 +1,101 @@
+# Données de tests/data sur des tables Dataverse (node engine/fx/runtime-test.mjs)
+Suite: Données
+Cases:
+  - Name: Lignes chargées
+    Steps:
+      - Assert(CountRows('Projets pp') = 2 && CountRows('Tâches pp') = 3)
+      - Assert(First('Projets pp').Statut = 'Statut (Projets pp)'.Actif && CountRows(First('Projets pp').Tags) = 2)
+      - Assert(First('Projets pp').'Date de début' = Date(2026, 11, 1))
+      - Assert(!IsBlank(First('Projets pp').'Projet pp'))
+  - Name: Filtre sur un choix
+    Steps:
+      - Assert(CountRows(Filter('Projets pp', Statut = 'Statut (Projets pp)'.'En pause')) = 1)
+  - Name: Lookup et relation
+    Steps:
+      - Assert(lblTacheProjet.Text = "Alpha", lblTacheProjet.Text)
+      - Assert(Last('Tâches pp').Projet.'Code (maker)' = "P2")
+      - Assert(CountRows(First('Projets pp').'Tâches pp') = 2)
+  - Name: Galerie et formulaire en modification
+    Steps:
+      - Select(galProjets, 2)
+      - Assert(galProjets.Selected.Nom = "Beta" && txtNom.Text = "Beta", txtNom.Text)
+      - SetProperty(txtNom.Text, "Beta 2")
+      - SubmitForm(frmProjet)
+      - Assert(CountRows('Projets pp') = 2 && LookUp('Projets pp', 'Code (maker)' = "P2").Nom = "Beta 2")
+  - Name: Formulaire en création
+    Steps:
+      - NewForm(frmProjet)
+      - SetProperty(txtNom.Text, "Gamma")
+      - SubmitForm(frmProjet)
+      - Assert(CountRows('Projets pp') = 3 && !IsBlank(LookUp('Projets pp', Nom = "Gamma").'Projet pp'))
+  - Name: Patch et Remove par la clé
+    Steps:
+      - |-
+        Patch('Projets pp', galProjets.Selected, {Nom: "Alpha 2"})
+      - Assert(First('Projets pp').Nom = "Alpha 2" && CountRows('Projets pp') = 2)
+      - Remove('Projets pp', galProjets.Selected)
+      - Assert(CountRows('Projets pp') = 1 && First('Projets pp').Nom = "Beta")
+  - Name: Choices et DataSourceInfo
+    Steps:
+      - Assert(CountRows(Choices('Projets pp'.Statut)) = 4)
+      - Assert(DataSourceInfo('Projets pp', DataSourceInfo.MaxLength, Nom) = 200)
+      - Assert(DataSourceInfo('Projets pp', DataSourceInfo.Required, Nom) && !DataSourceInfo('Projets pp', DataSourceInfo.Required, 'Code (maker)'))
+      - Assert(DataSourceInfo('Projets pp', DataSourceInfo.DisplayName, 'Code (maker)') = "Code (maker)")
+      - Assert(DataSourceInfo('Projets pp', DataSourceInfo.EditPermission))
+  - Name: Lookups et relations suivent les Patch
+    Steps:
+      - |-
+        Patch('Projets pp', First('Projets pp'), {Nom: "Alpha 2"})
+      - Assert(First('Tâches pp').Projet.Nom = "Alpha 2" && lblTacheProjet.Text = "Alpha 2", lblTacheProjet.Text)
+      - |-
+        Patch('Tâches pp', First('Tâches pp'), {Projet: LookUp('Projets pp', Nom = "Beta")})
+      - Assert(CountRows(First('Projets pp').'Tâches pp') = 1 && CountRows(Last('Projets pp').'Tâches pp') = 2)
+      - Assert(First('Tâches pp').Projet.Nom = "Beta")
+  - Name: Defaults sur une table Dataverse
+    Steps:
+      - |-
+        Assert(IsBlank(Defaults('Projets pp').Nom) && IsBlank(Defaults('Projets pp').'Projet pp') && IsBlank(Defaults('Projets pp').Statut), "colonnes sans valeur par défaut : vides")
+      - |-
+        Assert(Defaults('Projets pp').Actif = 'Actif (Projets pp)'.'Actif (oui)', "valeur par défaut de la colonne (.msapr)")
+      - |-
+        Set(gLigne, Patch('Projets pp', Defaults('Projets pp'), {Nom: "Delta", 'Code (maker)': "P9"}))
+      - |-
+        Assert(CountRows('Projets pp') = 3 && !IsBlank(gLigne.'Projet pp') && LookUp('Projets pp', 'Projet pp' = gLigne.'Projet pp').Nom = "Delta", "ligne ajoutée, clé générée")
+      - |-
+        Assert(LookUp('Projets pp', Nom = "Delta").'Code (maker)' = "P9" && LookUp('Projets pp', Nom = "Delta").Actif = 'Actif (Projets pp)'.'Actif (oui)')
+  - Name: Errors et Revert sur une table Dataverse
+    Steps:
+      - Assert(IsEmpty(Errors('Projets pp')))
+      - |-
+        IfError(Collect('Projets pp', {'Code (maker)': Concat(Sequence(61), "x")}), Notify("échec"))
+      - Assert(CountRows(Errors('Projets pp')) = 1 && !IsBlank(First(Errors('Projets pp')).Message))
+      - Assert(First(Errors('Projets pp')).Column = "pptst_code" && First(Errors('Projets pp')).Error = ErrorKind.ConstraintViolated)
+      - |-
+        Patch('Projets pp', First('Projets pp'), {'Code (maker)': "C1"})
+      - Assert(IsEmpty(Errors('Projets pp')), "vidé par une écriture réussie")
+      - |-
+        IfError(Patch('Projets pp', First('Projets pp'), {'Code (maker)': Concat(Sequence(61), "x")}), Notify("échec"))
+      - Assert(CountRows(Errors('Projets pp')) = 1 && First('Projets pp').'Code (maker)' = "C1", "écriture rejetée, ligne inchangée")
+      - Revert('Projets pp')
+      - Assert(IsEmpty(Errors('Projets pp')))
+  - Name: Column propre à chaque erreur
+    Steps:
+      - |-
+        IfError(ClearCollect('Projets pp', {'Code (maker)': "C0"}, {'Code (maker)': Concat(Sequence(61), "x")}), Notify("rejet hors __Track"))
+      - Assert(CountRows('Projets pp') = 1 && IsEmpty(Errors('Projets pp')))
+      - |-
+        IfError(Patch('Projets pp', First(Filter('Projets pp', 1/0 = 1)), {'Code (maker)': "C1"}), Notify("échec sans colonne"))
+      - Assert(CountRows(Errors('Projets pp')) = 1 && IsBlank(First(Errors('Projets pp')).Column), Text(CountRows(Errors('Projets pp'))) & " [" & First(Errors('Projets pp')).Column & "]")
+  - Name: Remove en échec sans Errors
+    Steps:
+      - Set(gLigne, First('Projets pp'))
+      - Remove('Projets pp', gLigne)
+      - Assert(IsError(Remove('Projets pp', gLigne)), "l'erreur revient à l'appelant")
+      - Assert(IsEmpty(Errors('Projets pp')) && IsEmpty(Errors('Projets pp', gLigne)))
+  - Name: Contraintes de colonne sans rejet
+    Steps:
+      - SetProperty(txtCode.Text, Concat(Sequence(61), "x"))
+      - Assert(crdCode.Valid && frmProjet.Valid, "Studio tronque la saisie, il ne la rejette pas")
+      - SubmitForm(frmProjet)
+      - |-
+        Assert(frmProjet.ErrorKind = ErrorKind.Sync && CountRows(Errors('Projets pp')) = 1 && First('Projets pp').'Code (maker)' <> Concat(Sequence(61), "x"), "rejeté à l'écriture par le runtime (non vérifié dans Studio)")

@@ -1,0 +1,10 @@
+Table: Projets pp
+Records:
+  - Nom: Alpha
+    Code: P1
+    Statut: Actif
+    Tags: [A, C]
+    DateDebut: 2026-11-01
+  - Nom: Beta
+    pptst_code: P2
+    Statut: 144950003

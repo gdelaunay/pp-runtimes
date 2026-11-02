@@ -17,7 +17,18 @@ dotnet run --project engine/src -- test <dossier de l'app>   # joue les tests Te
 dotnet test engine                                           # tests du moteur lui-même
 ```
 
-Une app est un dossier `Src/*.pa.yaml` (sources de Studio), avec en option son `*.msapr` (sources de données) et `tests/*.yaml` (une suite par fichier, propriétés globales dans `tests/_app.yaml` ; format : `docs/tests.md` de pp-toolkit). Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 si l'app ne se charge pas (YAML invalide : fichier et ligne indiqués).
+Une app est un dossier `Src/*.pa.yaml` (sources de Studio), avec en option son `*.msapr` (sources de données) et ses tests (format : `docs/tests.md` de pp-toolkit) :
+
+| Fichier | Contenu |
+|---|---|
+| `tests/*.yaml` | une suite par fichier |
+| `tests/_app.yaml` | propriétés globales : `OnTestCaseStart`, `OnTestCaseComplete`, `OnTestSuiteComplete` |
+| `tests/_runtime.yaml` | exécution locale : `User` (`FullName`, `Email`, `Image`, `EntraObjectId`) et `Params` (valeurs de `Param(nom)`) |
+| `tests/data/*.yaml`, `*.csv` | lignes des tables Dataverse au début de chaque cas, au format de `pp data` (`docs/data.md` de pp-toolkit) ; sans fichier, tables vides |
+
+Données de test : un fichier par table (nom du fichier ou clé `Table` : nom dans l'app, nom logique ou jeu d'entités). Colonnes par nom d'affichage, nom logique ou nom logique sans préfixe (`Code` → `pptst_code`) ; choix par libellé ou valeur (Oui/Non : aussi `true` / `false`), choix multiple en liste (CSV : `A;C`) ; lookup par GUID, nom principal ou `{ colonne: valeur }` de la ligne visée, qui doit être dans les données ; clé primaire par `Id` (YAML) ou colonne `<table>id`, générée sinon. Colonnes image, fichier et non typées : non prises en charge.
+
+Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 si l'app ou ses tests ne se chargent pas (YAML invalide, données de test qui ne correspondent pas aux tables : fichier et ligne indiqués).
 
 ## Architecture
 
@@ -25,40 +36,58 @@ Une couche par dossier de `engine/src/` :
 
 | Dossier | Rôle |
 |---|---|
-| `Model/` | app chargée : éléments (App, écrans, composants, contrôles) et leurs formules, sources de données, enums |
+| `Model/` | app chargée : éléments (App, écrans, composants, contrôles) et leurs formules, sources de données (colonnes, contraintes, défauts), enums |
 | `Loading/` | lecture de l'app : `Src/*.pa.yaml` (YamlDotNet), `.msapr` (tables Dataverse, choix, thèmes), catalogue des contrôles |
 | `Typing/` | ce que Studio ajoute au moteur : fonctions canvas (`CanvasLibrary`), Self/Parent et `Filter` multi-conditions (`StudioEngine`), types du catalogue et de Dataverse (`Types`), inférence des types (`AppTypes`) |
-| `Execution/` | `Runtime` : état, évaluation des formules, fonctions canvas à effets ; contrôles (`Runtime.Controls` : saisie et listes de choix, `Runtime.Galleries`, `Runtime.Forms`) ; réécritures pour le moteur standard (`FormulaRewriter`) |
-| `Testing/` | lecture de `tests/*.yaml`, exécution des suites et des cas, rapport |
+| `Execution/` | `Runtime` : état, évaluation des formules, fonctions canvas à effets ; contrôles (`Runtime.Controls` : saisie et listes de choix, `Runtime.Galleries`, `Runtime.Forms`, `Runtime.Components`, `Runtime.Timers`) ; tables Dataverse en mémoire (`Runtime.Data`) ; autres fonctions canvas (`Runtime.Functions`) ; réécritures pour le moteur standard (`FormulaRewriter`) |
+| `Testing/` | lecture de `tests/` (`TestLoader`, données de test : `TestData`), exécution des suites et des cas, rapport |
 | `Program.cs` | CLI |
 
 **Typage.** Studio ne déclare aucun type : `AppTypes` les déduit de toutes les formules de l'app et des tests, par passes successives, avec `StudioEngine` : variables globales (`Set`), de contexte (`UpdateContext`, `Navigate`), collections (`Collect`), formules nommées, lignes des galeries et formulaires, fonctions des composants et de l'utilisateur. La validation des formules à l'écriture (fonctions de test hors des tests, `Reset` d'un contrôle non réinitialisable…) relève de Studio et de pp-toolkit, pas du runtime : une formule invalide donne une erreur à son exécution.
 
-**Exécution.** Sur le moteur standard (`Engine`, pas `RecalcEngine`) avec les symboles d'`AppTypes`. Chaque contrôle, écran et l'App est un `RecordValue` dont les propriétés sont évaluées à chaque lecture : pas de graphe de dépendances ni de notification de changement, ce qui suffit sans rendu. Résolution d'une propriété : calculée (galerie, formulaire, liste de choix), sinon valeur saisie, formule, entrée qui l'initialise, défaut du catalogue, vide. Une formule est compilée une fois (par écran, élément, type attendu, enregistrements locaux et texte), avec ses enregistrements locaux : `ThisItem`, `TestCaseResult`, `TestSuiteResult`. Les formules nommées de `App.Formulas` sont recalculées avant chaque évaluation de premier niveau. Les fonctions canvas (`Navigate`, `Notify`…) sont déclarées par `CanvasLibrary` et exécutées par le runtime (`ICanvasHost`). Chaque cas de test part d'une app neuve : variables, collections et tables vides, aucune saisie, sélection ni état de formulaire.
+**Exécution.** Sur le moteur standard (`Engine`, pas `RecalcEngine`) avec les symboles d'`AppTypes`. Chaque contrôle, écran et l'App est un `RecordValue` dont les propriétés sont évaluées à chaque lecture : pas de graphe de dépendances ni de notification de changement, ce qui suffit sans rendu. Résolution d'une propriété : calculée (composant, timer, galerie, formulaire, carte, liste de choix), sinon valeur saisie, formule, entrée qui l'initialise, défaut du catalogue, vide ; valeur convertie vers le type de la propriété, comme Studio (`Text: =unNombre` → texte). Une formule est compilée une fois (par écran, élément, type attendu, enregistrements locaux et texte), avec ses enregistrements locaux : `ThisItem`, `TestCaseResult`, `TestSuiteResult`, paramètres d'une fonction de composant. Les formules nommées de `App.Formulas` sont recalculées avant chaque évaluation de premier niveau. Les fonctions canvas (`Navigate`, `Notify`…) sont déclarées par `CanvasLibrary` et exécutées par le runtime (`ICanvasHost`). Chaque cas de test part d'une app neuve : variables et collections vides, tables avec les données de test, aucune saisie, sélection, état de formulaire ni timer, horloge à 0.
+
+**Réécritures** (`FormulaRewriter`), avant la liaison, pour ce que Studio accepte et pas le moteur : `Self` et `Parent` → nom du contrôle ; cible de `SetProperty(Ctrl.Prop, v)` → texte ; `Set(v, x)` → `__Set("v", x)` (record complété aux champs du type de la variable, union de ses `Set` comme dans Studio) ; `Filter(T, c1, c2)` → `Filter(T, (c1) && (c2))` ; `Choices(T.Col)` → `Choices(ShowColumns(T, Col))` ; colonne de `DataSourceInfo` → texte ; `Patch` et `Collect` sur une table Dataverse → `__Track("T", …)` (fonction non stricte : reçoit l'erreur et la note pour `Errors`) ; comparaison de contrôles ou d'écrans (`App.ActiveScreen = Ecran1`) → comparaison de leurs noms. `__Set` et `__Track` n'existent qu'à l'exécution (`CanvasLibrary.AddRuntimeFunctions`).
 
 **Pris en charge.**
 
 - **Saisie** : `SetProperty`, puis `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). La sortie d'un contrôle de saisie (`TextInput.Text`, `Toggle.Value`, `Checkbox.Checked`, `DatePicker.SelectedDate`…, classiques et modernes) vaut la valeur saisie, sinon son entrée (`Default`, `DefaultDate`). `Reset` efface la saisie. Dans une galerie, la saisie est propre à chaque ligne.
 - **Listes de choix** (`DropDown`, `ComboBox`, `Radio`, `ListBox`, classiques et modernes, `TabList`) : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`), première ligne pour une liste déroulante ; `SetProperty(dd.Selected, {…})`.
-- **Galeries** : `ThisItem` (avec `IsSelected` si la formule s'en sert), `Selected` (ligne choisie, sinon `Default`, sinon la première), `AllItems`, `AllItemsCount`. `Select(galerie, ligne, contrôle?)` sélectionne la ligne et joue le `OnSelect` du contrôle dans cette ligne. Un contrôle lu hors de sa ligne vaut celui de la ligne sélectionnée.
-- **Formulaires** : `ThisItem` des cartes (`Item`, vide en mode New), `Mode`, `DisplayMode`, `Updates` (`Update` de chaque carte, par `DataField`), `Unsaved`, `LastSubmit`, `Error`. `SubmitForm` : `Patch` en mode Edit, `Collect` en mode New, puis `OnSuccess` ou `OnFailure` ; le formulaire passe en Edit sur l'enregistrement soumis. `NewForm`, `EditForm`, `ViewForm`, `ResetForm`.
-- **Fonctions** : `App.OnStart`, écran de départ, `Set`, `UpdateContext`, `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `Select`, `Reset`, `Notify`, `Trace`, `Assert`, `SetProperty`, `Collect`, `ClearCollect`, `Patch`, `Remove`, `Filter` à plusieurs conditions ; `Self`, `Parent`, formules nommées. Sans effet : `Launch`, `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Concurrent` ; `Param` vide. Les autres fonctions canvas donnent une erreur « non pris en charge ».
-- **Données** : tables Dataverse de l'app (`.msapr`) typées (colonnes, choix, lookups, relations), vides en mémoire. Connecteurs, composants de bibliothèque, contrôles hors catalogue : noms connus, non typés.
-- **Test Studio** : `OnTestCaseStart`, `OnTestCaseComplete`, `OnTestSuiteComplete` ; un cas sans étape est ignoré, comme dans Studio.
+- **Galeries** : `ThisItem` (avec `IsSelected` si la formule s'en sert), `Selected` (ligne choisie, sinon `Default`, sinon la première), `AllItems`, `AllItemsCount`. `Select(galerie, ligne, contrôle?)` sélectionne la ligne et joue le `OnSelect` du contrôle dans cette ligne. Un contrôle lu hors de sa ligne vaut celui de la ligne sélectionnée. Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure, sélection et saisies de l'intérieure sont propres à chaque ligne extérieure.
+- **Formulaires** : `ThisItem` des cartes (`Item`, vide en mode New), `Mode`, `DisplayMode`, `Updates` (`Update` de chaque carte, par `DataField`), `Unsaved`, `LastSubmit`, `Error`, `ErrorKind`. Validation : une carte est invalide si elle est `Required` et que son `Update` est vide (les contraintes de la colonne ne la rendent pas invalide : dans Studio, le champ de saisie tronque) ; `Valid` du formulaire si toutes ses cartes le sont. `SubmitForm` : formulaire invalide, rien n'est écrit, `Error` et `ErrorKind.Validation`, puis `OnFailure` ; sinon `Patch` en mode Edit, `Collect` en mode New, puis `OnSuccess` ou `OnFailure` (`ErrorKind.Sync`) ; le formulaire passe en Edit sur l'enregistrement soumis. Sans effet en mode View. `NewForm`, `EditForm`, `ViewForm`, `ResetForm`.
+- **Composants locaux** : une formule de la définition s'évalue pour l'instance en cours, que le nom de la définition (`cmpX.Prop`) désigne. Entrée : formule de l'instance, sinon `Default` de la définition. Sortie, `OutputFunction` et `Action` : corps dans la définition ; `InputFunction` et `Event` : corps sur l'instance, sinon `Default`. Paramètres en portée, saisies des contrôles internes propres à chaque instance. `Reset(instance)` efface ces saisies et joue `OnReset`.
+- **Timers**, sur une horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jusqu'à la prochaine échéance des timers de l'écran courant (ceux des autres écrans sont en pause). Un timer démarre (`OnTimerStart`) quand son écran s'affiche avec `AutoStart` ou `Start` vrai, ou quand `Start` passe à vrai ; à l'échéance (démarrage plus `Duration`) : `OnTimerEnd`, puis redémarrage s'il est en `Repeat`. `Value` : temps écoulé, relevé à chaque avancée, gardé en fin de cycle et vu par `OnTimerStart` au redémarrage. `Start` à faux fige `Value`, le démarrage suivant reprend là où le timer s'était arrêté ; `Reset` l'arrête et remet `Value` à 0 (comportements relevés dans Power Apps).
+- **`App.ActiveScreen`** : écran courant (`Name` : son nom).
+- **Tables Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1-N), en mémoire avec les données de test. Lookups et relations lus dans l'état courant de la table liée (un `Patch` de la ligne visée s'y voit). Une ligne est retrouvée par sa clé primaire (`Patch`, `Remove`, `SubmitForm`), sinon par ses champs de valeur simple ; clé générée à l'ajout. `Patch` d'un enregistrement sans clé (`Patch(T, Defaults(T), {…})`) : ajout de la ligne. Écriture d'un texte plus long que la longueur maximale de la colonne rejetée, comme par Dataverse (`ErrorKind.ConstraintViolated`). Connecteurs, composants de bibliothèque, contrôles hors catalogue : noms connus, non typés.
+- **Fonctions** : `App.OnStart`, écran de départ, `Set`, `UpdateContext`, `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `Select`, `Reset`, `Notify`, `Trace`, `Assert`, `SetProperty`, `Collect`, `ClearCollect`, `Patch`, `Remove`, `Filter` à plusieurs conditions ; `Self`, `Parent`, formules nommées. Et :
+  - `User()` et `Param(nom)` : d'après `tests/_runtime.yaml`, utilisateur fictif par défaut ;
+  - `Launch` : noté dans le rapport du cas (`Launches`) ;
+  - `SaveData`, `LoadData` (lignes ajoutées à la collection ; erreur si rien n'est enregistré sous ce nom, sauf 3e argument vrai), `ClearData` : stockage en mémoire, vidé à chaque cas ;
+  - `Errors(T, record?)` : erreurs de la dernière écriture en échec sur une table Dataverse (`Patch`, `Collect`, `SubmitForm`) : `Record`, `Column` (colonne rejetée), `Message`, `Error` ; vide après une écriture réussie, et toujours sur une collection. Le `Remove` d'une ligne introuvable n'y figure pas (son erreur revient à l'appelant). `Revert` les efface ;
+  - `Choices(T.Col)` : valeurs du choix ;
+  - `Defaults(T)` : record de la forme de `T`, valeurs par défaut des colonnes d'après le `.msapr` (booléen, choix), vide sinon ;
+  - `DataSourceInfo(T, info, Col)` : `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies.
 
-**Limites.** Composants, timers, `App.ActiveScreen` ; `Valid` d'un formulaire toujours vrai (pas de validation des cartes) ; galeries imbriquées (les `Items` de la galerie intérieure ne voient pas le `ThisItem` de l'extérieure) ; galeries et formulaires vérifiés sur des collections seulement, pas sur une table Dataverse. Une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur.
+  Sans effet : `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Concurrent`. Les autres fonctions canvas donnent une erreur « non pris en charge ».
+- **Test Studio** : `OnTestCaseStart`, `OnTestCaseComplete` (son erreur fait échouer le cas), `OnTestSuiteComplete` (son erreur est signalée sur la suite) ; un cas sans étape est ignoré, comme dans Studio.
 
-**Écart connu.** `Set(v, {a: 1}); Set(v, {b: 2})` : Studio type `v` par l'union des champs, que le `Set` du moteur refuse ensuite pour un record incomplet.
+**Limites.**
+
+- Composants de bibliothèque, connecteurs, Dataverse en direct.
+- Contraintes de Dataverse : seule la longueur maximale d'un texte est vérifiée à l'écriture (pas `Required`, `MinValue`, `MaxValue`). Le `Message` d'une erreur d'écriture est celui du runtime, pas celui du serveur.
+- Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite du moteur Power Fx 1.8.1.
+- Une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur.
 
 ## Tests du moteur
 
-`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de trois apps (`fixtures/apps`), lecture des éléments et des tables Dataverse, erreurs de chargement.
+`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de quatre apps (`fixtures/apps`), lecture des éléments, des tables Dataverse et des données de test, erreurs de chargement.
 
 | App | Contenu |
 |---|---|
-| `Runtime` | écrite pour le moteur : saisie, collections, navigation, contexte, formules nommées, galerie, formulaire, listes de choix |
+| `Runtime` | écrite pour le moteur (reprise de pp-toolkit) : saisie, collections, navigation, contexte, formules nommées, galeries (imbriquées), formulaires (validation), listes de choix, composants locaux, timers, fonctions canvas, `_runtime.yaml` |
+| `Donnees` | reprise de pp-toolkit : tables Dataverse avec données de test (YAML et CSV), lookups et relations, `Errors`, `Defaults`, `DataSourceInfo` |
 | `TestStudio` | copie de pp-toolkit (`pptst_pptestsstudio`) : plusieurs suites, `_app.yaml` |
-| `Dataverse` | copie de pp-toolkit (`pptst_testcomposants`) : tables Dataverse et choix, composant de bibliothèque ; cas « écart connu » |
+| `Dataverse` | copie de pp-toolkit (`pptst_testcomposants`) : tables Dataverse et choix, composant de bibliothèque |
 
 ## Ce que fournit Power Fx open source
 
@@ -68,4 +97,4 @@ Une couche par dossier de `engine/src/` :
 
 Ce qu'il ne fournit pas : les fonctions canvas, qui sont des effets sur l'environnement (`Navigate`, `Notify`, `Reset`, `SubmitForm`…), et le rendu des contrôles. `Microsoft.PowerFx.Connectors` est un client OData / HTTP vers de vrais services, sans mode local, et n'est pas nécessaire : une source locale se branche par `TableValue`.
 
-Le code du moteur vient du runtime de tests de pp-toolkit (octobre 2026) ; les deux projets évoluent séparément.
+Le code du moteur vient du runtime de tests de pp-toolkit (jusqu'au commit `8534f58`, novembre 2026) ; les deux projets évoluent séparément.

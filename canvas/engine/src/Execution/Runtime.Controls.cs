@@ -35,13 +35,21 @@ sealed partial class Runtime
         _rows.Clear();
         _selected.Clear();
         _forms.Clear();
+        ResetTimers();
     }
 
-    // Calculée (galerie, formulaire, sélection), sinon valeur saisie, formule, entrée qui l'initialise, défaut du catalogue
+    // Calculée (composant, timer, écran courant, galerie, formulaire, carte, sélection), sinon valeur saisie, formule, entrée
+    // qui l'initialise, défaut du catalogue
     public async Task<FormulaValue> PropertyAsync(Element e, string property, FormulaType type)
     {
+        if (await ComponentPropertyAsync(e, property, type) is { } c) return c;
+        if (TimerProperty(e, property) is { } timer) return timer;
+        if (e.Kind == ElementKind.App && property == "ActiveScreen")
+            return CurrentScreen != null && type is RecordType screen ? new ControlRecord(this, _elements[CurrentScreen], screen) : FormulaValue.NewBlank(type);
+        if (e.Kind == ElementKind.Screen && property == "Name") return FormulaValue.New(e.Name);
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;
         if (IsForm(e) && await FormPropertyAsync(e, property, type) is { } f) return f;
+        if (property == "Valid" && IsCard(e)) return FormulaValue.New(await CardValidAsync(e));
         if (e.Control != null && Selections.ContainsKey(e.Control) && property is "Selected" or "SelectedItems" or "SelectedText")
             return await SelectionPropertyAsync(e, property, type);
         if (_overrides.TryGetValue(await KeyAsync(e, property), out var value)) return Coerce(value, type);
@@ -51,9 +59,13 @@ sealed partial class Runtime
         return FormulaValue.NewBlank(type);
     }
 
-    // Clé d'une valeur saisie : contrôle et propriété, et ligne pour un contrôle de galerie
-    async Task<string> KeyAsync(Element e, string property) =>
-        GalleryOf(e) is { } g ? $"{e.Name}.{property}#{await RowAsync(g)}" : $"{e.Name}.{property}";
+    // Clé d'une valeur saisie : contrôle et propriété, lignes pour un contrôle de galerie (« #2#1 » dans une galerie imbriquée),
+    // instance pour un contrôle de composant
+    async Task<string> KeyAsync(Element e, string property)
+    {
+        var key = GalleryOf(e) is { } g ? $"{e.Name}.{property}{await OuterRowsAsync(g)}#{await RowAsync(g)}" : $"{e.Name}.{property}";
+        return CurrentInstance(e) is { } instance ? $"{instance.Name}/{key}" : key;
+    }
 
     // SetProperty(Ctrl.Prop, v) : valeur saisie, puis OnChange (OnCheck / OnUncheck pour un booléen)
     async Task<FormulaValue> SetPropertyAsync(string target, FormulaValue value)
@@ -65,11 +77,12 @@ sealed partial class Runtime
         return value is BooleanValue b ? await RunAsync(e, b.Value ? "OnCheck" : "OnUncheck") : FormulaValue.New(true);
     }
 
-    // Reset : valeurs saisies effacées ; galerie : sélection par défaut
+    // Reset : valeurs saisies effacées ; galerie : sélection par défaut ; timer : arrêté, Value à 0
     void ResetControl(Element e)
     {
+        ResetTimer(e.Name);
         foreach (var key in _overrides.Keys.Where(k => k.StartsWith(e.Name + ".", StringComparison.Ordinal)).ToList()) _overrides.Remove(key);
-        _selected.Remove(e.Name);
+        foreach (var key in _selected.Keys.Where(k => k == e.Name || k.StartsWith(e.Name + "#", StringComparison.Ordinal)).ToList()) _selected.Remove(key);
     }
 
     // ---- Listes de choix ----

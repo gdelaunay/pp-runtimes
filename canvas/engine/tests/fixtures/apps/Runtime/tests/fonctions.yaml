@@ -1,0 +1,30 @@
+# Fonctions canvas du runtime (node engine/fx/runtime-test.mjs)
+Suite: Fonctions
+Cases:
+  - Name: User et Param
+    Steps:
+      - Assert(User().FullName = "Ana Test" && User().Email = "ana@test.fr", User().FullName)
+      - Assert(Param("mode") = "demo" && IsBlank(Param("absent")))
+  - Name: Launch
+    Steps:
+      - Launch("https://example.com")
+  - Name: SaveData, LoadData, ClearData
+    Steps:
+      - SaveData(Taches, "cache")
+      - Clear(Taches)
+      - LoadData(Taches, "cache")
+      - Assert(CountRows(Taches) = 2)
+      - LoadData(Taches, "cache")
+      - Assert(CountRows(Taches) = 4, "LoadData ajoute")
+      - ClearData("cache")
+      - LoadData(Taches, "cache", true)
+  - Name: Stockage propre au cas (échec)
+    Steps:
+      - LoadData(Taches, "cache")
+  - Name: Errors vide sur une collection
+    Steps:
+      - |-
+        IfError(Remove(Taches, {Nom: "Absente", Fait: false}), Notify("échec"))
+      - Assert(IsEmpty(Errors(Taches)), "Errors ne voit que les sources Dataverse")
+      - SubmitForm(frmObligatoire)
+      - Assert(IsEmpty(Errors(Taches)))

@@ -26,15 +26,13 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Contrôles** : composants locaux (propriétés d'entrée et de sortie, fonctions `OutputFunction`, `Action`, `Event`), timers, validation des formulaires (`Valid` des cartes et du formulaire), galeries imbriquées (`ThisItem` de la galerie extérieure dans les `Items` de l'intérieure), `App.ActiveScreen`.
-2. **`Set` canvas** : compléter un record incomplet au lieu de le refuser (écart connu du README).
-3. **Sources de données** : charger les lignes depuis un CSV ou un JSON (`tests/data/<Table>.json`) vers un `TableValue`, typées d'après les métadonnées (`.msapr`, ou `tables/*.yaml` de pp-toolkit) : choix, lookups, relations, clés pour `Patch`. Vérifier alors galeries et formulaires sur de vraies tables. Connecteurs Dataverse plus tard : en direct pour l'intégration, simulés pour le hors ligne et la CI.
-4. **Fonctions canvas restantes** : `SubmitForm` et les autres fonctions de formulaire, `User`, `Errors`, `Revert`, `Relate` / `Unrelate`, `SaveData` / `LoadData`, `Launch` et `Param` avec des valeurs configurables, `Choices` et `DataSourceInfo` sur les vraies colonnes ; `Concurrent` peut rester séquentiel.
-5. **Tests** : rapport JUnit pour la CI, données de test.
-6. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
-7. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
-8. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
-9. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
+1. **Fonctions canvas restantes** : `Relate` / `Unrelate` ; `Concurrent` peut rester séquentiel.
+2. **Rapport JUnit** pour la CI.
+3. **Connecteurs et Dataverse en direct** : en direct pour l'intégration, simulés pour le hors ligne et la CI.
+4. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
+5. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
+6. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
+7. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
 
 ## Pièges
 

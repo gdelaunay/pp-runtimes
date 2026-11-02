@@ -1,4 +1,4 @@
-// Archive .msapr d'une app (zip écrit par Studio) : sources de données, choix Dataverse, thèmes modernes
+// Archive .msapr d'une app (zip écrit par Studio) : sources de données (colonnes, contraintes, défauts), choix Dataverse, thèmes modernes
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -27,6 +27,7 @@ sealed class Msapr(string file)
     {
         var sources = new List<DataSource>();
         var optionSets = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var optionValues = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
         var booleanSets = new HashSet<string>(StringComparer.Ordinal);
 
         // Thèmes modernes (App.Theme = PowerAppsTheme) : noms connus, non typés
@@ -34,7 +35,7 @@ sealed class Msapr(string file)
             if (Str(theme?["EntityName"]) is { } name) sources.Add(new DataSource(name, null, null));
 
         var all = Array(Read("References/DataSources.json")?["DataSources"]).OfType<JsonObject>().ToList();
-        var choices = OptionSetColumns(all, optionSets, booleanSets);
+        var choices = OptionSetColumns(all, optionSets, optionValues, booleanSets);
 
         foreach (var s in all)
         {
@@ -60,13 +61,19 @@ sealed class Msapr(string file)
                 var columnType = ColumnType(a);
                 // Colonnes techniques (xxxname, identifiant d'une image…) : absentes des formules, sauf l'image elle-même
                 if (a["IsValidForRead"]?.GetValueKind() == JsonValueKind.False || (Str(a["AttributeOf"]) != null && columnType != "Image")) continue;
-                var column = new Column(logical, Display(logical, Label(a["DisplayName"])), columnType);
+                var column = new Column(logical, Display(logical, Label(a["DisplayName"])), columnType,
+                    Required: Str(a["RequiredLevel"]?["Value"]) is "ApplicationRequired" or "SystemRequired",
+                    MaxLength: Number(a["MaxLength"]), MinValue: Number(a["MinValue"]), MaxValue: Number(a["MaxValue"]));
                 if (columnType == "Lookup")
                 {
                     // Dans les formules, un lookup porte le nom de sa propriété de navigation (pptst_Projet)
                     var nav = Str(Array(meta["ManyToOneRelationships"]).FirstOrDefault(r => Str(r?["ReferencingAttribute"]) == logical)?["ReferencingEntityNavigationPropertyName"]);
                     var columnName = nav != null && Str(names?[nav]) != null ? nav : logical;
-                    column = column with { Name = columnName, Display = Display(columnName, column.Display), Targets = Array(a["Targets"]).Select(Str).OfType<string>().ToList() };
+                    column = column with
+                    {
+                        Name = columnName, Logical = columnName == logical ? null : logical, Display = Display(columnName, column.Display),
+                        Targets = Array(a["Targets"]).Select(Str).OfType<string>().ToList(),
+                    };
                 }
                 if (columnType is "Choice" or "Choices" or "Boolean")
                 {
@@ -75,7 +82,7 @@ sealed class Msapr(string file)
                     else if (columnType != "Boolean")
                         column = column with { Type = "Untyped" };
                 }
-                columns.Add(column);
+                columns.Add(column with { Default = DefaultValue(a, column, optionValues) });
             }
             // Relations 1-N : table des lignes liées (Projet.'Tâches pp')
             foreach (var r in Array(meta["OneToManyRelationships"]))
@@ -84,19 +91,35 @@ sealed class Msapr(string file)
                 if (nav != null && Str(names?[nav]) is { } display)
                     columns.Add(new Column(nav, display, "Relation", [Str(r?["ReferencingEntity"])!]));
             }
-            sources.Add(new DataSource(name, Str(s["LogicalName"]) ?? Str(meta["LogicalName"]), columns));
+            sources.Add(new DataSource(name, Str(s["LogicalName"]) ?? Str(meta["LogicalName"]), columns,
+                Str(meta["PrimaryIdAttribute"]), Str(meta["PrimaryNameAttribute"]), Str(s["EntitySetName"])));
         }
-        return new AppData(sources, optionSets, booleanSets);
+        return new AppData(sources, optionSets, optionValues, booleanSets);
+    }
+
+    // Valeur par défaut (Defaults) : booléen, choix en libellé (DefaultFormValue -1 : aucune)
+    static object? DefaultValue(JsonObject a, Column column, Dictionary<string, IReadOnlyDictionary<string, string>> optionValues)
+    {
+        var value = a["DefaultValue"] ?? (a["DefaultFormValue"] is { } f && Number(f) != -1 ? f : null);
+        if (value == null) return null;
+        var kind = value.GetValueKind();
+        if (column.Type == "Boolean") return kind is JsonValueKind.True or JsonValueKind.False ? kind == JsonValueKind.True : null;
+        if (column.Type != "Choice" || column.OptionSet == null || !optionValues.TryGetValue(column.OptionSet, out var labels)) return null;
+        var key = kind switch { JsonValueKind.True => "1", JsonValueKind.False => "0", JsonValueKind.Number => value.ToString(), _ => null };
+        return key != null ? labels.GetValueOrDefault(key) : null;
     }
 
     // Choix de l'app : entrées OptionSetInfo (nom dans les formules, valeurs, choix Oui/Non), indexées par « Table|colonne »
-    static Dictionary<string, string> OptionSetColumns(List<JsonObject> all, Dictionary<string, IReadOnlyList<string>> optionSets, HashSet<string> booleanSets)
+    static Dictionary<string, string> OptionSetColumns(List<JsonObject> all, Dictionary<string, IReadOnlyList<string>> optionSets,
+        Dictionary<string, IReadOnlyDictionary<string, string>> optionValues, HashSet<string> booleanSets)
     {
         var byColumn = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var s in all)
         {
             if (Str(s["Type"]) != "OptionSetInfo" || Str(s["DisplayName"]) is not { } name) continue;
-            optionSets[name] = (s["OptionSetInfoNameMapping"] as JsonObject)?.Select(p => Str(p.Value)).OfType<string>().ToList() ?? [];
+            var mapping = (s["OptionSetInfoNameMapping"] as JsonObject)?.Where(p => Str(p.Value) != null).ToDictionary(p => p.Key, p => Str(p.Value)!) ?? [];
+            optionSets[name] = mapping.Values.ToList();
+            optionValues[name] = mapping;
             booleanSets.Remove(name);
             if (s["OptionSetIsBooleanValued"]?.GetValueKind() == JsonValueKind.True) booleanSets.Add(name);
             var refs = (s["OptionSetReference"] as JsonObject)?.Select(p => p.Value).ToList() ?? [];
@@ -139,6 +162,8 @@ sealed class Msapr(string file)
         if (node?.GetValueKind() != JsonValueKind.String) return node;
         try { return JsonNode.Parse(node.GetValue<string>()); } catch (JsonException) { return null; }
     }
+
+    static double? Number(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number ? node.GetValue<double>() : null;
 
     static string? Str(JsonNode? node) => node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
 

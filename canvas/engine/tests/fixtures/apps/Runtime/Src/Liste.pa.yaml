@@ -59,3 +59,44 @@ Screens:
           Properties:
             OnCheck: =Set(urgent, true)
             OnUncheck: =Set(urgent, false)
+      - frmObligatoire:
+          Control: Form
+          Layout: Vertical
+          Properties:
+            DataSource: =Taches
+            DefaultMode: =FormMode.New
+            OnFailure: =Set(echec, true)
+          Children:
+            - crdObligatoire:
+                Control: TypedDataCard
+                Variant: ClassicTextualEdit
+                Properties:
+                  DataField: ="Nom"
+                  Required: =true
+                  Update: =txtObligatoire.Text
+                Children:
+                  - txtObligatoire:
+                      Control: Classic/TextInput
+                      Properties:
+                        Default: =""
+      - galProjets:
+          Control: Gallery
+          Variant: Vertical
+          Properties:
+            Items: =Projets
+          Children:
+            - lblCompte:
+                Control: Label
+                Properties:
+                  Text: |-
+                    =ThisItem.Nom & " : " & CountRows(galSous.AllItems)
+            - galSous:
+                Control: Gallery
+                Variant: Vertical
+                Properties:
+                  Items: =Filter(SousTaches, Projet = ThisItem.Nom)
+                Children:
+                  - txtSous:
+                      Control: Classic/TextInput
+                      Properties:
+                        Default: =ThisItem.Titre

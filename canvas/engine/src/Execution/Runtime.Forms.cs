@@ -12,6 +12,7 @@ sealed partial class Runtime
         public RecordValue? Record;      // enregistrement affiché après un SubmitForm (sinon Item)
         public RecordValue? LastSubmit;
         public string Error = "";
+        public string ErrorKind = "None";
     }
 
     // État des formulaires d'une exécution
@@ -63,18 +64,41 @@ sealed partial class Runtime
             case "Unsaved":
                 return FormulaValue.New(_overrides.Keys.Any(k => _elements.TryGetValue(k[..k.IndexOf('.')], out var e) && InForm(e, f)));
             case "Valid":
-                return FormulaValue.New(true);
+                return FormulaValue.New(await FormValidAsync(f));
             case "Error":
                 return FormulaValue.New(state.Error);
+            case "ErrorKind":
+                return await EvalAsync(null, $"ErrorKind.{state.ErrorKind}", false, type);
         }
         return null;
+    }
+
+    // Carte de formulaire : enfant direct avec un DataField
+    bool IsCard(Element e) => e.Parent != null && _elements.TryGetValue(e.Parent, out var f) && IsForm(f) && Formula(e, "DataField") != null;
+
+    IEnumerable<Element> Cards(Element f) => _elements.Values.Where(e => e.Parent == f.Name && Formula(e, "DataField") != null);
+
+    // Carte invalide : Required et valeur de son Update vide (doc Microsoft : Card control, Form control). Les contraintes de la
+    // colonne (longueur…) ne rejettent rien dans Studio : le champ de saisie tronque (vérifié dans Power Apps)
+    async Task<bool> CardValidAsync(Element card)
+    {
+        if (card.Formulas.GetValueOrDefault("Update") is not { } update) return true;
+        if (await EvalAsync(card, update.Text, false, null) is not (BlankValue or StringValue { Value: "" })) return true;
+        return !(Formula(card, "Required") is { } required && await EvalAsync(card, required, false, null) is BooleanValue { Value: true });
+    }
+
+    async Task<bool> FormValidAsync(Element f)
+    {
+        foreach (var card in Cards(f))
+            if (!await CardValidAsync(card)) return false;
+        return true;
     }
 
     // Modifications du formulaire : DataField de chaque carte → valeur de son Update ; null si une carte est en erreur
     async Task<RecordValue?> UpdatesAsync(Element f)
     {
         var fields = new List<NamedValue>();
-        foreach (var card in _elements.Values.Where(e => e.Parent == f.Name))
+        foreach (var card in Cards(f))
         {
             if (Formula(card, "DataField") is not { } dataField || card.Formulas.GetValueOrDefault("Update") is not { } update) continue;
             var name = Text(await EvalAsync(card, dataField, false, null));
@@ -93,11 +117,11 @@ sealed partial class Runtime
             case "SubmitForm":
                 return await SubmitAsync(f, state);
             case "NewForm" or "EditForm" or "ViewForm":
-                (state.Mode, state.Record, state.Error) = (action[..^4], null, "");
+                (state.Mode, state.Record, state.Error, state.ErrorKind) = (action[..^4], null, "", "None");
                 ResetFormControls(f);
                 return FormulaValue.New(true);
             default:
-                (state.Mode, state.Record, state.Error) = (await DefaultModeAsync(f), null, "");
+                (state.Mode, state.Record, state.Error, state.ErrorKind) = (await DefaultModeAsync(f), null, "", "None");
                 ResetFormControls(f);
                 return await RunAsync(f, "OnReset");
         }
@@ -108,11 +132,22 @@ sealed partial class Runtime
         foreach (var e in _elements.Values.Where(e => InForm(e, f))) ResetControl(e);
     }
 
-    // SubmitForm : Patch de l'enregistrement (mode Edit) ou Collect d'un nouveau (mode New) dans DataSource, puis OnSuccess
-    // (le formulaire passe en mode Edit sur l'enregistrement soumis) ou OnFailure
+    // Nom de la source d'un formulaire (DataSource : =Taches, ='Projets pp')
+    static string FormSourceName(string formula) =>
+        formula.Trim() is var t && t.StartsWith('\'') && t.EndsWith('\'') ? t[1..^1].Replace("''", "'") : formula.Trim();
+
+    // SubmitForm : mode View, sans effet. Formulaire invalide : rien n'est écrit (Error, ErrorKind.Validation), puis OnFailure.
+    // Sinon Patch de l'enregistrement (mode Edit) ou Collect d'un nouveau (mode New) dans DataSource, puis OnSuccess (le
+    // formulaire passe en mode Edit sur l'enregistrement soumis) ou OnFailure (ErrorKind.Sync, erreur notée pour Errors)
     async Task<FormulaValue> SubmitAsync(Element f, FormState state)
     {
+        if (state.Mode == "View") return FormulaValue.New(true);
         if (Formula(f, "DataSource") is not { } source) return Error($"{f.Name} : DataSource absent", null);
+        if (!await FormValidAsync(f))
+        {
+            (state.Error, state.ErrorKind) = ("Valeur obligatoire absente", "Validation");
+            return await RunAsync(f, "OnFailure");
+        }
         var updates = await UpdatesAsync(f);
         FormulaValue result;
         if (updates == null) result = Error($"{f.Name} : une carte est en erreur", null);
@@ -127,9 +162,12 @@ sealed partial class Runtime
         if (result is not RecordValue submitted)
         {
             state.Error = result is ErrorValue error ? Errors(error) : "échec de l'enregistrement";
+            state.ErrorKind = "Sync";
+            SetSourceErrors(FormSourceName(source), state.Error, state.ErrorKind, await FormRecordAsync(f));
             return await RunAsync(f, "OnFailure");
         }
-        (state.Mode, state.Record, state.LastSubmit, state.Error) = ("Edit", submitted, submitted, "");
+        (state.Mode, state.Record, state.LastSubmit, state.Error, state.ErrorKind) = ("Edit", submitted, submitted, "", "None");
+        SetSourceErrors(FormSourceName(source), null, "None", null);
         ResetFormControls(f);
         return await RunAsync(f, "OnSuccess");
     }

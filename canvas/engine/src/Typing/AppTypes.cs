@@ -10,6 +10,7 @@ using Microsoft.PowerFx.Core.Localization;
 using Microsoft.PowerFx.Core.Parser;
 using Microsoft.PowerFx.Core.Types;
 using Microsoft.PowerFx.Core.Utils;
+using Microsoft.PowerFx.Functions;
 using Microsoft.PowerFx.Syntax;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
@@ -52,6 +53,8 @@ sealed class AppTypes
     public SymbolTable Globals { get; }
     // Variables de contexte de chaque écran
     public IReadOnlyDictionary<string, SymbolTable> Contexts { get; }
+    // Tables Dataverse de l'app
+    public IReadOnlyDictionary<string, TableType> Tables => _tables;
     // Formules nommées de App.Formulas, dans l'ordre de déclaration
     public IReadOnlyList<(string Name, string Text)> NamedFormulas { get; }
 
@@ -119,12 +122,18 @@ sealed class AppTypes
             }
     }
 
-    // Arguments vérifiés et convertis comme pour une fonction standard (Text et Boolean acceptés pour Number, vérifié par compile_canvas)
+    // Arguments vérifiés et convertis comme pour une fonction standard (Text et Boolean acceptés pour Number, vérifié par compile_canvas).
+    // Exécution : confiée à l'ICanvasHost sous le nom « composant.fonction »
     sealed class ComponentFunctionInfo(string component, string name, DType returns, DType[] parameters, bool behavior)
         : BuiltinFunction(new DPath().Append(new DName(component)), name, name, (_) => name, FunctionCategories.Behavior,
-            returns, 0, parameters.Length, parameters.Length, parameters)
+            returns, 0, parameters.Length, parameters.Length, parameters), IFunctionInvoker
     {
         readonly int _arity = parameters.Length;
+
+        public Task<FormulaValue> InvokeAsync(FunctionInvokeInfo info, CancellationToken cancel) =>
+            info.FunctionServices?.GetService(typeof(ICanvasHost)) is ICanvasHost host
+                ? host.InvokeAsync($"{component}.{Name}", info.Args, info.ReturnType)
+                : Task.FromResult<FormulaValue>(FormulaValue.NewError(new ExpressionError { Message = $"{component}.{Name} : pas de runtime", Kind = ErrorKind.NotSupported }, info.ReturnType));
 
         public override bool IsSelfContained => !behavior;
 
@@ -217,15 +226,20 @@ sealed class AppTypes
         {
             var t = (prop, items) switch
             {
+                ("ActiveScreen", _) when e.Kind == ElementKind.App => ScreenRecord(),
                 ("Selected" or "LastSubmit" or "Updates", not null) => items.ToRecord(),
                 ("SelectedItems" or "AllItems", not null) => items,
                 _ => Types.Property(type, _enums),
             };
             try { record = record.Add(prop, t); } catch (ArgumentException) { }
         }
-        if (e.Kind == ElementKind.App && !e.Props.ContainsKey("ActiveScreen")) record = record.Add("ActiveScreen", Types.Opaque);
+        if (e.Kind == ElementKind.App && !e.Props.ContainsKey("ActiveScreen")) record = record.Add("ActiveScreen", ScreenRecord());
         return _records[e.Name] = record;
     }
+
+    // App.ActiveScreen : propriétés d'un écran et Name (vérifié par compile_canvas)
+    FormulaType ScreenRecord() =>
+        _app.Elements.FirstOrDefault(s => s.Kind == ElementKind.Screen) is { } screen ? Record(screen).Add("Name", FormulaType.String) : Types.Opaque;
 
     // Portée d'une formule : paramètres, enregistrements locaux, ThisItem (Studio n'expose pas les colonnes de la ligne
     // sans ThisItem.), variables de contexte de l'écran ; Self et Parent via le moteur
@@ -238,7 +252,8 @@ sealed class AppTypes
 
         var e = source.Owner;
         var scope = e?.ItemScope;
-        if (scope == e?.Name && source.Property == e?.Items) scope = null;
+        // Items d'une galerie : ThisItem de la galerie qui l'englobe
+        if (scope == e?.Name && source.Property == e?.Items) scope = e?.OuterScope;
         if (scope != null)
         {
             if (Items(scope) is { } items)

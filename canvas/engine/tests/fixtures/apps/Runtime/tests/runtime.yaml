@@ -1,4 +1,4 @@
-# Statut attendu de chaque cas : tests/TestStudioTests.cs
+# Cas « … (échec) » : doivent échouer ; les autres : réussir (node engine/fx/runtime-test.mjs)
 Suite: Runtime
 Cases:
   - Name: Démarrage
@@ -12,6 +12,10 @@ Cases:
       - Assert(CountRows(Taches) = 3 && Last(Taches).Nom = "Tester")
       - Assert(txtNom.Text = "Nouvelle", "Reset")
       - Assert(Total = 3 && lblTitre.Text = "Tâches (3) — Ana — 1", lblTitre.Text)
+  - Name: Texte d'une formule numérique
+    Steps:
+      - Set(gNum, 1)
+      - Assert(lblNombre.Text = "1", lblNombre.Text)
   - Name: Self
     Steps:
       - Assert(btnAjouter.Text = "Ajouter", btnAjouter.Text)
@@ -38,3 +42,16 @@ Cases:
   - Name: Formule invalide (échec)
     Steps:
       - Assert(inconnu = 1)
+  - Name: Erreur de OnTestCaseComplete (échec)
+    Steps:
+      - Assert(true)
+  - Name: Set d'un record aux champs différents
+    Steps:
+      - Assert(v.Nom = "y" && v.Ville = "Brest" && IsBlank(v.Age))
+  - Name: App.ActiveScreen
+    Steps:
+      - Assert(App.ActiveScreen.Name = "Accueil", App.ActiveScreen.Name)
+      - Assert(App.ActiveScreen = Accueil && App.ActiveScreen <> Detail)
+      - Navigate(Detail)
+      - Assert(App.ActiveScreen.Name = "Detail", App.ActiveScreen.Name)
+      - Assert(App.ActiveScreen = Detail)

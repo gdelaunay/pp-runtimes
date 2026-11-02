@@ -1,13 +1,15 @@
-// Tests Test Studio d'une app : tests/<suite>.yaml (une suite par fichier) et tests/_app.yaml (propriétés globales :
-// OnTestCaseStart, OnTestCaseComplete, OnTestSuiteComplete). Format : docs/tests.md de pp-toolkit.
-// Sans Id, une suite ou un cas est identifié par son nom.
+// Tests Test Studio d'une app : tests/<suite>.yaml (une suite par fichier), tests/_app.yaml (propriétés globales :
+// OnTestCaseStart, OnTestCaseComplete, OnTestSuiteComplete), et pour l'exécution locale tests/_runtime.yaml (User(), Param())
+// et tests/data (TestData). Format : docs/tests.md de pp-toolkit. Sans Id, une suite ou un cas est identifié par son nom.
+using PpCanvas.Execution;
 using PpCanvas.Loading;
+using PpCanvas.Model;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;
 
 namespace PpCanvas.Testing;
 
-sealed record AppTests(IReadOnlyDictionary<string, string> Properties, IReadOnlyList<TestSuite> Suites);
+sealed record AppTests(IReadOnlyDictionary<string, string> Properties, IReadOnlyList<TestSuite> Suites, RunContext Context);
 sealed record TestSuite(string Id, string Name, string? Description, IReadOnlyList<TestCase> Cases);
 sealed record TestCase(string Id, string Name, string? Description, IReadOnlyList<TestStep> Steps);
 sealed record TestStep(string? Description, string Formula);
@@ -32,15 +34,37 @@ static class TestLoader
     }
 
     static readonly IDeserializer Yaml = new DeserializerBuilder().IgnoreUnmatchedProperties().Build();
+    static readonly string[] UserFields = ["FullName", "Email", "Image", "EntraObjectId"];
 
-    public static AppTests Load(string appDir)
+    public static AppTests Load(string appDir, CanvasApp app)
     {
         var dir = Path.Combine(appDir, "tests");
-        if (!Directory.Exists(dir)) return new AppTests(new Dictionary<string, string>(), []);
-        var app = Path.Combine(dir, "_app.yaml");
-        var properties = File.Exists(app) ? Read<Dictionary<string, string>?>(app) : null;
-        var suites = Directory.EnumerateFiles(dir, "*.yaml").Where(f => f != app).Order(StringComparer.Ordinal).Select(Suite).ToList();
-        return new AppTests(properties ?? [], suites);
+        if (!Directory.Exists(dir)) return new AppTests(new Dictionary<string, string>(), [], RunContext.Empty);
+        var appFile = Path.Combine(dir, "_app.yaml");
+        var runtimeFile = Path.Combine(dir, "_runtime.yaml");
+        var properties = File.Exists(appFile) ? Read<Dictionary<string, string>?>(appFile) : null;
+        var suites = Directory.EnumerateFiles(dir, "*.yaml").Where(f => f != appFile && f != runtimeFile).Order(StringComparer.Ordinal).Select(Suite).ToList();
+        var (user, parameters) = File.Exists(runtimeFile) ? Runtime(runtimeFile) : ([], []);
+        return new AppTests(properties ?? [], suites, new RunContext(TestData.Load(appDir, app.Data), user, parameters));
+    }
+
+    // _runtime.yaml : User (FullName, Email, Image, EntraObjectId) et Params (nom: valeur), valeurs simples
+    static (Dictionary<string, string> User, Dictionary<string, string> Params) Runtime(string file)
+    {
+        static InvalidDataException Invalid(string message) => new($"tests/_runtime.yaml : {message}");
+        var data = Read<Dictionary<string, object?>?>(file) ?? [];
+        var unknown = data.Keys.Except(["User", "Params"]).ToList();
+        if (unknown.Count > 0) throw Invalid($"clé(s) inconnue(s) {string.Join(", ", unknown)} (User, Params)");
+        Dictionary<string, string> Map(string key)
+        {
+            if (data.GetValueOrDefault(key) is not { } value) return [];
+            if (value is not Dictionary<object, object?> map) throw Invalid($"{key} : clés et valeurs attendues");
+            return map.ToDictionary(p => p.Key.ToString()!, p => p.Value as string ?? throw Invalid($"{key}.{p.Key} : valeur simple attendue"));
+        }
+        var user = Map("User");
+        var extra = user.Keys.Except(UserFields).ToList();
+        if (extra.Count > 0) throw Invalid($"User : champ(s) inconnu(s) {string.Join(", ", extra)} ({string.Join(", ", UserFields)})");
+        return (user, Map("Params"));
     }
 
     static TestSuite Suite(string file)

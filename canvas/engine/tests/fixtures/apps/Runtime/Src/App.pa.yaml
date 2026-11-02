@@ -5,4 +5,11 @@ App:
       Titre = "Tâches (" & Total & ")";
     OnStart: |-
       =Set(utilisateur, "Ana");
-      ClearCollect(Taches, {Nom: "Écrire", Fait: false}, {Nom: "Relire", Fait: true})
+      Set(gDebuts, 0); Set(gFins, 0); Set(gTours, 0); Set(gLancer, false); Set(gDurees, false); Set(gCourt, 0); Set(gLong, 0);
+      Set(gCycle, false); Set(gCycleRepete, false); Set(gPas, false); Set(gDebutCycle, -1); Set(gFinCycle, -1); Set(gFinsCycle, 0);
+      Set(gTotal, 0); Set(gReset, ""); Set(gFini, "");
+      Set(v, {Nom: "x", Age: 3});
+      Set(v, {Nom: "y", Ville: "Brest"});
+      ClearCollect(Taches, {Nom: "Écrire", Fait: false}, {Nom: "Relire", Fait: true});
+      ClearCollect(Projets, {Nom: "P1"}, {Nom: "P2"});
+      ClearCollect(SousTaches, {Projet: "P1", Titre: "a"}, {Projet: "P1", Titre: "b"}, {Projet: "P2", Titre: "c"})

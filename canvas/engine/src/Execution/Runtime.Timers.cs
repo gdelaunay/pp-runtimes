@@ -1,0 +1,99 @@
+// Timers, sur une horloge virtuelle (en ms) : le temps n'avance qu'à la fin d'une étape de test, quand le runtime n'a plus
+// rien à faire, jusqu'à la prochaine échéance. Un timer démarre (OnTimerStart) quand son écran s'affiche avec AutoStart, ou
+// quand Start passe à vrai ; son échéance est son démarrage plus Duration. À l'échéance : OnTimerEnd, puis redémarrage s'il
+// est en Repeat. Value : temps écoulé depuis le démarrage, relevé à chaque avancée. Timers des autres écrans en pause (AutoPause).
+// Comportements relevés dans Power Apps : OnTimerStart voit la valeur précédente (fin de cycle, ou 0 au premier démarrage) ;
+// Start à faux fige Value et le démarrage suivant reprend là où le timer s'était arrêté ; Reset arrête le timer et remet Value à 0.
+using Microsoft.PowerFx.Types;
+using PpCanvas.Model;
+
+namespace PpCanvas.Execution;
+
+sealed partial class Runtime
+{
+    double _now;
+    // Timer en cours → (démarrage, échéance) ; Start lu à la dernière observation
+    readonly Dictionary<string, (double Start, double End)> _running = new(StringComparer.Ordinal);
+    readonly Dictionary<string, bool> _starts = new(StringComparer.Ordinal);
+    // Value affichée : mise à jour à chaque avancée du temps seulement (dans Power Apps, jamais de valeur intermédiaire relevée)
+    readonly Dictionary<string, double> _values = new(StringComparer.Ordinal);
+    // Timer arrêté par Start à faux → temps écoulé, repris au démarrage suivant
+    readonly Dictionary<string, double> _paused = new(StringComparer.Ordinal);
+
+    void ResetTimers()
+    {
+        _now = 0;
+        _running.Clear();
+        _starts.Clear();
+        _values.Clear();
+        _paused.Clear();
+    }
+
+    List<Element> TimersOn(string screen) => _elements.Values.Where(e => e.Control == "Timer" && e.Screen == screen).ToList();
+
+    async Task<bool> IsTrueAsync(Element e, string property) => await PropertyAsync(e, property, FormulaType.Boolean) is BooleanValue { Value: true };
+
+    async Task<FormulaValue> StartTimerAsync(Element timer)
+    {
+        if (_running.ContainsKey(timer.Name)) return FormulaValue.New(true);
+        var duration = await PropertyAsync(timer, "Duration", FormulaType.Number) is NumberValue n ? Math.Max(n.Value, 0) : 60000;
+        var elapsed = _paused.Remove(timer.Name, out var p) ? Math.Min(p, duration) : 0;
+        _running[timer.Name] = (_now - elapsed, _now - elapsed + duration);
+        return await RunAsync(timer, "OnTimerStart");
+    }
+
+    void StopTimer(string name)
+    {
+        if (_running.Remove(name)) _paused[name] = _values.GetValueOrDefault(name);
+    }
+
+    // Reset(timer) : arrêté, Value à 0
+    void ResetTimer(string name)
+    {
+        _running.Remove(name);
+        _paused.Remove(name);
+        _values.Remove(name);
+    }
+
+    // Value d'un timer : temps écoulé depuis son démarrage, 0 avant le premier
+    FormulaValue? TimerProperty(Element e, string property) =>
+        e.Control == "Timer" && property == "Value" ? FormulaValue.New(_values.GetValueOrDefault(e.Name)) : null;
+
+    // Écran affiché : timers en AutoStart ou dont Start est vrai
+    async Task<FormulaValue> ShowTimersAsync(string screen)
+    {
+        foreach (var timer in TimersOn(screen))
+        {
+            var start = _starts[timer.Name] = await IsTrueAsync(timer, "Start");
+            if ((start || await IsTrueAsync(timer, "AutoStart")) && await StartTimerAsync(timer) is ErrorValue error) return error;
+        }
+        return FormulaValue.New(true);
+    }
+
+    // Fin d'une étape : Start passé à vrai (démarrage) ou à faux (arrêt), puis le temps avance jusqu'à la prochaine échéance des
+    // timers de l'écran courant ; ceux qui l'atteignent se terminent
+    public async Task<FormulaValue> AdvanceTimersAsync()
+    {
+        if (CurrentScreen == null) return FormulaValue.New(true);
+        var timers = TimersOn(CurrentScreen);
+        foreach (var timer in timers)
+        {
+            var start = await IsTrueAsync(timer, "Start");
+            var was = _starts.GetValueOrDefault(timer.Name);
+            _starts[timer.Name] = start;
+            if (start && !was && await StartTimerAsync(timer) is ErrorValue error) return error;
+            if (!start && was) StopTimer(timer.Name);
+        }
+        var running = timers.Where(t => _running.ContainsKey(t.Name)).ToList();
+        if (running.Count == 0) return FormulaValue.New(true);
+        _now = running.Min(t => _running[t.Name].End);
+        foreach (var timer in running) _values[timer.Name] = _now - _running[timer.Name].Start;
+        foreach (var timer in running.Where(t => _running[t.Name].End <= _now))
+        {
+            _running.Remove(timer.Name);
+            if (await RunAsync(timer, "OnTimerEnd") is ErrorValue end) return end;
+            if (await IsTrueAsync(timer, "Repeat") && await StartTimerAsync(timer) is ErrorValue restart) return restart;
+        }
+        return FormulaValue.New(true);
+    }
+}

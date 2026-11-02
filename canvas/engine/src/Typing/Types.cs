@@ -30,8 +30,12 @@ static class Types
         "Hyperlink" => FormulaType.Hyperlink,
         "Blob" => FormulaType.Blob,
         _ when type.StartsWith("Enum:") && enums.TryGetValue(type[5..], out var os) => os.FormulaType,
+        "Enum:ErrorKind" => ErrorKindType,
         _ => Opaque,
     };
+
+    // Enum du moteur (Form.ErrorKind, Errors(T).Error), absent du catalogue des contrôles
+    public static readonly FormulaType ErrorKindType = new Engine(new PowerFxConfig()).Check("ErrorKind.None").ReturnType;
 
     // boolean : choix Oui/Non de Dataverse, utilisable comme booléen (Visible: =ThisItem.Actif, vérifié par compile_canvas)
     public static OptionSet MakeOptionSet(string name, IEnumerable<string> values, bool boolean = false)

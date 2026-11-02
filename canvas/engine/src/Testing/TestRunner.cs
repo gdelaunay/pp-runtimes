@@ -1,5 +1,6 @@
 // Exécution des tests Test Studio sur le runtime. Chaque cas part d'une app neuve (OnStart, écran de départ), joue
-// OnTestCaseStart, ses étapes dans l'ordre (arrêt au premier Assert faux ou à la première erreur), puis OnTestCaseComplete.
+// OnTestCaseStart, ses étapes dans l'ordre (arrêt au premier Assert faux ou à la première erreur ; timers avancés après chaque
+// étape, Execution/Runtime.Timers), puis OnTestCaseComplete.
 // OnTestSuiteComplete après le dernier cas de la suite.
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
@@ -10,8 +11,9 @@ namespace PpCanvas.Testing;
 
 enum CaseStatus { Passed, Failed, Skipped }
 
-// Step : numéro de l'étape en échec (1 pour la première)
-sealed record CaseReport(string Id, string Name, CaseStatus Status, int? Step, string? Message, IReadOnlyList<Trace> Traces, IReadOnlyList<string> Notifications);
+// Step : numéro de l'étape en échec (1 pour la première). Launches : appels à Launch, sans effet
+sealed record CaseReport(string Id, string Name, CaseStatus Status, int? Step, string? Message, IReadOnlyList<Trace> Traces,
+    IReadOnlyList<string> Notifications, IReadOnlyList<string> Launches);
 // Error : échec de OnTestSuiteComplete
 sealed record SuiteReport(string Id, string Name, IReadOnlyList<CaseReport> Cases, string? Error = null)
 {
@@ -46,7 +48,7 @@ sealed class TestRunner
         // Les formules des tests participent à l'inférence des types (Set dans une étape…)
         var scripts = tests.Suites.SelectMany(s => s.Cases).SelectMany(c => c.Steps).Select(s => new Script(s.Formula))
             .Concat(tests.Properties.Select(p => new Script(p.Value, Locals(p.Key))));
-        _runtime = new Runtime(app, scripts);
+        _runtime = new Runtime(app, scripts, tests.Context);
     }
 
     static RecordType? Locals(string property) => property switch
@@ -90,7 +92,7 @@ sealed class TestRunner
         _runtime.Reset();
         var start = DateTime.UtcNow;
         CaseReport Report(CaseStatus status, int? step, string? message) =>
-            new(c.Id, c.Name, status, step, message, [.. _runtime.Traces], [.. _runtime.Notifications]);
+            new(c.Id, c.Name, status, step, message, [.. _runtime.Traces], [.. _runtime.Notifications], [.. _runtime.Launches]);
 
         // Cas sans étape : non jouable dans Test Studio
         if (c.Steps.Count == 0) return Report(CaseStatus.Skipped, null, "aucune étape");
@@ -102,7 +104,7 @@ sealed class TestRunner
             failure = $"OnTestCaseStart : {e}";
         else
             for (var i = 0; i < c.Steps.Count; i++)
-                if (Failure(await _runtime.EvalAsync(null, c.Steps[i].Formula, true, null)) is { } message)
+                if ((Failure(await _runtime.EvalAsync(null, c.Steps[i].Formula, true, null)) ?? Failure(await _runtime.AdvanceTimersAsync())) is { } message)
                 {
                     (failedStep, failure) = (i + 1, message);
                     break;

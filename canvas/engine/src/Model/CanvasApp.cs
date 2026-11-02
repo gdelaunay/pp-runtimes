@@ -17,8 +17,10 @@ enum ElementKind { App, Screen, Component, Control }
 // Control : type du catalogue, CanvasComponent pour une instance de composant, null pour un type inconnu (opaque).
 // Screen : écran (ou définition de composant) qui contient l'élément, lui-même pour un écran ; null pour l'App.
 // ItemScope : galerie ou formulaire dont la ligne est en portée (ThisItem). Items : propriété qui fournit ses lignes.
-// Props : propriétés lisibles (entrées et sorties) et leur type. Defaults : formules par défaut du catalogue des
-// propriétés sans formule. Functions : fonctions d'un composant (Comp.Fn(x)).
+// Props : propriétés lisibles (entrées et sorties) et leur type. Defaults : formules par défaut des propriétés sans formule
+// (catalogue ; instance de composant : Default des entrées et des fonctions de l'instance). Functions : fonctions d'un
+// composant (Comp.Fn(x)). Component : définition d'une instance de composant. OuterScope : galerie imbriquée, portée de
+// ses Items (galerie ou formulaire qui l'englobe).
 sealed record Element(
     string Name,
     ElementKind Kind,
@@ -30,7 +32,9 @@ sealed record Element(
     IReadOnlyDictionary<string, string> Props,
     IReadOnlyDictionary<string, Formula> Formulas,
     IReadOnlyDictionary<string, string> Defaults,
-    IReadOnlyDictionary<string, ComponentFunction> Functions)
+    IReadOnlyDictionary<string, ComponentFunction> Functions,
+    string? Component = null,
+    string? OuterScope = null)
 {
     // Nom dans les formules
     public string Symbol => Kind == ElementKind.App ? "App" : Name;
@@ -48,18 +52,30 @@ sealed record ComponentFunction(string Returns, IReadOnlyList<Parameter> Params,
 
 sealed record Parameter(string Name, string Type);
 
-// Sources de données de l'app et choix Dataverse (nom dans les formules → valeurs) ; BooleanOptionSets : choix Oui/Non
+// Sources de données de l'app et choix Dataverse (nom dans les formules → libellés) ; OptionValues : valeur Dataverse →
+// libellé, par choix ; BooleanOptionSets : choix Oui/Non
 sealed record AppData(
     IReadOnlyList<DataSource> Sources,
     IReadOnlyDictionary<string, IReadOnlyList<string>> OptionSets,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> OptionValues,
     IReadOnlySet<string> BooleanOptionSets)
 {
-    public static readonly AppData Empty = new([], new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>());
+    public static readonly AppData Empty = new([], new Dictionary<string, IReadOnlyList<string>>(),
+        new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>());
 }
 
-// Table Dataverse typée (Columns) ou source opaque (connecteur, Excel, thème… : Columns null)
-sealed record DataSource(string Name, string? LogicalName, IReadOnlyList<Column>? Columns);
+// Table Dataverse typée (Columns) ou source opaque (connecteur, Excel, thème… : Columns null). PrimaryKey et PrimaryName :
+// noms logiques de la clé et du nom principal ; EntitySet : nom du jeu d'entités
+sealed record DataSource(string Name, string? LogicalName, IReadOnlyList<Column>? Columns,
+    string? PrimaryKey = null, string? PrimaryName = null, string? EntitySet = null);
 
 // Type : Text, Number, Boolean, DateTime, Date, Guid, Image, File, Untyped, Lookup et Relation (Targets : tables liées),
-// Choice et Choices (OptionSet : nom du choix)
-sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null);
+// Choice et Choices (OptionSet : nom du choix). Logical : nom logique d'un lookup (Name : sa propriété de navigation).
+// Required, MaxLength, MinValue, MaxValue : contraintes (DataSourceInfo, rejet à l'écriture). Default : valeur par défaut
+// (Defaults), booléen ou libellé d'un choix
+sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null,
+    string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null, object? Default = null)
+{
+    // Noms sous lesquels la colonne est désignée : formules, nom logique, nom d'affichage
+    public IEnumerable<string> Names => new[] { Name, Logical, Display }.OfType<string>();
+}

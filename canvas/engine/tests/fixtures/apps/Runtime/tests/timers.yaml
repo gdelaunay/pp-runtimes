@@ -1,0 +1,70 @@
+# Timers sur l'horloge virtuelle : le temps avance après chaque étape (node engine/fx/runtime-test.mjs)
+Suite: Timers
+Cases:
+  - Name: AutoStart à l'affichage de l'écran
+    Steps:
+      - Assert(gDebuts = 0)
+      - Select(btnDetail)
+      - Assert(gDebuts = 1 && gFins = 1, Text(gDebuts) & "/" & Text(gFins))
+      - Assert(gFins = 1, "un timer sans Repeat ne se termine qu'une fois")
+  - Name: Start et Repeat
+    Steps:
+      - Select(btnDetail)
+      - Set(gLancer, true)
+      - Assert(gTours = 1, Text(gTours))
+      - Assert(gTours = 2, Text(gTours))
+      - Set(gLancer, false)
+      - Assert(gTours = 3, Text(gTours))
+      - Assert(gTours = 3, "arrêté quand Start passe à faux")
+  - Name: Écran quitté
+    Steps:
+      - Select(btnDetail)
+      - Select(btnRetour)
+      - Set(gLancer, true)
+      - Assert(gTours = 0, Text(gTours))
+  - Name: Duration
+    Steps:
+      - Select(btnDetail)
+      - Set(gDurees, true)
+      - Assert(gCourt = 1 && gLong = 0 && tmrLong.Value = 1000, Text(gCourt) & "/" & Text(gLong) & "/" & Text(tmrLong.Value))
+      - Assert(gCourt = 2 && gLong = 0, Text(gCourt) & "/" & Text(gLong))
+      - Assert(gCourt = 2 && gLong = 1, "tmrLong à 2500 ms, avant le 3e tour de tmrCourt")
+      - Assert(gCourt = 3 && gLong = 1, Text(gCourt) & "/" & Text(gLong))
+  # Bords d'un cycle, relevés dans Power Apps (Duration 5000) ; tmrPas (1000 ms) fait avancer l'horloge en cours de cycle
+  - Name: Value à la fin sans Repeat
+    Steps:
+      - Select(btnDetail)
+      - Set(gCycle, true)
+      - Assert(gDebutCycle = 0 && gFinCycle = 2500 && gFinsCycle = 1, Text(gDebutCycle) & "/" & Text(gFinCycle))
+      - Assert(tmrCycle.Value = 2500, "Value gardée après la fin")
+  - Name: Redémarrage après une fin
+    Steps:
+      - Select(btnDetail)
+      - Set(gCycle, true)
+      - Set(gCycle, false)
+      - Set(gCycle, true)
+      - Assert(gDebutCycle = 2500 && gFinsCycle = 2, "OnTimerStart voit la valeur précédente")
+  - Name: Value au redémarrage d'un cycle en Repeat
+    Steps:
+      - Select(btnDetail)
+      - Set(gCycleRepete, true)
+      - Set(gCycle, true)
+      - Assert(gFinsCycle = 1 && gDebutCycle = 2500 && tmrCycle.Value = 2500, Text(gDebutCycle))
+      - Assert(gFinsCycle = 2 && gDebutCycle = 2500, Text(gFinsCycle))
+  - Name: Pause puis reprise
+    Steps:
+      - Select(btnDetail)
+      - Set(gPas, true); Set(gCycle, true)
+      - Set(gCycle, false)
+      - Assert(tmrCycle.Value = 1000, "Value figée à l'arrêt")
+      - Assert(tmrCycle.Value = 1000 && gFinsCycle = 0, Text(tmrCycle.Value))
+      - Set(gCycle, true)
+      - Assert(gDebutCycle = 1000 && tmrCycle.Value = 2000 && gFinsCycle = 0, "reprise là où le timer s'était arrêté")
+      - Assert(gFinsCycle = 1 && gFinCycle = 2500, "terminé après le temps restant")
+  - Name: Reset pendant un cycle
+    Steps:
+      - Select(btnDetail)
+      - Set(gPas, true); Set(gCycle, true)
+      - Reset(tmrCycle)
+      - Assert(tmrCycle.Value = 0, Text(tmrCycle.Value))
+      - Assert(tmrCycle.Value = 0 && gFinsCycle = 0, "le timer ne continue pas")

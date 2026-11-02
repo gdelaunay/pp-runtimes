@@ -9,3 +9,42 @@ Screens:
           Control: Classic/Button@2.2.0
           Properties:
             OnSelect: =Back()
+      - tmrAuto:
+          Control: Timer
+          Properties:
+            AutoStart: =true
+            OnTimerStart: =Set(gDebuts, gDebuts + 1)
+            OnTimerEnd: =Set(gFins, gFins + 1)
+      - tmrRepete:
+          Control: Timer
+          Properties:
+            Start: =gLancer
+            Repeat: =true
+            OnTimerEnd: =Set(gTours, gTours + 1)
+      - tmrCourt:
+          Control: Timer
+          Properties:
+            Start: =gDurees
+            Duration: =1000
+            Repeat: =true
+            OnTimerEnd: =Set(gCourt, gCourt + 1)
+      - tmrLong:
+          Control: Timer
+          Properties:
+            Start: =gDurees
+            Duration: =2500
+            OnTimerEnd: =Set(gLong, gLong + 1)
+      - tmrCycle:
+          Control: Timer
+          Properties:
+            Start: =gCycle
+            Duration: =2500
+            Repeat: =gCycleRepete
+            OnTimerStart: =Set(gDebutCycle, tmrCycle.Value)
+            OnTimerEnd: =Set(gFinCycle, tmrCycle.Value); Set(gFinsCycle, gFinsCycle + 1)
+      - tmrPas:
+          Control: Timer
+          Properties:
+            Start: =gPas
+            Duration: =1000
+            Repeat: =true

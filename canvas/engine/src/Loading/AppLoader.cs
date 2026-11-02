@@ -103,11 +103,13 @@ sealed class AppLoader
                 var type = DataType(Get(p, "DataType"));
                 var returns = DataType(Get(p, "ReturnType"));
                 var parameters = Parameters(p);
+                // Valeur par défaut d'une entrée, corps par défaut d'une fonction de l'instance : formule de l'instance à défaut
+                var fallback = Scalar(Get(p, "Default")) is ['=', .. var f] ? f : null;
                 switch (Scalar(Get(p, "PropertyKind")))
                 {
                     case "Input":
                         props[prop] = type;
-                        instanceInputs[prop] = new(type);
+                        instanceInputs[prop] = new(type, fallback);
                         break;
                     case "Output":
                         props[prop] = type;
@@ -123,11 +125,11 @@ sealed class AppLoader
                         break;
                     case "InputFunction":
                         functions[prop] = new(type, parameters, false, FunctionScope.Definition);
-                        instanceInputs[prop] = new(type, Params: parameters);
+                        instanceInputs[prop] = new(type, fallback, Params: parameters);
                         break;
                     case "Event":
                         functions[prop] = new(returns, parameters, true, FunctionScope.Definition);
-                        instanceInputs[prop] = new("Behavior", Params: parameters);
+                        instanceInputs[prop] = new("Behavior", fallback, Params: parameters);
                         break;
                 }
             }
@@ -182,10 +184,11 @@ sealed class AppLoader
         if (node is not YamlMappingNode) return;
         var typeName = (Scalar(Get(node, "Control")) ?? "").Split('@')[0];
         // Instance d'un composant local ; sinon contrôle du catalogue, ou opaque (type inconnu)
-        if (typeName == "CanvasComponent" && _components.TryGetValue(Scalar(Get(node, "ComponentName")) ?? "", out var component))
+        var componentName = Scalar(Get(node, "ComponentName")) ?? "";
+        if (typeName == "CanvasComponent" && _components.TryGetValue(componentName, out var component))
         {
             Add(name, ElementKind.Control, "CanvasComponent", parent.Name, parent.Screen, parent.Scope, null, component.Props, component.Functions,
-                Get(node, "Properties"), component.InstanceInputs);
+                Get(node, "Properties"), component.InstanceInputs, componentName);
             return;
         }
         var control = _catalog.Controls.GetValueOrDefault(typeName);
@@ -207,7 +210,10 @@ sealed class AppLoader
         // Galerie : ThisItem pour ses propres formules (sauf Items) et ses descendants ; formulaire : pour ses cartes
         var ownScope = replicates && items == "Items" ? name : parent.Scope;
         var childScope = replicates ? name : parent.Scope;
-        Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs);
+        // Galerie imbriquée : ses Items dans la portée de la galerie ou du formulaire qui l'englobe
+        var outerScope = ownScope == name ? parent.Scope : null;
+        Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs,
+            outerScope: outerScope);
         Children(Get(node, "Children"), new Container(name, parent.Screen, childScope, control, variant));
     }
 
@@ -232,7 +238,7 @@ sealed class AppLoader
 
     void Add(string name, ElementKind kind, string? control, string? parent, string? screen, string? itemScope, string? items,
         IReadOnlyDictionary<string, string> props, IReadOnlyDictionary<string, ComponentFunction> functions,
-        YamlNode? properties, IReadOnlyDictionary<string, PropertyDef> inputs)
+        YamlNode? properties, IReadOnlyDictionary<string, PropertyDef> inputs, string? component = null, string? outerScope = null)
     {
         var formulas = new Dictionary<string, Formula>();
         foreach (var (property, node) in Pairs(properties))
@@ -244,7 +250,7 @@ sealed class AppLoader
             formulas[property] = new Formula(value[1..], behavior, def?.Params?.ToDictionary(p => p.Name, p => p.Type));
         }
         var defaults = inputs.Where(p => p.Value.Default != null && !formulas.ContainsKey(p.Key)).ToDictionary(p => p.Key, p => p.Value.Default!);
-        _elements.Add(new Element(name, kind, control, parent, screen, itemScope, items, props, formulas, defaults, functions));
+        _elements.Add(new Element(name, kind, control, parent, screen, itemScope, items, props, formulas, defaults, functions, component, outerScope));
     }
 
     // ---- YAML ----

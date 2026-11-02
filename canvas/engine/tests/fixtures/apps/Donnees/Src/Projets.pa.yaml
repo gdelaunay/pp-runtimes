@@ -1,0 +1,54 @@
+Screens:
+  Projets:
+    Children:
+      - galProjets:
+          Control: Gallery
+          Variant: Vertical
+          Properties:
+            Items: ='Projets pp'
+          Children:
+            - lblProjet:
+                Control: Label
+                Properties:
+                  Text: =ThisItem.Nom
+      - galTaches:
+          Control: Gallery
+          Variant: Vertical
+          Properties:
+            Items: ='Tâches pp'
+          Children:
+            - lblTacheProjet:
+                Control: Label
+                Properties:
+                  Text: =ThisItem.Projet.Nom
+      - frmProjet:
+          Control: Form
+          Layout: Vertical
+          Properties:
+            DataSource: ='Projets pp'
+            Item: =galProjets.Selected
+          Children:
+            - crdNom:
+                Control: TypedDataCard
+                Variant: ClassicTextualEdit
+                Properties:
+                  DataField: ="pptst_nom"
+                  Default: =ThisItem.Nom
+                  Update: =txtNom.Text
+                Children:
+                  - txtNom:
+                      Control: Classic/TextInput
+                      Properties:
+                        Default: =Parent.Default
+            - crdCode:
+                Control: TypedDataCard
+                Variant: ClassicTextualEdit
+                Properties:
+                  DataField: ="pptst_code"
+                  Default: =ThisItem.'Code (maker)'
+                  Update: =txtCode.Text
+                Children:
+                  - txtCode:
+                      Control: Classic/TextInput
+                      Properties:
+                        Default: =Parent.Default

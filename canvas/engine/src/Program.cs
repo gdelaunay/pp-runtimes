@@ -16,7 +16,8 @@ List<SuiteReport> suites;
 try
 {
     var appDir = Path.GetFullPath(dir);
-    suites = await new TestRunner(AppLoader.Load(appDir), TestLoader.Load(appDir)).RunAsync();
+    var app = AppLoader.Load(appDir);
+    suites = await new TestRunner(app, TestLoader.Load(appDir, app)).RunAsync();
 }
 catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
 {

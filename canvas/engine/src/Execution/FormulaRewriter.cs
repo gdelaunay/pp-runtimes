@@ -1,26 +1,72 @@
 // Réécritures d'une formule avant son exécution par le moteur standard, pour ce que Studio accepte et pas lui :
-// Self et Parent → nom du contrôle ; SetProperty(Ctrl.Prop, v) → SetProperty("Ctrl.Prop", v) (la cible doit rester un
-// nom, pas une valeur) ; Filter(T, c1, c2) → Filter(T, (c1) && (c2)) (une seule condition pour le moteur).
+// - Self et Parent → nom du contrôle ;
+// - SetProperty(Ctrl.Prop, v) → SetProperty("Ctrl.Prop", v) (la cible doit rester un nom, pas une valeur) ;
+// - Set(v, x) → __Set("v", x) (record aux champs différents accepté, comme Studio) ;
+// - Filter(T, c1, c2) → Filter(T, (c1) && (c2)) (une seule condition pour le moteur) ;
+// - Choices(T.Col) → Choices(ShowColumns(T, Col)) (T.Col refusé par le moteur en Power Fx 1.0) ;
+// - DataSourceInfo(T, info, Col) → colonne en texte ;
+// - Patch, Collect sur une table Dataverse → __Track("T", …) (erreurs pour Errors ; le Remove d'une ligne introuvable n'y
+//   figure pas, vérifié dans Power Apps) ;
+// - comparaison de contrôles ou d'écrans (App.ActiveScreen = Ecran1, acceptée par Studio) → comparaison de leurs noms.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Syntax;
 using PpCanvas.Model;
 
 namespace PpCanvas.Execution;
 
+// Noms de l'app utiles aux réécritures : éléments (contrôles, écrans), tables Dataverse, variables globales
+sealed record RewriteNames(Func<string, bool> IsElement, Func<string, bool> IsTable, Func<string, bool> IsGlobal);
+
 static class FormulaRewriter
 {
-    public static string Rewrite(Engine engine, string text, ParserOptions options, Element? owner)
+    public static string Rewrite(Engine engine, string text, ParserOptions options, Element? owner, RewriteNames names)
     {
         var parse = engine.Parse(text, options);
         var visitor = new Collector();
         parse.Root.Accept(visitor);
         var edits = new List<(Span Span, string Text)>();
+        var compared = new HashSet<TexlNode>();
+        foreach (var comparison in visitor.Comparisons)
+        {
+            if (!IsControl(comparison.Left, names) || !IsControl(comparison.Right, names)) continue;
+            foreach (var operand in new[] { comparison.Left, comparison.Right })
+            {
+                compared.Add(operand);
+                edits.Add((operand.GetCompleteSpan(), operand switch
+                {
+                    FirstNameNode f => Quote(f.Ident.Name.Value),
+                    SelfNode => Quote(owner?.Name ?? ""),
+                    ParentNode => Quote(owner?.Parent ?? ""),
+                    _ => "App.ActiveScreen.Name",
+                }));
+            }
+        }
         foreach (var node in visitor.Self)
-            if (owner != null) edits.Add((node.GetCompleteSpan(), owner.Name));
+            if (owner != null && !compared.Contains(node)) edits.Add((node.GetCompleteSpan(), owner.Name));
         foreach (var node in visitor.Parent)
-            if (owner?.Parent != null) edits.Add((node.GetCompleteSpan(), owner.Parent));
+            if (owner?.Parent != null && !compared.Contains(node)) edits.Add((node.GetCompleteSpan(), owner.Parent));
         foreach (var target in visitor.SetPropertyTargets)
-            edits.Add((target.GetCompleteSpan(), $"\"{target.Left}.{target.Right.Name.Value}\""));
+            edits.Add((target.GetCompleteSpan(), Quote($"{target.Left}.{target.Right.Name.Value}")));
+        // Insertions seulement : les réécritures à l'intérieur de l'appel restent valables
+        foreach (var (call, source) in visitor.Writes.Where(w => names.IsTable(w.Source)))
+        {
+            var span = call.GetCompleteSpan();
+            edits.Add((new Span(span.Min, span.Min), $"__Track({Quote(source)}, "));
+            edits.Add((new Span(span.Lim, span.Lim), ")"));
+        }
+        foreach (var column in visitor.ChoicesColumns)
+        {
+            var left = column.Left.GetCompleteSpan();
+            var right = column.Right.Token.Span;
+            edits.Add((column.GetCompleteSpan(), $"ShowColumns({text[left.Min..left.Lim]}, {text[right.Min..right.Lim]})"));
+        }
+        foreach (var column in visitor.DataSourceColumns)
+            edits.Add((column.GetCompleteSpan(), Quote(column.Ident.Name.Value)));
+        foreach (var (head, variable) in visitor.SetTargets.Where(t => names.IsGlobal(t.Variable.Ident.Name.Value)))
+        {
+            edits.Add((head.Token.Span, "__Set"));
+            edits.Add((variable.GetCompleteSpan(), Quote(variable.Ident.Name.Value)));
+        }
         foreach (var conditions in visitor.FilterConditions)
         {
             var spans = conditions.Select(c => c.GetCompleteSpan()).ToList();
@@ -34,20 +80,51 @@ static class FormulaRewriter
         return text;
     }
 
+    static string Quote(string name) => $"\"{name.Replace("\"", "\"\"")}\"";
+
+    // Référence à un contrôle ou un écran : nom d'un élément, App.ActiveScreen, Self, Parent
+    static bool IsControl(TexlNode n, RewriteNames names) =>
+        n is SelfNode or ParentNode
+        || n is FirstNameNode f && names.IsElement(f.Ident.Name.Value)
+        || n is DottedNameNode { Left: FirstNameNode { Ident.Name.Value: "App" }, Right.Name.Value: "ActiveScreen" };
+
     sealed class Collector : IdentityTexlVisitor
     {
         public readonly List<SelfNode> Self = [];
         public readonly List<ParentNode> Parent = [];
         public readonly List<DottedNameNode> SetPropertyTargets = [];
         public readonly List<TexlNode[]> FilterConditions = [];
+        public readonly List<(Identifier Head, FirstNameNode Variable)> SetTargets = [];
+        public readonly List<FirstNameNode> DataSourceColumns = [];
+        public readonly List<DottedNameNode> ChoicesColumns = [];
+        public readonly List<(CallNode Call, string Source)> Writes = [];
+        public readonly List<BinaryOpNode> Comparisons = [];
         public override void Visit(SelfNode node) => Self.Add(node);
         public override void Visit(ParentNode node) => Parent.Add(node);
+
+        public override bool PreVisit(BinaryOpNode node)
+        {
+            if (node.Op is BinaryOp.Equal or BinaryOp.NotEqual) Comparisons.Add(node);
+            return true;
+        }
+
         public override bool PreVisit(CallNode node)
         {
-            if (node.Head.Name.Value == "SetProperty" && node.Args.ChildNodes is [DottedNameNode { Left: FirstNameNode } target, ..])
+            var name = node.Head.Name.Value;
+            var root = node.Head.Namespace.IsRoot;
+            var args = node.Args.ChildNodes;
+            if (name == "SetProperty" && args is [DottedNameNode { Left: FirstNameNode } target, ..])
                 SetPropertyTargets.Add(target);
-            if (node.Head.Name.Value == "Filter" && node.Args.ChildNodes.Count > 2)
-                FilterConditions.Add([.. node.Args.ChildNodes.Skip(1)]);
+            if (name is "Patch" or "Collect" && root && args is [FirstNameNode source, ..])
+                Writes.Add((node, source.Ident.Name.Value));
+            if (name == "Choices" && args is [DottedNameNode choiceColumn, ..])
+                ChoicesColumns.Add(choiceColumn);
+            if (name == "DataSourceInfo" && args is [_, _, FirstNameNode column])
+                DataSourceColumns.Add(column);
+            if (name == "Set" && root && args is [FirstNameNode variable, _])
+                SetTargets.Add((node.Head, variable));
+            if (name == "Filter" && args.Count > 2)
+                FilterConditions.Add([.. args.Skip(1)]);
             return true;
         }
     }

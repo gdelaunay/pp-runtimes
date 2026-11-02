@@ -1,4 +1,5 @@
-// Galeries : ligne courante (évaluée ou sélectionnée), ThisItem, Selected, AllItems, Select d'une ligne
+// Galeries : ligne courante (évaluée ou sélectionnée), ThisItem, Selected, AllItems, Select d'une ligne. Galerie imbriquée :
+// une sélection et des saisies par ligne de la galerie qui l'englobe
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 
@@ -6,7 +7,8 @@ namespace PpCanvas.Execution;
 
 sealed partial class Runtime
 {
-    // Ligne en cours d'évaluation par galerie (1 = première) ; ligne sélectionnée (état d'une exécution)
+    // Ligne en cours d'évaluation par galerie (1 = première) ; ligne sélectionnée (état d'une exécution), par galerie et lignes
+    // des galeries qui l'englobent (SelectionKeyAsync)
     readonly Dictionary<string, int> _rows = new(StringComparer.Ordinal);
     readonly Dictionary<string, int> _selected = new(StringComparer.Ordinal);
 
@@ -23,10 +25,10 @@ sealed partial class Runtime
         if (IsGallery(e))
         {
             var index = row ?? await RowAsync(e);
-            _selected[e.Name] = index;
+            _selected[await SelectionKeyAsync(e)] = index;
             return await InRowAsync(e.Name, index, () => RunAsync(child ?? e, "OnSelect"));
         }
-        if (GalleryOf(e) is { } g) _selected[g.Name] = await RowAsync(g);
+        if (GalleryOf(e) is { } g) _selected[await SelectionKeyAsync(g)] = await RowAsync(g);
         return await RunAsync(e, "OnSelect");
     }
 
@@ -37,12 +39,23 @@ sealed partial class Runtime
     async Task<int> SelectedRowAsync(Element g)
     {
         var rows = Rows(await ItemsAsync(g));
-        if (_selected.TryGetValue(g.Name, out var index)) return Math.Min(index, rows.Count);
+        if (_selected.TryGetValue(await SelectionKeyAsync(g), out var index)) return Math.Min(index, rows.Count);
         if (Formula(g, "Default") is { } text && await EvalAsync(g, text, false, null, rowScope: false) is RecordValue d
             && rows.FindIndex(r => Same(d, r)) is var found and >= 0)
             return found + 1;
         return rows.Count > 0 ? 1 : 0;
     }
+
+    // Lignes en cours des galeries qui englobent la galerie (« #2#1 »)
+    async Task<string> OuterRowsAsync(Element g)
+    {
+        var rows = "";
+        for (var s = g.OuterScope; s != null && _elements.TryGetValue(s, out var outer) && IsGallery(outer); s = outer.OuterScope)
+            rows = $"#{await RowAsync(outer)}{rows}";
+        return rows;
+    }
+
+    async Task<string> SelectionKeyAsync(Element g) => g.Name + await OuterRowsAsync(g);
 
     async Task<T> InRowAsync<T>(string gallery, int row, Func<Task<T>> action)
     {

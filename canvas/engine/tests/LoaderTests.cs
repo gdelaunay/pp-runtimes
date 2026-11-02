@@ -37,6 +37,37 @@ public class LoaderTests
     }
 
     [Fact]
+    public void ComponentsAndNestedGalleries()
+    {
+        var app = Fixtures.Load("Runtime");
+        // Instance : sa définition, Default des entrées et des fonctions de l'instance sans formule propre
+        var cmpA = app.Element("cmpA");
+        Assert.Equal(("CanvasComponent", "cmpCompteur"), (cmpA.Control, cmpA.Component));
+        Assert.Equal("1", cmpA.Defaults["Pas"]);
+        Assert.Equal("Text(V)", cmpA.Defaults["Formater"]);
+        Assert.False(app.Element("cmpB").Defaults.ContainsKey("Pas"));
+        // Galerie imbriquée : ses Items dans la portée de la galerie qui l'englobe
+        Assert.Equal(("galSous", "galProjets"), (app.Element("galSous").ItemScope, app.Element("galSous").OuterScope));
+        Assert.Null(app.Element("galProjets").OuterScope);
+    }
+
+    [Fact]
+    public void DataverseColumns()
+    {
+        var data = Fixtures.Load("Donnees").Data;
+        var projets = data.Sources.Single(s => s.Name == "Projets pp");
+        var taches = data.Sources.Single(s => s.Name == "Tâches pp");
+        Assert.Equal(("pptst_ppprojetid", "pptst_nom"), (projets.PrimaryKey, projets.PrimaryName));
+        var nom = projets.Columns!.Single(c => c.Name == "pptst_nom");
+        Assert.True(nom.Required);
+        Assert.Equal(200, nom.MaxLength);
+        // Lookup : nom de sa propriété de navigation, nom logique à part
+        var projet = taches.Columns!.Single(c => c.Type == "Lookup" && c.Targets is [var t] && t == projets.LogicalName);
+        Assert.NotEqual(projet.Name, projet.Logical);
+        Assert.Contains(data.OptionValues[projets.Columns!.Single(c => c.Display == "Statut").OptionSet!].Values, v => v == "Actif");
+    }
+
+    [Fact]
     public void DataverseSources()
     {
         var app = Fixtures.Load("Dataverse");

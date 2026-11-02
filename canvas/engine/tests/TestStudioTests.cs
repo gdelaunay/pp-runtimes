@@ -1,5 +1,4 @@
 // Tests Test Studio des apps de test joués sur le runtime : statut attendu de chaque cas (Passed, Failed, Skipped)
-using PpCanvas.Loading;
 using PpCanvas.Testing;
 
 namespace PpCanvas.Tests;
@@ -10,17 +9,54 @@ public class TestStudioTests
     {
         { "Runtime", "Démarrage", "Passed" },
         { "Runtime", "Saisie, collection, Reset", "Passed" },
+        { "Runtime", "Texte d'une formule numérique", "Passed" },
         { "Runtime", "Self", "Passed" },
         { "Runtime", "Navigation et contexte", "Passed" },
         { "Runtime", "Patch, Remove, Filter à plusieurs conditions", "Passed" },
         { "Runtime", "État neuf à chaque cas", "Passed" },
         { "Runtime", "Assert faux (échec)", "Failed" },
         { "Runtime", "Formule invalide (échec)", "Failed" },
+        { "Runtime", "Erreur de OnTestCaseComplete (échec)", "Failed" },
+        { "Runtime", "Set d'un record aux champs différents", "Passed" },
+        { "Runtime", "App.ActiveScreen", "Passed" },
         { "Runtime", "Galerie", "Passed" },
         { "Runtime", "Formulaire en modification", "Passed" },
         { "Runtime", "Formulaire en création", "Passed" },
         { "Runtime", "Listes de choix", "Passed" },
         { "Runtime", "Case à cocher", "Passed" },
+        { "Runtime", "Formulaire invalide", "Passed" },
+        { "Runtime", "Galeries imbriquées", "Passed" },
+        { "Runtime", "Entrées, sortie et InputFunction par instance", "Passed" },
+        { "Runtime", "OutputFunction", "Passed" },
+        { "Runtime", "Action et Event", "Passed" },
+        { "Runtime", "Reset et OnReset", "Passed" },
+        { "Runtime", "User et Param", "Passed" },
+        { "Runtime", "Launch", "Passed" },
+        { "Runtime", "SaveData, LoadData, ClearData", "Passed" },
+        { "Runtime", "Stockage propre au cas (échec)", "Failed" },
+        { "Runtime", "Errors vide sur une collection", "Passed" },
+        { "Runtime", "AutoStart à l'affichage de l'écran", "Passed" },
+        { "Runtime", "Start et Repeat", "Passed" },
+        { "Runtime", "Écran quitté", "Passed" },
+        { "Runtime", "Duration", "Passed" },
+        { "Runtime", "Value à la fin sans Repeat", "Passed" },
+        { "Runtime", "Redémarrage après une fin", "Passed" },
+        { "Runtime", "Value au redémarrage d'un cycle en Repeat", "Passed" },
+        { "Runtime", "Pause puis reprise", "Passed" },
+        { "Runtime", "Reset pendant un cycle", "Passed" },
+        { "Donnees", "Lignes chargées", "Passed" },
+        { "Donnees", "Filtre sur un choix", "Passed" },
+        { "Donnees", "Lookup et relation", "Passed" },
+        { "Donnees", "Galerie et formulaire en modification", "Passed" },
+        { "Donnees", "Formulaire en création", "Passed" },
+        { "Donnees", "Patch et Remove par la clé", "Passed" },
+        { "Donnees", "Choices et DataSourceInfo", "Passed" },
+        { "Donnees", "Lookups et relations suivent les Patch", "Passed" },
+        { "Donnees", "Defaults sur une table Dataverse", "Passed" },
+        { "Donnees", "Errors et Revert sur une table Dataverse", "Passed" },
+        { "Donnees", "Column propre à chaque erreur", "Passed" },
+        { "Donnees", "Remove en échec sans Errors", "Passed" },
+        { "Donnees", "Contraintes de colonne sans rejet", "Passed" },
         { "TestStudio", "Cas 1", "Passed" },
         { "TestStudio", "Cas 2", "Passed" },
         { "TestStudio", "Casse", "Skipped" },
@@ -28,7 +64,7 @@ public class TestStudioTests
         { "TestStudio", "Échec attendu", "Failed" },
         { "TestStudio", "Sans description", "Passed" },
         { "Dataverse", "Set de records successifs", "Passed" },
-        { "Dataverse", "Set de records aux champs différents (écart connu)", "Failed" },
+        { "Dataverse", "Set de records aux champs différents", "Passed" },
         { "Dataverse", "Table Dataverse en mémoire", "Passed" },
         { "Dataverse", "Variable globale et navigation", "Passed" },
         { "Dataverse", "Notify", "Passed" },
@@ -41,31 +77,40 @@ public class TestStudioTests
         lock (Reports)
         {
             if (!Reports.TryGetValue(app, out var report))
-                Reports[app] = report = new TestRunner(Fixtures.Load(app), TestLoader.Load(Fixtures.Dir(app))).RunAsync();
+            {
+                var loaded = Fixtures.Load(app);
+                Reports[app] = report = new TestRunner(loaded, TestLoader.Load(Fixtures.Dir(app), loaded)).RunAsync();
+            }
             return report;
         }
     }
 
+    static async Task<CaseReport> Case(string app, string name) => (await Report(app)).SelectMany(s => s.Cases).Single(c => c.Name == name);
+
     [Theory, MemberData(nameof(Cases))]
-    public async Task Case(string app, string name, string expected)
+    public async Task Status(string app, string name, string expected)
     {
-        var c = (await Report(app)).SelectMany(s => s.Cases).Single(c => c.Name == name);
+        var c = await Case(app, name);
         Assert.True(c.Status.ToString() == expected, $"{c.Status} : {c.Message}");
     }
 
-    // Tous les cas des apps de test ont un statut attendu
-    [Theory, InlineData("Runtime"), InlineData("TestStudio"), InlineData("Dataverse")]
+    // Tous les cas des apps de test ont un statut attendu ; aucune suite en erreur (OnTestSuiteComplete)
+    [Theory, InlineData("Runtime"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse")]
     public async Task AllCasesCovered(string app)
     {
         var expected = Cases.Select(row => (object[])row).Where(d => (string)d[0] == app).Select(d => (string)d[1]);
-        Assert.Equal(expected.Order(), (await Report(app)).SelectMany(s => s.Cases).Select(c => c.Name).Order());
+        var suites = await Report(app);
+        Assert.Equal(expected.Order(), suites.SelectMany(s => s.Cases).Select(c => c.Name).Order());
+        Assert.All(suites, s => Assert.Null(s.Error));
     }
 
     // _app.yaml : OnTestCaseStart et OnTestCaseComplete encadrent chaque cas
     [Fact]
-    public async Task TestCaseHooks()
-    {
-        var c = (await Report("TestStudio")).SelectMany(s => s.Cases).Single(c => c.Name == "Saisie recopiée");
-        Assert.Equal(["start", "case done"], c.Traces.Select(t => t.Message));
-    }
+    public async Task TestCaseHooks() =>
+        Assert.Equal(["start", "case done"], (await Case("TestStudio", "Saisie recopiée")).Traces.Select(t => t.Message));
+
+    // Launch : sans effet, noté dans le rapport
+    [Fact]
+    public async Task LaunchIsReported() =>
+        Assert.Equal(["https://example.com"], (await Case("Runtime", "Launch")).Launches);
 }

@@ -1,0 +1,281 @@
+// Données de test d'une app : tests/data/*.yaml et *.csv, au format de `pp data` (docs/data.md de pp-toolkit), un fichier par
+// table Dataverse (fichiers commençant par « _ » ignorés). Lues et vérifiées d'après les tables de l'app (.msapr), toutes les
+// erreurs levées ensemble avant l'exécution. Sortie (RunContext.Data) : lignes par table ; choix en libellé, lookup en GUID de
+// la ligne visée, clé primaire toujours renseignée (générée à défaut).
+// Table : clé Table du YAML, sinon nom du fichier (nom, nom logique ou jeu d'entités). Colonne : nom dans les formules, nom
+// logique, nom d'affichage, ou nom logique sans préfixe d'éditeur (Code → pptst_code). Lookup : GUID de la ligne visée, valeur
+// de son nom principal ou { colonne: valeur }, parmi les données de test.
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using PpCanvas.Loading;
+using PpCanvas.Model;
+using YamlDotNet.Core;
+using YamlDotNet.RepresentationModel;
+
+namespace PpCanvas.Testing;
+
+static partial class TestData
+{
+    // Enregistrement lu : Id (YAML), valeurs brutes (texte, null, liste, { colonne: valeur }), emplacement pour les erreurs
+    sealed record RawRecord(string? Id, List<(string Key, object? Value)> Values, string Where);
+
+    sealed record Lookup(Column Column, object Ref, string Where);
+
+    [GeneratedRegex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.IgnoreCase)]
+    private static partial Regex Guid();
+
+    static bool Same(string? a, string? b) => a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    public static IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Load(string appDir, AppData data)
+    {
+        var dir = Path.Combine(appDir, "tests", "data");
+        var result = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(StringComparer.Ordinal);
+        if (!Directory.Exists(dir)) return result;
+        var errors = new List<string>();
+        var tables = data.Sources.Where(s => s.Columns != null).ToList();
+        var loaded = new Dictionary<string, List<(Dictionary<string, object> Row, List<Lookup> Lookups)>>(StringComparer.Ordinal);
+
+        var files = Directory.EnumerateFiles(dir)
+            .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".yaml" or ".yml" or ".csv" && !Path.GetFileName(f).StartsWith('_'))
+            .Order(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            var at = Path.GetRelativePath(appDir, file).Replace('\\', '/');
+            string table;
+            List<RawRecord> records;
+            try { (table, records) = Path.GetExtension(file).Equals(".csv", StringComparison.OrdinalIgnoreCase) ? ReadCsv(file, at) : ReadYaml(file, at); }
+            catch (Exception e) when (e is InvalidDataException or YamlException)
+            {
+                errors.Add($"{at} : {e.Message}");
+                continue;
+            }
+            var source = tables.FirstOrDefault(s => Same(s.Name, table) || Same(s.LogicalName, table) || Same(s.EntitySet, table));
+            if (source == null)
+            {
+                errors.Add($"{at} : table {table} absente de l'app (tables Dataverse : {(tables.Count > 0 ? string.Join(", ", tables.Select(s => s.Name)) : "aucune")})");
+                continue;
+            }
+            if (!loaded.TryGetValue(source.Name, out var rows)) loaded[source.Name] = rows = [];
+            foreach (var record in records)
+            {
+                var row = new Dictionary<string, object>(StringComparer.Ordinal);
+                var lookups = new List<Lookup>();
+                if (record.Id != null)
+                {
+                    if (System.Guid.TryParse(record.Id, out var id) && Guid().IsMatch(record.Id)) row[source.PrimaryKey!] = id;
+                    else errors.Add($"{record.Where} : {source.PrimaryKey} : GUID attendu");
+                }
+                foreach (var (key, raw) in record.Values)
+                {
+                    void Fail(string message) => errors.Add($"{record.Where} : {key} : {message}");
+                    if (FindColumn(source, key) is not { } column) { Fail($"colonne inconnue de {source.Name}"); continue; }
+                    if (raw == null) { row.Remove(column.Name); continue; }
+                    if (column.Type == "Lookup") { lookups.Add(new Lookup(column, raw, $"{record.Where} : {key}")); continue; }
+                    if (Convert(column, raw, data, Fail) is { } value) row[column.Name] = value;
+                }
+                if (source.PrimaryKey != null) row.TryAdd(source.PrimaryKey, System.Guid.NewGuid());
+                rows.Add((row, lookups));
+            }
+        }
+
+        // Lookups : résolus une fois toutes les lignes lues (cible dans un autre fichier ou plus loin dans le même)
+        foreach (var (row, lookups) in loaded.Values.SelectMany(r => r))
+            foreach (var (column, reference, where) in lookups)
+            {
+                var target = column.Targets is [var t] ? tables.FirstOrDefault(s => Same(s.LogicalName, t)) : null;
+                if (target == null)
+                {
+                    errors.Add($"{where} : table visée ({string.Join(", ", column.Targets ?? [])}) absente de l'app ou lookup polymorphe");
+                    continue;
+                }
+                var matches = (loaded.GetValueOrDefault(target.Name) ?? []).Select(r => r.Row).Where(r => Matches(r, reference, target)).ToList();
+                if (matches.Count != 1)
+                {
+                    errors.Add($"{where} : {(matches.Count > 0 ? "plusieurs lignes" : "aucune ligne")} de {target.Name} pour {Describe(reference)}");
+                    continue;
+                }
+                row[column.Name] = matches[0][target.PrimaryKey!];
+            }
+
+        if (errors.Count > 0) throw new InvalidDataException($"Données de test invalides :\n{string.Join("\n", errors.Select(e => $"  {e}"))}");
+        foreach (var (name, rows) in loaded) result[name] = rows.Select(r => (IReadOnlyDictionary<string, object>)r.Row).ToList();
+        return result;
+    }
+
+    static string Unprefixed(string name) => name[(name.IndexOf('_') + 1)..];
+
+    static Column? FindColumn(DataSource source, string key) =>
+        source.Columns!.FirstOrDefault(c => c.Names.Any(n => Same(n, key)))
+        ?? source.Columns!.FirstOrDefault(c => c.Type != "Relation" && new[] { c.Name, c.Logical }.Any(n => n != null && n.Contains('_') && Same(Unprefixed(n), key)));
+
+    static bool Matches(Dictionary<string, object> row, object reference, DataSource target)
+    {
+        if (reference is Dictionary<string, object?> keys)
+            return keys.All(k => Text(row.GetValueOrDefault(FindColumn(target, k.Key)?.Name ?? k.Key)) == Text(k.Value));
+        var text = Text(reference);
+        return Guid().IsMatch(text)
+            ? Same(Text(row.GetValueOrDefault(target.PrimaryKey ?? "")), text)
+            : target.PrimaryName != null && Text(row.GetValueOrDefault(target.PrimaryName)) == text;
+    }
+
+    static string Text(object? value) => value switch
+    {
+        null => "",
+        bool b => b ? "true" : "false",
+        IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString() ?? "",
+    };
+
+    static string Describe(object reference) =>
+        reference is Dictionary<string, object?> keys ? $"{{ {string.Join(", ", keys.Select(k => $"{k.Key}: {Text(k.Value)}"))} }}" : Text(reference);
+
+    // Valeur brute → valeur du type de la colonne ; null (avec erreur) si invalide
+    static object? Convert(Column column, object raw, AppData data, Action<string> fail)
+    {
+        var text = raw as string ?? "";
+        switch (column.Type)
+        {
+            case "Text" when raw is string:
+                return text;
+            case "Number" when double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n):
+                return n;
+            case "Number":
+                fail($"nombre attendu ({Text(raw)})");
+                return null;
+            case "Boolean" when bool.TryParse(text, out var b):
+                return b;
+            case "Boolean":
+                fail($"booléen attendu ({Text(raw)})");
+                return null;
+            case "Date" or "DateTime" when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d):
+                return column.Type == "Date" ? d.Date : d;
+            case "Date" or "DateTime":
+                fail($"date attendue ({Text(raw)})");
+                return null;
+            case "Guid" when Guid().IsMatch(text):
+                return System.Guid.Parse(text);
+            case "Guid":
+                fail($"GUID attendu ({Text(raw)})");
+                return null;
+            case "Choice":
+                return Option(column, raw, data, fail);
+            case "Choices":
+                var values = raw is List<object?> list ? list : text.Split(';').Select(v => v.Trim()).Where(v => v != "").Cast<object?>().ToList();
+                var labels = values.Select(v => Option(column, v, data, fail)).ToList();
+                return labels.All(l => l != null) ? labels.Cast<string>().ToList() : null;
+            case "Text":
+                fail("texte attendu");
+                return null;
+        }
+        fail($"colonne de type {column.Type} non prise en charge dans les données de test");
+        return null;
+    }
+
+    // Choix : libellé ou valeur Dataverse ; Oui/Non : aussi true / false
+    static string? Option(Column column, object? raw, AppData data, Action<string> fail)
+    {
+        var mapping = column.OptionSet != null ? data.OptionValues.GetValueOrDefault(column.OptionSet) : null;
+        mapping ??= new Dictionary<string, string>();
+        var text = Text(raw);
+        var label = mapping.Values.FirstOrDefault(l => l == text) ?? mapping.Values.FirstOrDefault(l => Same(l, text)) ?? mapping.GetValueOrDefault(text)
+            ?? (bool.TryParse(text, out var b) && column.OptionSet != null && data.BooleanOptionSets.Contains(column.OptionSet) ? mapping.GetValueOrDefault(b ? "1" : "0") : null);
+        if (label == null) fail($"choix inconnu « {text} » ({string.Join(", ", mapping.Values)})");
+        return label;
+    }
+
+    // ---- Formats ----
+
+    // YAML : Table (facultatif), Records ; Id fixe la clé primaire, ManyToMany ignoré (relations N-N absentes du runtime)
+    static (string Table, List<RawRecord> Records) ReadYaml(string file, string at)
+    {
+        var stream = new YamlStream();
+        using (var reader = new StreamReader(file)) stream.Load(reader);
+        var root = stream.Documents.FirstOrDefault()?.RootNode as YamlMappingNode;
+        var table = root?.Children.TryGetValue(new YamlScalarNode("Table"), out var t) == true && t is YamlScalarNode { Value: { } name } ? name
+            : Path.GetFileNameWithoutExtension(file);
+        var records = new List<RawRecord>();
+        if (root?.Children.TryGetValue(new YamlScalarNode("Records"), out var r) != true) return (table, records);
+        if (r is not YamlSequenceNode seq) throw new InvalidDataException("Records : liste attendue");
+        foreach (var item in seq.Children)
+        {
+            var where = $"{at}:{item.Start.Line}";
+            if (item is not YamlMappingNode map) throw new InvalidDataException($"ligne {item.Start.Line} : enregistrement attendu (colonne: valeur)");
+            string? id = null;
+            var values = new List<(string, object?)>();
+            foreach (var (k, v) in map.Children)
+            {
+                var key = ((YamlScalarNode)k).Value ?? "";
+                if (key == "Id") id = Value(v) as string;
+                else if (key != "ManyToMany") values.Add((key, Value(v)));
+            }
+            records.Add(new RawRecord(id, values, where));
+        }
+        return (table, records);
+    }
+
+    static object? Value(YamlNode node) => node switch
+    {
+        YamlScalarNode { Style: ScalarStyle.Plain, Value: "null" or "~" or "" } => null,
+        YamlScalarNode s => s.Value,
+        YamlSequenceNode seq => seq.Children.Select(Value).ToList(),
+        YamlMappingNode map => map.Children.ToDictionary(p => ((YamlScalarNode)p.Key).Value ?? "", p => Value(p.Value)),
+        _ => null,
+    };
+
+    // CSV (import et export natifs du maker) : table = nom du fichier, en-tête = noms des colonnes ; séparateur , ou ; (détecté
+    // sur l'en-tête), cellules entre guillemets ou non, UTF-8 avec ou sans BOM. Cellule vide : colonne absente ; « null » : vide
+    static (string Table, List<RawRecord> Records) ReadCsv(string file, string at)
+    {
+        var text = File.ReadAllText(file, Encoding.UTF8);
+        var firstLine = text.Split('\n')[0];
+        var separator = firstLine.Count(c => c == ';') > firstLine.Count(c => c == ',') ? ';' : ',';
+        var rows = ParseCsv(text, separator);
+        var records = new List<RawRecord>();
+        if (rows.Count == 0) return (Path.GetFileNameWithoutExtension(file), records);
+        var names = rows[0].Cells.Select(c => c.Trim()).ToList();
+        foreach (var (line, cells) in rows.Skip(1))
+        {
+            var values = names.Select((n, i) => (n, Cell: i < cells.Count ? cells[i] : ""))
+                .Where(c => c.Cell != "").Select(c => (c.n, c.Cell == "null" ? null : (object?)c.Cell)).ToList();
+            records.Add(new RawRecord(null, values, $"{at}:{line}"));
+        }
+        return (Path.GetFileNameWithoutExtension(file), records);
+    }
+
+    // Lignes non vides (numéro de ligne, cellules) ; guillemets doublés dans une cellule entre guillemets
+    static List<(int Line, List<string> Cells)> ParseCsv(string text, char separator)
+    {
+        var rows = new List<(int, List<string>)>();
+        var cells = new List<string>();
+        var cell = new StringBuilder();
+        var (line, start, quoted) = (1, 1, false);
+        void EndRow()
+        {
+            cells.Add(cell.ToString());
+            cell.Clear();
+            if (cells.Count > 1 || cells[0] != "") rows.Add((start, cells));
+            cells = [];
+        }
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quoted)
+            {
+                if (c == '"' && i + 1 < text.Length && text[i + 1] == '"') { cell.Append('"'); i++; }
+                else if (c == '"') quoted = false;
+                else
+                {
+                    if (c == '\n') line++;
+                    cell.Append(c);
+                }
+            }
+            else if (c == '"') quoted = true;
+            else if (c == separator) { cells.Add(cell.ToString()); cell.Clear(); }
+            else if (c == '\n') { EndRow(); start = ++line; }
+            else if (c != '\r' && c != '﻿') cell.Append(c);
+        }
+        EndRow();
+        return rows;
+    }
+}

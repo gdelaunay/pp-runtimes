@@ -1,5 +1,6 @@
 // Apps de test (fixtures/apps) :
-// - Runtime : écrite pour le runtime (saisie, collections, navigation, contexte, formules nommées, galerie, formulaire, listes) ;
+// - Runtime et Donnees : écrites pour le runtime dans pp-toolkit (contrôles, composants, timers, fonctions canvas ; tables
+//   Dataverse avec données de test) ;
 // - TestStudio et Dataverse : copies d'apps de pp-toolkit, avec app.msapr (tests Test Studio, tables Dataverse et choix).
 using PpCanvas.Loading;
 using PpCanvas.Model;

@@ -6,6 +6,7 @@ using Microsoft.PowerFx.Core.Errors;
 using Microsoft.PowerFx.Core.Functions;
 using Microsoft.PowerFx.Core.Localization;
 using Microsoft.PowerFx.Core.Types;
+using Microsoft.PowerFx.Core.Utils;
 using Microsoft.PowerFx.Functions;
 using Microsoft.PowerFx.Syntax;
 using Microsoft.PowerFx.Types;
@@ -20,7 +21,7 @@ interface ICanvasHost
 
 static class CanvasLibrary
 {
-    enum Ret { Bool, Text, Number, DateTime, Untyped, UntypedTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg0 }
+    enum Ret { Bool, Text, Number, DateTime, Untyped, UntypedTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg1, ErrorsOfArg0, InfoOfArg1 }
 
     // Nom, arité min et max (-1 : illimitée), retour, fonction de comportement, arguments attendus.
     // Arguments, un caractère par position (le dernier vaut pour les suivants) :
@@ -60,8 +61,9 @@ static class CanvasLibrary
         ("RequestHide", 0, 0, Ret.Bool, true, "*"),
         ("Param", 1, 1, Ret.Text, false, "S"),
         ("User", 0, 0, Ret.UserRecord, false, "*"),
-        ("Errors", 1, 2, Ret.UntypedTable, false, "TR"),
-        ("DataSourceInfo", 2, 3, Ret.Untyped, false, "TSS"),
+        ("Errors", 1, 2, Ret.ErrorsOfArg0, false, "TR"),
+        // Colonne par son nom, dans la portée de la table (Studio 3.24042+ : DataSourceInfo(T, DataSourceInfo.MaxLength, Nom))
+        ("DataSourceInfo", 2, 3, Ret.InfoOfArg1, false, "TSL"),
         ("RecordInfo", 2, 2, Ret.Bool, false, "RS"),
         ("Validate", 1, 3, Ret.Text, false, "T*"),
         ("Choices", 1, 2, Ret.ChoicesOfArg0, false, "*"),
@@ -91,7 +93,7 @@ static class CanvasLibrary
     {
         ["ScreenTransition"] = ["Cover", "CoverRight", "Fade", "None", "UnCover", "UnCoverRight"],
         ["NotificationType"] = ["Error", "Information", "Success", "Warning"],
-        ["DataSourceInfo"] = ["AllowedValues", "CreatePermission", "DeletePermission", "DisplayName", "EditPermission", "IsRequired", "MaxLength", "MaxValue", "MinValue", "ReadPermission"],
+        ["DataSourceInfo"] = ["AllowedValues", "CreatePermission", "DeletePermission", "DisplayName", "EditPermission", "MaxLength", "MaxValue", "MinValue", "ReadPermission", "Required"],
         ["RecordInfo"] = ["DeletePermission", "EditPermission", "ReadPermission"],
         ["ScreenSize"] = ["Small", "Medium", "Large", "ExtraLarge"],
         ["FormMode"] = ["Edit", "New", "View"],
@@ -112,6 +114,14 @@ static class CanvasLibrary
         known.UnionWith(new RecalcEngine(config).GetAllFunctionNames());
         foreach (var f in Functions.Where(f => !known.Contains(f.Name)))
             config.AddFunction(new CanvasFunction(f.Name, f.Min, f.Max, f.Ret, f.Behavior, f.Args));
+    }
+
+    // Fonctions du runtime seulement, cibles des réécritures d'Execution/FormulaRewriter : __Set("v", valeur) (Set aux règles
+    // de Studio), __Track("T", Patch(T, …)) (erreurs d'écriture notées pour Errors(T), valeur renvoyée telle quelle)
+    public static void AddRuntimeFunctions(PowerFxConfig config)
+    {
+        config.AddFunction(new CanvasFunction("__Set", 2, 2, Ret.Bool, true, "S*"));
+        config.AddFunction(new CanvasFunction("__Track", 2, 2, Ret.SameAsArg1, true, "S*"));
     }
 
     public static readonly RecordType UserRecord = RecordType.Empty()
@@ -149,6 +159,9 @@ static class CanvasLibrary
 
         public override bool IsSelfContained => !_behavior;
 
+        // __Track reçoit l'erreur de l'écriture au lieu de la propager sans être appelée
+        public override bool IsStrict => Name != "__Track";
+
         public override IEnumerable<TexlStrings.StringGetter[]> GetSignatures() { yield break; }
 
         public Task<FormulaValue> InvokeAsync(FunctionInvokeInfo info, CancellationToken cancel) =>
@@ -162,7 +175,7 @@ static class CanvasLibrary
             Ret.Text => DType.String,
             Ret.Number => DType.Number,
             Ret.DateTime => DType.DateTime,
-            Ret.UntypedTable => DType.CreateTable(new TypedName(DType.UntypedObject, new Microsoft.PowerFx.Core.Utils.DName("Value"))),
+            Ret.UntypedTable => DType.CreateTable(new TypedName(DType.UntypedObject, new DName("Value"))),
             Ret.UserRecord => UserRecord._type,
             _ => DType.UntypedObject,
         };
@@ -206,12 +219,27 @@ static class CanvasLibrary
             }
             if (!ok) return false;
             if (_ret == Ret.RowOfArg0 && arg0.IsTable) returnType = arg0.ToRecord();
+            if (_ret == Ret.SameAsArg1 && argTypes.Length > 1) returnType = argTypes[1];
+            // Errors(T) : Record (ligne de T), Column, Message, Error (doc Microsoft, fonction Errors)
+            if (_ret == Ret.ErrorsOfArg0)
+                returnType = DType.CreateTable(new TypedName(arg0.IsTable ? arg0.ToRecord() : DType.EmptyRecord, new DName("Record")),
+                    new TypedName(DType.String, new DName("Column")), new TypedName(DType.String, new DName("Message")),
+                    new TypedName(Types.ErrorKindType._type, new DName("Error")));
+            // DataSourceInfo(T, DataSourceInfo.X, colonne) : type selon l'information demandée
+            if (_ret == Ret.InfoOfArg1 && args.Length > 1 && args[1] is DottedNameNode { Right.Name.Value: var info })
+                returnType = info switch
+                {
+                    "DisplayName" => DType.String,
+                    "MaxLength" or "MaxValue" or "MinValue" => DType.Number,
+                    "AllowedValues" => StaticType(Ret.UntypedTable),
+                    _ => DType.Boolean,
+                };
             if (_ret == Ret.ChoicesOfArg0)
             {
                 // Choices(Table.Colonne) : la colonne est une table à une colonne de valeurs de choix
-                var source = arg0.IsTable ? arg0.GetNames(Microsoft.PowerFx.Core.Utils.DPath.Root).ToList() : [];
+                var source = arg0.IsTable ? arg0.GetNames(DPath.Root).ToList() : [];
                 returnType = source.Count == 1 && source[0].Type.Kind == DKind.OptionSetValue
-                    ? DType.CreateTable(new TypedName(source[0].Type, new Microsoft.PowerFx.Core.Utils.DName("Value")))
+                    ? DType.CreateTable(new TypedName(source[0].Type, new DName("Value")))
                     : StaticType(Ret.UntypedTable);
             }
             return true;

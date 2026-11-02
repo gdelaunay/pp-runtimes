@@ -1,7 +1,8 @@
 // Exécution d'une canvas app sur l'interpréteur Power Fx : état (variables, collections, sources en mémoire, contexte des
 // écrans, valeurs saisies), propriétés des contrôles évaluées à la lecture, fonctions canvas à effets (ICanvasHost).
-// Types : ceux inférés par AppTypes. Contrôles : Runtime.Controls (saisie, listes), Runtime.Galleries, Runtime.Forms.
-// Hors champ : composants, connecteurs.
+// Types : ceux inférés par AppTypes. Contrôles : Runtime.Controls (saisie, listes), Runtime.Galleries, Runtime.Forms,
+// Runtime.Components, Runtime.Timers ; tables Dataverse : Runtime.Data ; autres fonctions canvas : Runtime.Functions.
+// Hors champ : connecteurs.
 using System.Globalization;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Logging;
@@ -13,6 +14,18 @@ namespace PpCanvas.Execution;
 
 sealed record Trace(string Message, DateTime Timestamp);
 
+// Données et réglages d'une exécution : lignes de chaque table Dataverse (Testing/TestData : colonne → string, double, bool,
+// DateTime, Guid, liste de libellés pour un choix multiple ; choix en libellé, lookup en Guid de la ligne visée), champs de
+// User(), valeurs de Param()
+sealed record RunContext(
+    IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Data,
+    IReadOnlyDictionary<string, string> User,
+    IReadOnlyDictionary<string, string> Params)
+{
+    public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
+        new Dictionary<string, string>(), new Dictionary<string, string>());
+}
+
 sealed partial class Runtime : ICanvasHost, ITracer
 {
     // Syntaxe des formules : en-US (séparateur virgule), comme les sources pa.yaml ; messages en français
@@ -21,7 +34,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
     const int MaxDepth = 64;
 
     readonly CanvasApp _app;
+    readonly RunContext _context;
     readonly AppTypes _types;
+    readonly RewriteNames _names;
     // Moteur standard : fonctions du moteur avec leur implémentation (le Filter de StudioEngine ne sert qu'au typage)
     readonly Engine _engine;
     readonly Element? _appElement;
@@ -42,21 +57,26 @@ sealed partial class Runtime : ICanvasHost, ITracer
     public string? CurrentScreen { get; private set; }
     public List<Trace> Traces { get; } = [];
     public List<string> Notifications { get; } = [];
+    public List<string> Launches { get; } = [];
     public List<string> AssertFailures { get; } = [];
 
     // Scripts : formules exécutées hors des éléments (étapes de test…), typées avec l'app
-    public Runtime(CanvasApp app, IEnumerable<Script>? scripts = null)
+    public Runtime(CanvasApp app, IEnumerable<Script>? scripts = null, RunContext? context = null)
     {
         _app = app;
+        _context = context ?? RunContext.Empty;
         _types = new AppTypes(app, scripts);
+        CanvasLibrary.AddRuntimeFunctions(_types.Config);
         _engine = new Engine(_types.Config);
         _elements = app.Elements.GroupBy(e => e.Name).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        _names = new RewriteNames(n => _elements.TryGetValue(n, out var e) && e.Kind is ElementKind.Control or ElementKind.Screen,
+            _types.Tables.ContainsKey, n => _types.Globals.TryLookupSlot(n, out _));
         _symbols = _elements.Values.GroupBy(e => e.Symbol).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _appElement = app.Elements.FirstOrDefault(e => e.Kind == ElementKind.App);
         Reset();
     }
 
-    // État initial : variables et collections vides, sources vides en mémoire, aucune saisie
+    // État initial : variables et collections vides, tables Dataverse avec les données de test, aucune saisie
     public void Reset()
     {
         var globals = _types.Globals;
@@ -66,7 +86,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             if (!globals.TryLookupSlot(name, out var slot)) continue;
             var type = globals.GetTypeFromSlot(slot);
             _globalValues.Set(slot, _symbols.TryGetValue(name, out var e) ? new ControlRecord(this, e, (RecordType)type)
-                : type is TableType table ? FormulaValue.NewTable(table.ToRecord())
+                : type is TableType table ? _types.Tables.ContainsKey(name) ? DataTable(name, table) : FormulaValue.NewTable(table.ToRecord())
                 : FormulaValue.NewBlank(type));
         }
         _contextValues = _types.Contexts.ToDictionary(c => c.Key, c => Blank(c.Value), StringComparer.Ordinal);
@@ -77,7 +97,10 @@ sealed partial class Runtime : ICanvasHost, ITracer
         CurrentScreen = null;
         Traces.Clear();
         Notifications.Clear();
+        Launches.Clear();
         AssertFailures.Clear();
+        _saved.Clear();
+        _sourceErrors.Clear();
     }
 
     static SymbolValues Blank(SymbolTable table)
@@ -101,7 +124,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
     async Task<FormulaValue> ShowAsync(string screen)
     {
         CurrentScreen = screen;
-        return await RunAsync(_elements[screen], "OnVisible");
+        return await RunAsync(_elements[screen], "OnVisible") is ErrorValue error ? error : await ShowTimersAsync(screen);
     }
 
     // Formule d'une propriété de l'élément ; sans formule : true
@@ -116,11 +139,12 @@ sealed partial class Runtime : ICanvasHost, ITracer
 
     // Formule évaluée dans l'état courant. Owner : élément de la formule (Self, Parent, contexte de son écran) ; null : script,
     // sur l'écran courant. Locals : enregistrements propres à la formule (TestCaseResult…) ; à défaut, ThisItem de la galerie
-    // ou du formulaire de l'élément (sauf rowScope = false : Items de la galerie elle-même, ses propriétés propres)
+    // ou du formulaire de l'élément (rowScope = false : Items de la galerie elle-même et ses propriétés propres, ThisItem de la
+    // galerie qui l'englobe)
     public async Task<FormulaValue> EvalAsync(Element? owner, string text, bool behavior, FormulaType? expected, RecordValue? locals = null, bool rowScope = true)
     {
         if (_depth >= MaxDepth) return Error("référence circulaire ou imbrication trop profonde", expected);
-        if (locals == null && rowScope && owner?.ItemScope is { } scope && await ThisItemAsync(scope, text.Contains("IsSelected")) is { } row)
+        if (locals == null && (rowScope ? owner?.ItemScope : owner?.OuterScope) is { } scope && await ThisItemAsync(scope, text.Contains("IsSelected")) is { } row)
             locals = FormulaValue.NewRecordFromFields(new NamedValue("ThisItem", row));
         var screen = owner?.Screen ?? CurrentScreen;
         var key = $"{screen}\u0001{owner?.Name}\u0001{behavior}\u0001{expected?._type}\u0001{locals?.Type._type}\u0001{text}";
@@ -159,7 +183,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         var locals = localsType == null ? null : ReadOnlySymbolTable.NewFromRecord(localsType, "locals");
         var options = Options(behavior);
         var check = new CheckResult(_engine)
-            .SetText(FormulaRewriter.Rewrite(_engine, text, options, owner), options)
+            .SetText(FormulaRewriter.Rewrite(_engine, text, options, owner, _names), options)
             .SetBindingInfo(Symbols(locals, screen))
             .SetDefaultErrorCulture(FrFr);
         if (expected != null) check.SetExpectedReturnValue(expected, allowCoerceTo: true);
@@ -233,11 +257,20 @@ sealed partial class Runtime : ICanvasHost, ITracer
                 var row = args.Count > 1 && args[1] is NumberValue n ? (int)n.Value : (int?)null;
                 var child = args.Count > 2 && args[2] is ControlRecord inRow ? inRow.Element : null;
                 return await SelectAsync(c.Element, row, child) is ErrorValue error ? error : ok;
+            case "__Set" when args is [StringValue variable, var value]:
+                if (!_types.Globals.TryLookupSlot(variable.Value, out var slot)) return Error($"Set : {variable.Value} inconnu", returnType);
+                if (value is ErrorValue setValueError) return setValueError;
+                _globalValues.Set(slot, Coerce(value, _types.Globals.GetTypeFromSlot(slot)));
+                return ok;
             case "SetProperty" when args is [StringValue target, var value]:
                 return await SetPropertyAsync(target.Value, value) is ErrorValue setError ? setError : ok;
+            case "Reset" when args is [ControlRecord { Element.Component: not null } component]:
+                return await ResetComponentAsync(component.Element) is ErrorValue resetError ? resetError : ok;
             case "Reset" when args is [ControlRecord c]:
                 ResetControl(c.Element);
                 return ok;
+            case var call when call.IndexOf('.') is > 0 and var dot:
+                return await CallComponentAsync(call[..dot], call[(dot + 1)..], args, returnType);
             case "SubmitForm" or "NewForm" or "EditForm" or "ViewForm" or "ResetForm" when args is [ControlRecord { Element.Items: "DataSource" } form]:
                 return await FormActionAsync(name, form.Element) is ErrorValue formError ? formError : ok;
             case "Navigate" when args is [ControlRecord { Element.Kind: ElementKind.Screen } screen, ..]:
@@ -262,11 +295,10 @@ sealed partial class Runtime : ICanvasHost, ITracer
                 if (args[0] is not BooleanValue { Value: true })
                     AssertFailures.Add(args.Count > 1 ? Text(args[1]) : args[0] is ErrorValue err ? Errors(err) : "Assert");
                 return ok;
-            case "Param":
-                return FormulaValue.NewBlank(returnType);
-            case "Concurrent" or "Launch" or "Copy" or "Download" or "Print" or "Exit" or "SetFocus" or "RequestHide":
+            case "Concurrent" or "Copy" or "Download" or "Print" or "Exit" or "SetFocus" or "RequestHide":
                 return ok;
         }
+        if (await InvokeMoreAsync(name, args, returnType) is { } more) return more;
         return Error($"{name} : non pris en charge par le runtime", returnType);
     }
 

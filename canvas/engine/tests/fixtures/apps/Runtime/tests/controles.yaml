@@ -1,4 +1,4 @@
-# Statut attendu de chaque cas : tests/TestStudioTests.cs
+# Cas « … (échec) » : doivent échouer ; les autres : réussir (node engine/fx/runtime-test.mjs)
 Suite: Contrôles
 Cases:
   - Name: Galerie
@@ -39,3 +39,26 @@ Cases:
       - Assert(urgent && chkUrgent.Value)
       - Reset(chkUrgent)
       - Assert(!chkUrgent.Value)
+  - Name: Formulaire invalide
+    Steps:
+      - Assert(!crdObligatoire.Valid && !frmObligatoire.Valid)
+      - SubmitForm(frmObligatoire)
+      - Assert(CountRows(Taches) = 2 && frmObligatoire.ErrorKind = ErrorKind.Validation && !IsBlank(frmObligatoire.Error))
+      - Assert(echec, "OnFailure joué sur un formulaire invalide (vérifié dans Power Apps)")
+      - SetProperty(txtObligatoire.Text, "Remplie")
+      - Assert(frmObligatoire.Valid)
+      - SubmitForm(frmObligatoire)
+      - Assert(CountRows(Taches) = 3 && frmObligatoire.ErrorKind = ErrorKind.None)
+  - Name: Galeries imbriquées
+    Steps:
+      - Assert(galSous.AllItemsCount = 2 && galSous.Selected.Titre = "a")
+      - |-
+        Assert(lblCompte.Text = "P1 : 2", lblCompte.Text)
+      - Select(galSous, 2)
+      - SetProperty(txtSous.Text, "b modifié")
+      - Select(galProjets, 2)
+      - Assert(galSous.AllItemsCount = 1 && galSous.Selected.Titre = "c" && txtSous.Text = "c", txtSous.Text)
+      - |-
+        Assert(lblCompte.Text = "P2 : 1", lblCompte.Text)
+      - Select(galProjets, 1)
+      - Assert(galSous.Selected.Titre = "b" && txtSous.Text = "b modifié", txtSous.Text)

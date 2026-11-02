@@ -9,7 +9,7 @@
     <RootNamespace>PpCanvas</RootNamespace>
     <!-- Messages du moteur : anglais (ressource de repli) et français -->
     <SatelliteResourceLanguages>en-US;fr-FR</SatelliteResourceLanguages>
-    <!-- Membres internes du moteur (TexlFunction, DType, liaison) : fonctions propres aux canvas -->
+    <!-- Membres internes du moteur (TexlFunction, DType, liaison ; table en mémoire de l'interpréteur) : fonctions et tables propres aux canvas -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);CS0618</NoWarn>
   </PropertyGroup>
@@ -20,6 +20,7 @@
     <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
     <Publicize Include="Microsoft.PowerFx.Core" />
+    <Publicize Include="Microsoft.PowerFx.Interpreter" />
   </ItemGroup>
 
   <ItemGroup>

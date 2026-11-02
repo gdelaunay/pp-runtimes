@@ -23,3 +23,20 @@ Screens:
           Control: Label@2.5.1
           Properties:
             Text: =Titre & " — " & utilisateur & " — " & visites
+      - cmpA:
+          Control: CanvasComponent
+          ComponentName: cmpCompteur
+          Properties:
+            Libelle: ="A"
+            OnFini: =Set(gFini, "A")
+      - cmpB:
+          Control: CanvasComponent
+          ComponentName: cmpCompteur
+          Properties:
+            Libelle: ="B"
+            Pas: =5
+            Formater: =V & " pts"
+      - lblNombre:
+          Control: Label@2.5.1
+          Properties:
+            Text: =gNum

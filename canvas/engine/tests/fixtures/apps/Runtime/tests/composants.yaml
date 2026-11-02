@@ -1,0 +1,23 @@
+# Composant local à deux instances (node engine/fx/runtime-test.mjs)
+Suite: Composants
+Cases:
+  - Name: Entrées, sortie et InputFunction par instance
+    Steps:
+      - Assert(cmpA.Pas = 1 && cmpB.Pas = 5)
+      - |-
+        Assert(cmpA.Affichage = "A : 10", cmpA.Affichage)
+      - |-
+        Assert(cmpB.Affichage = "B : 50 pts", cmpB.Affichage)
+  - Name: OutputFunction
+    Steps:
+      - Assert(cmpA.Doubler(3) = 6 && cmpB.Doubler(3) = 30)
+  - Name: Action et Event
+    Steps:
+      - cmpB.Ajouter(2)
+      - Assert(gTotal = 10 && gFini = "", Text(gTotal) & gFini)
+      - cmpA.Ajouter(1)
+      - Assert(gTotal = 11 && gFini = "A", Text(gTotal) & gFini)
+  - Name: Reset et OnReset
+    Steps:
+      - Reset(cmpB)
+      - Assert(gReset = "B", gReset)
