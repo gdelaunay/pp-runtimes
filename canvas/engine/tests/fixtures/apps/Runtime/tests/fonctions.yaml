@@ -1,4 +1,4 @@
-# Fonctions canvas du runtime (node engine/fx/runtime-test.mjs)
+# Fonctions canvas du runtime (dotnet test engine)
 Suite: Fonctions
 Cases:
   - Name: User et Param

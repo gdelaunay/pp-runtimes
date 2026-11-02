@@ -1,4 +1,4 @@
-# Données de tests/data sur des tables Dataverse (node engine/fx/runtime-test.mjs)
+# Données de tests/data sur des tables Dataverse (dotnet test engine)
 Suite: Données
 Cases:
   - Name: Lignes chargées

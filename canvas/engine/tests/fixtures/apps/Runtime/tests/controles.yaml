@@ -1,4 +1,4 @@
-# Cas « … (échec) » : doivent échouer ; les autres : réussir (node engine/fx/runtime-test.mjs)
+# Cas « … (échec) » : doivent échouer ; les autres : réussir (dotnet test engine)
 Suite: Contrôles
 Cases:
   - Name: Galerie

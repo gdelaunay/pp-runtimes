@@ -1,4 +1,4 @@
-# Timers sur l'horloge virtuelle : le temps avance après chaque étape (node engine/fx/runtime-test.mjs)
+# Timers sur l'horloge virtuelle : le temps avance après chaque étape (dotnet test engine)
 Suite: Timers
 Cases:
   - Name: AutoStart à l'affichage de l'écran

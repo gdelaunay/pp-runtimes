@@ -1,4 +1,4 @@
-# Composant local à deux instances (node engine/fx/runtime-test.mjs)
+# Composant local à deux instances (dotnet test engine)
 Suite: Composants
 Cases:
   - Name: Entrées, sortie et InputFunction par instance
