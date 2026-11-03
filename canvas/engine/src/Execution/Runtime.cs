@@ -265,7 +265,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             case "__Set" when args is [StringValue variable, var value]:
                 if (!_types.Globals.TryLookupSlot(variable.Value, out var slot)) return Error($"Set : {variable.Value} inconnu", returnType);
                 if (value is ErrorValue setValueError) return setValueError;
-                _globalValues.Set(slot, Coerce(value, _types.Globals.GetTypeFromSlot(slot)));
+                _globalValues.Set(slot, Stored(Coerce(value, _types.Globals.GetTypeFromSlot(slot))));
                 return ok;
             case "SetProperty" when args is [StringValue target, var value]:
                 return await SetPropertyAsync(target.Value, value) is ErrorValue setError ? setError : ok;
@@ -319,7 +319,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
     {
         if (!_types.Contexts.TryGetValue(screen, out var table)) return;
         await foreach (var field in record.GetFieldsAsync(CancellationToken.None))
-            if (table.TryLookupSlot(field.Name, out var slot)) _contextValues[screen].Set(slot, field.Value);
+            if (table.TryLookupSlot(field.Name, out var slot)) _contextValues[screen].Set(slot, Stored(field.Value));
     }
 
     static string Text(FormulaValue value) => value switch

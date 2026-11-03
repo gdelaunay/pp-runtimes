@@ -1,13 +1,15 @@
-// Tables Dataverse : lignes des données de test (RunContext.Data) typées d'après la table d'AppTypes (choix, lookups,
-// relations 1-N), rechargées à chaque Reset. Lookups et relations lus dans l'état courant de la table liée (un Patch de la
-// ligne visée s'y voit). Ligne retrouvée par sa clé primaire (Patch, Remove, formulaires), clé générée à l'ajout. Relate /
-// Unrelate : lookup de la ligne visée mis à la ligne de la relation, ou vidé. Contraintes des colonnes : Validate ; à l'écriture,
-// texte plus long que la longueur maximale de la colonne rejeté.
+// Tables Dataverse : lignes de leur source (Data/ITableStore ; en mémoire : données de test de RunContext.Data, rechargées à
+// chaque Reset), typées d'après la table d'AppTypes (choix, lookups, relations 1-N) et gardées en cache. Lookups et relations
+// lus dans l'état courant de la table liée (un Patch de la ligne visée s'y voit). Ligne retrouvée par sa clé primaire (Patch,
+// Remove, formulaires), clé générée par la source à l'ajout. Relate / Unrelate : lookup de la ligne visée mis à la ligne de la
+// relation, ou vidé. Contraintes des colonnes : Validate ; à l'écriture, texte plus long que la longueur maximale de la colonne
+// rejeté.
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Entities;
 using Microsoft.PowerFx.Core.IR;
 using Microsoft.PowerFx.Types;
+using PpCanvas.Data;
 using PpCanvas.Model;
 
 namespace PpCanvas.Execution;
@@ -19,13 +21,18 @@ sealed partial class Runtime
     DataSource? SourceOf(string logicalName) =>
         _app.Data.Sources.FirstOrDefault(s => s.Columns != null && string.Equals(s.LogicalName, logicalName, StringComparison.OrdinalIgnoreCase));
 
+    // Table sans clé primaire : sans source, écritures dans le cache seulement
     TableValue DataTable(string name, TableType type)
     {
-        var source = Source(name);
-        var rows = source != null && _context.Data.TryGetValue(name, out var r) ? r : [];
         var record = type.ToRecord();
-        return new KeyedTable(record, rows.Select(row => Row(source!, row, record)), source?.PrimaryKey, changes => Reject(source, changes));
+        if (Source(name) is not { PrimaryKey: { } key } source || !record.FieldNames.Contains(key))
+            return new DataverseTable(this, Source(name), record, [], null);
+        var store = new MemoryStore(key, _context.Data.GetValueOrDefault(name) ?? []);
+        return new DataverseTable(this, source, record, store.Read().Select(row => Row(source, row, record)), store);
     }
+
+    // Valeur rangée dans une variable (Set, UpdateContext) : une table Dataverse y est une copie détachée de sa source
+    static FormulaValue Stored(FormulaValue value) => value is DataverseTable table ? table.Detach() : value;
 
     // Defaults(T) : record de la forme de T, valeurs par défaut des colonnes d'après le .msapr, vide sinon (clé générée à l'ajout)
     RecordValue Defaults(FormulaValue table, RecordType type)
@@ -83,6 +90,29 @@ sealed partial class Runtime
         column.MaxLength is { } max && value is StringValue text && text.Value.Length > max
             ? $"{column.Display ?? column.Name} : {text.Value.Length} caractères, {max} au maximum"
             : null;
+
+    // Record vers une ligne de la source (format de Data/ITableStore) : colonnes stockées présentes dans le record, vide en null
+    Dictionary<string, object?> Raw(DataSource source, RecordValue record) =>
+        source.Columns!.Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Lookup"
+                && record.Type.FieldNames.Contains(c.Name))
+            .ToDictionary(c => c.Name, c => Raw(c, record.GetField(c.Name)), StringComparer.Ordinal);
+
+    object? Raw(Column column, FormulaValue value) => (column.Type, value) switch
+    {
+        (_, BlankValue) => null,
+        ("Text", StringValue s) => s.Value,
+        ("Number", NumberValue n) => n.Value,
+        ("Number", DecimalValue d) => (double)d.Value,
+        ("Boolean", BooleanValue b) => b.Value,
+        ("Guid", GuidValue g) => g.Value,
+        ("Date", DateValue d) => d.Value,
+        ("DateTime", DateTimeValue d) => d.Value,
+        ("Choice", OptionSetValue o) => o.Option,
+        ("Choices", TableValue t) => Rows(t).Select(r => r.GetField("Value")).OfType<OptionSetValue>().Select(o => o.Option).ToList(),
+        ("Lookup", RecordValue r) when column.Targets is [var t] && SourceOf(t)?.PrimaryKey is { } key
+            && r.Type.FieldNames.Contains(key) && r.GetField(key) is GuidValue id => id.Value,
+        _ => throw new InvalidOperationException($"{column.Display ?? column.Name} : valeur non enregistrable ({value.Type})"),
+    };
 
     // Lookups et relations : lignes liées lues au type du champ, dont la profondeur est bornée (Types.LinkDepth)
     RecordValue Row(DataSource source, IReadOnlyDictionary<string, object> row, RecordType type) =>
@@ -195,15 +225,30 @@ sealed partial class Runtime
         public RelatedTable As(RecordType type) => new(runtime, source, target, id, type, referencing);
     }
 
-    // Table en mémoire dont une ligne est retrouvée par sa clé primaire (Patch, Remove, formulaires), sinon par ses champs de
-    // valeur simple : la comparaison du moteur, champ à champ, refuse les colonnes Dataverse (image, fichier, relations…)
-    sealed class KeyedTable(RecordType type, IEnumerable<RecordValue> rows, string? key, Func<RecordValue, ErrorValue?> reject)
+    // Table Dataverse : lignes de sa source gardées en cache, comme Power Apps entre deux Refresh ; une écriture est faite dans la
+    // source, puis dans le cache. Ligne retrouvée par sa clé primaire, sinon par ses champs de valeur simple : la comparaison du
+    // moteur, champ à champ, refuse les colonnes Dataverse (image, fichier, relations…). Le moteur copie la table avant chaque
+    // modification et range la copie dans sa variable : la copie garde la source. Sans source (copie détachée, table sans clé) :
+    // écritures dans le cache seulement, clé générée à l'ajout.
+    sealed class DataverseTable(Runtime runtime, DataSource? source, RecordType type, IEnumerable<RecordValue> rows, ITableStore? store)
         : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of)), IRefreshable
     {
-        // Refresh : sans serveur, les lignes sont déjà à jour
-        public void Refresh() { }
+        // Refresh : lignes relues dans la source
+        public void Refresh()
+        {
+            if (store == null) return;
+            var record = Type.ToRecord();
+            _sourceMutableIndex.Clear();
+            foreach (var row in store.Read()) _sourceMutableIndex.Add(DValue<RecordValue>.Of(runtime.Row(source!, row, record)));
+        }
 
-        string? Key => key != null && Type.ToRecord().FieldNames.Contains(key) ? key : null;
+        public DataverseTable Detach() => new(runtime, source, Type.ToRecord(), Current, null);
+
+        IEnumerable<RecordValue> Current => _sourceMutableIndex.Where(r => r.IsValue).Select(r => r.Value);
+
+        string? Key => source?.PrimaryKey is { } k && Type.ToRecord().FieldNames.Contains(k) ? k : null;
+
+        Guid KeyOf(RecordValue row) => ((GuidValue)row.GetField(Key!)).Value;
 
         int IndexOf(RecordValue record)
         {
@@ -228,34 +273,39 @@ sealed partial class Runtime
             return Task.FromResult(row);
         }
 
-        public override Task<DValue<BooleanValue>> RemoveAsync(IEnumerable<FormulaValue> recordsToRemove, bool all, CancellationToken cancel)
+        public override async Task<DValue<BooleanValue>> RemoveAsync(IEnumerable<FormulaValue> recordsToRemove, bool all, CancellationToken cancel)
         {
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 var index = IndexOf(record);
                 if (index < 0)
-                    return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = "Remove : ligne introuvable" })));
+                    return DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = "Remove : ligne introuvable" }));
+                if (store != null) await store.DeleteAsync(KeyOf(_sourceMutableIndex[index].Value));
                 _sourceMutableIndex.RemoveAt(index);
             }
-            return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.New(true)));
+            return DValue<BooleanValue>.Of(FormulaValue.New(true));
         }
 
-        // Copie faite par le moteur avant une modification : reste une KeyedTable
+        // Clear et ClearCollect : collections seulement (doc Microsoft : Clear)
+        public override Task<DValue<BooleanValue>> ClearAsync(CancellationToken cancel) =>
+            Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError
+                { Kind = ErrorKind.InvalidArgument, Message = "Clear : collections seulement, RemoveIf(table, true) pour une table" })));
+
         public override bool TryShallowCopy(out FormulaValue copy)
         {
-            copy = new KeyedTable(Type.ToRecord(), _sourceMutableIndex.Where(r => r.IsValue).Select(r => r.Value), key, reject);
+            copy = new DataverseTable(runtime, source, Type.ToRecord(), Current, store);
             return true;
         }
 
-        public override Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
+        public override async Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
         {
-            if (reject(changeRecord) is { } rejected) return Task.FromResult(DValue<RecordValue>.Of(rejected));
-            if (Key is not { } k) return base.PatchCoreAsync(baseRecord, changeRecord, cancel);
+            if (runtime.Reject(source, changeRecord) is { } rejected) return DValue<RecordValue>.Of(rejected);
+            if (Key is not { } k) return await base.PatchCoreAsync(baseRecord, changeRecord, cancel);
             // Enregistrement de base sans clé (Patch(T, Defaults(T), …)) : ajout de la ligne, comme Dataverse
             if (baseRecord.Type.FieldNames.Contains(k) && baseRecord.GetField(k) is BlankValue)
             {
                 var record = Type.ToRecord();
-                return AppendAsync(FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n,
+                return await AppendAsync(FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n,
                     changeRecord.Type.FieldNames.Contains(n) ? changeRecord.GetField(n)
                     : baseRecord.Type.FieldNames.Contains(n) ? baseRecord.GetField(n) : FormulaValue.NewBlank(record.GetFieldType(n))))), cancel);
             }
@@ -263,44 +313,50 @@ sealed partial class Runtime
             var changes = changeRecord.Type.FieldNames.Contains(k)
                 ? FormulaValue.NewRecordFromFields(changeRecord.Fields.Where(f => f.Name != k))
                 : changeRecord;
-            return base.PatchCoreAsync(baseRecord, changes, cancel);
+            // Ligne introuvable : rien n'est écrit
+            if (store != null && IndexOf(baseRecord) is var index and >= 0)
+                await store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), runtime.Raw(source!, changes));
+            return await base.PatchCoreAsync(baseRecord, changes, cancel);
         }
 
         // Relate / Unrelate : ligne retrouvée comme pour Patch (null : introuvable), puis un de ses champs remplacé
         public RecordValue? Find(RecordValue record) => IndexOf(record) is var i and >= 0 ? _sourceMutableIndex[i].Value : null;
 
-        public void ReplaceField(RecordValue row, string field, FormulaValue value)
+        public async Task ReplaceFieldAsync(RecordValue row, string field, FormulaValue value)
         {
+            if (store != null)
+                await store.UpdateAsync(KeyOf(row), runtime.Raw(source!, FormulaValue.NewRecordFromFields(new NamedValue(field, value))));
             var rows = _sourceMutableIndex;
             var index = Enumerable.Range(0, rows.Count).First(i => rows[i].IsValue && ReferenceEquals(rows[i].Value, row));
             _sourceMutableIndex[index] = DValue<RecordValue>.Of(FormulaValue.NewRecordFromFields(row.Type,
                 row.Fields.Select(f => f.Name == field ? new NamedValue(field, value) : f)));
         }
 
-        // Clé générée à l'ajout (Collect, SubmitForm en création), comme Dataverse
-        public override Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
+        // Ajout (Collect, SubmitForm en création) : ligne telle que la source l'a enregistrée, clé comprise
+        public override async Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
         {
-            if (reject(record) is { } rejected) return Task.FromResult(DValue<RecordValue>.Of(rejected));
-            if (Key is { } k && (!record.Type.FieldNames.Contains(k) || record.GetField(k) is BlankValue))
+            if (runtime.Reject(source, record) is { } rejected) return DValue<RecordValue>.Of(rejected);
+            if (store != null) record = runtime.Row(source!, await store.InsertAsync(runtime.Raw(source!, record)), Type.ToRecord());
+            else if (Key is { } k && (!record.Type.FieldNames.Contains(k) || record.GetField(k) is BlankValue))
                 record = FormulaValue.NewRecordFromFields(record.Fields.Where(f => f.Name != k).Append(new NamedValue(k, FormulaValue.New(Guid.NewGuid()))));
-            return base.AppendAsync(record, cancel);
+            return await base.AppendAsync(record, cancel);
         }
     }
 
     // Relate(relation, ligne) : le lookup de la ligne dans la table liée vise la ligne de la relation ;
     // Unrelate : il est vidé, mais seulement s'il vise aujourd'hui la ligne de la relation. Ligne retrouvée
     // comme pour Patch ; introuvable ou hors de la relation : erreur NotFound, rien n'est changé.
-    FormulaValue Relate(string name, RelatedTable relation, RecordValue record, bool relate, FormulaType returnType)
+    async Task<FormulaValue> RelateAsync(string name, RelatedTable relation, RecordValue record, bool relate, FormulaType returnType)
     {
         if (relation.Lookup is not { } lookup
-            || !_types.Globals.TryLookupSlot(relation.Target.Name, out var slot) || _globalValues.Get(slot) is not KeyedTable keyed)
+            || !_types.Globals.TryLookupSlot(relation.Target.Name, out var slot) || _globalValues.Get(slot) is not DataverseTable keyed)
             return Error($"{name} : relation non prise en charge", returnType);
         if (keyed.Find(record) is not { } row)
             return NotFound($"{name} : ligne introuvable", returnType);
         if (!relate && !(row.GetField(lookup) is RecordValue linked && HasKey(linked, relation.Source.PrimaryKey, relation.Id)))
             return NotFound($"{name} : la ligne n'est pas dans cette relation", returnType);
         var field = keyed.Type.ToRecord().GetFieldType(lookup);
-        keyed.ReplaceField(row, lookup, relate && field is RecordType linkedType
+        await keyed.ReplaceFieldAsync(row, lookup, relate && field is RecordType linkedType
             ? new LinkedRecord(this, relation.Source, relation.Id, linkedType)
             : FormulaValue.NewBlank(field));
         return FormulaValue.New(true);

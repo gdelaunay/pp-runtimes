@@ -81,11 +81,36 @@ Cases:
   - Name: Column propre à chaque erreur
     Steps:
       - |-
-        IfError(ClearCollect('Projets pp', {'Code (maker)': "C0"}, {'Code (maker)': Concat(Sequence(61), "x")}), Notify("rejet hors __Track"))
-      - Assert(CountRows('Projets pp') = 1 && IsEmpty(Errors('Projets pp')))
+        IfError(Collect('Projets pp', {'Code (maker)': Concat(Sequence(61), "x")}), Notify("rejet"))
+      - Assert(First(Errors('Projets pp')).Column = "pptst_code")
       - |-
         IfError(Patch('Projets pp', First(Filter('Projets pp', 1/0 = 1)), {'Code (maker)': "C1"}), Notify("échec sans colonne"))
       - Assert(CountRows(Errors('Projets pp')) = 1 && IsBlank(First(Errors('Projets pp')).Column), Text(CountRows(Errors('Projets pp'))) & " [" & First(Errors('Projets pp')).Column & "]")
+  - Name: Écritures relues par Refresh
+    Steps:
+      - |-
+        Patch('Projets pp', First('Projets pp'), {Nom: "Alpha 2", Statut: 'Statut (Projets pp)'.'En pause', 'Date de début': Date(2026, 12, 1)})
+      - |-
+        Collect('Projets pp', {Nom: "Gamma", 'Code (maker)': "P3"})
+      - |-
+        Patch('Tâches pp', First('Tâches pp'), {Projet: LookUp('Projets pp', Nom = "Beta")})
+      - Remove('Tâches pp', Last('Tâches pp'))
+      - Refresh('Projets pp'); Refresh('Tâches pp')
+      - |-
+        Assert(First('Projets pp').Nom = "Alpha 2" && First('Projets pp').Statut = 'Statut (Projets pp)'.'En pause' && First('Projets pp').'Date de début' = Date(2026, 12, 1) && CountRows(First('Projets pp').Tags) = 2)
+      - Assert(CountRows('Projets pp') = 3 && LookUp('Projets pp', Nom = "Gamma").'Code (maker)' = "P3")
+      - Assert(CountRows('Tâches pp') = 2 && First('Tâches pp').Projet.Nom = "Beta")
+  - Name: Copie d'une table Dataverse dans une variable
+    Steps:
+      - Set(gProjets, 'Projets pp')
+      - |-
+        Patch(gProjets, First(gProjets), {Nom: "Alpha 2"})
+      - Refresh('Projets pp')
+      - |-
+        Assert(First(gProjets).Nom = "Alpha 2" && First('Projets pp').Nom = "Alpha", "copie détachée : sans écriture dans la source")
+  - Name: Clear refusé sur une table Dataverse
+    Steps:
+      - Assert(IsError(Clear('Projets pp')) && CountRows('Projets pp') = 2, "collections seulement")
   - Name: Remove en échec sans Errors
     Steps:
       - Set(gLigne, First('Projets pp'))

@@ -75,7 +75,7 @@ sealed partial class Runtime
     static async Task<FormulaValue> UpdateAsync(TableValue table, RecordValue old, RecordValue replacement, bool all)
     {
         var record = Conform(replacement, table.Type.ToRecord());
-        var copies = all && table is not KeyedTable ? Rows(table).Count(r => Same(old, r)) : 1;
+        var copies = all && table is not DataverseTable ? Rows(table).Count(r => Same(old, r)) : 1;
         for (var i = 0; i < copies; i++)
             if (await table.PatchAsync(old, record, CancellationToken.None) is { IsError: true } failed) return failed.Error;
         return table;
