@@ -10,13 +10,15 @@ Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interp
 
 ## Utilisation
 
-Prérequis : SDK .NET 10.
+Prérequis : SDK .NET 10 (seulement pour lancer depuis les sources ; le binaire de la distribution n'en a pas besoin).
 
 ```
 dotnet run --project engine/src -- test <dossier de l'app>                    # joue les tests Test Studio de l'app
 dotnet run --project engine/src -- test <dossier de l'app> --junit <fichier>  # et écrit leur rapport JUnit
 dotnet test engine                                                            # tests du moteur lui-même
 ```
+
+**Distribution** (ROADMAP, étape 5) : `dotnet publish engine/src -c Release` produit un binaire autonome single file dans `engine/src/bin/Release/net10.0/<rid>/publish/` — `pp-canvas.exe` sur Windows (~39 Mo) : self-contained, sans SDK, compression et bibliothèques natives embarqués, symboles embarqués, pas de trimming (Power Fx, YamlDotNet et Publicizer passent par la réflexion). Le RID de la machine hôte est repris ; passer `-r <rid>` au publish pour une autre cible. À refaire quand le serveur et le front embarqués existeront.
 
 Une app est un dossier `Src/*.pa.yaml` (sources de Studio), avec en option son `*.msapr` (sources de données) et ses tests (format : `docs/tests.md` de pp-toolkit) :
 

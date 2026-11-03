@@ -34,7 +34,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
 3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
-5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
+5. **Distribution** : binaire autonome, sans SDK — faite pour le CLI `pp-canvas` (`dotnet publish engine/src -c Release` : single file self-contained, voir README) ; à refaire quand le serveur et le front embarqués existeront.
 
 ## À vérifier dans Power Apps
 
