@@ -1,7 +1,9 @@
-// Fonctions canvas hors navigation, saisie et formulaires : Remove, RemoveIf, UpdateIf, Update (Runtime.Tables), User() et Param() (RunContext), Launch (noté dans le rapport),
-// SaveData / LoadData / ClearData (stockage en mémoire, propre au cas), Errors et Revert (erreurs du dernier SubmitForm, Patch
-// ou Collect en échec par table), Choices (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), Defaults et
-// Relate / Unrelate (Runtime.Data).
+// Fonctions canvas hors navigation, saisie et formulaires : Remove, RemoveIf, UpdateIf, Update, GroupBy, Ungroup
+// (Runtime.Tables), User() et Param() (RunContext), Launch (noté dans le rapport), SaveData / LoadData / ClearData (stockage en
+// mémoire, propre au cas), Errors et Revert (erreurs du dernier SubmitForm, Patch ou Collect en échec par table), Choices
+// (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), RecordInfo, HashTags, Defaults et Relate / Unrelate
+// (Runtime.Data).
+using System.Text.RegularExpressions;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Typing;
@@ -34,6 +36,14 @@ sealed partial class Runtime
                 return await UpdateIfAsync(table, [.. args.Skip(1)], returnType);
             case "Update" when args is [TableValue table, RecordValue old, RecordValue replacement, ..]:
                 return await UpdateAsync(table, old, replacement, args.Count > 3 && args[3] is OptionSetValue { Option: "All" });
+            case "GroupBy" when args is [TableValue table, .., StringValue group] && returnType is TableType grouped:
+                return GroupBy(table, group.Value, grouped);
+            case "Ungroup" when args is [TableValue table, StringValue group] && returnType is TableType ungrouped:
+                return Ungroup(table, group.Value, ungrouped);
+            case "HashTags" when args is [var text]:
+                return CanvasLibrary.Texts(HashTag().Matches(Text(text)).Select(m => m.Value));
+            case "RecordInfo" when args is [var record, _]:
+                return RecordInfo(record, returnType);
             case "User":
                 return User();
             case "Param" when args is [var p]:
@@ -79,14 +89,25 @@ sealed partial class Runtime
                 return Relate(name, relation, record, name == "Relate", returnType);
             case "Relate" or "Unrelate":
                 return Error($"{name} : attendu une relation d'une ligne (ligne.'Relation')", returnType);
-            // Colonne réécrite en texte (FormulaRewriter), évaluée comme argument de portée
-            case "DataSourceInfo" when args.Count > 1:
-                var info = args[1] is LambdaFormulaValue l1 ? await l1.EvalAsync() : args[1];
-                var column = args.Count > 2 ? args[2] is LambdaFormulaValue l2 ? await l2.EvalAsync() : args[2] : null;
-                return info is OptionSetValue o ? DataSourceInfo(SourceName(args[0]), o.Option, column == null ? null : Text(column), returnType) : null;
+            case "DataSourceInfo" when args is [var table, OptionSetValue info, ..]:
+                return DataSourceInfo(SourceName(table), info.Option, args.Count > 2 ? Text(args[2]) : null, returnType);
         }
         return null;
     }
+
+    // Hashtag : # suivi de lettres, chiffres, _ ou symboles monétaires, dont au moins une lettre ou un chiffre (doc Microsoft :
+    // HashTags, « #$*(#@ » n'en contient aucun)
+    [GeneratedRegex(@"#(?=[_\p{Sc}]*[\p{L}\p{N}])[\p{L}\p{N}_\p{Sc}]+")]
+    private static partial Regex HashTag();
+
+    // RecordInfo(ligne, info) : sans permissions locales, tout est permis sur une ligne Dataverse (ligne qui a la clé primaire
+    // d'une table du .msapr, aussi copiée dans une collection) ; faux pour un record vide, erreur hors Dataverse (doc Microsoft)
+    FormulaValue RecordInfo(FormulaValue record, FormulaType type) => record switch
+    {
+        BlankValue => FormulaValue.New(false),
+        RecordValue r when _app.Data.Sources.Any(s => s.Columns != null && s.PrimaryKey is { } key && r.Type.FieldNames.Contains(key)) => FormulaValue.New(true),
+        _ => Error("RecordInfo : ligne d'une table Dataverse attendue", type),
+    };
 
     RecordValue User()
     {

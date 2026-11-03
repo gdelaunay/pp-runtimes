@@ -1,0 +1,22 @@
+// Formules que Studio refuse : erreur de typage, la formule ne s'exécute pas
+using Microsoft.PowerFx.Types;
+using PpCanvas.Execution;
+
+namespace PpCanvas.Tests;
+
+public class TypingTests
+{
+    [Theory]
+    [InlineData("GroupBy(SousTaches, Absente, G)", "Absente")]
+    [InlineData("GroupBy(SousTaches, Projet, Projet)", "Projet")]
+    [InlineData("GroupBy(SousTaches, Projet, \"G\")", "identificateur")]
+    [InlineData("Ungroup(SousTaches, Projet)", "Table")]
+    [InlineData("Ungroup(AddColumns(GroupBy(SousTaches, Projet, Titres), Titre, 1), Titres)", "Titre")]
+    public async Task Rejected(string formula, string message)
+    {
+        var value = await new Runtime(Fixtures.Load("Runtime")).EvalAsync(null, formula, true, null);
+        var error = Assert.IsType<ErrorValue>(value);
+        Assert.Contains("formule invalide", Runtime.Errors(error));
+        Assert.Contains(message, Runtime.Errors(error));
+    }
+}

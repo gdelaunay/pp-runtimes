@@ -4,7 +4,6 @@
 // - Set(v, x) → __Set("v", x) (record aux champs différents accepté, comme Studio) ;
 // - Filter(T, c1, c2) → Filter(T, (c1) && (c2)) (une seule condition pour le moteur) ;
 // - Choices(T.Col) → Choices(ShowColumns(T, Col)) (T.Col refusé par le moteur en Power Fx 1.0) ;
-// - DataSourceInfo(T, info, Col) → colonne en texte ;
 // - Patch, Collect, Update, UpdateIf sur une table Dataverse → __Track("T", …) (erreurs pour Errors ; le Remove d'une ligne introuvable n'y
 //   figure pas, vérifié dans Power Apps) ;
 // - comparaison de contrôles ou d'écrans (App.ActiveScreen = Ecran1, acceptée par Studio) → comparaison de leurs noms.
@@ -60,8 +59,6 @@ static class FormulaRewriter
             var right = column.Right.Token.Span;
             edits.Add((column.GetCompleteSpan(), $"ShowColumns({text[left.Min..left.Lim]}, {text[right.Min..right.Lim]})"));
         }
-        foreach (var column in visitor.DataSourceColumns)
-            edits.Add((column.GetCompleteSpan(), Quote(column.Ident.Name.Value)));
         foreach (var (head, variable) in visitor.SetTargets.Where(t => names.IsGlobal(t.Variable.Ident.Name.Value)))
         {
             edits.Add((head.Token.Span, "__Set"));
@@ -95,7 +92,6 @@ static class FormulaRewriter
         public readonly List<DottedNameNode> SetPropertyTargets = [];
         public readonly List<TexlNode[]> FilterConditions = [];
         public readonly List<(Identifier Head, FirstNameNode Variable)> SetTargets = [];
-        public readonly List<FirstNameNode> DataSourceColumns = [];
         public readonly List<DottedNameNode> ChoicesColumns = [];
         public readonly List<(CallNode Call, string Source)> Writes = [];
         public readonly List<BinaryOpNode> Comparisons = [];
@@ -119,8 +115,6 @@ static class FormulaRewriter
                 Writes.Add((node, source.Ident.Name.Value));
             if (name == "Choices" && args is [DottedNameNode choiceColumn, ..])
                 ChoicesColumns.Add(choiceColumn);
-            if (name == "DataSourceInfo" && args is [_, _, FirstNameNode column])
-                DataSourceColumns.Add(column);
             if (name == "Set" && root && args is [FirstNameNode variable, _])
                 SetTargets.Add((node.Head, variable));
             if (name == "Filter" && args.Count > 2)

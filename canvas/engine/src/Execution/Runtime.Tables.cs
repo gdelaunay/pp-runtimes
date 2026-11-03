@@ -1,7 +1,7 @@
-// Modifications de tables (collections et tables Dataverse) absentes du moteur : Remove (le sien refuse une table de lignes
-// et RemoveFlags.All), RemoveIf, UpdateIf, Update. Conditions et
-// changements sont évalués sur toutes les lignes avant la première écriture ; les écritures passent par la table (Remove,
-// Patch : ligne retrouvée par sa clé dans une table Dataverse, par le record entier dans une collection).
+// Fonctions de tables absentes du moteur. Modifications (collections et tables Dataverse) : Remove (le sien refuse une table
+// de lignes et RemoveFlags.All), RemoveIf, UpdateIf, Update ; conditions et changements sont évalués sur toutes les lignes
+// avant la première écriture, les écritures passent par la table (Remove, Patch : ligne retrouvée par sa clé dans une table
+// Dataverse, par le record entier dans une collection). Regroupement : GroupBy, Ungroup.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Types;
 
@@ -79,6 +79,32 @@ sealed partial class Runtime
         for (var i = 0; i < copies; i++)
             if (await table.PatchAsync(old, record, CancellationToken.None) is { IsError: true } failed) return failed.Error;
         return table;
+    }
+
+    // GroupBy(T, c1…, g) : une ligne par valeur distincte de c1… (comparées comme Same), dans l'ordre de première apparition ;
+    // g : lignes du groupe, sans c1…. Colonnes d'après le type du résultat (noms logiques)
+    static TableValue GroupBy(TableValue table, string group, TableType type)
+    {
+        var record = type.ToRecord();
+        var inner = ((TableType)record.GetFieldType(group)).ToRecord();
+        var columns = record.FieldNames.Where(n => n != group).ToList();
+        var groups = new List<(RecordValue Key, List<RecordValue> Rows)>();
+        foreach (var row in Rows(table))
+        {
+            var key = FormulaValue.NewRecordFromFields(columns.Select(c => new NamedValue(c, row.GetField(c))));
+            if (groups.FindIndex(g => Same(g.Key, key)) is var i and >= 0) groups[i].Rows.Add(row);
+            else groups.Add((key, [row]));
+        }
+        return FormulaValue.NewTable(record, groups.Select(g => FormulaValue.NewRecordFromFields(record,
+            [.. g.Key.Fields, new NamedValue(group, FormulaValue.NewTable(inner, g.Rows.Select(r => Conform(r, inner))))])));
+    }
+
+    // Ungroup(T, g) : une ligne par ligne de g, avec les autres colonnes de T ; g vide : aucune ligne
+    static TableValue Ungroup(TableValue table, string group, TableType type)
+    {
+        var record = type.ToRecord();
+        return FormulaValue.NewTable(record, Rows(table).SelectMany(row => Rows(row.GetField(group) as TableValue).Select(inner =>
+            Conform(FormulaValue.NewRecordFromFields(row.Fields.Where(f => f.Name != group).Concat(inner.Fields)), record))));
     }
 
     // Argument évalué par ligne (L de CanvasLibrary), dans la portée de la ligne

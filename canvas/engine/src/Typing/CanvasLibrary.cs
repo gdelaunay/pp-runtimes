@@ -1,5 +1,6 @@
 // Ce que Studio ajoute au moteur open source : fonctions canvas (Navigate, Notify, Choices…), enums globaux,
 // objets Host et signaux. À l'exécution, les appels sont confiés à l'ICanvasHost du RuntimeConfig (Execution/Runtime).
+using System.Globalization;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.App.ErrorContainers;
 using Microsoft.PowerFx.Core.Errors;
@@ -21,13 +22,14 @@ interface ICanvasHost
 
 static class CanvasLibrary
 {
-    enum Ret { Bool, Text, Untyped, UntypedTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg0, SameAsArg1, ErrorsOfArg0, InfoOfArg1 }
+    enum Ret { Bool, Text, Untyped, UntypedTable, TextTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg0, SameAsArg1, ErrorsOfArg0, InfoOfArg1, GroupedArg0, UngroupedArg0 }
 
     // Nom, arité min et max (-1 : illimitée), retour, fonction de comportement, arguments attendus.
     // Arguments, un caractère par position (le dernier vaut pour les suivants) :
     //   C contrôle ou écran, R record, T table, M table modifiée par la fonction (1er argument),
     //   S valeur simple (texte, nombre, booléen, date, enum : pas de record ni de table), B booléen,
-    //   L condition ou valeur évaluée par ligne de la table du 1er argument (comme Filter), * non vérifié
+    //   L condition ou valeur évaluée par ligne de la table du 1er argument (comme Filter),
+    //   I nom de colonne en identifiant (comme ShowColumns ; passé en texte), * non vérifié
     static readonly (string Name, int Min, int Max, Ret Ret, bool Behavior, string Args)[] Functions =
     [
         ("Back", 0, 2, Ret.Bool, true, "S"),
@@ -52,8 +54,9 @@ static class CanvasLibrary
         ("UpdateContext", 1, 1, Ret.Bool, true, "R"),
         ("Print", 0, 0, Ret.Bool, true, "*"),
         ("Concurrent", 1, -1, Ret.Bool, true, "*"),
-        ("Disable", 1, 1, Ret.Bool, true, "S"),
-        ("Enable", 1, 1, Ret.Bool, true, "S"),
+        // Signal (Location, Compass…)
+        ("Disable", 1, 1, Ret.Bool, true, "R"),
+        ("Enable", 1, 1, Ret.Bool, true, "R"),
         // Renvoient la table modifiée (doc Microsoft). Remove remplace celui du moteur
         ("Remove", 2, -1, Ret.SameAsArg0, true, "M*"),
         ("RemoveIf", 2, -1, Ret.SameAsArg0, true, "ML"),
@@ -65,14 +68,15 @@ static class CanvasLibrary
         ("Param", 1, 1, Ret.Text, false, "S"),
         ("User", 0, 0, Ret.UserRecord, false, "*"),
         ("Errors", 1, 2, Ret.ErrorsOfArg0, false, "TR"),
-        // Colonne par son nom, dans la portée de la table (Studio 3.24042+ : DataSourceInfo(T, DataSourceInfo.MaxLength, Nom))
-        ("DataSourceInfo", 2, 3, Ret.InfoOfArg1, false, "TSL"),
+        // Colonne en identifiant (Studio 3.24042+ : DataSourceInfo(T, DataSourceInfo.MaxLength, Nom))
+        ("DataSourceInfo", 2, 3, Ret.InfoOfArg1, false, "TSI"),
         ("RecordInfo", 2, 2, Ret.Bool, false, "RS"),
         ("Validate", 1, 3, Ret.Text, false, "T*"),
         ("Choices", 1, 2, Ret.ChoicesOfArg0, false, "*"),
         ("Defaults", 1, 1, Ret.RowOfArg0, false, "T"),
-        ("GroupBy", 3, -1, Ret.UntypedTable, false, "T*"),
-        ("Ungroup", 2, 2, Ret.UntypedTable, false, "T*"),
+        ("GroupBy", 3, -1, Ret.GroupedArg0, false, "TI"),
+        ("Ungroup", 2, 2, Ret.UngroupedArg0, false, "TI"),
+        ("HashTags", 1, 1, Ret.TextTable, false, "S"),
         ("PDF", 1, 2, Ret.Untyped, false, "C*"),
         // Test Studio (doc Microsoft : Assert, SetProperty, Trace)
         ("Assert", 1, 2, Ret.Bool, true, "BS"),
@@ -110,13 +114,34 @@ static class CanvasLibrary
             config.AddFunction(new CanvasFunction(f.Name, f.Min, f.Max, f.Ret, f.Behavior, f.Args));
     }
 
-    // Fonctions du runtime seulement, cibles des réécritures d'Execution/FormulaRewriter : __Set("v", valeur) (Set aux règles
-    // de Studio), __Track("T", Patch(T, …)) (erreurs d'écriture notées pour Errors(T), valeur renvoyée telle quelle)
+    // Fonctions du runtime seulement : cibles des réécritures d'Execution/FormulaRewriter, __Set("v", valeur) (Set aux règles
+    // de Studio) et __Track("T", Patch(T, …)) (erreurs d'écriture notées pour Errors(T), valeur renvoyée telle quelle) ;
+    // Calendar.* et Clock.*, typées par le moteur mais absentes de son interpréteur
     public static void AddRuntimeFunctions(PowerFxConfig config)
     {
         config.AddFunction(new CanvasFunction("__Set", 2, 2, Ret.Bool, true, "S*"));
         config.AddFunction(new CanvasFunction("__Track", 2, 2, Ret.SameAsArg1, true, "S*"));
+        config.AddFunction(new LocaleFunction("Calendar", "MonthsLong", TextTable, c => Texts(c.DateTimeFormat.MonthNames[..12])));
+        config.AddFunction(new LocaleFunction("Calendar", "MonthsShort", TextTable, c => Texts(c.DateTimeFormat.AbbreviatedMonthNames[..12])));
+        config.AddFunction(new LocaleFunction("Calendar", "WeekdaysLong", TextTable, c => Texts(c.DateTimeFormat.DayNames)));
+        config.AddFunction(new LocaleFunction("Calendar", "WeekdaysShort", TextTable, c => Texts(c.DateTimeFormat.AbbreviatedDayNames)));
+        config.AddFunction(new LocaleFunction("Clock", "AmPm", TextTable, c => Texts(AmPm(c))));
+        config.AddFunction(new LocaleFunction("Clock", "AmPmShort", TextTable, c => Texts(AmPm(c).Select(d => d[..Math.Min(1, d.Length)]))));
+        config.AddFunction(new LocaleFunction("Clock", "IsClock24", DType.Boolean, c => FormulaValue.New(IsClock24(c))));
     }
+
+    // Horloge sur 24 heures : format d'heure court sans heure sur 12 (h) ; alors ni AM ni PM (doc Microsoft : Clock)
+    static bool IsClock24(CultureInfo culture) => !culture.DateTimeFormat.ShortTimePattern.Contains('h');
+
+    static IEnumerable<string> AmPm(CultureInfo culture) => IsClock24(culture) ? []
+        : [culture.DateTimeFormat.AMDesignator.ToUpper(culture), culture.DateTimeFormat.PMDesignator.ToUpper(culture)];
+
+    // Table à une colonne Value de textes (HashTags, Calendar, Clock)
+    static readonly RecordType TextRecord = RecordType.Empty().Add("Value", FormulaType.String);
+    static readonly DType TextTable = TextRecord.ToTable()._type;
+
+    public static TableValue Texts(IEnumerable<string> values) =>
+        FormulaValue.NewTable(TextRecord, values.Select(v => FormulaValue.NewRecordFromFields(TextRecord, new NamedValue("Value", FormulaValue.New(v)))));
 
     public static readonly RecordType UserRecord = RecordType.Empty()
         .Add("FullName", FormulaType.String).Add("Email", FormulaType.String)
@@ -133,6 +158,18 @@ static class CanvasLibrary
             .Add("SessionID", FormulaType.String).Add("TenantID", FormulaType.String).Add("OfflineEnabled", FormulaType.Boolean));
     }
 
+    // Information sur la langue de l'évaluation (celle de Text et Language), sans argument
+    sealed class LocaleFunction(string ns, string name, DType returnType, Func<CultureInfo, FormulaValue> value)
+        : BuiltinFunction(DPath.Root.Append(new DName(ns)), name, (_) => name, FunctionCategories.DateTime, returnType, 0, 0, 0), IFunctionInvoker
+    {
+        public override bool IsSelfContained => true;
+
+        public override IEnumerable<TexlStrings.StringGetter[]> GetSignatures() { yield return []; }
+
+        public Task<FormulaValue> InvokeAsync(FunctionInvokeInfo info, CancellationToken cancel) =>
+            Task.FromResult(value(info.Runner.CultureInfo));
+    }
+
     sealed class CanvasFunction : BuiltinFunction, IFunctionInvoker
     {
         readonly Ret _ret;
@@ -141,13 +178,14 @@ static class CanvasLibrary
 
         public CanvasFunction(string name, int min, int max, Ret ret, bool behavior, string args)
             : base(name, (_) => name, behavior ? FunctionCategories.Behavior : FunctionCategories.Information, StaticType(ret),
-                args.Contains('L') ? -2 : 0, min, max < 0 ? int.MaxValue : max, args.Contains('L') ? [DType.EmptyTable] : [])
+                args.Contains('L') ? -2 : 0, min, max < 0 ? int.MaxValue : max, args.IndexOfAny(['L', 'I']) >= 0 ? [DType.EmptyTable] : [])
         {
             _ret = ret;
             _behavior = behavior;
             _args = args;
-            // Arguments évalués par ligne : les colonnes de la table du 1er argument sont en portée
-            if (args.Contains('L'))
+            // Arguments évalués par ligne et noms de colonnes : dans la portée de la table du 1er argument, déclarée en paramètre
+            // (le binder exige les deux des identifiants, comme pour ShowColumns)
+            if (args.IndexOfAny(['L', 'I']) >= 0)
                 ScopeInfo = new FunctionScopeInfo(this, usesAllFieldsInScope: true, supportsAsyncLambdas: true, acceptsLiteralPredicates: false);
         }
 
@@ -158,6 +196,12 @@ static class CanvasLibrary
 
         // __Track reçoit l'erreur de l'écriture au lieu de la propager sans être appelée
         public override bool IsStrict => Name != "__Track";
+
+        // Noms de colonnes (I) : identifiants que le binder ne résout pas comme des noms
+        public override bool HasColumnIdentifiers => _args.Contains('I');
+
+        public override ParamIdentifierStatus GetIdentifierParamStatus(TexlNode node, Features features, int index) =>
+            Expected(index) == 'I' ? ParamIdentifierStatus.AlwaysIdentifier : ParamIdentifierStatus.NeverIdentifier;
 
         public override IEnumerable<TexlStrings.StringGetter[]> GetSignatures() { yield break; }
 
@@ -172,7 +216,8 @@ static class CanvasLibrary
         {
             Ret.Bool => DType.Boolean,
             Ret.Text => DType.String,
-            Ret.UntypedTable => DType.CreateTable(new TypedName(DType.UntypedObject, new DName("Value"))),
+            Ret.UntypedTable or Ret.GroupedArg0 or Ret.UngroupedArg0 => DType.CreateTable(new TypedName(DType.UntypedObject, new DName("Value"))),
+            Ret.TextTable => TextTable,
             Ret.UserRecord => UserRecord._type,
             _ => DType.UntypedObject,
         };
@@ -218,6 +263,8 @@ static class CanvasLibrary
             if (_ret == Ret.RowOfArg0 && arg0.IsTable) returnType = arg0.ToRecord();
             if (_ret == Ret.SameAsArg0 && arg0.IsTable) returnType = arg0;
             if (_ret == Ret.SameAsArg1 && argTypes.Length > 1) returnType = argTypes[1];
+            if (_ret == Ret.GroupedArg0 && arg0.IsTable && !Grouped(context, args, arg0, errors, out returnType)) return false;
+            if (_ret == Ret.UngroupedArg0 && arg0.IsTable && !Ungrouped(context, args, arg0, errors, out returnType)) return false;
             // Errors(T) : Record (ligne de T), Column, Message, Error (doc Microsoft, fonction Errors)
             if (_ret == Ret.ErrorsOfArg0)
                 returnType = DType.CreateTable(new TypedName(arg0.IsTable ? arg0.ToRecord() : DType.EmptyRecord, new DName("Record")),
@@ -241,6 +288,60 @@ static class CanvasLibrary
                     : StaticType(Ret.UntypedTable);
             }
             return true;
+        }
+
+        // GroupBy(T, c1…, g) : colonnes c1… de T, et g, table des autres colonnes (doc Microsoft : GroupBy). Types tirés de
+        // celui de T, qui garde ses noms d'affichage
+        bool Grouped(CheckTypesContext context, TexlNode[] args, DType table, IErrorContainer errors, out DType returnType)
+        {
+            returnType = ReturnType;
+            var grouped = new List<DName>();
+            for (var i = 1; i < args.Length - 1; i++)
+            {
+                if (!TryGetColumnLogicalName(table, context.Features.SupportColumnNamesAsIdentifiers, args[i], errors, out var column)) return false;
+                grouped.Add(column);
+            }
+            if (args[^1] is not FirstNameNode { Ident.Name: var group })
+            {
+                errors.EnsureError(DocumentErrorSeverity.Severe, args[^1], TexlStrings.ErrExpectedIdentifierArg_Name, args[^1]);
+                return false;
+            }
+            if (grouped.Contains(group))
+            {
+                errors.EnsureError(DocumentErrorSeverity.Severe, args[^1], TexlStrings.ErrColExists_Name, group);
+                return false;
+            }
+            var (outer, inner, fError) = (table, table, false);
+            foreach (var column in table.GetNames(DPath.Root).Select(c => c.Name))
+                if (grouped.Contains(column)) inner = inner.Drop(ref fError, DPath.Root, column);
+                else outer = outer.Drop(ref fError, DPath.Root, column);
+            returnType = outer.Add(ref fError, DPath.Root, group, inner);
+            return !fError;
+        }
+
+        // Ungroup(T, g) : colonnes de T hors g, et celles de g (doc Microsoft : Ungroup)
+        bool Ungrouped(CheckTypesContext context, TexlNode[] args, DType table, IErrorContainer errors, out DType returnType)
+        {
+            returnType = ReturnType;
+            if (!TryGetColumnLogicalName(table, context.Features.SupportColumnNamesAsIdentifiers, args[1], errors, out var group, out var groupType)) return false;
+            if (!groupType.IsTable)
+            {
+                errors.EnsureError(DocumentErrorSeverity.Severe, args[1], TexlStrings.ErrBadType_ExpectedType_ProvidedType, DType.EmptyTable.GetKindString(), groupType.GetKindString());
+                return false;
+            }
+            var fError = false;
+            var result = table.Drop(ref fError, DPath.Root, group);
+            foreach (var column in groupType.GetNames(DPath.Root))
+            {
+                if (result.Contains(column.Name))
+                {
+                    errors.EnsureError(DocumentErrorSeverity.Severe, args[1], TexlStrings.ErrColExists_Name, column.Name);
+                    return false;
+                }
+                result = result.Add(ref fError, DPath.Root, column.Name, column.Type);
+            }
+            returnType = result;
+            return !fError;
         }
     }
 }

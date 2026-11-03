@@ -130,3 +130,15 @@ Cases:
         IfError(UpdateIf('Projets pp', true, {'Code (maker)': Concat(Sequence(61), "x")}), Notify("échec"))
       - Assert(CountRows(Errors('Projets pp')) = 1 && First(Errors('Projets pp')).Column = "pptst_code", "écriture rejetée notée pour Errors")
       - Refresh('Projets pp')
+  - Name: GroupBy, Ungroup et RecordInfo sur une table Dataverse
+    Steps:
+      - Set(gParProjet, GroupBy('Tâches pp', Projet, Lignes))
+      - |-
+        Assert(Concat(gParProjet, Projet.Nom & ":" & CountRows(Lignes), ";") = "Alpha:2;Beta:1", "lookups comparés par leur clé")
+      - |-
+        Assert(Concat(Ungroup(gParProjet, Lignes), Titre, ";") = "Écrire;Relire, corriger;Publier", "noms d'affichage")
+      - Assert(CountRows(GroupBy('Projets pp', Statut, 'Code (maker)', Projets)) = 2)
+      - Assert(RecordInfo(First('Projets pp'), RecordInfo.EditPermission))
+      - Assert(!RecordInfo(LookUp('Projets pp', Nom = "absent"), RecordInfo.ReadPermission), "record vide")
+      - |-
+        Assert(IsError(RecordInfo({Nom: "hors Dataverse"}, RecordInfo.DeletePermission)), "hors Dataverse")

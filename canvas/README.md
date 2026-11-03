@@ -47,7 +47,7 @@ Une couche par dossier de `engine/src/` :
 
 **Exécution.** Sur `RecalcEngine` sans recalcul (pas de `SetFormula` : il sert parce qu'il n'expose que les fonctions implémentées), avec les symboles d'`AppTypes`. Chaque contrôle, écran et l'App est un `RecordValue` dont les propriétés sont évaluées à chaque lecture : pas de graphe de dépendances ni de notification de changement, ce qui suffit sans rendu. Résolution d'une propriété : calculée (composant, timer, galerie, formulaire, carte, liste de choix), sinon valeur saisie, formule, entrée qui l'initialise, défaut du catalogue, vide ; valeur convertie vers le type de la propriété, comme Studio (`Text: =unNombre` → texte). Une formule est compilée une fois (par écran, élément, type attendu, enregistrements locaux et texte), avec ses enregistrements locaux : `ThisItem`, `TestCaseResult`, `TestSuiteResult`, paramètres d'une fonction de composant. Les formules nommées de `App.Formulas` sont recalculées avant chaque évaluation de premier niveau. Les fonctions canvas (`Navigate`, `Notify`…) sont déclarées par `CanvasLibrary` et exécutées par le runtime (`ICanvasHost`). Chaque cas de test part d'une app neuve : variables et collections vides, tables avec les données de test, aucune saisie, sélection, état de formulaire ni timer, horloge à 0.
 
-**Réécritures** (`FormulaRewriter`), avant la liaison, pour ce que Studio accepte et pas le moteur : `Self` et `Parent` → nom du contrôle ; cible de `SetProperty(Ctrl.Prop, v)` → texte ; `Set(v, x)` → `__Set("v", x)` (record complété aux champs du type de la variable, union de ses `Set` comme dans Studio) ; `Filter(T, c1, c2)` → `Filter(T, (c1) && (c2))` ; `Choices(T.Col)` → `Choices(ShowColumns(T, Col))` ; colonne de `DataSourceInfo` → texte ; `Patch`, `Collect`, `Update` et `UpdateIf` sur une table Dataverse → `__Track("T", …)` (fonction non stricte : reçoit l'erreur et la note pour `Errors`) ; comparaison de contrôles ou d'écrans (`App.ActiveScreen = Ecran1`) → comparaison de leurs noms. `__Set` et `__Track` n'existent qu'à l'exécution (`CanvasLibrary.AddRuntimeFunctions`).
+**Réécritures** (`FormulaRewriter`), avant la liaison, pour ce que Studio accepte et pas le moteur : `Self` et `Parent` → nom du contrôle ; cible de `SetProperty(Ctrl.Prop, v)` → texte ; `Set(v, x)` → `__Set("v", x)` (record complété aux champs du type de la variable, union de ses `Set` comme dans Studio) ; `Filter(T, c1, c2)` → `Filter(T, (c1) && (c2))` ; `Choices(T.Col)` → `Choices(ShowColumns(T, Col))` ; `Patch`, `Collect`, `Update` et `UpdateIf` sur une table Dataverse → `__Track("T", …)` (fonction non stricte : reçoit l'erreur et la note pour `Errors`) ; comparaison de contrôles ou d'écrans (`App.ActiveScreen = Ecran1`) → comparaison de leurs noms. `__Set` et `__Track` n'existent qu'à l'exécution (`CanvasLibrary.AddRuntimeFunctions`).
 
 **Pris en charge.**
 
@@ -60,6 +60,10 @@ Une couche par dossier de `engine/src/` :
 - **`App.ActiveScreen`** : écran courant (`Name` : son nom).
 - **Tables Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1-N), en mémoire avec les données de test. Lookups et relations lus dans l'état courant de la table liée (un `Patch` de la ligne visée s'y voit). Une ligne est retrouvée par sa clé primaire (`Patch`, `Remove`, `SubmitForm`), sinon par ses champs de valeur simple ; clé générée à l'ajout, jamais modifiée ensuite. `Refresh` : sans effet, les lignes sont déjà à jour. `Patch` d'un enregistrement sans clé (`Patch(T, Defaults(T), {…})`) : ajout de la ligne. Écriture d'un texte plus long que la longueur maximale de la colonne rejetée, comme par Dataverse (`ErrorKind.ConstraintViolated`). Connecteurs, composants de bibliothèque, contrôles hors catalogue : noms connus, non typés.
 - **Fonctions** : `App.OnStart`, écran de départ, `Set`, `UpdateContext`, `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `Select`, `Reset`, `Notify`, `Trace`, `Assert`, `SetProperty`, `Collect`, `ClearCollect`, `Patch`, `Filter` à plusieurs conditions ; `Self`, `Parent`, formules nommées ; `IsMatch`, `Match`, `MatchAll`, `JSON`, `ParseJSON`, `Distinct` (fonctions du moteur). Et :
+  - `GroupBy(T, c1…, g)` : une ligne par valeur distincte des colonnes `c1…`, dans l'ordre de première apparition, `g` : table des autres colonnes du groupe ; `Ungroup(T, g)` : une ligne par ligne de `g` (groupe vide : aucune ligne). Colonnes en identifiants, noms d'affichage compris, type du résultat d'après la table. Une colonne de `g` déjà présente dans `T` est refusée au typage ;
+  - `Calendar.*` et `Clock.*` : dans la langue de l'évaluation, celle de `Text` et `Language` : en-US (défaut du moteur, quel que soit le système). `Clock.AmPm` et `Clock.AmPmShort` sont vides avec une horloge sur 24 heures ;
+  - `HashTags` : `#` suivi de lettres, chiffres, `_` ou symboles monétaires, dont au moins une lettre ou un chiffre ;
+  - `RecordInfo(ligne, info)` : toujours vrai sur une ligne Dataverse (aussi copiée dans une collection), faux sur un record vide, erreur hors Dataverse ;
   - `Remove(T, ligne…)`, `Remove(T, table)`, avec `RemoveFlags.All` (toutes les copies d'une ligne d'une collection) ; `RemoveIf(T, conditions…)` ; `UpdateIf(T, condition, changements, …)` (changements de la première condition vraie, évalués dans la ligne) ; `Update(T, ancienne, nouvelle, RemoveFlags.All?)` (ligne remplacée en entier, colonnes absentes vides). Conditions et changements évalués sur toutes les lignes avant la première écriture ; renvoient la table modifiée. Un record écrit avec les noms d'affichage d'une table Dataverse est ramené à ses noms logiques ;
   - `User()` et `Param(nom)` : d'après `tests/_runtime.yaml`, utilisateur fictif par défaut ;
   - `Launch` : noté dans le rapport du cas (`Launches`) ;
@@ -67,10 +71,10 @@ Une couche par dossier de `engine/src/` :
   - `Errors(T, record?)` : erreurs de la dernière écriture en échec sur une table Dataverse (`Patch`, `Collect`, `Update`, `UpdateIf`, `SubmitForm` ; non vérifié dans Power Apps pour `Update` et `UpdateIf`) : `Record`, `Column` (colonne rejetée), `Message`, `Error` ; vide après une écriture réussie, et toujours sur une collection. Le `Remove` d'une ligne introuvable n'y figure pas (son erreur revient à l'appelant). `Revert` les efface ;
   - `Choices(T.Col)` : valeurs du choix ;
   - `Defaults(T)` : record de la forme de `T`, valeurs par défaut des colonnes d'après le `.msapr` (booléen, choix), vide sinon ;
-  - `DataSourceInfo(T, info, Col)` : `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies.
+  - `DataSourceInfo(T, info, Col)` (colonne en identifiant) : `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies.
   - `Relate` / `Unrelate` : sur une relation 1-N d'une ligne (`ligne.'Tâches pp'` ; lookup visé : `ReferencingAttribute` de la relation dans le `.msapr`), le lookup de la ligne visée dans la table liée est mis à cette ligne, ou vidé (`Unrelate`, seulement s'il vise aujourd'hui la ligne de la relation). Ligne introuvable ou hors de la relation : erreur `NotFound`, rien n'est changé.
 
-  Sans effet : `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`. `Concurrent` : arguments évalués dans l'ordre. Les autres fonctions canvas donnent une erreur « non pris en charge ».
+  Sans effet : `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Enable` et `Disable` (signaux aux valeurs fixes). `Concurrent` : arguments évalués dans l'ordre. Les autres fonctions canvas donnent une erreur « non pris en charge ».
 - **Test Studio** : `OnTestCaseStart`, `OnTestCaseComplete` (son erreur fait échouer le cas), `OnTestSuiteComplete` (son erreur est signalée sur la suite) ; un cas sans étape est ignoré, comme dans Studio.
 
 **Limites.**
@@ -79,11 +83,13 @@ Une couche par dossier de `engine/src/` :
 - Relations N:N non prises en charge : `ManyToManyRelationships` du `.msapr` ignorés (comme la clé `ManyToMany` des données de test), `Relate` / `Unrelate` ne visent que les relations 1-N (piste : table d'intersection, `database/docs/database.md`).
 - Contraintes de Dataverse : seule la longueur maximale d'un texte est vérifiée à l'écriture (pas `Required`, `MinValue`, `MaxValue`). Le `Message` d'une erreur d'écriture est celui du runtime, pas celui du serveur.
 - Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite du moteur Power Fx 1.8.1.
+- `Ungroup` d'une relation Dataverse refusé au typage : la table et la table liée ont des colonnes communes (colonnes système).
+- `Validate` non pris en charge.
 - Une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur.
 
 ## Tests du moteur
 
-`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de quatre apps (`fixtures/apps`), lecture des éléments, des tables Dataverse et des données de test, erreurs de chargement.
+`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de quatre apps (`fixtures/apps`), lecture des éléments, des tables Dataverse et des données de test, erreurs de chargement, formules refusées au typage.
 
 | App | Contenu |
 |---|---|

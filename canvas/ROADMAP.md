@@ -27,11 +27,14 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 ## Étapes, dans l'ordre
 
 1. **Fonctions canvas restantes** :
-   - `GroupBy` et `Ungroup` : colonnes en identifiants, type du résultat d'après la table (comme `ShowColumns` et `AddColumns` du moteur : `HasColumnIdentifiers`, `GetIdentifierParamStatus`, `TryGetColumnLogicalName`) ;
-   - `Calendar.*` et `Clock.*` : connues du typage, sans implémentation dans l'interpréteur ;
-   - `HashTags`, `RecordInfo` (permissions), `Validate` (contraintes du `.msapr`), `Enable` / `Disable` (signal en argument, refusé par le typage actuel) ;
+   - `Validate` :
+     - sémantique (doc Microsoft) : vide si la valeur est valide, sinon un message d'erreur, d'après les contraintes du `.msapr` (`Required`, `MaxLength`, `MinValue`, `MaxValue`, celles de `DataSourceInfo`) ; toujours vide sur une collection. Message propre au runtime, comme pour `Errors` ;
+     - deux formes : `Validate(T, Col, valeur)`, colonne en identifiant, et `Validate(T, ligne, changements)`, record fusionné puis vérifié colonne par colonne (`Validate(T, EditRecord, Gallery.Updates)`) ;
+     - difficulté : la 2e position est une colonne ou un record, et un nom seul (`EditRecord`) peut désigner l'un ou l'autre. `AlwaysIdentifier` (celui de `GroupBy`) casse la forme record. Il faut le statut `PossiblyIdentifier` : le binder lie alors l'argument dans la portée de la table, et la forme se choisit au typage selon que le nom est une colonne de `T` ou non ;
+     - à vérifier avant d'écrire : ce que l'IR passe à l'exécution pour un `PossiblyIdentifier` lié à une colonne (texte du nom, ou lecture du champ dans une portée de ligne absente) ; sinon, réécrire la colonne en texte (`FormulaRewriter`) ;
+     - à vérifier dans Power Apps : le message et la colonne `Required` absente des changements dans la forme record ;
    - à trancher, sans équivalent local : `Confirm`, `PDF`, `ReadNFC`, `ShowHostInfo`, fonctions `AI*`, `Dataverse.Unmask` ;
-   - à vérifier dans Power Apps : `Errors` après un `Update` ou un `UpdateIf` en échec.
+   - à vérifier dans Power Apps : `Errors` après un `Update` ou un `UpdateIf` en échec ; `Ungroup` quand une colonne du groupe existe déjà dans la table (refusé au typage par le runtime, ce qui rend inutilisable l'`Ungroup` d'une relation Dataverse).
 2. **Rapport JUnit** pour la CI.
 3. **Connecteurs et Dataverse en direct** : en direct pour l'intégration, simulés pour le hors ligne et la CI.
 4. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
