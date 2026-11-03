@@ -34,7 +34,11 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
 3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
-5. **Distribution** : binaire autonome, sans SDK — faite pour le CLI `pp-canvas` (`dotnet publish engine/src -c Release` : single file self-contained, voir README) ; à refaire quand le serveur et le front embarqués existeront.
+5. **Distribution** : binaire autonome, sans SDK — faite pour le CLI `pp-canvas` (`dotnet publish engine/src -c Release` : single file self-contained, voir README). À prévoir plus tard :
+   - un publish à relancer après l'étape 1 (nouveaux paquets, `Azure.Identity`…) puis avec le serveur et le front embarqués (étapes 3-4) — de la config, pas du code ;
+   - valider le binaire sur une machine sans .NET installé (fait ici avec le SDK présent) ;
+   - autres cibles : `-r linux-x64` / `osx-arm64` au publish (CI, devs Mac/Linux) ;
+   - taille (~39 Mo) : trimming désactivé (réflexion Power Fx, YamlDotNet, Publicizer), à retenter de façon ciblée pour alléger.
 
 ## À vérifier dans Power Apps
 
