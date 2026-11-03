@@ -13,8 +13,9 @@ Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interp
 Prérequis : SDK .NET 10.
 
 ```
-dotnet run --project engine/src -- test <dossier de l'app>   # joue les tests Test Studio de l'app
-dotnet test engine                                           # tests du moteur lui-même
+dotnet run --project engine/src -- test <dossier de l'app>                    # joue les tests Test Studio de l'app
+dotnet run --project engine/src -- test <dossier de l'app> --junit <fichier>  # et écrit leur rapport JUnit
+dotnet test engine                                                            # tests du moteur lui-même
 ```
 
 Une app est un dossier `Src/*.pa.yaml` (sources de Studio), avec en option son `*.msapr` (sources de données) et ses tests (format : `docs/tests.md` de pp-toolkit) :
@@ -28,7 +29,9 @@ Une app est un dossier `Src/*.pa.yaml` (sources de Studio), avec en option son `
 
 Données de test : un fichier par table (nom du fichier ou clé `Table` : nom dans l'app, nom logique ou jeu d'entités). Colonnes par nom d'affichage, nom logique ou nom logique sans préfixe (`Code` → `pptst_code`) ; choix par libellé ou valeur (Oui/Non : aussi `true` / `false`), choix multiple en liste (CSV : `A;C`) ; lookup par GUID, nom principal ou `{ colonne: valeur }` de la ligne visée, qui doit être dans les données ; clé primaire par `Id` (YAML) ou colonne `<table>id`, générée sinon. Colonnes image, fichier et non typées : non prises en charge.
 
-Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 si l'app ou ses tests ne se chargent pas (YAML invalide, données de test qui ne correspondent pas aux tables : fichier et ligne indiqués).
+Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 si l'app ou ses tests ne se chargent pas (YAML invalide, données de test qui ne correspondent pas aux tables : fichier et ligne indiqués), ou si le rapport JUnit ne s'écrit pas.
+
+Rapport JUnit (`--junit`), pour la CI : une suite Test Studio par `<testsuite>`, un cas par `<testcase>` (`classname` : la suite, `time` : durée du cas), `<failure>` pour un cas en échec (étape et message, comme à la console), `<skipped>` pour un cas ignoré ; traces (`Trace`), notifications (`Notify`) et `Launch` du cas dans `<system-out>`. Un échec de `OnTestSuiteComplete` y figure comme un cas `OnTestSuiteComplete` en `<error>`. Dossier du fichier créé au besoin ; pas de rapport si l'app ne se charge pas.
 
 ## Architecture
 
@@ -40,7 +43,7 @@ Une couche par dossier de `engine/src/` :
 | `Loading/` | lecture de l'app : `Src/*.pa.yaml` (YamlDotNet), `.msapr` (tables Dataverse, choix, thèmes), catalogue des contrôles |
 | `Typing/` | ce que Studio ajoute au moteur : fonctions canvas (`CanvasLibrary`), Self/Parent, `Filter` multi-conditions et `Distinct` (`StudioEngine`), types du catalogue et de Dataverse (`Types`), inférence des types (`AppTypes`) |
 | `Execution/` | `Runtime` : état, évaluation des formules, fonctions canvas à effets ; contrôles (`Runtime.Controls` : saisie et listes de choix, `Runtime.Galleries`, `Runtime.Forms`, `Runtime.Components`, `Runtime.Timers`) ; tables Dataverse en mémoire (`Runtime.Data`) ; modifications de tables (`Runtime.Tables`) ; autres fonctions canvas (`Runtime.Functions`) ; réécritures pour le moteur standard (`FormulaRewriter`) |
-| `Testing/` | lecture de `tests/` (`TestLoader`, données de test : `TestData`), exécution des suites et des cas, rapport |
+| `Testing/` | lecture de `tests/` (`TestLoader`, données de test : `TestData`), exécution des suites et des cas, rapport JUnit (`JUnitReport`) |
 | `Program.cs` | CLI |
 
 **Typage.** Studio ne déclare aucun type : `AppTypes` les déduit de toutes les formules de l'app et des tests, par passes successives, avec `StudioEngine` : variables globales (`Set`), de contexte (`UpdateContext`, `Navigate`), collections (`Collect`), formules nommées, lignes des galeries et formulaires, fonctions des composants et de l'utilisateur. La validation des formules à l'écriture (fonctions de test hors des tests, `Reset` d'un contrôle non réinitialisable…) relève de Studio et de pp-toolkit, pas du runtime : une formule invalide donne une erreur à son exécution.
@@ -89,7 +92,7 @@ Une couche par dossier de `engine/src/` :
 
 ## Tests du moteur
 
-`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de quatre apps (`fixtures/apps`), lecture des éléments, des tables Dataverse et des données de test, erreurs de chargement, formules refusées au typage.
+`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de quatre apps (`fixtures/apps`), lecture des éléments, des tables Dataverse et des données de test, erreurs de chargement, formules refusées au typage, rapport JUnit.
 
 | App | Contenu |
 |---|---|

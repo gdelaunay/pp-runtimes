@@ -26,15 +26,20 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Fonctions canvas restantes** :
-   - à vérifier dans Power Apps pour `Validate` : le message, l'ordre des contraintes, une colonne `Required` absente des changements dans la forme record ; `Required` des colonnes `SystemRequired` (clé, propriétaire, état : jamais requises par le runtime, aussi pour `DataSourceInfo`) ;
-   - à vérifier dans Power Apps : `Errors` après un `Update` ou un `UpdateIf` en échec ; `Ungroup` quand une colonne du groupe existe déjà dans la table (refusé au typage par le runtime, ce qui rend inutilisable l'`Ungroup` d'une relation Dataverse).
-2. **Rapport JUnit** pour la CI.
-3. **Connecteurs et Dataverse en direct** : en direct pour l'intégration, simulés pour le hors ligne et la CI.
-4. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
-5. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
-6. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
-7. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
+1. **Connecteurs et Dataverse en direct** : en direct pour l'intégration, simulés pour le hors ligne et la CI.
+2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
+3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
+4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
+5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
+
+## À vérifier dans Power Apps
+
+Comportements que la doc Microsoft ne tranche pas, implémentés au plus probable :
+
+- `Validate` : le message, l'ordre des contraintes, une colonne `Required` absente des changements dans la forme record ;
+- `Required` des colonnes `SystemRequired` (clé, propriétaire, état) : jamais requises par le runtime, pour `Validate` comme pour `DataSourceInfo` ;
+- `Errors` après un `Update` ou un `UpdateIf` en échec ;
+- `Ungroup` quand une colonne du groupe existe déjà dans la table : refusé au typage par le runtime, ce qui rend inutilisable l'`Ungroup` d'une relation Dataverse.
 
 ## Plus tard
 

@@ -12,13 +12,14 @@ namespace PpCanvas.Testing;
 enum CaseStatus { Passed, Failed, Skipped }
 
 // Step : numéro de l'étape en échec (1 pour la première). Launches : appels à Launch, sans effet
-sealed record CaseReport(string Id, string Name, CaseStatus Status, int? Step, string? Message, IReadOnlyList<Trace> Traces,
-    IReadOnlyList<string> Notifications, IReadOnlyList<string> Launches);
-// Error : échec de OnTestSuiteComplete
-sealed record SuiteReport(string Id, string Name, IReadOnlyList<CaseReport> Cases, string? Error = null)
+sealed record CaseReport(string Id, string Name, CaseStatus Status, int? Step, string? Message, TimeSpan Duration,
+    IReadOnlyList<Trace> Traces, IReadOnlyList<string> Notifications, IReadOnlyList<string> Launches);
+// Duration : cas et OnTestSuiteComplete compris. Error : échec de OnTestSuiteComplete
+sealed record SuiteReport(string Id, string Name, IReadOnlyList<CaseReport> Cases)
 {
-    public int Passed => Cases.Count(c => c.Status == CaseStatus.Passed);
-    public int Failed => Cases.Count(c => c.Status == CaseStatus.Failed);
+    public TimeSpan Duration { get; init; }
+    public string? Error { get; init; }
+    public int Count(CaseStatus status) => Cases.Count(c => c.Status == status);
 }
 
 sealed class TestRunner
@@ -69,6 +70,7 @@ sealed class TestRunner
             var cases = new List<CaseReport>();
             foreach (var c in suite.Cases) cases.Add(await RunCaseAsync(suite, c));
             var report = new SuiteReport(suite.Id, suite.Name, cases);
+            string? error = null;
             if (Property("OnTestSuiteComplete") is { } onComplete)
             {
                 var result = FormulaValue.NewRecordFromFields(TestSuiteResult,
@@ -77,12 +79,12 @@ sealed class TestRunner
                     new NamedValue("TestSuiteId", FormulaValue.New(suite.Id)),
                     new NamedValue("StartTime", FormulaValue.New(start)),
                     new NamedValue("EndTime", FormulaValue.New(DateTime.UtcNow)),
-                    new NamedValue("TestsPassed", FormulaValue.New((double)report.Passed)),
-                    new NamedValue("TestsFailed", FormulaValue.New((double)report.Failed)));
-                if (await _runtime.EvalAsync(null, onComplete, true, null, Local("TestSuiteResult", result)) is ErrorValue error)
-                    report = report with { Error = $"OnTestSuiteComplete : {Runtime.Errors(error)}" };
+                    new NamedValue("TestsPassed", FormulaValue.New((double)report.Count(CaseStatus.Passed))),
+                    new NamedValue("TestsFailed", FormulaValue.New((double)report.Count(CaseStatus.Failed))));
+                if (await _runtime.EvalAsync(null, onComplete, true, null, Local("TestSuiteResult", result)) is ErrorValue e)
+                    error = $"OnTestSuiteComplete : {Runtime.Errors(e)}";
             }
-            reports.Add(report);
+            reports.Add(report with { Duration = DateTime.UtcNow - start, Error = error });
         }
         return reports;
     }
@@ -92,7 +94,8 @@ sealed class TestRunner
         _runtime.Reset();
         var start = DateTime.UtcNow;
         CaseReport Report(CaseStatus status, int? step, string? message) =>
-            new(c.Id, c.Name, status, step, message, [.. _runtime.Traces], [.. _runtime.Notifications], [.. _runtime.Launches]);
+            new(c.Id, c.Name, status, step, message, DateTime.UtcNow - start,
+                [.. _runtime.Traces], [.. _runtime.Notifications], [.. _runtime.Launches]);
 
         // Cas sans étape : non jouable dans Test Studio
         if (c.Steps.Count == 0) return Report(CaseStatus.Skipped, null, "aucune étape");

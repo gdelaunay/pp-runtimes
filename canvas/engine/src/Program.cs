@@ -1,4 +1,5 @@
-// pp-canvas test <dossier de l'app> : joue les tests Test Studio (tests/*.yaml) de la canvas app sur le runtime.
+// pp-canvas test <dossier de l'app> [--junit <fichier>] : joue les tests Test Studio (tests/*.yaml) de la canvas app sur le
+// runtime ; avec --junit, écrit aussi le rapport JUnit (Testing/JUnitReport).
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
 using System.Text;
 using PpCanvas.Loading;
@@ -6,9 +7,15 @@ using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-if (args is not ["test", var dir])
+var (dir, junit) = args switch
 {
-    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app>");
+    ["test", var d] => (d, null),
+    ["test", var d, "--junit", var j] => (d, j),
+    _ => (null, (string?)null),
+};
+if (dir == null)
+{
+    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>]");
     return 2;
 }
 
@@ -18,6 +25,7 @@ try
     var appDir = Path.GetFullPath(dir);
     var app = AppLoader.Load(appDir);
     suites = await new TestRunner(app, TestLoader.Load(appDir, app)).RunAsync();
+    if (junit != null) JUnitReport.Write(suites, junit);
 }
 catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
 {
