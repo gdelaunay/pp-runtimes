@@ -1,5 +1,5 @@
 // Moteur Power Fx aux règles de Studio : Self et Parent résolus (le binder les exige d'un « contrôle courant »),
-// Filter à plusieurs conditions (refusé par les règles Power Fx V1 du moteur open source, accepté par Studio).
+// Filter à plusieurs conditions (refusé par les règles Power Fx V1 du moteur open source, accepté par Studio), Distinct.
 // Sert au typage (AppTypes) ; l'exécution passe par le moteur standard, sur les formules réécrites par Execution/FormulaRewriter.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.App.Controls;
@@ -13,6 +13,7 @@ using Microsoft.PowerFx.Core.Localization;
 using Microsoft.PowerFx.Core.Texl.Builtins;
 using Microsoft.PowerFx.Core.Types;
 using Microsoft.PowerFx.Core.Utils;
+using Microsoft.PowerFx.Functions;
 using Microsoft.PowerFx.Syntax;
 using Microsoft.PowerFx.Types;
 
@@ -28,7 +29,9 @@ sealed class StudioEngine : Engine
     public StudioEngine(PowerFxConfig config) : base(config)
     {
         var functions = new SymbolTable { DebugName = "builtins" };
-        functions.AddFunctions(new TexlFunctionSet(SupportedFunctions.Functions.Functions.Where(f => f.Name != "Filter").Append(new CanvasFilter())));
+        // Distinct : fourni par RecalcEngine (exécution), absent d'Engine
+        functions.AddFunctions(new TexlFunctionSet(SupportedFunctions.Functions.Functions.Where(f => f.Name != "Filter")
+            .Append(new CanvasFilter()).Append(Library.DistinctInterpreterFunction)));
         SupportedFunctions = functions;
     }
 

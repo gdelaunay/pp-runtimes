@@ -5,6 +5,7 @@
 // maximale de la colonne rejeté à l'écriture.
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
+using Microsoft.PowerFx.Core.Entities;
 using Microsoft.PowerFx.Core.IR;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
@@ -170,8 +171,11 @@ sealed partial class Runtime
     // Table en mémoire dont une ligne est retrouvée par sa clé primaire (Patch, Remove, formulaires), sinon par ses champs de
     // valeur simple : la comparaison du moteur, champ à champ, refuse les colonnes Dataverse (image, fichier, relations…)
     sealed class KeyedTable(RecordType type, IEnumerable<RecordValue> rows, string? key, Func<RecordValue, ErrorValue?> reject)
-        : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of))
+        : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of)), IRefreshable
     {
+        // Refresh : sans serveur, les lignes sont déjà à jour
+        public void Refresh() { }
+
         string? Key => key != null && Type.ToRecord().FieldNames.Contains(key) ? key : null;
 
         int IndexOf(RecordValue record)
@@ -216,18 +220,23 @@ sealed partial class Runtime
             return true;
         }
 
-        // Enregistrement de base sans clé (Patch(T, Defaults(T), …)) : ajout de la ligne, comme Dataverse
         public override Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
         {
             if (reject(changeRecord) is { } rejected) return Task.FromResult(DValue<RecordValue>.Of(rejected));
-            if (Key is { } k && baseRecord.Type.FieldNames.Contains(k) && baseRecord.GetField(k) is BlankValue)
+            if (Key is not { } k) return base.PatchCoreAsync(baseRecord, changeRecord, cancel);
+            // Enregistrement de base sans clé (Patch(T, Defaults(T), …)) : ajout de la ligne, comme Dataverse
+            if (baseRecord.Type.FieldNames.Contains(k) && baseRecord.GetField(k) is BlankValue)
             {
                 var record = Type.ToRecord();
                 return AppendAsync(FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n,
                     changeRecord.Type.FieldNames.Contains(n) ? changeRecord.GetField(n)
                     : baseRecord.Type.FieldNames.Contains(n) ? baseRecord.GetField(n) : FormulaValue.NewBlank(record.GetFieldType(n))))), cancel);
             }
-            return base.PatchCoreAsync(baseRecord, changeRecord, cancel);
+            // La clé d'une ligne ne change pas (Update d'un record sans clé : clé vide)
+            var changes = changeRecord.Type.FieldNames.Contains(k)
+                ? FormulaValue.NewRecordFromFields(changeRecord.Fields.Where(f => f.Name != k))
+                : changeRecord;
+            return base.PatchCoreAsync(baseRecord, changes, cancel);
         }
 
         // Relate / Unrelate : ligne retrouvée comme pour Patch (null : introuvable), puis un de ses champs remplacé

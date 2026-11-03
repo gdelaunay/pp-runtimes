@@ -1,0 +1,89 @@
+// Modifications de tables (collections et tables Dataverse) absentes du moteur : Remove (le sien refuse une table de lignes
+// et RemoveFlags.All), RemoveIf, UpdateIf, Update. Conditions et
+// changements sont évalués sur toutes les lignes avant la première écriture ; les écritures passent par la table (Remove,
+// Patch : ligne retrouvée par sa clé dans une table Dataverse, par le record entier dans une collection).
+using Microsoft.PowerFx;
+using Microsoft.PowerFx.Types;
+
+namespace PpCanvas.Execution;
+
+sealed partial class Runtime
+{
+    // Remove(T, ligne1, ligne2…, RemoveFlags.All?), Remove(T, table, RemoveFlags.All?)
+    static Task<FormulaValue> RemoveAsync(TableValue table, IEnumerable<FormulaValue> args) =>
+        RemoveRowsAsync(table, [.. args.SelectMany(a => a switch { TableValue rows => Rows(rows), RecordValue row => [row], _ => [] })],
+            args.LastOrDefault() is OptionSetValue { Option: "All" });
+
+    // RemoveIf(T, c1, c2…) : lignes dont toutes les conditions sont vraies
+    static async Task<FormulaValue> RemoveIfAsync(TableValue table, IEnumerable<FormulaValue> conditions)
+    {
+        var removed = new List<RecordValue>();
+        foreach (var row in Rows(table))
+        {
+            var match = true;
+            foreach (var condition in conditions)
+            {
+                var value = await InRow(condition, row);
+                if (value is ErrorValue) return value;
+                if (value is BooleanValue { Value: true }) continue;
+                match = false;
+                break;
+            }
+            if (match) removed.Add(row);
+        }
+        return await RemoveRowsAsync(table, removed, all: false);
+    }
+
+    // Lignes retirées une à une : deux copies identiques d'une collection ne sont retirées qu'une fois par appel de la table.
+    // Ligne introuvable : erreur NotFound (table Dataverse), les lignes précédentes restent retirées
+    static async Task<FormulaValue> RemoveRowsAsync(TableValue table, List<RecordValue> rows, bool all)
+    {
+        foreach (var row in rows)
+            if (await table.RemoveAsync([row], all, CancellationToken.None) is { IsError: true } failed) return failed.Error;
+        return table;
+    }
+
+    // UpdateIf(T, c1, changes1, c2, changes2…) : changements de la première condition vraie, évalués dans la ligne
+    static async Task<FormulaValue> UpdateIfAsync(TableValue table, IReadOnlyList<FormulaValue> pairs, FormulaType returnType)
+    {
+        var updates = new List<(RecordValue Row, RecordValue Changes)>();
+        foreach (var row in Rows(table))
+            for (var i = 0; i + 1 < pairs.Count; i += 2)
+            {
+                var condition = await InRow(pairs[i], row);
+                if (condition is ErrorValue) return condition;
+                if (condition is not BooleanValue { Value: true }) continue;
+                switch (await InRow(pairs[i + 1], row))
+                {
+                    case RecordValue changes:
+                        updates.Add((row, changes));
+                        break;
+                    case ErrorValue error:
+                        return error;
+                    default:
+                        return Error("UpdateIf : changements attendus en record", returnType);
+                }
+                break;
+            }
+        foreach (var (row, changes) in updates)
+            if (await table.PatchAsync(row, changes, CancellationToken.None) is { IsError: true } failed) return failed.Error;
+        return table;
+    }
+
+    // Update(T, ancien, nouveau, RemoveFlags.All?) : ligne remplacée en entier, colonnes absentes du nouveau record vides.
+    // RemoveFlags.All : toutes les copies de la ligne (collections ; une ligne Dataverse est unique)
+    static async Task<FormulaValue> UpdateAsync(TableValue table, RecordValue old, RecordValue replacement, bool all)
+    {
+        var record = Conform(replacement, table.Type.ToRecord());
+        var copies = all && table is not KeyedTable ? Rows(table).Count(r => Same(old, r)) : 1;
+        for (var i = 0; i < copies; i++)
+            if (await table.PatchAsync(old, record, CancellationToken.None) is { IsError: true } failed) return failed.Error;
+        return table;
+    }
+
+    // Argument évalué par ligne (L de CanvasLibrary), dans la portée de la ligne
+    static ValueTask<FormulaValue> InRow(FormulaValue argument, RecordValue row) =>
+        argument is LambdaFormulaValue lambda
+            ? lambda.EvalInRowScopeAsync(lambda._context.NewScope(lambda._context.SymbolContext.WithScopeValues(row)))
+            : ValueTask.FromResult(argument);
+}

@@ -5,7 +5,7 @@
 // - Filter(T, c1, c2) → Filter(T, (c1) && (c2)) (une seule condition pour le moteur) ;
 // - Choices(T.Col) → Choices(ShowColumns(T, Col)) (T.Col refusé par le moteur en Power Fx 1.0) ;
 // - DataSourceInfo(T, info, Col) → colonne en texte ;
-// - Patch, Collect sur une table Dataverse → __Track("T", …) (erreurs pour Errors ; le Remove d'une ligne introuvable n'y
+// - Patch, Collect, Update, UpdateIf sur une table Dataverse → __Track("T", …) (erreurs pour Errors ; le Remove d'une ligne introuvable n'y
 //   figure pas, vérifié dans Power Apps) ;
 // - comparaison de contrôles ou d'écrans (App.ActiveScreen = Ecran1, acceptée par Studio) → comparaison de leurs noms.
 using Microsoft.PowerFx;
@@ -115,7 +115,7 @@ static class FormulaRewriter
             var args = node.Args.ChildNodes;
             if (name == "SetProperty" && args is [DottedNameNode { Left: FirstNameNode } target, ..])
                 SetPropertyTargets.Add(target);
-            if (name is "Patch" or "Collect" && root && args is [FirstNameNode source, ..])
+            if (name is "Patch" or "Collect" or "Update" or "UpdateIf" && root && args is [FirstNameNode source, ..])
                 Writes.Add((node, source.Ident.Name.Value));
             if (name == "Choices" && args is [DottedNameNode choiceColumn, ..])
                 ChoicesColumns.Add(choiceColumn);

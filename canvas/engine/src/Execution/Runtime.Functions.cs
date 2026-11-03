@@ -1,4 +1,4 @@
-// Fonctions canvas hors navigation, saisie et formulaires : User() et Param() (RunContext), Launch (noté dans le rapport),
+// Fonctions canvas hors navigation, saisie et formulaires : Remove, RemoveIf, UpdateIf, Update (Runtime.Tables), User() et Param() (RunContext), Launch (noté dans le rapport),
 // SaveData / LoadData / ClearData (stockage en mémoire, propre au cas), Errors et Revert (erreurs du dernier SubmitForm, Patch
 // ou Collect en échec par table), Choices (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), Defaults et
 // Relate / Unrelate (Runtime.Data).
@@ -26,6 +26,14 @@ sealed partial class Runtime
                         error.Errors.Select(e => _rejectedColumns.TryGetValue(e, out var column) ? column : null).FirstOrDefault(c => c != null));
                 else SetSourceErrors(tracked.Value, null, "None", null);
                 return result;
+            case "Remove" when args is [TableValue table, ..]:
+                return await RemoveAsync(table, args.Skip(1));
+            case "RemoveIf" when args is [TableValue table, ..]:
+                return await RemoveIfAsync(table, args.Skip(1));
+            case "UpdateIf" when args is [TableValue table, ..] && args.Count % 2 == 1:
+                return await UpdateIfAsync(table, [.. args.Skip(1)], returnType);
+            case "Update" when args is [TableValue table, RecordValue old, RecordValue replacement, ..]:
+                return await UpdateAsync(table, old, replacement, args.Count > 3 && args[3] is OptionSetValue { Option: "All" });
             case "User":
                 return User();
             case "Param" when args is [var p]:

@@ -18,6 +18,7 @@
     <PackageReference Include="Microsoft.PowerFx.Core" Version="1.8.1" />
     <PackageReference Include="Microsoft.PowerFx.Interpreter" Version="1.8.1" />
     <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.PowerFx.Json" Version="1.8.1" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
     <Publicize Include="Microsoft.PowerFx.Core" />
     <Publicize Include="Microsoft.PowerFx.Interpreter" />

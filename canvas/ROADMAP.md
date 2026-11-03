@@ -26,7 +26,12 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Fonctions canvas restantes** : `Concurrent` peut rester séquentiel.
+1. **Fonctions canvas restantes** :
+   - `GroupBy` et `Ungroup` : colonnes en identifiants, type du résultat d'après la table (comme `ShowColumns` et `AddColumns` du moteur : `HasColumnIdentifiers`, `GetIdentifierParamStatus`, `TryGetColumnLogicalName`) ;
+   - `Calendar.*` et `Clock.*` : connues du typage, sans implémentation dans l'interpréteur ;
+   - `HashTags`, `RecordInfo` (permissions), `Validate` (contraintes du `.msapr`), `Enable` / `Disable` (signal en argument, refusé par le typage actuel) ;
+   - à trancher, sans équivalent local : `Confirm`, `PDF`, `ReadNFC`, `ShowHostInfo`, fonctions `AI*`, `Dataverse.Unmask` ;
+   - à vérifier dans Power Apps : `Errors` après un `Update` ou un `UpdateIf` en échec.
 2. **Rapport JUnit** pour la CI.
 3. **Connecteurs et Dataverse en direct** : en direct pour l'intégration, simulés pour le hors ligne et la CI.
 4. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.

@@ -113,3 +113,20 @@ Cases:
       - Assert(LookUp('Tâches pp', Titre = "Relire, corriger").Projet.Nom = "Alpha", "toujours liée à Alpha")
       - |-
         Assert(IsError(Relate(First('Projets pp').'Tâches pp', {Titre: "absente"})), "ligne introuvable")
+  - Name: RemoveIf, UpdateIf et Update sur une table Dataverse
+    Steps:
+      - |-
+        RemoveIf('Tâches pp', Projet.Nom = "Alpha")
+      - Assert(CountRows('Tâches pp') = 1 && IsEmpty(First('Projets pp').'Tâches pp'), "conditions sur les lookups")
+      - |-
+        UpdateIf('Projets pp', Nom = "Beta", {Nom: Nom & " 2"})
+      - Assert(Last('Projets pp').Nom = "Beta 2" && First('Projets pp').Nom = "Alpha")
+      - Set(gId, First('Projets pp').'Projet pp')
+      - |-
+        Update('Projets pp', First('Projets pp'), {Nom: "Remplacé"})
+      - |-
+        Assert(First('Projets pp').'Projet pp' = gId && First('Projets pp').Nom = "Remplacé" && IsBlank(First('Projets pp').'Code (maker)'), "ligne remplacée en entier, clé conservée")
+      - |-
+        IfError(UpdateIf('Projets pp', true, {'Code (maker)': Concat(Sequence(61), "x")}), Notify("échec"))
+      - Assert(CountRows(Errors('Projets pp')) = 1 && First(Errors('Projets pp')).Column = "pptst_code", "écriture rejetée notée pour Errors")
+      - Refresh('Projets pp')

@@ -28,3 +28,35 @@ Cases:
       - Assert(IsEmpty(Errors(Taches)), "Errors ne voit que les sources Dataverse")
       - SubmitForm(frmObligatoire)
       - Assert(IsEmpty(Errors(Taches)))
+  - Name: RemoveIf, UpdateIf, Update et Remove d'une table
+    Steps:
+      - Set(gCopie, Taches)
+      - RemoveIf(Taches, Fait)
+      - Assert(CountRows(Taches) = 1 && CountRows(gCopie) = 2, "copie à l'écriture, gCopie inchangée")
+      - |-
+        ClearCollect(Taches, {Nom: "a", Fait: false}, {Nom: "a", Fait: false}, {Nom: "b", Fait: true})
+      - |-
+        UpdateIf(Taches, Nom = "a", {Nom: Nom & "!"}, true, {Fait: false})
+      - Assert(Concat(Taches, Nom & Fait, ";") = "a!false;a!false;bfalse", "première condition vraie, valeurs de la ligne")
+      - |-
+        Update(Taches, First(Taches), {Nom: "z"})
+      - Assert(First(Taches).Nom = "z" && IsBlank(First(Taches).Fait), "ligne remplacée en entier")
+      - |-
+        Update(Taches, {Nom: "a!", Fait: false}, {Nom: "y", Fait: true}, RemoveFlags.All)
+      - Assert(CountRows(Filter(Taches, Nom = "y")) = 1)
+      - |-
+        ClearCollect(Taches, {Nom: "a", Fait: false}, {Nom: "a", Fait: false}, {Nom: "b", Fait: true})
+      - |-
+        Remove(Taches, {Nom: "a", Fait: false})
+      - Assert(CountRows(Taches) = 2, "une copie")
+      - |-
+        Remove(Taches, {Nom: "a", Fait: false}, RemoveFlags.All)
+      - Assert(CountRows(Taches) = 1, "toutes les copies")
+      - Remove(Taches, Filter(Taches, Fait))
+      - Assert(IsEmpty(Taches), "table de lignes")
+  - Name: Regex, JSON et Distinct
+    Steps:
+      - Assert(IsMatch("abc", "b", MatchOptions.Contains) && Match("abc", "b").FullMatch = "b" && CountRows(MatchAll("abab", "a")) = 2)
+      - |-
+        Assert(Value(ParseJSON("{""a"": 2}").a) = 2 && JSON({a: 1}) = "{""a"":1}")
+      - Assert(CountRows(Distinct(Taches, Fait)) = 2 && First(Distinct(Taches, Nom)).Value = "Écrire")

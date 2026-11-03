@@ -21,11 +21,12 @@ interface ICanvasHost
 
 static class CanvasLibrary
 {
-    enum Ret { Bool, Text, Number, DateTime, Untyped, UntypedTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg1, ErrorsOfArg0, InfoOfArg1 }
+    enum Ret { Bool, Text, Untyped, UntypedTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg0, SameAsArg1, ErrorsOfArg0, InfoOfArg1 }
 
     // Nom, arité min et max (-1 : illimitée), retour, fonction de comportement, arguments attendus.
     // Arguments, un caractère par position (le dernier vaut pour les suivants) :
-    //   C contrôle ou écran, R record, T table, S valeur simple (texte, nombre, booléen, date, enum : pas de record ni de table), B booléen,
+    //   C contrôle ou écran, R record, T table, M table modifiée par la fonction (1er argument),
+    //   S valeur simple (texte, nombre, booléen, date, enum : pas de record ni de table), B booléen,
     //   L condition ou valeur évaluée par ligne de la table du 1er argument (comme Filter), * non vérifié
     static readonly (string Name, int Min, int Max, Ret Ret, bool Behavior, string Args)[] Functions =
     [
@@ -53,9 +54,11 @@ static class CanvasLibrary
         ("Concurrent", 1, -1, Ret.Bool, true, "*"),
         ("Disable", 1, 1, Ret.Bool, true, "S"),
         ("Enable", 1, 1, Ret.Bool, true, "S"),
-        ("RemoveIf", 2, -1, Ret.Bool, true, "TL"),
-        ("UpdateIf", 2, -1, Ret.Bool, true, "TL"),
-        ("Update", 3, 4, Ret.Bool, true, "TRRS"),
+        // Renvoient la table modifiée (doc Microsoft). Remove remplace celui du moteur
+        ("Remove", 2, -1, Ret.SameAsArg0, true, "M*"),
+        ("RemoveIf", 2, -1, Ret.SameAsArg0, true, "ML"),
+        ("UpdateIf", 3, -1, Ret.SameAsArg0, true, "ML"),
+        ("Update", 3, 4, Ret.SameAsArg0, true, "MRRS"),
         ("Relate", 2, 2, Ret.Bool, true, "TR"),
         ("Unrelate", 2, 2, Ret.Bool, true, "TR"),
         ("RequestHide", 0, 0, Ret.Bool, true, "*"),
@@ -68,20 +71,9 @@ static class CanvasLibrary
         ("Validate", 1, 3, Ret.Text, false, "T*"),
         ("Choices", 1, 2, Ret.ChoicesOfArg0, false, "*"),
         ("Defaults", 1, 1, Ret.RowOfArg0, false, "T"),
-        ("ParseJSON", 1, 2, Ret.Untyped, false, "S*"),
-        ("JSON", 1, 2, Ret.Text, false, "*S"),
-        ("IsMatch", 2, 3, Ret.Bool, false, "S"),
-        ("Match", 2, 3, Ret.Untyped, false, "S"),
-        ("MatchAll", 2, 3, Ret.UntypedTable, false, "S"),
-        ("UTCNow", 0, 0, Ret.DateTime, false, "*"),
-        ("UTCToday", 0, 0, Ret.DateTime, false, "*"),
-        ("IsUTCToday", 1, 1, Ret.Bool, false, "S"),
-        ("IsType", 2, 2, Ret.Bool, false, "*"),
         ("GroupBy", 3, -1, Ret.UntypedTable, false, "T*"),
         ("Ungroup", 2, 2, Ret.UntypedTable, false, "T*"),
         ("PDF", 1, 2, Ret.Untyped, false, "C*"),
-        ("EncodeHTML", 1, 1, Ret.Text, false, "S"),
-        ("Hash", 1, 2, Ret.Text, false, "S"),
         // Test Studio (doc Microsoft : Assert, SetProperty, Trace)
         ("Assert", 1, 2, Ret.Bool, true, "BS"),
         ("SetProperty", 2, 2, Ret.Bool, true, "*"),
@@ -110,6 +102,8 @@ static class CanvasLibrary
 
     public static void AddFunctions(PowerFxConfig config, Engine engine)
     {
+        // Remove du moteur : refuse une table de lignes et RemoveFlags.All (doc Microsoft : Remove)
+        config.SymbolTable.RemoveFunction("Remove");
         var known = new HashSet<string>(engine.SupportedFunctions.FunctionNames);
         known.UnionWith(new RecalcEngine(config).GetAllFunctionNames());
         foreach (var f in Functions.Where(f => !known.Contains(f.Name)))
@@ -159,22 +153,25 @@ static class CanvasLibrary
 
         public override bool IsSelfContained => !_behavior;
 
+        // Table modifiée : le moteur la passe comme à Patch (copie à l'écriture si elle est partagée)
+        public override bool MutatesArg(int argNum, TexlNode arg) => argNum == 0 && _args[0] == 'M';
+
         // __Track reçoit l'erreur de l'écriture au lieu de la propager sans être appelée
         public override bool IsStrict => Name != "__Track";
 
         public override IEnumerable<TexlStrings.StringGetter[]> GetSignatures() { yield break; }
 
+        // Arguments évalués par ligne (L) : liés à la portée de l'appel, comme les lambdas des fonctions du moteur ; le runtime
+        // leur donne la ligne (Execution/Runtime.Tables : InRow)
         public Task<FormulaValue> InvokeAsync(FunctionInvokeInfo info, CancellationToken cancel) =>
             info.FunctionServices?.GetService(typeof(ICanvasHost)) is ICanvasHost host
-                ? host.InvokeAsync(Name, info.Args, info.ReturnType)
+                ? host.InvokeAsync(Name, [.. info.Args.Select(a => a is LambdaFormulaValue l ? new LambdaFormulaValue(l.IRContext, l._tree, l._runner, info.Context) : a)], info.ReturnType)
                 : Task.FromResult<FormulaValue>(FormulaValue.NewError(new ExpressionError { Message = $"{Name} : pas de runtime", Kind = ErrorKind.NotSupported }, info.ReturnType));
 
         static DType StaticType(Ret ret) => ret switch
         {
             Ret.Bool => DType.Boolean,
             Ret.Text => DType.String,
-            Ret.Number => DType.Number,
-            Ret.DateTime => DType.DateTime,
             Ret.UntypedTable => DType.CreateTable(new TypedName(DType.UntypedObject, new DName("Value"))),
             Ret.UserRecord => UserRecord._type,
             _ => DType.UntypedObject,
@@ -187,7 +184,7 @@ static class CanvasLibrary
         static bool Fits(char expected, DType t) => Loose(t) || expected switch
         {
             'C' or 'R' => t.IsRecord,
-            'T' => t.IsTable,
+            'T' or 'M' => t.IsTable,
             'S' => !t.IsRecord && !t.IsTable,
             'B' => t.Kind == DKind.Boolean,
             _ => true,
@@ -219,6 +216,7 @@ static class CanvasLibrary
             }
             if (!ok) return false;
             if (_ret == Ret.RowOfArg0 && arg0.IsTable) returnType = arg0.ToRecord();
+            if (_ret == Ret.SameAsArg0 && arg0.IsTable) returnType = arg0;
             if (_ret == Ret.SameAsArg1 && argTypes.Length > 1) returnType = argTypes[1];
             // Errors(T) : Record (ligne de T), Column, Message, Error (doc Microsoft, fonction Errors)
             if (_ret == Ret.ErrorsOfArg0)

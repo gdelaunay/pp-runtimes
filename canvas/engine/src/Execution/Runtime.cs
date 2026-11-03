@@ -5,6 +5,7 @@
 // Hors champ : connecteurs.
 using System.Globalization;
 using Microsoft.PowerFx;
+using Microsoft.PowerFx.Core.Utils;
 using Microsoft.PowerFx.Logging;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
@@ -37,8 +38,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
     readonly RunContext _context;
     readonly AppTypes _types;
     readonly RewriteNames _names;
-    // Moteur standard : fonctions du moteur avec leur implémentation (le Filter de StudioEngine ne sert qu'au typage)
-    readonly Engine _engine;
+    // RecalcEngine sans recalcul (pas de SetFormula) : il n'expose que les fonctions implémentées, dont celles de la config
+    // (ParseJSON) ; le Filter de StudioEngine ne sert qu'au typage
+    readonly RecalcEngine _engine;
     readonly Element? _appElement;
     readonly Dictionary<string, Element> _elements;
     // Élément de chaque symbole (App pour l'élément App)
@@ -67,7 +69,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         _context = context ?? RunContext.Empty;
         _types = new AppTypes(app, scripts);
         CanvasLibrary.AddRuntimeFunctions(_types.Config);
-        _engine = new Engine(_types.Config);
+        _engine = new RecalcEngine(_types.Config);
         _elements = app.Elements.GroupBy(e => e.Name).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _names = new RewriteNames(n => _elements.TryGetValue(n, out var e) && e.Kind is ElementKind.Control or ElementKind.Screen,
             _types.Tables.ContainsKey, n => _types.Globals.TryLookupSlot(n, out _));
@@ -237,12 +239,15 @@ sealed partial class Runtime : ICanvasHost, ITracer
         return value;
     }
 
-    // Record aux colonnes du type : champs absents vides, valeurs converties
+    // Record aux colonnes du type : champ par son nom, sinon par son nom d'affichage (record écrit avec les noms d'une table
+    // Dataverse, que le moteur ne traduit pas hors de Patch), champs absents vides, valeurs converties
     static RecordValue Conform(RecordValue record, RecordType type) =>
         FormulaValue.NewRecordFromFields(type, type.FieldNames.Select(n =>
         {
             var field = type.GetFieldType(n);
-            var value = record.Type.FieldNames.Contains(n) ? record.GetField(n) : FormulaValue.NewBlank(field);
+            var name = record.Type.FieldNames.Contains(n) ? n
+                : type._type.DisplayNameProvider?.TryGetDisplayName(new DName(n), out var display) == true ? display.Value : null;
+            var value = name != null && record.Type.FieldNames.Contains(name) ? record.GetField(name) : FormulaValue.NewBlank(field);
             return new NamedValue(n, value.Type == field ? value : Coerce(value, field));
         }));
 

@@ -65,9 +65,13 @@ sealed class AppTypes
         _sources = [.. app.Elements.SelectMany(e => e.Formulas.Select(f => new Source(e, f.Key, f.Value, null))),
             .. (scripts ?? []).Select(s => new Source(null, "", new Formula(s.Text, true), s.Locals))];
 
+        // Fonctions du moteur que Studio expose, avant la lecture des enums (MatchOptions, JSONFormat…)
         Config = new PowerFxConfig(Features.PowerFxV1);
         Config.EnableSetFunction();
         Config.SymbolTable.EnableMutationFunctions();
+        Config.EnableRegExFunctions();
+        Config.EnableJsonFunctions();
+        Config.EnableParseJSONFunction();
 
         var builtIn = new HashSet<string>(Config.EnumStore.EnumSymbols.Select(e => e.EntityName.Value));
         var enums = new Dictionary<string, IEnumerable<string>>();
