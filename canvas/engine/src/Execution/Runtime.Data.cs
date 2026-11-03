@@ -1,8 +1,8 @@
 // Tables Dataverse : lignes des données de test (RunContext.Data) typées d'après la table d'AppTypes (choix, lookups,
 // relations 1-N), rechargées à chaque Reset. Lookups et relations lus dans l'état courant de la table liée (un Patch de la
 // ligne visée s'y voit). Ligne retrouvée par sa clé primaire (Patch, Remove, formulaires), clé générée à l'ajout. Relate /
-// Unrelate : lookup de la ligne visée mis à la ligne de la relation, ou vidé. Texte plus long que la longueur
-// maximale de la colonne rejeté à l'écriture.
+// Unrelate : lookup de la ligne visée mis à la ligne de la relation, ou vidé. Contraintes des colonnes : Validate ; à l'écriture,
+// texte plus long que la longueur maximale de la colonne rejeté.
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Entities;
@@ -43,19 +43,46 @@ sealed partial class Runtime
     ErrorValue? Reject(DataSource? source, RecordValue changes)
     {
         foreach (var column in source?.Columns ?? [])
-            if (column.MaxLength is { } max && changes.Type.FieldNames.Contains(column.Name)
-                && changes.GetField(column.Name) is StringValue text && text.Value.Length > max)
+            if (changes.Type.FieldNames.Contains(column.Name) && TooLong(column, changes.GetField(column.Name)) is { } message)
             {
-                var error = new ExpressionError
-                {
-                    Kind = ErrorKind.ConstraintViolated,
-                    Message = $"{column.Display ?? column.Name} : {text.Value.Length} caractères, {max} au maximum",
-                };
+                var error = new ExpressionError { Kind = ErrorKind.ConstraintViolated, Message = message };
                 _rejectedColumns.AddOrUpdate(error, column.Name);
                 return FormulaValue.NewError(error);
             }
         return null;
     }
+
+    // Validate(T, Colonne, valeur) : message de la première contrainte de la colonne que la valeur enfreint, vide sinon ;
+    // Validate(T, ligne, changements) : de même pour chaque colonne de la ligne modifiée (changements, sinon valeur de la ligne,
+    // sinon vide). Toujours vide sur une collection (doc Microsoft : Validate)
+    FormulaValue Validate(FormulaValue table, string column, FormulaValue value) =>
+        Message(Source(SourceName(table))?.Columns!.FirstOrDefault(c => c.Names.Contains(column)) is { } c ? Violation(c, value) : null);
+
+    FormulaValue Validate(FormulaValue table, RecordValue? row, RecordValue changes) =>
+        Message(Source(SourceName(table)) is { } source ? source.Columns!.Select(c => Violation(c, Value(changes, c) ?? Value(row, c))).FirstOrDefault(m => m != null) : null);
+
+    // Champ de la colonne sous l'un de ses noms (record écrit avec les noms d'affichage : {Nom: …}) ; null s'il est absent
+    static FormulaValue? Value(RecordValue? record, Column column) =>
+        record != null && column.Names.FirstOrDefault(record.Type.FieldNames.Contains) is { } name ? record.GetField(name) : null;
+
+    static FormulaValue Message(string? message) => message == null ? FormulaValue.NewBlank(FormulaType.String) : FormulaValue.New(message);
+
+    // Contraintes du .msapr, dans l'ordre : Required, MaxLength, MinValue, MaxValue
+    static string? Violation(Column column, FormulaValue? value)
+    {
+        var name = column.Display ?? column.Name;
+        if (value is null or BlankValue or StringValue { Value: "" }) return column.Required ? $"{name} : valeur requise" : null;
+        if (TooLong(column, value) is { } tooLong) return tooLong;
+        var number = value switch { NumberValue n => n.Value, DecimalValue d => (double)d.Value, _ => (double?)null };
+        if (number < column.MinValue) return $"{name} : {number}, {column.MinValue} au minimum";
+        if (number > column.MaxValue) return $"{name} : {number}, {column.MaxValue} au maximum";
+        return null;
+    }
+
+    static string? TooLong(Column column, FormulaValue value) =>
+        column.MaxLength is { } max && value is StringValue text && text.Value.Length > max
+            ? $"{column.Display ?? column.Name} : {text.Value.Length} caractères, {max} au maximum"
+            : null;
 
     // Lookups et relations : lignes liées lues au type du champ, dont la profondeur est bornée (Types.LinkDepth)
     RecordValue Row(DataSource source, IReadOnlyDictionary<string, object> row, RecordType type) =>

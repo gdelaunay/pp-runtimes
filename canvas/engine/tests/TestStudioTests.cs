@@ -64,6 +64,7 @@ public class TestStudioTests
         { "Donnees", "Relate et Unrelate", "Passed" },
         { "Donnees", "RemoveIf, UpdateIf et Update sur une table Dataverse", "Passed" },
         { "Donnees", "GroupBy, Ungroup et RecordInfo sur une table Dataverse", "Passed" },
+        { "Donnees", "Validate", "Passed" },
         { "TestStudio", "Cas 1", "Passed" },
         { "TestStudio", "Cas 2", "Passed" },
         { "TestStudio", "Casse", "Skipped" },

@@ -29,7 +29,8 @@ static class CanvasLibrary
     //   C contrôle ou écran, R record, T table, M table modifiée par la fonction (1er argument),
     //   S valeur simple (texte, nombre, booléen, date, enum : pas de record ni de table), B booléen,
     //   L condition ou valeur évaluée par ligne de la table du 1er argument (comme Filter),
-    //   I nom de colonne en identifiant (comme ShowColumns ; passé en texte), * non vérifié
+    //   I nom de colonne en identifiant (comme ShowColumns ; passé en texte),
+    //   P nom d'une colonne de la table du 1er argument en identifiant (passé en texte), sinon record, * non vérifié
     static readonly (string Name, int Min, int Max, Ret Ret, bool Behavior, string Args)[] Functions =
     [
         ("Back", 0, 2, Ret.Bool, true, "S"),
@@ -71,7 +72,8 @@ static class CanvasLibrary
         // Colonne en identifiant (Studio 3.24042+ : DataSourceInfo(T, DataSourceInfo.MaxLength, Nom))
         ("DataSourceInfo", 2, 3, Ret.InfoOfArg1, false, "TSI"),
         ("RecordInfo", 2, 2, Ret.Bool, false, "RS"),
-        ("Validate", 1, 3, Ret.Text, false, "T*"),
+        // Validate(T, Colonne, valeur) ou Validate(T, ligne, changements) : forme selon que le 2e argument est une colonne de T
+        ("Validate", 3, 3, Ret.Text, false, "TP*"),
         ("Choices", 1, 2, Ret.ChoicesOfArg0, false, "*"),
         ("Defaults", 1, 1, Ret.RowOfArg0, false, "T"),
         ("GroupBy", 3, -1, Ret.GroupedArg0, false, "TI"),
@@ -178,14 +180,14 @@ static class CanvasLibrary
 
         public CanvasFunction(string name, int min, int max, Ret ret, bool behavior, string args)
             : base(name, (_) => name, behavior ? FunctionCategories.Behavior : FunctionCategories.Information, StaticType(ret),
-                args.Contains('L') ? -2 : 0, min, max < 0 ? int.MaxValue : max, args.IndexOfAny(['L', 'I']) >= 0 ? [DType.EmptyTable] : [])
+                args.Contains('L') ? -2 : 0, min, max < 0 ? int.MaxValue : max, args.IndexOfAny(['L', 'I', 'P']) >= 0 ? [DType.EmptyTable] : [])
         {
             _ret = ret;
             _behavior = behavior;
             _args = args;
             // Arguments évalués par ligne et noms de colonnes : dans la portée de la table du 1er argument, déclarée en paramètre
             // (le binder exige les deux des identifiants, comme pour ShowColumns)
-            if (args.IndexOfAny(['L', 'I']) >= 0)
+            if (args.IndexOfAny(['L', 'I', 'P']) >= 0)
                 ScopeInfo = new FunctionScopeInfo(this, usesAllFieldsInScope: true, supportsAsyncLambdas: true, acceptsLiteralPredicates: false);
         }
 
@@ -197,11 +199,16 @@ static class CanvasLibrary
         // __Track reçoit l'erreur de l'écriture au lieu de la propager sans être appelée
         public override bool IsStrict => Name != "__Track";
 
-        // Noms de colonnes (I) : identifiants que le binder ne résout pas comme des noms
-        public override bool HasColumnIdentifiers => _args.Contains('I');
+        // Noms de colonnes : identifiants que le binder ne résout pas comme des noms (I), ou seulement s'ils désignent une colonne
+        // de la table (P : lié dans sa portée, passé en texte par l'IR, comme IsColumn ci-dessous)
+        public override bool HasColumnIdentifiers => _args.IndexOfAny(['I', 'P']) >= 0;
 
-        public override ParamIdentifierStatus GetIdentifierParamStatus(TexlNode node, Features features, int index) =>
-            Expected(index) == 'I' ? ParamIdentifierStatus.AlwaysIdentifier : ParamIdentifierStatus.NeverIdentifier;
+        public override ParamIdentifierStatus GetIdentifierParamStatus(TexlNode node, Features features, int index) => Expected(index) switch
+        {
+            'I' => ParamIdentifierStatus.AlwaysIdentifier,
+            'P' => ParamIdentifierStatus.PossiblyIdentifier,
+            _ => ParamIdentifierStatus.NeverIdentifier,
+        };
 
         public override IEnumerable<TexlStrings.StringGetter[]> GetSignatures() { yield break; }
 
@@ -224,11 +231,15 @@ static class CanvasLibrary
 
         char Expected(int i) => _args[Math.Min(i, _args.Length - 1)];
 
+        // Nom d'une colonne de la table, logique ou d'affichage : la règle de l'IR pour un argument PossiblyIdentifier
+        static bool IsColumn(TexlNode arg, DType table) => arg is FirstNameNode { Ident.Name: var name } && table.IsTable
+            && (table.TryGetType(name, out _) || DType.TryGetLogicalNameForColumn(table, name.Value, out _));
+
         static bool Loose(DType t) => t.IsError || t.Kind is DKind.UntypedObject or DKind.Deferred or DKind.Unknown or DKind.ObjNull;
 
         static bool Fits(char expected, DType t) => Loose(t) || expected switch
         {
-            'C' or 'R' => t.IsRecord,
+            'C' or 'R' or 'P' => t.IsRecord,
             'T' or 'M' => t.IsTable,
             'S' => !t.IsRecord && !t.IsTable,
             'B' => t.Kind == DKind.Boolean,
@@ -245,7 +256,7 @@ static class CanvasLibrary
             var ok = true;
             for (var i = 0; i < argTypes.Length; i++)
             {
-                if (Fits(Expected(i), argTypes[i])) continue;
+                if (Fits(Expected(i), argTypes[i]) || Expected(i) == 'P' && IsColumn(args[i], arg0)) continue;
                 // Booléen attendu (Assert) : message de Studio, avec les types
                 if (Expected(i) == 'B')
                     errors.EnsureError(DocumentErrorSeverity.Severe, args[i], TexlStrings.ErrBadType_ExpectedType_ProvidedType, DType.Boolean.GetKindString(), argTypes[i].GetKindString());
@@ -257,6 +268,12 @@ static class CanvasLibrary
             if (Name == "Navigate" && argTypes.Length > 1 && argTypes[1].Kind is DKind.Number or DKind.Decimal or DKind.Boolean)
             {
                 errors.EnsureError(DocumentErrorSeverity.Severe, args[1], TexlStrings.ErrBadType);
+                ok = false;
+            }
+            // Validate(T, ligne, changements) : changements en record
+            if (Name == "Validate" && argTypes.Length > 2 && !IsColumn(args[1], arg0) && !Fits('R', argTypes[2]))
+            {
+                errors.EnsureError(DocumentErrorSeverity.Severe, args[2], TexlStrings.ErrBadType);
                 ok = false;
             }
             if (!ok) return false;

@@ -71,7 +71,8 @@ Une couche par dossier de `engine/src/` :
   - `Errors(T, record?)` : erreurs de la dernière écriture en échec sur une table Dataverse (`Patch`, `Collect`, `Update`, `UpdateIf`, `SubmitForm` ; non vérifié dans Power Apps pour `Update` et `UpdateIf`) : `Record`, `Column` (colonne rejetée), `Message`, `Error` ; vide après une écriture réussie, et toujours sur une collection. Le `Remove` d'une ligne introuvable n'y figure pas (son erreur revient à l'appelant). `Revert` les efface ;
   - `Choices(T.Col)` : valeurs du choix ;
   - `Defaults(T)` : record de la forme de `T`, valeurs par défaut des colonnes d'après le `.msapr` (booléen, choix), vide sinon ;
-  - `DataSourceInfo(T, info, Col)` (colonne en identifiant) : `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies.
+  - `DataSourceInfo(T, info, Col)` (colonne en identifiant) : `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies. `Required` : colonne exigée de l'app (`ApplicationRequired`), pas celles que Dataverse remplit (`SystemRequired` : clé, propriétaire, état) ;
+  - `Validate(T, Col, valeur)` et `Validate(T, ligne, changements)` : vide si la valeur est valide, sinon le message (propre au runtime) de la première contrainte enfreinte (`Required`, `MaxLength`, `MinValue`, `MaxValue`) ; dans la 2e forme, chaque colonne de la ligne modifiée (changements, sinon valeur de la ligne, sinon vide). Forme choisie au typage : 2e argument nom d'une colonne de `T` (identifiant, nom d'affichage compris), sinon record. Toujours vide sur une collection ;
   - `Relate` / `Unrelate` : sur une relation 1-N d'une ligne (`ligne.'Tâches pp'` ; lookup visé : `ReferencingAttribute` de la relation dans le `.msapr`), le lookup de la ligne visée dans la table liée est mis à cette ligne, ou vidé (`Unrelate`, seulement s'il vise aujourd'hui la ligne de la relation). Ligne introuvable ou hors de la relation : erreur `NotFound`, rien n'est changé.
 
   Sans effet : `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Enable` et `Disable` (signaux aux valeurs fixes). `Concurrent` : arguments évalués dans l'ordre. Les autres fonctions canvas donnent une erreur « non pris en charge ».
@@ -84,7 +85,6 @@ Une couche par dossier de `engine/src/` :
 - Contraintes de Dataverse : seule la longueur maximale d'un texte est vérifiée à l'écriture (pas `Required`, `MinValue`, `MaxValue`). Le `Message` d'une erreur d'écriture est celui du runtime, pas celui du serveur.
 - Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite du moteur Power Fx 1.8.1.
 - `Ungroup` d'une relation Dataverse refusé au typage : la table et la table liée ont des colonnes communes (colonnes système).
-- `Validate` non pris en charge.
 - Une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur.
 
 ## Tests du moteur
@@ -94,7 +94,7 @@ Une couche par dossier de `engine/src/` :
 | App | Contenu |
 |---|---|
 | `Runtime` | écrite pour le moteur (reprise de pp-toolkit) : saisie, collections et leurs modifications, navigation, contexte, formules nommées, galeries (imbriquées), formulaires (validation), listes de choix, composants locaux, timers, fonctions canvas, `_runtime.yaml` |
-| `Donnees` | reprise de pp-toolkit : tables Dataverse avec données de test (YAML et CSV), lookups et relations, `Errors`, `Defaults`, `DataSourceInfo` |
+| `Donnees` | reprise de pp-toolkit : tables Dataverse avec données de test (YAML et CSV), lookups et relations, `Errors`, `Defaults`, `DataSourceInfo`, `Validate` |
 | `TestStudio` | copie de pp-toolkit (`pptst_pptestsstudio`) : plusieurs suites, `_app.yaml` |
 | `Dataverse` | copie de pp-toolkit (`pptst_testcomposants`) : tables Dataverse et choix, composant de bibliothèque |
 

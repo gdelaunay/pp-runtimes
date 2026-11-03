@@ -71,7 +71,8 @@ sealed record DataSource(string Name, string? LogicalName, IReadOnlyList<Column>
 
 // Type : Text, Number, Boolean, DateTime, Date, Guid, Image, File, Untyped, Lookup et Relation (Targets : tables liées),
 // Choice et Choices (OptionSet : nom du choix). Logical : nom logique d'un lookup (Name : sa propriété de navigation).
-// Required, MaxLength, MinValue, MaxValue : contraintes (DataSourceInfo, rejet à l'écriture). Default : valeur par défaut
+// Required, MaxLength, MinValue, MaxValue : contraintes (DataSourceInfo, Validate, rejet à l'écriture) ; Required : colonne
+// exigée de l'app (ApplicationRequired), pas celles que Dataverse remplit (SystemRequired : clé, propriétaire, état). Default : valeur par défaut
 // (Defaults), booléen ou libellé d'un choix. Referencing : nom logique du lookup visé par une relation 1-N
 // (ReferencingAttribute du .msapr)
 sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null,

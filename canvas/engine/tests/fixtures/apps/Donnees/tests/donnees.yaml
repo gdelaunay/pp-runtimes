@@ -142,3 +142,27 @@ Cases:
       - Assert(!RecordInfo(LookUp('Projets pp', Nom = "absent"), RecordInfo.ReadPermission), "record vide")
       - |-
         Assert(IsError(RecordInfo({Nom: "hors Dataverse"}, RecordInfo.DeletePermission)), "hors Dataverse")
+  - Name: Validate
+    Steps:
+      - |-
+        Assert(IsBlank(Validate('Projets pp', Nom, "Alpha")) && IsBlank(Validate('Projets pp', Priorité, 20)))
+      - |-
+        Assert(Validate('Projets pp', Nom, "") = "Nom : valeur requise", Validate('Projets pp', Nom, ""))
+      - |-
+        Assert(Validate('Projets pp', pptst_code, Concat(Sequence(61), "x")) = "Code (maker) : 61 caractères, 60 au maximum", "nom logique")
+      - |-
+        Assert(Validate('Projets pp', Priorité, 21) = "Priorité : 21, 20 au maximum" && Validate('Projets pp', Priorité, -1) = "Priorité : -1, 0 au minimum")
+      - Set(gLigne, First('Projets pp'))
+      - |-
+        Assert(IsBlank(Validate('Projets pp', gLigne, {Priorité: 5})), "ligne en variable : forme record")
+      - |-
+        Assert(Validate('Projets pp', gLigne, {Priorité: 30}) = "Priorité : 30, 20 au maximum")
+      - |-
+        Assert(Validate('Projets pp', gLigne, {Nom: "", Priorité: 5}) = "Nom : valeur requise", "changements aux noms d'affichage")
+      - |-
+        Assert(Validate('Projets pp', Defaults('Projets pp'), {'Code (maker)': "P9"}) = "Nom : valeur requise", "colonne absente des changements : celle de la ligne")
+      - |-
+        Assert(IsBlank(Validate('Projets pp', Defaults('Projets pp'), {Nom: "Delta"})), "clé, propriétaire et état remplis par Dataverse (SystemRequired)")
+      - ClearCollect(colProjets, 'Projets pp')
+      - |-
+        Assert(IsBlank(Validate(colProjets, Nom, "")) && IsBlank(Validate(colProjets, First(colProjets), {Nom: ""})), "collection : toujours valide")

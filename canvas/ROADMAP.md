@@ -27,13 +27,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 ## Étapes, dans l'ordre
 
 1. **Fonctions canvas restantes** :
-   - `Validate` :
-     - sémantique (doc Microsoft) : vide si la valeur est valide, sinon un message d'erreur, d'après les contraintes du `.msapr` (`Required`, `MaxLength`, `MinValue`, `MaxValue`, celles de `DataSourceInfo`) ; toujours vide sur une collection. Message propre au runtime, comme pour `Errors` ;
-     - deux formes : `Validate(T, Col, valeur)`, colonne en identifiant, et `Validate(T, ligne, changements)`, record fusionné puis vérifié colonne par colonne (`Validate(T, EditRecord, Gallery.Updates)`) ;
-     - difficulté : la 2e position est une colonne ou un record, et un nom seul (`EditRecord`) peut désigner l'un ou l'autre. `AlwaysIdentifier` (celui de `GroupBy`) casse la forme record. Il faut le statut `PossiblyIdentifier` : le binder lie alors l'argument dans la portée de la table, et la forme se choisit au typage selon que le nom est une colonne de `T` ou non ;
-     - à vérifier avant d'écrire : ce que l'IR passe à l'exécution pour un `PossiblyIdentifier` lié à une colonne (texte du nom, ou lecture du champ dans une portée de ligne absente) ; sinon, réécrire la colonne en texte (`FormulaRewriter`) ;
-     - à vérifier dans Power Apps : le message et la colonne `Required` absente des changements dans la forme record ;
-   - à trancher, sans équivalent local : `Confirm`, `PDF`, `ReadNFC`, `ShowHostInfo`, fonctions `AI*`, `Dataverse.Unmask` ;
+   - à vérifier dans Power Apps pour `Validate` : le message, l'ordre des contraintes, une colonne `Required` absente des changements dans la forme record ; `Required` des colonnes `SystemRequired` (clé, propriétaire, état : jamais requises par le runtime, aussi pour `DataSourceInfo`) ;
    - à vérifier dans Power Apps : `Errors` après un `Update` ou un `UpdateIf` en échec ; `Ungroup` quand une colonne du groupe existe déjà dans la table (refusé au typage par le runtime, ce qui rend inutilisable l'`Ungroup` d'une relation Dataverse).
 2. **Rapport JUnit** pour la CI.
 3. **Connecteurs et Dataverse en direct** : en direct pour l'intégration, simulés pour le hors ligne et la CI.
@@ -41,6 +35,17 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 5. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
 6. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
 7. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
+
+## Plus tard
+
+Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
+
+- `Confirm` : boîte de dialogue ;
+- `PDF` (expérimentale) : rendu d'un écran ou d'un conteneur ;
+- `ReadNFC` : capteur ;
+- `ShowHostInfo` : informations de l'hôte ;
+- fonctions `AI*` : modèles d'IA de Power Platform ;
+- `Dataverse.Unmask` : colonnes masquées de Dataverse.
 
 ## Pièges
 

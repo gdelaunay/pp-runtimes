@@ -62,7 +62,7 @@ sealed class Msapr(string file)
                 // Colonnes techniques (xxxname, identifiant d'une image…) : absentes des formules, sauf l'image elle-même
                 if (a["IsValidForRead"]?.GetValueKind() == JsonValueKind.False || (Str(a["AttributeOf"]) != null && columnType != "Image")) continue;
                 var column = new Column(logical, Display(logical, Label(a["DisplayName"])), columnType,
-                    Required: Str(a["RequiredLevel"]?["Value"]) is "ApplicationRequired" or "SystemRequired",
+                    Required: Str(a["RequiredLevel"]?["Value"]) == "ApplicationRequired",
                     MaxLength: Number(a["MaxLength"]), MinValue: Number(a["MinValue"]), MaxValue: Number(a["MaxValue"]));
                 if (columnType == "Lookup")
                 {

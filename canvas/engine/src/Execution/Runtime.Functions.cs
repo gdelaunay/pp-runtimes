@@ -1,7 +1,7 @@
 // Fonctions canvas hors navigation, saisie et formulaires : Remove, RemoveIf, UpdateIf, Update, GroupBy, Ungroup
 // (Runtime.Tables), User() et Param() (RunContext), Launch (noté dans le rapport), SaveData / LoadData / ClearData (stockage en
 // mémoire, propre au cas), Errors et Revert (erreurs du dernier SubmitForm, Patch ou Collect en échec par table), Choices
-// (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), RecordInfo, HashTags, Defaults et Relate / Unrelate
+// (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), RecordInfo, HashTags, Validate, Defaults et Relate / Unrelate
 // (Runtime.Data).
 using System.Text.RegularExpressions;
 using Microsoft.PowerFx;
@@ -89,6 +89,11 @@ sealed partial class Runtime
                 return Relate(name, relation, record, name == "Relate", returnType);
             case "Relate" or "Unrelate":
                 return Error($"{name} : attendu une relation d'une ligne (ligne.'Relation')", returnType);
+            // Colonne passée en texte (nom logique), sinon ligne d'origine (record ou vide)
+            case "Validate" when args is [var table, StringValue column, var checkedValue]:
+                return Validate(table, column.Value, checkedValue);
+            case "Validate" when args is [var table, RecordValue or BlankValue, RecordValue changes]:
+                return Validate(table, args[1] as RecordValue, changes);
             case "DataSourceInfo" when args is [var table, OptionSetValue info, ..]:
                 return DataSourceInfo(SourceName(table), info.Option, args.Count > 2 ? Text(args[2]) : null, returnType);
         }
