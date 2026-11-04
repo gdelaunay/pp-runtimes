@@ -280,7 +280,8 @@ sealed partial class Runtime
                 var index = IndexOf(record);
                 if (index < 0)
                     return DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = "Remove : ligne introuvable" }));
-                if (store != null) await store.DeleteAsync(KeyOf(_sourceMutableIndex[index].Value));
+                if (store != null && await Write(() => store.DeleteAsync(KeyOf(_sourceMutableIndex[index].Value))) is { } error)
+                    return DValue<BooleanValue>.Of(error);
                 _sourceMutableIndex.RemoveAt(index);
             }
             return DValue<BooleanValue>.Of(FormulaValue.New(true));
@@ -314,29 +315,51 @@ sealed partial class Runtime
                 ? FormulaValue.NewRecordFromFields(changeRecord.Fields.Where(f => f.Name != k))
                 : changeRecord;
             // Ligne introuvable : rien n'est écrit
-            if (store != null && IndexOf(baseRecord) is var index and >= 0)
-                await store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), runtime.Raw(source!, changes));
+            if (store != null && IndexOf(baseRecord) is var index and >= 0
+                && await Write(() => store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), runtime.Raw(source!, changes))) is { } error)
+                return DValue<RecordValue>.Of(error);
             return await base.PatchCoreAsync(baseRecord, changes, cancel);
         }
 
         // Relate / Unrelate : ligne retrouvée comme pour Patch (null : introuvable), puis un de ses champs remplacé
         public RecordValue? Find(RecordValue record) => IndexOf(record) is var i and >= 0 ? _sourceMutableIndex[i].Value : null;
 
-        public async Task ReplaceFieldAsync(RecordValue row, string field, FormulaValue value)
+        public async Task<ErrorValue?> ReplaceFieldAsync(RecordValue row, string field, FormulaValue value)
         {
-            if (store != null)
-                await store.UpdateAsync(KeyOf(row), runtime.Raw(source!, FormulaValue.NewRecordFromFields(new NamedValue(field, value))));
+            if (store != null && await Write(() => store.UpdateAsync(KeyOf(row),
+                    runtime.Raw(source!, FormulaValue.NewRecordFromFields(new NamedValue(field, value))))) is { } error)
+                return error;
             var rows = _sourceMutableIndex;
             var index = Enumerable.Range(0, rows.Count).First(i => rows[i].IsValue && ReferenceEquals(rows[i].Value, row));
             _sourceMutableIndex[index] = DValue<RecordValue>.Of(FormulaValue.NewRecordFromFields(row.Type,
                 row.Fields.Select(f => f.Name == field ? new NamedValue(field, value) : f)));
+            return null;
+        }
+
+        // Écriture refusée par la source : erreur signalée par la source (ErrorKind.Sync, doc Microsoft : Errors)
+        static async Task<ErrorValue?> Write(Func<Task> write)
+        {
+            try
+            {
+                await write();
+                return null;
+            }
+            catch (RejectedException e)
+            {
+                return FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.Sync, Message = e.Message });
+            }
         }
 
         // Ajout (Collect, SubmitForm en création) : ligne telle que la source l'a enregistrée, clé comprise
         public override async Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
         {
             if (runtime.Reject(source, record) is { } rejected) return DValue<RecordValue>.Of(rejected);
-            if (store != null) record = runtime.Row(source!, await store.InsertAsync(runtime.Raw(source!, record)), Type.ToRecord());
+            if (store != null)
+            {
+                IReadOnlyDictionary<string, object>? row = null;
+                if (await Write(async () => row = await store.InsertAsync(runtime.Raw(source!, record))) is { } error) return DValue<RecordValue>.Of(error);
+                record = runtime.Row(source!, row!, Type.ToRecord());
+            }
             else if (Key is { } k && (!record.Type.FieldNames.Contains(k) || record.GetField(k) is BlankValue))
                 record = FormulaValue.NewRecordFromFields(record.Fields.Where(f => f.Name != k).Append(new NamedValue(k, FormulaValue.New(Guid.NewGuid()))));
             return await base.AppendAsync(record, cancel);
@@ -356,10 +379,10 @@ sealed partial class Runtime
         if (!relate && !(row.GetField(lookup) is RecordValue linked && HasKey(linked, relation.Source.PrimaryKey, relation.Id)))
             return NotFound($"{name} : la ligne n'est pas dans cette relation", returnType);
         var field = keyed.Type.ToRecord().GetFieldType(lookup);
-        await keyed.ReplaceFieldAsync(row, lookup, relate && field is RecordType linkedType
+        var replaced = await keyed.ReplaceFieldAsync(row, lookup, relate && field is RecordType linkedType
             ? new LinkedRecord(this, relation.Source, relation.Id, linkedType)
             : FormulaValue.NewBlank(field));
-        return FormulaValue.New(true);
+        return (FormulaValue?)replaced ?? FormulaValue.New(true);
     }
 
     static FormulaValue NotFound(string message, FormulaType type) =>

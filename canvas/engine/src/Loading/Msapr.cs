@@ -72,7 +72,7 @@ sealed class Msapr(string file)
                     column = column with
                     {
                         Name = columnName, Logical = columnName == logical ? null : logical, Display = Display(columnName, column.Display),
-                        Targets = Array(a["Targets"]).Select(Str).OfType<string>().ToList(),
+                        Targets = Array(a["Targets"]).Select(Str).OfType<string>().ToList(), Navigation = nav,
                     };
                 }
                 if (columnType is "Choice" or "Choices" or "Boolean")

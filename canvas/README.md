@@ -15,7 +15,7 @@ Prérequis : SDK .NET 10.
 ```
 dotnet run --project engine/src -- test <dossier de l'app>                    # joue les tests Test Studio de l'app
 dotnet run --project engine/src -- test <dossier de l'app> --junit <fichier>  # et écrit leur rapport JUnit
-dotnet run --project engine/src -- test <dossier de l'app> --dataverse <url>  # tables Dataverse lues en direct
+dotnet run --project engine/src -- test <dossier de l'app> --dataverse <url>  # tables Dataverse en direct
 dotnet test engine                                                            # tests du moteur lui-même
 ```
 
@@ -32,7 +32,7 @@ Données de test : un fichier par table (nom du fichier ou clé `Table` : nom da
 
 Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 si l'app ou ses tests ne se chargent pas (YAML invalide, données de test qui ne correspondent pas aux tables : fichier et ligne indiqués), ou si le rapport JUnit ne s'écrit pas.
 
-Dataverse en direct (`--dataverse https://<org>.crm.dynamics.com`) : les tables Dataverse de l'app sont lues dans cet environnement (Web API) au lieu des données de test, à chaque cas, au plus 500 lignes par table (plafond de Power Apps par défaut, sans délégation). Lecture seulement : une écriture donne une erreur. Authentification : session `az` en dev, utilisateur d'application en CI (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, comme `DefaultAzureCredential`).
+Dataverse en direct (`--dataverse https://<org>.crm.dynamics.com`) : les tables Dataverse de l'app sont lues dans cet environnement (Web API) au lieu des données de test, à chaque cas, au plus 500 lignes par table (plafond de Power Apps par défaut, sans délégation), et les écritures y sont faites (`Patch`, `Collect`, `Remove`, `Relate`…). Les données ne sont pas remises à zéro entre les cas : des tests en direct créent leurs propres lignes et les suppriment. Écriture refusée par le serveur : erreur `ErrorKind.Sync` avec son message, dans `Errors`. Authentification : session `az` en dev, utilisateur d'application en CI (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, comme `DefaultAzureCredential`).
 
 Rapport JUnit (`--junit`), pour la CI : une suite Test Studio par `<testsuite>`, un cas par `<testcase>` (`classname` : la suite, `time` : durée du cas), `<failure>` pour un cas en échec (étape et message, comme à la console), `<skipped>` pour un cas ignoré ; traces (`Trace`), notifications (`Notify`) et `Launch` du cas dans `<system-out>`. Un échec de `OnTestSuiteComplete` y figure comme un cas `OnTestSuiteComplete` en `<error>`. Dossier du fichier créé au besoin ; pas de rapport si l'app ne se charge pas.
 
@@ -46,7 +46,7 @@ Une couche par dossier de `engine/src/` :
 | `Loading/` | lecture de l'app : `Src/*.pa.yaml` (YamlDotNet), `.msapr` (tables Dataverse, choix, thèmes), catalogue des contrôles |
 | `Typing/` | ce que Studio ajoute au moteur : fonctions canvas (`CanvasLibrary`), Self/Parent, `Filter` multi-conditions et `Distinct` (`StudioEngine`), types du catalogue et de Dataverse (`Types`), inférence des types (`AppTypes`) |
 | `Execution/` | `Runtime` : état, évaluation des formules, fonctions canvas à effets ; contrôles (`Runtime.Controls` : saisie et listes de choix, `Runtime.Galleries`, `Runtime.Forms`, `Runtime.Components`, `Runtime.Timers`) ; tables Dataverse (`Runtime.Data`) ; modifications de tables (`Runtime.Tables`) ; autres fonctions canvas (`Runtime.Functions`) ; réécritures pour le moteur standard (`FormulaRewriter`) |
-| `Data/` | sources des lignes des tables Dataverse : interface (`ITableStore`), en mémoire (`MemoryStore`), Dataverse en direct (`Dataverse` : connexion et jeton, `DataverseStore` : une table) |
+| `Data/` | sources des lignes des tables Dataverse : interface (`ITableStore`, refus d'une écriture : `RejectedException`), en mémoire (`MemoryStore`), Dataverse en direct (`Dataverse` : connexion et jeton, `DataverseStore` : une table, lecture et écritures) |
 | `Testing/` | lecture de `tests/` (`TestLoader`, données de test : `TestData`), exécution des suites et des cas, rapport JUnit (`JUnitReport`) |
 | `Program.cs` | CLI |
 
@@ -87,16 +87,16 @@ Une couche par dossier de `engine/src/` :
 
 **Limites.**
 
-- Composants de bibliothèque, connecteurs, écritures sur Dataverse en direct.
+- Composants de bibliothèque, connecteurs.
 - Relations N:N non prises en charge : `ManyToManyRelationships` du `.msapr` ignorés (comme la clé `ManyToMany` des données de test), `Relate` / `Unrelate` ne visent que les relations 1-N (piste : table d'intersection, `database/docs/database.md`).
-- Contraintes de Dataverse : seule la longueur maximale d'un texte est vérifiée à l'écriture (pas `Required`, `MinValue`, `MaxValue`). Le `Message` d'une erreur d'écriture est celui du runtime, pas celui du serveur.
+- Contraintes de Dataverse sur les tables en mémoire : seule la longueur maximale d'un texte est vérifiée à l'écriture (pas `Required`, `MinValue`, `MaxValue`), avec un `Message` propre au runtime. En direct, le serveur vérifie le reste, avec son message ; la longueur maximale est vérifiée avant l'envoi.
 - Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite du moteur Power Fx 1.8.1.
 - `Ungroup` d'une relation Dataverse refusé au typage : la table et la table liée ont des colonnes communes (colonnes système).
 - Une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur.
 
 ## Tests du moteur
 
-`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de quatre apps (`fixtures/apps`), lecture des éléments, des tables Dataverse et des données de test, erreurs de chargement, formules refusées au typage, rapport JUnit. Lecture en direct des tables de `Donnees` (`DataverseTests`) : seulement si `PP_CANVAS_DATAVERSE` donne l'URL d'un environnement qui contient ses tables (solution `pptst_`) et la ligne `DATA-001`, ignorée sinon.
+`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de quatre apps (`fixtures/apps`), lecture des éléments, des tables Dataverse et des données de test, erreurs de chargement, formules refusées au typage, rapport JUnit. Tables de `Donnees` en direct (`DataverseTests` : lecture, écritures relues par `Refresh` sur des lignes créées puis supprimées par le test, refus du serveur) : seulement si `PP_CANVAS_DATAVERSE` donne l'URL d'un environnement qui contient ses tables (solution `pptst_`) et la ligne `DATA-001`, ignorés sinon.
 
 | App | Contenu |
 |---|---|

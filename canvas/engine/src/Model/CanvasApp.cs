@@ -74,10 +74,10 @@ sealed record DataSource(string Name, string? LogicalName, IReadOnlyList<Column>
 // Required, MaxLength, MinValue, MaxValue : contraintes (DataSourceInfo, Validate, rejet à l'écriture) ; Required : colonne
 // exigée de l'app (ApplicationRequired), pas celles que Dataverse remplit (SystemRequired : clé, propriétaire, état). Default : valeur par défaut
 // (Defaults), booléen ou libellé d'un choix. Referencing : nom logique du lookup visé par une relation 1-N
-// (ReferencingAttribute du .msapr)
+// (ReferencingAttribute du .msapr). Navigation : propriété de navigation d'un lookup dans la Web API (@odata.bind)
 sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null,
     string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null, object? Default = null,
-    string? Referencing = null)
+    string? Referencing = null, string? Navigation = null)
 {
     // Noms sous lesquels la colonne est désignée : formules, nom logique, nom d'affichage
     public IEnumerable<string> Names => new[] { Name, Logical, Display }.OfType<string>();

@@ -1,7 +1,11 @@
-// Table Dataverse lue par la Web API : colonnes de l'app ($select), au plus Dataverse.MaxRows lignes (sans délégation).
-// Valeurs au format de ITableStore : choix en libellé (valeurs du .msapr), lookup en Guid (_x_value). Écritures : à venir.
+// Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), au plus Dataverse.MaxRows lignes (sans délégation).
+// Écritures : POST (ligne enregistrée renvoyée), PATCH (If-Match : jamais de création), DELETE ; lookup par @odata.bind, vidé
+// par DELETE de sa référence ($ref). Réponse en erreur : RejectedException, avec le message du serveur.
+// Valeurs au format de ITableStore : choix en libellé (valeurs du .msapr), lookup en Guid (_x_value).
 using System.Globalization;
+using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PpCanvas.Model;
 
 namespace PpCanvas.Data;
@@ -13,15 +17,61 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         .Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Lookup")
         .Select(c => (c, c.Type == "Lookup" ? $"_{c.Logical ?? c.Name}_value" : c.Name))];
 
+    string Select => string.Join(",", _columns.Select(c => c.Attribute));
+
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read()
     {
-        var query = $"{source.EntitySet}?$select={string.Join(",", _columns.Select(c => c.Attribute))}&$top={Dataverse.MaxRows}";
-        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, query));
+        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$select={Select}&$top={Dataverse.MaxRows}"));
         using var json = JsonDocument.Parse(response.Content.ReadAsStream());
-        if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"{source.Name} : {(json.RootElement.TryGetProperty("error", out var e) ? e.GetProperty("message").GetString() : response.StatusCode)}");
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"{source.Name} : {Message(json, response)}");
         return [.. json.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
     }
+
+    public async Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{source.EntitySet}?$select={Select}") { Content = Body(values.Where(v => v.Value != null)) };
+        request.Headers.Add("Prefer", "return=representation");
+        using var json = await SendAsync(request);
+        return Row(json!.RootElement);
+    }
+
+    public async Task UpdateAsync(Guid key, IReadOnlyDictionary<string, object?> changes)
+    {
+        // Lookups vidés : référence supprimée, une requête chacun
+        var cleared = changes.Where(c => c.Value == null && Column(c.Key).Type == "Lookup").Select(c => Column(c.Key)).ToList();
+        var set = changes.Where(c => !cleared.Any(l => l.Name == c.Key)).ToList();
+        if (set.Count > 0)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Patch, $"{source.EntitySet}({key})") { Content = Body(set) };
+            request.Headers.IfMatch.ParseAdd("*");
+            (await SendAsync(request))?.Dispose();
+        }
+        foreach (var lookup in cleared)
+            (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})/{Navigation(lookup)}/$ref")))?.Dispose();
+    }
+
+    public async Task DeleteAsync(Guid key) => (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})")))?.Dispose();
+
+    // Réponse JSON (null si vide) ; erreur du serveur : RejectedException
+    async Task<JsonDocument?> SendAsync(HttpRequestMessage request)
+    {
+        using var response = await http.SendAsync(request);
+        var text = await response.Content.ReadAsStringAsync();
+        var json = text.Length > 0 ? JsonDocument.Parse(text) : null;
+        if (response.IsSuccessStatusCode) return json;
+        using (json) throw new RejectedException(Message(json, response));
+    }
+
+    static string Message(JsonDocument? json, HttpResponseMessage response) =>
+        json?.RootElement.TryGetProperty("error", out var e) == true && e.GetProperty("message").GetString() is { } message
+            ? message
+            : $"{(int)response.StatusCode} {response.ReasonPhrase}";
+
+    Column Column(string name) => source.Columns!.First(c => c.Name == name);
+
+    static string Navigation(Column lookup) => lookup.Navigation ?? lookup.Name;
+
+    // ---- Lecture ----
 
     Dictionary<string, object> Row(JsonElement row)
     {
@@ -51,14 +101,46 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         _ => null,
     };
 
-    string? Label(Column column, string value) =>
-        column.OptionSet != null && data.OptionValues.TryGetValue(column.OptionSet, out var labels) ? labels.GetValueOrDefault(value) : null;
+    IReadOnlyDictionary<string, string> Labels(Column column) =>
+        column.OptionSet != null && data.OptionValues.TryGetValue(column.OptionSet, out var labels) ? labels : new Dictionary<string, string>();
 
-    public Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values) => throw Unsupported();
+    string? Label(Column column, string value) => Labels(column).GetValueOrDefault(value);
 
-    public Task UpdateAsync(Guid key, IReadOnlyDictionary<string, object?> changes) => throw Unsupported();
+    // ---- Écriture ----
 
-    public Task DeleteAsync(Guid key) => throw Unsupported();
+    JsonContent Body(IEnumerable<KeyValuePair<string, object?>> values)
+    {
+        var body = new JsonObject();
+        foreach (var (name, value) in values)
+        {
+            var column = Column(name);
+            if (column.Type == "Lookup") body[$"{Navigation(column)}@odata.bind"] = $"/{Target(column)}({value})";
+            else body[name] = Json(column, value);
+        }
+        return JsonContent.Create(body);
+    }
 
-    static NotSupportedException Unsupported() => new("écriture sur Dataverse en direct non prise en charge");
+    JsonNode? Json(Column column, object? value) => (column.Type, value) switch
+    {
+        (_, null) => null,
+        ("Date", DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        // Date et heure sans fuseau : heure locale, comme la saisie dans Power Apps
+        ("DateTime", DateTime d) => d.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture),
+        ("Choice", string label) when column.OptionSet != null && data.BooleanOptionSets.Contains(column.OptionSet) => Value(column, label) == "1",
+        ("Choice", string label) => int.Parse(Value(column, label), CultureInfo.InvariantCulture),
+        ("Choices", IEnumerable<string> labels) => string.Join(",", labels.Select(l => Value(column, l))),
+        (_, string s) => s,
+        (_, double n) => n,
+        (_, bool b) => b,
+        (_, Guid g) => g.ToString(),
+        _ => throw new InvalidOperationException($"{column.Name} : valeur non enregistrable ({value.GetType().Name})"),
+    };
+
+    // Valeur Dataverse d'un libellé de choix
+    string Value(Column column, string label) =>
+        Labels(column).FirstOrDefault(l => l.Value == label).Key ?? throw new RejectedException($"{column.Display ?? column.Name} : choix inconnu ({label})");
+
+    string Target(Column lookup) =>
+        data.Sources.FirstOrDefault(s => lookup.Targets is [var t] && string.Equals(s.LogicalName, t, StringComparison.OrdinalIgnoreCase))?.EntitySet
+        ?? throw new RejectedException($"{lookup.Display ?? lookup.Name} : table visée absente de l'app");
 }
