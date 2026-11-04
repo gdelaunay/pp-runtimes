@@ -9,8 +9,14 @@ sealed class RejectedException(string message) : Exception(message);
 
 interface ITableStore
 {
-    // Toutes les lignes (sans délégation)
+    // Plafond de lignes d'une lecture non déléguée : celui de Power Apps par défaut (paramètre de l'app, 2000 au maximum)
+    const int MaxRows = 500;
+
+    // Lecture non déléguée : les MaxRows premières lignes
     IReadOnlyList<IReadOnlyDictionary<string, object>> Read();
+
+    // Lignes de la requête, comme les sélectionnerait Dataverse
+    Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query);
 
     // Ligne ajoutée, telle que la source l'a enregistrée : clé primaire générée si elle est absente
     Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values);

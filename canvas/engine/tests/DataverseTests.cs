@@ -29,6 +29,8 @@ public class DataverseTests
 
     static async Task<FormulaValue> Eval(string formula) => await Live().EvalAsync(null, formula, true, null);
 
+    static string? Text(FormulaValue value) => value is ErrorValue e ? Runtime.Errors(e) : value.ToObject()?.ToString();
+
     static void AssertTrue(FormulaValue value) =>
         Assert.True(value is BooleanValue { Value: true }, value is ErrorValue e ? Runtime.Errors(e) : value.ToObject()?.ToString());
 
@@ -94,6 +96,56 @@ public class DataverseTests
             foreach (var step in cleanup) await runtime.EvalAsync(null, step, true, null);
         }
         AssertTrue(await Live().EvalAsync(null, $$"""IsBlank(LookUp('Projets pp', 'Code (maker)' = "{{code}}"))""", false, null));
+    }
+
+    // Délégation : mêmes lignes filtrées par Dataverse et par la table simulée (Data/MemoryStore), qui doit sélectionner pareil
+    // (casse, accents, colonnes et choix vides, Not)
+    [DataverseFact]
+    public async Task DelegationMatchesMemory()
+    {
+        var code = $"RT-{Guid.NewGuid():N}"[..12];
+        string[] rows =
+        [
+            $$"""{Nom: "Alpha", 'Code (maker)': "{{code}}-1", pptst_priorite: 1, Statut: 'Statut (Projets pp)'.Actif, 'Date de début': Date(2026, 11, 1)}""",
+            $$"""{Nom: "alpha", 'Code (maker)': "{{code}}-2", pptst_priorite: 2}""",
+            $$"""{Nom: "Beta", 'Code (maker)': "{{code}}-3", Statut: 'Statut (Projets pp)'.'En pause', 'Date de début': Date(2026, 12, 1)}""",
+            $$"""{Nom: "Élan", 'Code (maker)': "{{code}}-4", pptst_priorite: 10}""",
+        ];
+        string[] conditions =
+        [
+            "Nom = \"alpha\"", "Nom <> \"Alpha\"", "StartsWith(Nom, \"AL\")", "Nom = \"Elan\"",
+            "pptst_priorite > 1", "pptst_priorite <> 1", "IsBlank(pptst_priorite)", "!(pptst_priorite = 1)",
+            "!IsBlank(Statut)", "Statut = 'Statut (Projets pp)'.Actif", "Statut <> 'Statut (Projets pp)'.Actif",
+            "'Date de début' >= Date(2026, 11, 15)", "'Date de début' <> Date(2026, 11, 1)",
+        ];
+        string Codes(string condition) =>
+            $$"""Concat(SortByColumns(Filter('Projets pp', StartsWith('Code (maker)', "{{code}}") && ({{condition}})), "pptst_code"), Right('Code (maker)', 1), ",")""";
+        string cleanup = $$"""RemoveIf('Projets pp', StartsWith('Code (maker)', "{{code}}"))""";
+        var live = Live([.. rows.Select(r => $"Collect('Projets pp', {r})"), cleanup, .. conditions.Select(Codes)]);
+        try
+        {
+            foreach (var row in rows) Assert.IsNotType<ErrorValue>(await live.EvalAsync(null, $"Collect('Projets pp', {row})", true, null));
+            var app = Fixtures.Load("Donnees");
+            var store = new Dataverse(new Uri(DataverseFactAttribute.Url!), app.Data).Store(app.Data.Sources.First(s => s.Name == "Projets pp"));
+            var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>
+            {
+                ["Projets pp"] = await store.QueryAsync(new TableQuery(new StartsWith("pptst_code", code), ITableStore.MaxRows)),
+            };
+            var memory = new Runtime(app, conditions.Select(c => new Script(Codes(c))), RunContext.Empty with { Data = data });
+            var differences = new List<string>();
+            foreach (var condition in conditions)
+            {
+                var expected = await live.EvalAsync(null, Codes(condition), false, null);
+                var actual = await memory.EvalAsync(null, Codes(condition), false, null);
+                if (!(expected is StringValue e && actual is StringValue a && e.Value == a.Value))
+                    differences.Add($"{condition} : Dataverse [{Text(expected)}], mémoire [{Text(actual)}]");
+            }
+            Assert.True(differences.Count == 0, string.Join(Environment.NewLine, differences));
+        }
+        finally
+        {
+            await live.EvalAsync(null, cleanup, true, null);
+        }
     }
 
     // Écriture refusée par le serveur (lookup vers une ligne supprimée) : erreur ErrorKind.Sync, dans Errors

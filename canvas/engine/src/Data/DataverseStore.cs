@@ -1,4 +1,5 @@
-// Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), au plus Dataverse.MaxRows lignes (sans délégation).
+// Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), au plus ITableStore.MaxRows lignes sans délégation ;
+// requête déléguée en $filter et $top.
 // Écritures : POST (ligne enregistrée renvoyée), PATCH (If-Match : jamais de création), DELETE ; lookup par @odata.bind, vidé
 // par DELETE de sa référence ($ref). Réponse en erreur : RejectedException, avec le message du serveur.
 // Valeurs au format de ITableStore : choix en libellé (valeurs du .msapr), lookup en Guid (_x_value).
@@ -21,11 +22,35 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
 
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read()
     {
-        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$select={Select}&$top={Dataverse.MaxRows}"));
+        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$select={Select}&$top={ITableStore.MaxRows}"));
         using var json = JsonDocument.Parse(response.Content.ReadAsStream());
         if (!response.IsSuccessStatusCode) throw new HttpRequestException($"{source.Name} : {Message(json, response)}");
         return [.. json.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
     }
+
+    public async Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)
+    {
+        var filter = Uri.EscapeDataString(Filter(query.Where));
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$select={Select}&$filter={filter}&$top={query.Top}"));
+        return [.. json!.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
+    }
+
+    string Filter(Condition condition) => condition switch
+    {
+        All all => $"({string.Join(" and ", all.Conditions.Select(Filter))})",
+        Any any => $"({string.Join(" or ", any.Conditions.Select(Filter))})",
+        Not not => $"not ({Filter(not.Condition)})",
+        StartsWith s => $"startswith({Attribute(s.Column)},{Literal(Column(s.Column), s.Prefix)})",
+        Comparison c => $"{Attribute(c.Column)} {c.Op.ToString().ToLowerInvariant()} {(c.Value == null ? "null" : Literal(Column(c.Column), c.Value))}",
+        _ => throw new NotSupportedException(condition.ToString()),
+    };
+
+    string Attribute(string column) => _columns.First(c => c.Column.Name == column).Attribute;
+
+    // Littéral OData : texte entre apostrophes, le reste comme dans le corps d'une écriture, sans guillemets
+    string Literal(Column column, object value) => column.Type == "Text" && value is string text
+        ? $"'{text.Replace("'", "''")}'"
+        : Json(column, value) is JsonValue v && v.TryGetValue<string>(out var s) ? s : Json(column, value)!.ToJsonString();
 
     public async Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values)
     {

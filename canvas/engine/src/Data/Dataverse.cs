@@ -9,9 +9,6 @@ namespace PpCanvas.Data;
 
 sealed class Dataverse
 {
-    // Plafond de lignes d'une lecture non déléguée : celui de Power Apps par défaut (paramètre de l'app, 2000 au maximum)
-    public const int MaxRows = 500;
-
     readonly HttpClient _http;
     readonly AppData _data;
 

@@ -73,6 +73,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         _types = new AppTypes(app, scripts);
         CanvasLibrary.AddRuntimeFunctions(_types.Config);
         _engine = new RecalcEngine(_types.Config);
+        _engine.IRTransformList.Add(new Delegation(this));
         _elements = app.Elements.GroupBy(e => e.Name).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _names = new RewriteNames(n => _elements.TryGetValue(n, out var e) && e.Kind is ElementKind.Control or ElementKind.Screen,
             _types.Tables.ContainsKey, n => _types.Globals.TryLookupSlot(n, out _));

@@ -244,6 +244,15 @@ sealed partial class Runtime
 
         public DataverseTable Detach() => new(runtime, source, Type.ToRecord(), Current, null);
 
+        // Requête déléguée (Runtime.Delegation) : lignes lues dans la source, hors du cache
+        public async Task<FormulaValue> QueryAsync(TableQuery query)
+        {
+            IReadOnlyList<IReadOnlyDictionary<string, object>> rows = [];
+            if (await Write(async () => rows = await store!.QueryAsync(query)) is { } error) return error;
+            var record = Type.ToRecord();
+            return FormulaValue.NewTable(record, rows.Select(row => runtime.Row(source!, row, record)));
+        }
+
         IEnumerable<RecordValue> Current => _sourceMutableIndex.Where(r => r.IsValue).Select(r => r.Value);
 
         string? Key => source?.PrimaryKey is { } k && Type.ToRecord().FieldNames.Contains(k) ? k : null;
@@ -278,6 +287,12 @@ sealed partial class Runtime
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 var index = IndexOf(record);
+                // Ligne hors du cache (requête déléguée) : supprimée par sa clé
+                if (index < 0 && store != null && Key is { } k && record.Type.FieldNames.Contains(k) && record.GetField(k) is GuidValue id)
+                {
+                    if (await Write(() => store.DeleteAsync(id.Value)) is { } failed) return DValue<BooleanValue>.Of(failed);
+                    continue;
+                }
                 if (index < 0)
                     return DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = "Remove : ligne introuvable" }));
                 if (store != null && await Write(() => store.DeleteAsync(KeyOf(_sourceMutableIndex[index].Value))) is { } error)
@@ -314,11 +329,17 @@ sealed partial class Runtime
             var changes = changeRecord.Type.FieldNames.Contains(k)
                 ? FormulaValue.NewRecordFromFields(changeRecord.Fields.Where(f => f.Name != k))
                 : changeRecord;
-            // Ligne introuvable : rien n'est écrit
-            if (store != null && IndexOf(baseRecord) is var index and >= 0
-                && await Write(() => store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), runtime.Raw(source!, changes))) is { } error)
-                return DValue<RecordValue>.Of(error);
-            return await base.PatchCoreAsync(baseRecord, changes, cancel);
+            if (store == null) return await base.PatchCoreAsync(baseRecord, changes, cancel);
+            // Ligne hors du cache (requête déléguée) : écrite par sa clé, la source la refuse si elle est introuvable
+            var index = IndexOf(baseRecord);
+            var key = index >= 0 ? KeyOf(_sourceMutableIndex[index].Value) : baseRecord.GetField(k) is GuidValue g ? g.Value : (Guid?)null;
+            if (key == null) return await base.PatchCoreAsync(baseRecord, changes, cancel);
+            if (await Write(() => store.UpdateAsync(key.Value, runtime.Raw(source!, changes))) is { } error) return DValue<RecordValue>.Of(error);
+            if (index >= 0) return await base.PatchCoreAsync(baseRecord, changes, cancel);
+            var type = Type.ToRecord();
+            return DValue<RecordValue>.Of(FormulaValue.NewRecordFromFields(type, type.FieldNames.Select(n => new NamedValue(n,
+                changes.Type.FieldNames.Contains(n) ? changes.GetField(n)
+                : baseRecord.Type.FieldNames.Contains(n) ? baseRecord.GetField(n) : FormulaValue.NewBlank(type.GetFieldType(n))))));
         }
 
         // Relate / Unrelate : ligne retrouvée comme pour Patch (null : introuvable), puis un de ses champs remplacé

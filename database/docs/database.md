@@ -32,9 +32,9 @@ Implémenter une interface OData est un droit (standard ouvert) ; ré-héberger 
 
 ## Délégation
 
-Elle est commune à toutes les sources (ROADMAP canvas, Dataverse en direct : délégation) : les formules (`Filter`, `LookUp`, `Sort`, `FirstN`, `CountRows`…) sont réécrites en une requête neutre, que chaque source traduit (OData pour Dataverse, SQL pour DataWorld). Power Fx fournit l'abstraction (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture.
+Elle est commune à toutes les sources : le runtime réécrit les formules (`Filter`, `LookUp` aujourd'hui ; `Sort`, `FirstN`, `CountRows`… à venir) en une requête neutre (`Data/TableQuery`, `Execution/Runtime.Delegation`), que chaque source exécute : `$filter` pour Dataverse, SQL pour DataWorld, en mémoire pour les tables simulées.
 
-Règle : **une formule déléguée donne le même résultat que la même formule évaluée en mémoire**, et ce qui n'est pas délégable est plafonné partout comme sur Dataverse. C'est ce qui évite « ça marche en local, ça casse en prod ». À tester par une table de formules évaluées des deux façons, pas à affirmer.
+Règle : **une requête déléguée sélectionne les mêmes lignes que sur Dataverse**, et ce qui n'est pas délégable est plafonné partout comme sur Dataverse. C'est ce qui évite « ça marche en local, ça casse en prod ». La sémantique de Dataverse est relevée en direct par les tests du runtime (mêmes conditions sur Dataverse et sur la table en mémoire) : textes sans casse ni accents, colonne vide différente de toute valeur et ni inférieure ni supérieure. DataWorld doit passer les mêmes tests (collation insensible à la casse et aux accents, `<>` vrai sur une colonne vide).
 
 Niveaux, du plus simple au plus dur :
 
