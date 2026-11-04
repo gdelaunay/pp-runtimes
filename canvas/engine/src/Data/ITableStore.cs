@@ -15,8 +15,11 @@ interface ITableStore
     // Lecture non déléguée : les MaxRows premières lignes
     IReadOnlyList<IReadOnlyDictionary<string, object>> Read();
 
-    // Lignes de la requête, comme les sélectionnerait Dataverse
+    // Lignes de la requête, comme les sélectionnerait et les trierait Dataverse
     Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query);
+
+    // Nombre de lignes de la requête (tri ignoré)
+    Task<int> CountAsync(TableQuery query);
 
     // Ligne ajoutée, telle que la source l'a enregistrée : clé primaire générée si elle est absente
     Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values);

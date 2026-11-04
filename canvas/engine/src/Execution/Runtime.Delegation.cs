@@ -1,9 +1,11 @@
-// Délégation, comme dans Power Apps : Filter(T, conditions…) et LookUp(T, condition, résultat?) sur une table Dataverse dont
-// toutes les conditions se traduisent en requête (Data/TableQuery) sont exécutés par sa source ; le reste est évalué par le
-// moteur sur les lignes en cache (ITableStore.MaxRows au plus). Traduisible : comparaison d'une colonne (texte, nombre,
-// booléen, date, choix, guid, clé d'un lookup) à une valeur qui ne dépend pas de la ligne, IsBlank, StartsWith, And, Or, Not.
-// Réécriture de l'IR : Filter → __Query(T, valeurs…), LookUp → LookUp(__Query(T, valeurs…), true, résultat?) ; les valeurs
-// (sous-expressions indépendantes de la ligne) restent évaluées par le moteur, puis passées à la requête.
+// Délégation, comme dans Power Apps : sur une table Dataverse, Filter, LookUp, Search, Sort, SortByColumns, FirstN, First et
+// CountRows, composés de l'intérieur vers l'extérieur (FirstN(Sort(Filter(T, …), …), n) : une requête), sont exécutés par sa
+// source (Data/TableQuery) ; ce qui ne se traduit pas est évalué par le moteur sur les lignes en cache (ITableStore.MaxRows au
+// plus), et rien ne se compose après un nombre de lignes fixé (FirstN, LookUp, First). Conditions traduisibles : comparaison
+// d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un lookup) à une valeur qui ne dépend pas de la ligne,
+// IsBlank, StartsWith, in (texte contenu, liste de valeurs), And, Or, Not. Tri : colonnes texte, nombre, booléen, date, guid.
+// Réécriture de l'IR : l'appel délégué devient __Query(T, valeurs…) (LookUp(__Query(…), true, résultat?), First(__Query(…)))
+// ou __Count(T, valeurs…) ; les valeurs (sous-expressions indépendantes de la ligne) restent évaluées par le moteur.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Functions;
 using Microsoft.PowerFx.Core.IR;
@@ -28,6 +30,11 @@ sealed partial class Runtime
             node.Accept(new Rewriter(runtime), null);
     }
 
+    // Requête en construction sur une table : valeurs passées à l'exécution (et leur conversion au format de la source), requête
+    // d'après ces valeurs ; Limited : nombre de lignes fixé
+    sealed record Plan(IntermediateNode Table, DataSource Source, IReadOnlyList<IntermediateNode> Values,
+        IReadOnlyList<Func<FormulaValue, object?>> Converters, Func<object?[], TableQuery> Query, bool Limited);
+
     sealed class Rewriter(Runtime runtime) : RewritingIRVisitor<IntermediateNode, object?>
     {
         public override IntermediateNode Materialize(IntermediateNode result) => result;
@@ -37,50 +44,148 @@ sealed partial class Runtime
         public override IntermediateNode Visit(CallNode node, object? context)
         {
             var visited = base.Visit(node, context);
-            if (visited is not CallNode call || call.Function.Name is not ("Filter" or "LookUp")
-                || call.Args[0] is not ResolvedObjectNode { Value: NameSymbol table }
-                || runtime.Source(table.Name) is not { PrimaryKey: not null } source)
-                return visited;
-            var lookUp = call.Function.Name == "LookUp";
-            var predicates = lookUp ? call.Args.Skip(1).Take(1) : call.Args.Skip(1);
-            var translator = new Translator(source, call.Scope, runtime.SourceOf);
-            var conditions = predicates.Select(translator.Translate).ToList();
-            if (conditions.Any(c => c == null)) return call;
-            var where = conditions.Count == 1 ? conditions[0]! : values => new All([.. conditions.Select(c => c!(values))]);
-            var function = new QueryFunction(runtime, where, translator.Columns, lookUp ? 1 : ITableStore.MaxRows);
-            var query = new CallNode(call.Args[0].IRContext, function, [call.Args[0], .. translator.Values]);
-            if (!lookUp) return query;
-            var always = new LazyEvalNode(call.Args[1].IRContext, new BooleanLiteralNode(IRContext.NotInSource(FormulaType.Boolean), true));
-            return new CallNode(call.IRContext, call.Function, call.Scope, [query, always, .. call.Args.Skip(2)]);
+            if (visited is not CallNode call || call.Args.Count == 0 || PlanOf(call.Args[0]) is not { } plan) return visited;
+            var builder = new Builder(runtime, plan, call.Scope);
+            switch (call.Function.Name)
+            {
+                case "Filter" when builder.Where(call.Args.Skip(1)):
+                case "Search" when builder.Search([.. call.Args.Skip(1)]):
+                case "Sort" when builder.Sort([.. call.Args.Skip(1)]):
+                case "SortByColumns" when builder.SortByColumns([.. call.Args.Skip(1)]):
+                case "FirstN" when builder.Top(call.Args.Count > 1 ? call.Args[1] : null):
+                    return Query(builder.Plan);
+                case "LookUp" when builder.Where(call.Args.Skip(1).Take(1)) && builder.Top(null):
+                    var always = new LazyEvalNode(call.Args[1].IRContext, new BooleanLiteralNode(IRContext.NotInSource(FormulaType.Boolean), true));
+                    return new CallNode(call.IRContext, call.Function, call.Scope, [Query(builder.Plan), always, .. call.Args.Skip(2)]);
+                case "First" when builder.Top(null):
+                    return new CallNode(call.IRContext, call.Function, [Query(builder.Plan)]);
+                case "CountRows":
+                    return new CallNode(call.IRContext, new QueryFunction(runtime, plan, count: true), [plan.Table, .. plan.Values]);
+                default:
+                    return call;
+            }
         }
+
+        CallNode Query(Plan plan) => new(plan.Table.IRContext, new QueryFunction(runtime, plan, count: false), [plan.Table, .. plan.Values]);
+
+        // Table Dataverse (clé primaire connue), ou requête déléguée à laquelle composer
+        Plan? PlanOf(IntermediateNode node) => node switch
+        {
+            CallNode { Function: QueryFunction { Count: false } query } => query.Plan,
+            ResolvedObjectNode { Value: NameSymbol table } when runtime.Source(table.Name) is { PrimaryKey: not null } source =>
+                new Plan(node, source, [], [], _ => new TableQuery(null, [], null), false),
+            _ => null,
+        };
     }
 
-    // Condition de l'IR vers la requête : colonnes de la ligne (portée de l'appel) et valeurs indépendantes de la ligne,
-    // rangées dans Values (Columns : colonne comparée à chacune), lues par position à l'exécution
-    sealed class Translator(DataSource source, ScopeSymbol scope, Func<string, DataSource?> target)
+    // Compose une étape au plan : conditions, recherche, tri et nombre de lignes de l'IR traduits en requête, d'après les colonnes
+    // de la ligne (portée de l'appel) et les valeurs indépendantes de la ligne, lues par position à l'exécution
+    sealed class Builder(Runtime runtime, Plan plan, ScopeSymbol? scope)
     {
-        public List<IntermediateNode> Values { get; } = [];
-        public List<Column> Columns { get; } = [];
+        readonly List<IntermediateNode> _values = [.. plan.Values];
+        readonly List<Func<FormulaValue, object?>> _converters = [.. plan.Converters];
+        Func<object?[], TableQuery> _query = plan.Query;
+        bool _limited = plan.Limited;
 
-        public Func<object?[], Condition>? Translate(IntermediateNode node)
+        public Plan Plan => plan with { Values = _values, Converters = _converters, Query = _query, Limited = _limited };
+
+        public bool Where(IEnumerable<IntermediateNode> predicates)
+        {
+            var conditions = predicates.Select(Condition).ToList();
+            if (_limited || conditions.Any(c => c == null)) return false;
+            Compose((query, values) => query with { Where = And(query.Where, [.. conditions.Select(c => c!(values))]) });
+            return true;
+        }
+
+        // Search(T, texte, colonnes…) : texte contenu dans l'une des colonnes ; texte vide : toutes les lignes
+        public bool Search(IReadOnlyList<IntermediateNode> args)
+        {
+            var columns = args.Skip(1).Select(a => a is TextLiteralNode name ? Find(name.LiteralValue, "Text") : null).ToList();
+            if (_limited || args.Count < 2 || columns.Any(c => c == null)) return false;
+            if (Value(args[0], v => (v as StringValue)?.Value ?? "") is not { } i) return false;
+            Compose((query, values) => values[i] is string { Length: > 0 } text
+                ? query with { Where = And(query.Where, [new Any([.. columns.Select(c => new Contains(c!.Name, text))])]) }
+                : query);
+            return true;
+        }
+
+        // Sort(T, colonne, ordre?) : critère placé avant ceux de la table
+        public bool Sort(IReadOnlyList<IntermediateNode> args)
+        {
+            if (_limited || args.Count is < 1 or > 2 || Sortable(Column(args[0])) is not { } column) return false;
+            var order = args.Count > 1 ? Value(args[1], Descending) : null;
+            if (args.Count > 1 && order == null) return false;
+            Compose((query, values) => query with { OrderBy = [new Order(column.Name, order is { } o && (bool)values[o]!), .. query.OrderBy] });
+            return true;
+        }
+
+        // SortByColumns(T, "colonne", ordre?, "colonne", ordre?…)
+        public bool SortByColumns(IReadOnlyList<IntermediateNode> args)
+        {
+            var orders = new List<(Column Column, int? Order)>();
+            for (var i = 0; i < args.Count; i++)
+            {
+                if (args[i] is not TextLiteralNode name || Sortable(Find(name.LiteralValue)) is not { } column) return false;
+                int? order = null;
+                if (i + 1 < args.Count && args[i + 1] is not TextLiteralNode && (order = Value(args[++i], Descending)) == null) return false;
+                orders.Add((column, order));
+            }
+            if (_limited || orders.Count == 0) return false;
+            Compose((query, values) => query with
+            {
+                OrderBy = [.. orders.Select(o => new Order(o.Column.Name, o.Order is { } i && (bool)values[i]!)), .. query.OrderBy],
+            });
+            return true;
+        }
+
+        // FirstN(T, n?), LookUp, First : nombre de lignes fixé
+        public bool Top(IntermediateNode? count)
+        {
+            var n = count == null ? null : Value(count, v => v switch { NumberValue x => (int)x.Value, DecimalValue x => (int)x.Value, _ => 0 });
+            if (count != null && n == null) return false;
+            Compose((query, values) => query with { Top = Math.Min(query.Top ?? int.MaxValue, n is { } i ? (int)values[i]! : 1) });
+            _limited = true;
+            return true;
+        }
+
+        // Étape appliquée à la requête des étapes précédentes
+        void Compose(Func<TableQuery, object?[], TableQuery> step)
+        {
+            var previous = _query;
+            _query = values => step(previous(values), values);
+        }
+
+        static Condition And(Condition? where, IReadOnlyList<Condition> conditions) =>
+            where == null && conditions.Count == 1 ? conditions[0] : new All([.. where == null ? [] : new[] { where }, .. conditions]);
+
+        Func<object?[], Condition>? Condition(IntermediateNode node)
         {
             switch (node)
             {
                 case LazyEvalNode lazy:
-                    return Translate(lazy.Child);
+                    return Condition(lazy.Child);
                 case CallNode { Function.Name: "And" or "Or" } call:
-                    var parts = call.Args.Select(Translate).ToList();
+                    var parts = call.Args.Select(Condition).ToList();
                     if (parts.Any(p => p == null)) return null;
                     return call.Function.Name == "And"
                         ? values => new All([.. parts.Select(p => p!(values))])
                         : values => new Any([.. parts.Select(p => p!(values))]);
                 case CallNode { Function.Name: "Not", Args: [var arg] }:
-                    return Translate(arg) is { } inner ? values => new Not(inner(values)) : null;
+                    return Condition(arg) is { } inner ? values => new Not(inner(values)) : null;
                 case CallNode { Function.Name: "IsBlank", Args: [var arg] } when Column(arg) is { } column:
                     return _ => new Comparison(column.Name, Op.Eq, null);
                 case CallNode { Function.Name: "StartsWith", Args: [var text, var prefix] }
                     when Column(text) is { Type: "Text" } column && Value(prefix, column) is { } i:
                     return values => new StartsWith(column.Name, values[i] as string ?? "");
+                // "texte" in Colonne : texte contenu
+                case IRBinaryOpNode { Op: BinaryOpKind.InText } binary
+                    when Column(binary.Right) is { Type: "Text" } column && Value(binary.Left, column) is { } i:
+                    return values => new Contains(column.Name, values[i] as string ?? "");
+                // Colonne in [valeurs] : l'une des valeurs ; aucune : aucune ligne
+                case IRBinaryOpNode { Op: BinaryOpKind.InScalarTable } binary when Column(binary.Left) is { } column
+                    && Value(binary.Right, v => v is TableValue t ? Rows(t).Select(r => Raw(column, r.Fields.First().Value)).ToList() : null)
+                        is { } i:
+                    return values => new Any([.. ((IEnumerable<object?>?)values[i] ?? []).Select(v => new Comparison(column.Name, Op.Eq, v))]);
                 case IRBinaryOpNode binary when Operator(binary.Op) is { } op:
                     if (Column(binary.Left) is { } left && Value(binary.Right, left) is { } r)
                         return values => new Comparison(left.Name, op, values[r]);
@@ -95,25 +200,36 @@ sealed partial class Runtime
         // Colonne délégable de la ligne : champ de la portée, ou clé de la ligne visée par un lookup
         Column? Column(IntermediateNode node) => node switch
         {
-            ScopeAccessNode { Value: ScopeAccessSymbol s } when s.Parent == scope => source.Columns!.FirstOrDefault(c =>
-                c.Name == s.Name.Value && c.Type is "Text" or "Number" or "Boolean" or "Date" or "DateTime" or "Choice" or "Guid"),
+            LazyEvalNode lazy => Column(lazy.Child),
+            ScopeAccessNode { Value: ScopeAccessSymbol s } when s.Parent == scope =>
+                Find(s.Name.Value, "Text", "Number", "Boolean", "Date", "DateTime", "Choice", "Guid"),
             RecordFieldAccessNode { From: ScopeAccessNode { Value: ScopeAccessSymbol s }, Field: var field } when s.Parent == scope =>
-                source.Columns!.FirstOrDefault(c => c.Name == s.Name.Value && c.Type == "Lookup" && Key(c) == field.Value),
+                Find(s.Name.Value, "Lookup") is { Targets: [var t] } lookup && runtime.SourceOf(t)?.PrimaryKey == field.Value ? lookup : null,
             _ => null,
         };
 
-        string? Key(Column lookup) => lookup.Targets is [var t] ? target(t)?.PrimaryKey : null;
+        Column? Find(string name, params string[] types) =>
+            plan.Source.Columns!.FirstOrDefault(c => c.Name == name && (types.Length == 0 || types.Contains(c.Type)));
+
+        static Column? Sortable(Column? column) => column?.Type is "Text" or "Number" or "Boolean" or "Date" or "DateTime" or "Guid" ? column : null;
+
+        static object Descending(FormulaValue order) =>
+            string.Equals(order is OptionSetValue o ? o.Option : (order as StringValue)?.Value, "Descending", StringComparison.OrdinalIgnoreCase);
+
+        int? Value(IntermediateNode node, Column column) => Value(node, v => Raw(column, v));
 
         // Position de la valeur, si elle ne dépend pas de la ligne
-        int? Value(IntermediateNode node, Column column)
+        int? Value(IntermediateNode node, Func<FormulaValue, object?> convert)
         {
             var uses = new ScopeUse(scope);
             node.Accept(uses, null);
             if (uses.Found) return null;
-            Values.Add(node);
-            Columns.Add(column);
-            return Values.Count - 1;
+            _values.Add(node);
+            _converters.Add(convert);
+            return _values.Count - 1;
         }
+
+        object? Raw(Column column, FormulaValue value) => value is GuidValue g && column.Type == "Lookup" ? g.Value : runtime.Raw(column, value);
 
         static Op? Operator(BinaryOpKind kind) => kind.ToString() switch
         {
@@ -130,7 +246,7 @@ sealed partial class Runtime
     }
 
     // Une sous-expression lit-elle la ligne de la portée ?
-    sealed class ScopeUse(ScopeSymbol scope) : RewritingIRVisitor<IntermediateNode, object?>
+    sealed class ScopeUse(ScopeSymbol? scope) : RewritingIRVisitor<IntermediateNode, object?>
     {
         public bool Found { get; private set; }
 
@@ -140,26 +256,30 @@ sealed partial class Runtime
 
         public override IntermediateNode Visit(ScopeAccessNode node, object? context)
         {
-            if (node.Value is ScopeAccessSymbol s ? s.Parent == scope : node.Value == scope) Found = true;
+            if (scope != null && (node.Value is ScopeAccessSymbol s ? s.Parent == scope : node.Value == scope)) Found = true;
             return node;
         }
     }
 
-    // __Query(T, valeurs…) : lignes de la requête, lues dans la source de T
-    sealed class QueryFunction(Runtime runtime, Func<object?[], Condition> where, IReadOnlyList<Column> columns, int top)
-        : BuiltinFunction("__Query", _ => "__Query", FunctionCategories.Table, DType.EmptyTable, 0, 1, int.MaxValue), IFunctionInvoker
+    // __Query(T, valeurs…) : lignes de la requête, lues dans la source de T ; __Count : leur nombre
+    sealed class QueryFunction(Runtime runtime, Plan plan, bool count)
+        : BuiltinFunction(count ? "__Count" : "__Query", _ => "__Query", FunctionCategories.Table, count ? DType.Number : DType.EmptyTable,
+            0, 1, int.MaxValue),
+          IFunctionInvoker
     {
+        public Plan Plan => plan;
+
+        public bool Count => count;
+
         public override bool IsSelfContained => true;
 
         public override IEnumerable<TexlStrings.StringGetter[]> GetSignatures() { yield break; }
 
         public async Task<FormulaValue> InvokeAsync(FunctionInvokeInfo info, CancellationToken cancel)
         {
-            if (info.Args[0] is not DataverseTable table) return Error("__Query : table Dataverse attendue", info.ReturnType);
-            var values = new object?[columns.Count];
-            for (var i = 0; i < values.Length; i++)
-                values[i] = info.Args[i + 1] is GuidValue g && columns[i].Type == "Lookup" ? g.Value : runtime.Raw(columns[i], info.Args[i + 1]);
-            return await table.QueryAsync(new TableQuery(where(values), top));
+            if (info.Args[0] is not DataverseTable table) return Error($"{Name} : table Dataverse attendue", info.ReturnType);
+            var query = plan.Query([.. plan.Converters.Select((convert, i) => convert(info.Args[i + 1]))]);
+            return count ? await table.CountAsync(query) : await table.QueryAsync(query);
         }
     }
 }

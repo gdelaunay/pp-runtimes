@@ -1,6 +1,7 @@
 // Lignes en mémoire, partant des données de test : une table Dataverse simulée. Comme Dataverse (vérifié en direct,
 // DataverseTests) : lecture non déléguée plafonnée, textes comparés sans tenir compte de la casse ni des accents, colonne vide
-// différente de toute valeur et ni inférieure ni supérieure ; la clé d'une ligne ne change pas, ligne introuvable refusée.
+// différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs ; la clé d'une ligne ne change pas, ligne
+// introuvable refusée.
 using System.Globalization;
 
 namespace PpCanvas.Data;
@@ -11,8 +12,27 @@ sealed class MemoryStore(string key, IEnumerable<IReadOnlyDictionary<string, obj
 
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => [.. _rows.Take(ITableStore.MaxRows).Select(Copy)];
 
-    public Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query) =>
-        Task.FromResult<IReadOnlyList<IReadOnlyDictionary<string, object>>>([.. _rows.Where(r => Matches(query.Where, r)).Take(query.Top).Select(Copy)]);
+    public Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)
+    {
+        IEnumerable<Dictionary<string, object>> rows = _rows.Where(r => query.Where == null || Matches(query.Where, r));
+        if (query.OrderBy.Count > 0) rows = rows.Order(Comparer<Dictionary<string, object>>.Create((a, b) => Compare(query.OrderBy, a, b)));
+        return Task.FromResult<IReadOnlyList<IReadOnlyDictionary<string, object>>>([.. rows.Take(query.Top ?? ITableStore.MaxRows).Select(Copy)]);
+    }
+
+    public Task<int> CountAsync(TableQuery query) =>
+        Task.FromResult(Math.Min(_rows.Count(r => query.Where == null || Matches(query.Where, r)), query.Top ?? int.MaxValue));
+
+    // Vide avant toute valeur, inversé en ordre décroissant
+    static int Compare(IReadOnlyList<Order> orders, Dictionary<string, object> a, Dictionary<string, object> b)
+    {
+        foreach (var order in orders)
+        {
+            var (x, y) = (a.GetValueOrDefault(order.Column), b.GetValueOrDefault(order.Column));
+            var result = x == null ? (y == null ? 0 : -1) : y == null ? 1 : Compare(x, y) ?? 0;
+            if (result != 0) return order.Descending ? -result : result;
+        }
+        return 0;
+    }
 
     public Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values)
     {
@@ -56,6 +76,7 @@ sealed class MemoryStore(string key, IEnumerable<IReadOnlyDictionary<string, obj
         Not not => !Matches(not.Condition, row),
         StartsWith s => row.GetValueOrDefault(s.Column) is string text
             && CultureInfo.InvariantCulture.CompareInfo.IsPrefix(text, s.Prefix, Text),
+        Contains c => row.GetValueOrDefault(c.Column) is string text && CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, c.Text, Text) >= 0,
         Comparison { Value: null } c => row.ContainsKey(c.Column) == (c.Op == Op.Ne),
         Comparison { Op: Op.Ne } c when !row.ContainsKey(c.Column) => true,
         Comparison c => row.GetValueOrDefault(c.Column) is { } value && Compare(value, c.Value) is { } order && c.Op switch

@@ -253,6 +253,13 @@ sealed partial class Runtime
             return FormulaValue.NewTable(record, rows.Select(row => runtime.Row(source!, row, record)));
         }
 
+        public async Task<FormulaValue> CountAsync(TableQuery query)
+        {
+            var count = 0;
+            if (await Write(async () => count = await store!.CountAsync(query)) is { } error) return error;
+            return FormulaValue.New((double)count);
+        }
+
         IEnumerable<RecordValue> Current => _sourceMutableIndex.Where(r => r.IsValue).Select(r => r.Value);
 
         string? Key => source?.PrimaryKey is { } k && Type.ToRecord().FieldNames.Contains(k) ? k : null;

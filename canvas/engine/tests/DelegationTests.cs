@@ -1,6 +1,6 @@
 // Délégation sur une table en mémoire de 600 lignes (Projets pp : p0…p599, priorité i, code C{i} sauf à partir de 595,
-// p599 Actif ; une tâche liée à p599) : lecture non déléguée plafonnée à 500 lignes, requête déléguée sur toutes les lignes,
-// textes comparés sans tenir compte de la casse, comme Dataverse
+// p599 Actif ; une tâche liée à p599) : lecture non déléguée plafonnée à 500 lignes, requête déléguée (filtre, recherche, tri,
+// nombre de lignes, comptage) sur toutes les lignes, textes comparés sans tenir compte de la casse, comme Dataverse
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 using PpCanvas.Typing;
@@ -37,8 +37,9 @@ public class DelegationTests
 
     [Theory]
     // Lecture non déléguée : 500 premières lignes
-    [InlineData("CountRows('Projets pp') = 500")]
+    [InlineData("CountRows(ShowColumns('Projets pp', Nom)) = 500")]
     // Déléguées : toutes les lignes
+    [InlineData("CountRows('Projets pp') = 600")]
     [InlineData("CountRows(Filter('Projets pp', Nom = \"p599\")) = 1")]
     [InlineData("CountRows(Filter('Projets pp', Nom = \"P599\")) = 1")]
     [InlineData("LookUp('Projets pp', Nom = \"p550\").'Code (maker)' = \"C550\"")]
@@ -51,6 +52,19 @@ public class DelegationTests
     [InlineData("CountRows(Filter('Projets pp', Nom = \"p598\" || Nom = \"p599\")) = 2")]
     [InlineData("CountRows(Filter('Projets pp', Statut = 'Statut (Projets pp)'.Actif)) = 1")]
     [InlineData("CountRows(Filter('Tâches pp', Projet.'Projet pp' = LookUp('Projets pp', Nom = \"p599\").'Projet pp')) = 1")]
+    [InlineData("CountRows(Filter('Projets pp', \"P59\" in Nom)) = 11")]
+    [InlineData("CountRows(Filter('Projets pp', Nom in [\"p598\", \"P599\", \"x\"])) = 2")]
+    [InlineData("CountRows(Filter('Projets pp', Nom in Filter([\"x\"], false))) = 0")]
+    [InlineData("CountRows(Search('Projets pp', \"P59\", Nom, 'Code (maker)')) = 11")]
+    [InlineData("CountRows(Search('Projets pp', \"\", Nom)) = 600")]
+    [InlineData("First(Sort('Projets pp', pptst_priorite, SortOrder.Descending)).Nom = \"p599\"")]
+    [InlineData("First(SortByColumns('Projets pp', pptst_priorite, SortOrder.Descending)).Nom = \"p599\"")]
+    [InlineData("IsBlank(First(Sort('Projets pp', 'Code (maker)')).'Code (maker)')")]
+    [InlineData("First(Filter('Projets pp', pptst_priorite > 597)).Nom = \"p598\"")]
+    [InlineData("Concat(FirstN(Sort(Filter('Projets pp', pptst_priorite >= 590), pptst_priorite, SortOrder.Descending), 2), Nom, \",\") = \"p599,p598\"")]
+    [InlineData("CountRows(FirstN(Filter('Projets pp', pptst_priorite >= 590), 3)) = 3")]
+    // Après un nombre de lignes fixé, plus rien ne se délègue : Filter sur les 3 premières lignes
+    [InlineData("CountRows(Filter(FirstN('Projets pp', 3), pptst_priorite > 0)) = 2")]
     // Non déléguées (fonction sur la colonne, colonne comparée à la ligne) : 500 premières lignes
     [InlineData("CountRows(Filter('Projets pp', Len(Nom) = 4 && Nom = \"p599\")) = 0")]
     [InlineData("CountRows(Filter('Projets pp', Nom = Nom)) = 500")]

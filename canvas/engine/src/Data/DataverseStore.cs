@@ -1,5 +1,5 @@
 // Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), au plus ITableStore.MaxRows lignes sans délégation ;
-// requête déléguée en $filter et $top.
+// requête déléguée en $filter, $orderby et $top, comptage par $count (5000 au plus, limite de Dataverse).
 // Écritures : POST (ligne enregistrée renvoyée), PATCH (If-Match : jamais de création), DELETE ; lookup par @odata.bind, vidé
 // par DELETE de sa référence ($ref). Réponse en erreur : RejectedException, avec le message du serveur.
 // Valeurs au format de ITableStore : choix en libellé (valeurs du .msapr), lookup en Guid (_x_value).
@@ -30,18 +30,32 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
 
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)
     {
-        var filter = Uri.EscapeDataString(Filter(query.Where));
-        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$select={Select}&$filter={filter}&$top={query.Top}"));
+        var options = $"$select={Select}{Where(query)}&$top={query.Top ?? ITableStore.MaxRows}";
+        if (query.OrderBy.Count > 0) options += $"&$orderby={string.Join(",", query.OrderBy.Select(o => $"{Attribute(o.Column)}{(o.Descending ? " desc" : "")}"))}";
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?{options}"));
         return [.. json!.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
     }
+
+    public async Task<int> CountAsync(TableQuery query)
+    {
+        var options = $"$select={source.PrimaryKey}{Where(query)}&$count=true&$top=1";
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?{options}"));
+        return Math.Min(json!.RootElement.GetProperty("@odata.count").GetInt32(), query.Top ?? int.MaxValue);
+    }
+
+    string Where(TableQuery query) => query.Where == null ? "" : $"&$filter={Uri.EscapeDataString(Filter(query.Where))}";
 
     string Filter(Condition condition) => condition switch
     {
         All all => $"({string.Join(" and ", all.Conditions.Select(Filter))})",
+        // Aucune condition : clé vide, jamais vraie ($filter=false est refusé)
+        Any { Conditions.Count: 0 } => $"{source.PrimaryKey} eq null",
         Any any => $"({string.Join(" or ", any.Conditions.Select(Filter))})",
         Not not => $"not ({Filter(not.Condition)})",
         StartsWith s => $"startswith({Attribute(s.Column)},{Literal(Column(s.Column), s.Prefix)})",
-        Comparison c => $"{Attribute(c.Column)} {c.Op.ToString().ToLowerInvariant()} {(c.Value == null ? "null" : Literal(Column(c.Column), c.Value))}",
+        Contains c => $"contains({Attribute(c.Column)},{Literal(Column(c.Column), c.Text)})",
+        Comparison c =>
+            $"{Attribute(c.Column)} {c.Op.ToString().ToLowerInvariant()} {(c.Value == null ? "null" : Literal(Column(c.Column), c.Value))}",
         _ => throw new NotSupportedException(condition.ToString()),
     };
 

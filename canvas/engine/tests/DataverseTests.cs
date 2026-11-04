@@ -98,8 +98,8 @@ public class DataverseTests
         AssertTrue(await Live().EvalAsync(null, $$"""IsBlank(LookUp('Projets pp', 'Code (maker)' = "{{code}}"))""", false, null));
     }
 
-    // Délégation : mêmes lignes filtrées par Dataverse et par la table simulée (Data/MemoryStore), qui doit sélectionner pareil
-    // (casse, accents, colonnes et choix vides, Not)
+    // Délégation : mêmes lignes filtrées, recherchées, triées et comptées par Dataverse et par la table simulée (Data/MemoryStore),
+    // qui doit donner le même résultat (casse, accents, colonnes et choix vides, Not, in, ordre des colonnes vides)
     [DataverseFact]
     public async Task DelegationMatchesMemory()
     {
@@ -113,15 +113,28 @@ public class DataverseTests
         ];
         string[] conditions =
         [
-            "Nom = \"alpha\"", "Nom <> \"Alpha\"", "StartsWith(Nom, \"AL\")", "Nom = \"Elan\"",
+            "Nom = \"alpha\"", "Nom <> \"Alpha\"", "StartsWith(Nom, \"AL\")", "Nom = \"Elan\"", "\"LPH\" in Nom",
+            "Nom in [\"ALPHA\", \"beta\"]", "Nom in Filter([\"x\"], false)",
             "pptst_priorite > 1", "pptst_priorite <> 1", "IsBlank(pptst_priorite)", "!(pptst_priorite = 1)",
             "!IsBlank(Statut)", "Statut = 'Statut (Projets pp)'.Actif", "Statut <> 'Statut (Projets pp)'.Actif",
             "'Date de début' >= Date(2026, 11, 15)", "'Date de début' <> Date(2026, 11, 1)",
         ];
-        string Codes(string condition) =>
-            $$"""Concat(SortByColumns(Filter('Projets pp', StartsWith('Code (maker)', "{{code}}") && ({{condition}})), "pptst_code"), Right('Code (maker)', 1), ",")""";
+        // Lignes du test (F), dans l'ordre donné par la source ; critère final sur le code pour départager les égalités
+        var table = $$"""Filter('Projets pp', StartsWith('Code (maker)', "{{code}}"))""";
+        string Codes(string rows) => $"Concat({rows}, Right('Code (maker)', 1), \",\")";
+        string[] formulas =
+        [
+            .. conditions.Select(c => Codes($"SortByColumns(Filter({table}, {c}), pptst_code)")),
+            Codes($"SortByColumns(Search({table}, \"LPH\", Nom), pptst_code)"),
+            Codes($"SortByColumns({table}, pptst_nom, SortOrder.Ascending, pptst_code, SortOrder.Descending)"),
+            Codes($"SortByColumns({table}, pptst_priorite, SortOrder.Ascending, pptst_code)"),
+            Codes($"SortByColumns({table}, pptst_priorite, SortOrder.Descending, pptst_code)"),
+            Codes($"SortByColumns({table}, pptst_datedebut, SortOrder.Descending, pptst_code)"),
+            Codes($"FirstN(SortByColumns({table}, pptst_priorite, SortOrder.Descending), 2)"),
+            $"Text(CountRows(Filter({table}, \"lph\" in Nom)))",
+        ];
         string cleanup = $$"""RemoveIf('Projets pp', StartsWith('Code (maker)', "{{code}}"))""";
-        var live = Live([.. rows.Select(r => $"Collect('Projets pp', {r})"), cleanup, .. conditions.Select(Codes)]);
+        var live = Live([.. rows.Select(r => $"Collect('Projets pp', {r})"), cleanup, .. formulas]);
         try
         {
             foreach (var row in rows) Assert.IsNotType<ErrorValue>(await live.EvalAsync(null, $"Collect('Projets pp', {row})", true, null));
@@ -129,16 +142,16 @@ public class DataverseTests
             var store = new Dataverse(new Uri(DataverseFactAttribute.Url!), app.Data).Store(app.Data.Sources.First(s => s.Name == "Projets pp"));
             var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>
             {
-                ["Projets pp"] = await store.QueryAsync(new TableQuery(new StartsWith("pptst_code", code), ITableStore.MaxRows)),
+                ["Projets pp"] = await store.QueryAsync(new TableQuery(new StartsWith("pptst_code", code), [], null)),
             };
-            var memory = new Runtime(app, conditions.Select(c => new Script(Codes(c))), RunContext.Empty with { Data = data });
+            var memory = new Runtime(app, formulas.Select(f => new Script(f)), RunContext.Empty with { Data = data });
             var differences = new List<string>();
-            foreach (var condition in conditions)
+            foreach (var formula in formulas)
             {
-                var expected = await live.EvalAsync(null, Codes(condition), false, null);
-                var actual = await memory.EvalAsync(null, Codes(condition), false, null);
+                var expected = await live.EvalAsync(null, formula, false, null);
+                var actual = await memory.EvalAsync(null, formula, false, null);
                 if (!(expected is StringValue e && actual is StringValue a && e.Value == a.Value))
-                    differences.Add($"{condition} : Dataverse [{Text(expected)}], mémoire [{Text(actual)}]");
+                    differences.Add($"{formula.Replace(table, "F")} : Dataverse [{Text(expected)}], mémoire [{Text(actual)}]");
             }
             Assert.True(differences.Count == 0, string.Join(Environment.NewLine, differences));
         }
