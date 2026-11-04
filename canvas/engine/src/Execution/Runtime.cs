@@ -8,6 +8,7 @@ using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Utils;
 using Microsoft.PowerFx.Logging;
 using Microsoft.PowerFx.Types;
+using PpCanvas.Data;
 using PpCanvas.Model;
 using PpCanvas.Typing;
 
@@ -17,11 +18,13 @@ sealed record Trace(string Message, DateTime Timestamp);
 
 // Données et réglages d'une exécution : lignes de chaque table Dataverse (Testing/TestData : colonne → string, double, bool,
 // DateTime, Guid, liste de libellés pour un choix multiple ; choix en libellé, lookup en Guid de la ligne visée), champs de
-// User(), valeurs de Param()
+// User(), valeurs de Param(). Store : source des lignes de chaque table Dataverse (Data/Dataverse en direct) ; sans elle, en
+// mémoire avec Data
 sealed record RunContext(
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Data,
     IReadOnlyDictionary<string, string> User,
-    IReadOnlyDictionary<string, string> Params)
+    IReadOnlyDictionary<string, string> Params,
+    Func<DataSource, ITableStore>? Store = null)
 {
     public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
         new Dictionary<string, string>(), new Dictionary<string, string>());

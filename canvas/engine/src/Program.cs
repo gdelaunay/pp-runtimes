@@ -1,38 +1,42 @@
-// pp-canvas test <dossier de l'app> [--junit <fichier>] : joue les tests Test Studio (tests/*.yaml) de la canvas app sur le
-// runtime ; avec --junit, écrit aussi le rapport JUnit (Testing/JUnitReport).
+// pp-canvas test <dossier de l'app> [--junit <fichier>] [--dataverse <url>] : joue les tests Test Studio (tests/*.yaml) de la
+// canvas app sur le runtime. --junit : écrit aussi le rapport JUnit (Testing/JUnitReport) ; --dataverse : tables Dataverse
+// lues dans cet environnement (Data/Dataverse) au lieu des données de test.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
 using System.Text;
+using Azure.Identity;
+using PpCanvas.Data;
 using PpCanvas.Loading;
 using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-var (dir, junit) = args switch
+string[] known = ["--junit", "--dataverse"];
+if (args is not ["test", var dir, .. var rest] || rest.Length % 2 != 0 || rest.Where((_, i) => i % 2 == 0).Any(o => !known.Contains(o)))
 {
-    ["test", var d] => (d, null),
-    ["test", var d, "--junit", var j] => (d, j),
-    _ => (null, (string?)null),
-};
-if (dir == null)
-{
-    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>]");
+    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--dataverse <url>]");
     return 2;
 }
+var options = rest.Chunk(2).ToDictionary(o => o[0], o => o[1]);
 
 List<SuiteReport> suites;
 try
 {
     var appDir = Path.GetFullPath(dir);
     var app = AppLoader.Load(appDir);
-    suites = await new TestRunner(app, TestLoader.Load(appDir, app)).RunAsync();
-    if (junit != null) JUnitReport.Write(suites, junit);
+    var tests = TestLoader.Load(appDir, app);
+    if (options.TryGetValue("--dataverse", out var url))
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) throw new InvalidDataException($"--dataverse : URL attendue ({url})");
+        tests = tests with { Context = tests.Context with { Store = new Dataverse(uri, app.Data).Store } };
+    }
+    suites = await new TestRunner(app, tests).RunAsync();
+    if (options.TryGetValue("--junit", out var junit)) JUnitReport.Write(suites, junit);
 }
-catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or HttpRequestException or AuthenticationFailedException)
 {
     Console.Error.WriteLine(e.Message);
     return 2;
 }
-
 static string Color(string text, int code) => Console.IsOutputRedirected ? text : $"\e[{code}m{text}\e[0m";
 
 foreach (var suite in suites)

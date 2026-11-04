@@ -27,7 +27,7 @@ sealed partial class Runtime
         var record = type.ToRecord();
         if (Source(name) is not { PrimaryKey: { } key } source || !record.FieldNames.Contains(key))
             return new DataverseTable(this, Source(name), record, [], null);
-        var store = new MemoryStore(key, _context.Data.GetValueOrDefault(name) ?? []);
+        var store = _context.Store?.Invoke(source) ?? new MemoryStore(key, _context.Data.GetValueOrDefault(name) ?? []);
         return new DataverseTable(this, source, record, store.Read().Select(row => Row(source, row, record)), store);
     }
 

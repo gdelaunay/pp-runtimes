@@ -32,7 +32,7 @@ Implémenter une interface OData est un droit (standard ouvert) ; ré-héberger 
 
 ## Délégation
 
-Elle est commune à toutes les sources (ROADMAP canvas, étape 1.3) : les formules (`Filter`, `LookUp`, `Sort`, `FirstN`, `CountRows`…) sont réécrites en une requête neutre, que chaque source traduit (OData pour Dataverse, SQL pour DataWorld). Power Fx fournit l'abstraction (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture.
+Elle est commune à toutes les sources (ROADMAP canvas, Dataverse en direct : délégation) : les formules (`Filter`, `LookUp`, `Sort`, `FirstN`, `CountRows`…) sont réécrites en une requête neutre, que chaque source traduit (OData pour Dataverse, SQL pour DataWorld). Power Fx fournit l'abstraction (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture.
 
 Règle : **une formule déléguée donne le même résultat que la même formule évaluée en mémoire**, et ce qui n'est pas délégable est plafonné partout comme sur Dataverse. C'est ce qui évite « ça marche en local, ça casse en prod ». À tester par une table de formules évaluées des deux façons, pas à affirmer.
 
@@ -60,7 +60,7 @@ L'app n'est pas modifiée : son `.msapr` reste tel quel (Studio et la version pu
 Deux façons de l'exposer, à trancher :
 
 - **Pilote dans le processus** : implémentation de `ITableStore`, requêtes traduites en SQL. La plus simple, suffisante pour les tests et la CI.
-- **Serveur OData compatible avec la Web API Dataverse** : le client Dataverse en direct du runtime (étape 1.1) le vise sans changement, et d'autres clients aussi. Plus de travail (sous-ensemble de la Web API, `$metadata`), plus de portée.
+- **Serveur OData compatible avec la Web API Dataverse** : le client Dataverse en direct du runtime (`Data/DataverseStore`) le vise sans changement, et d'autres clients aussi. Plus de travail (sous-ensemble de la Web API, `$metadata`), plus de portée.
 
 Décisions :
 
