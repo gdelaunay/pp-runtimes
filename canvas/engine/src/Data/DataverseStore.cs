@@ -1,5 +1,5 @@
 // Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), au plus ITableStore.MaxRows lignes sans délégation ;
-// requête déléguée en $filter, $orderby et $top, comptage par $count (5000 au plus, limite de Dataverse).
+// requête déléguée en $filter, $orderby et $top, comptage et agrégats par $apply (ITableStore.MaxAggregateRows lignes au plus).
 // Écritures : POST (ligne enregistrée renvoyée), PATCH (If-Match : jamais de création), DELETE ; lookup par @odata.bind, vidé
 // par DELETE de sa référence ($ref). Réponse en erreur : RejectedException, avec le message du serveur.
 // Valeurs au format de ITableStore : choix en libellé (valeurs du .msapr), lookup en Guid (_x_value).
@@ -36,11 +36,24 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         return [.. json!.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
     }
 
-    public async Task<int> CountAsync(TableQuery query)
+    // Sans valeur, Dataverse renvoie 0 et sa moyenne d'une colonne entière est tronquée (vérifié en direct) : colonne vide écartée
+    // par le filtre, valeur calculée d'après le nombre de lignes restantes, moyenne d'après la somme
+    public async Task<double?> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
     {
-        var options = $"$select={source.PrimaryKey}{Where(query)}&$count=true&$top=1";
-        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?{options}"));
-        return Math.Min(json!.RootElement.GetProperty("@odata.count").GetInt32(), query.Top ?? int.MaxValue);
+        var where = column == null ? query.Where : new All([.. query.Where == null ? [] : new[] { query.Where }, new Comparison(column, Op.Ne, null)]);
+        var value = aggregate switch
+        {
+            Aggregate.Sum or Aggregate.Average => $"{Attribute(column!)} with sum as v,",
+            Aggregate.Min or Aggregate.Max => $"{Attribute(column!)} with {aggregate.ToString().ToLowerInvariant()} as v,",
+            _ => "",
+        };
+        var filter = where == null ? "" : $"filter({Uri.EscapeDataString(Filter(where))})/";
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$apply={filter}aggregate({value}$count as n)"));
+        var row = json!.RootElement.GetProperty("value")[0];
+        var count = row.GetProperty("n").GetDouble();
+        if (aggregate == Aggregate.Count) return Math.Min(count, query.Top ?? int.MaxValue);
+        var v = row.GetProperty("v").GetDouble();
+        return count == 0 ? null : aggregate == Aggregate.Average ? v / count : v;
     }
 
     string Where(TableQuery query) => query.Where == null ? "" : $"&$filter={Uri.EscapeDataString(Filter(query.Where))}";

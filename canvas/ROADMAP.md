@@ -40,6 +40,7 @@ Comportements que la doc Microsoft ne tranche pas, implémentés au plus probabl
 - `Validate` : le message, l'ordre des contraintes, une colonne `Required` absente des changements dans la forme record ;
 - `Required` des colonnes `SystemRequired` (clé, propriétaire, état) : jamais requises par le runtime, pour `Validate` comme pour `DataSourceInfo` ;
 - `Errors` après un `Update` ou un `UpdateIf` en échec ;
+- agrégats délégués sans aucune valeur (`Sum`, `Min`, `Max` vides, `Average` en division par zéro, comme le moteur ; Dataverse renvoie 0) et `Average` d'une colonne entière (exacte ; Dataverse la tronque) ;
 - `Ungroup` quand une colonne du groupe existe déjà dans la table : refusé au typage par le runtime, ce qui rend inutilisable l'`Ungroup` d'une relation Dataverse.
 
 ## Plus tard
@@ -55,7 +56,7 @@ Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 
 ## Pièges
 
-- **Délégation** : une source simulée doit sélectionner les mêmes lignes que Dataverse, sinon un test peut réussir à tort. La sémantique de Dataverse (casse, accents, colonnes vides, tri) est relevée en direct par `DataverseTests`, à étendre avec chaque nouvelle fonction déléguée (agrégats…).
+- **Délégation** : une source simulée doit sélectionner les mêmes lignes que Dataverse, sinon un test peut réussir à tort. La sémantique de Dataverse (casse, accents, colonnes vides, tri) est relevée en direct par `DataverseTests`, à étendre avec chaque nouvelle fonction déléguée.
 - **Rendu limité aux contrôles modernes** : les contrôles classiques ne sont pas Fluent, et une app qui en utilise se rendra mal. C'est une limite de périmètre assumée, qui borne la parité avec Power Apps. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
 
 ## Et autour (prospectif)

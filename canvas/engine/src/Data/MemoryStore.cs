@@ -1,5 +1,5 @@
 // Lignes en mémoire, partant des données de test : une table Dataverse simulée. Comme Dataverse (vérifié en direct,
-// DataverseTests) : lecture non déléguée plafonnée, textes comparés sans tenir compte de la casse ni des accents, colonne vide
+// DataverseTests) : lecture non déléguée plafonnée, agrégat refusé au-delà de ITableStore.MaxAggregateRows lignes, textes comparés sans tenir compte de la casse ni des accents, colonne vide
 // différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs ; la clé d'une ligne ne change pas, ligne
 // introuvable refusée.
 using System.Globalization;
@@ -19,8 +19,21 @@ sealed class MemoryStore(string key, IEnumerable<IReadOnlyDictionary<string, obj
         return Task.FromResult<IReadOnlyList<IReadOnlyDictionary<string, object>>>([.. rows.Take(query.Top ?? ITableStore.MaxRows).Select(Copy)]);
     }
 
-    public Task<int> CountAsync(TableQuery query) =>
-        Task.FromResult(Math.Min(_rows.Count(r => query.Where == null || Matches(query.Where, r)), query.Top ?? int.MaxValue));
+    public Task<double?> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
+    {
+        var rows = _rows.Where(r => query.Where == null || Matches(query.Where, r)).ToList();
+        if (rows.Count > ITableStore.MaxAggregateRows) throw new RejectedException("AggregateQueryRecordLimit exceeded");
+        var values = rows.Select(r => r.GetValueOrDefault(column ?? "")).OfType<double>().ToList();
+        return Task.FromResult<double?>(aggregate switch
+        {
+            Aggregate.Count => Math.Min(rows.Count, query.Top ?? int.MaxValue),
+            _ when values.Count == 0 => null,
+            Aggregate.Sum => values.Sum(),
+            Aggregate.Average => values.Average(),
+            Aggregate.Min => values.Min(),
+            _ => values.Max(),
+        });
+    }
 
     // Vide avant toute valeur, inversé en ordre décroissant
     static int Compare(IReadOnlyList<Order> orders, Dictionary<string, object> a, Dictionary<string, object> b)

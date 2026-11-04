@@ -18,8 +18,12 @@ interface ITableStore
     // Lignes de la requête, comme les sélectionnerait et les trierait Dataverse
     Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query);
 
-    // Nombre de lignes de la requête (tri ignoré)
-    Task<int> CountAsync(TableQuery query);
+    // Plafond de lignes d'un agrégat : au-delà, Dataverse refuse la requête
+    const int MaxAggregateRows = 50000;
+
+    // Agrégat des lignes de la requête (tri ignoré) : nombre de lignes, ou somme, moyenne, minimum, maximum des valeurs d'une
+    // colonne nombre (colonne vide ignorée) ; aucune valeur : null
+    Task<double?> AggregateAsync(TableQuery query, Aggregate aggregate, string? column);
 
     // Ligne ajoutée, telle que la source l'a enregistrée : clé primaire générée si elle est absente
     Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values);

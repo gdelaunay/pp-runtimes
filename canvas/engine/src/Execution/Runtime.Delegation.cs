@@ -1,11 +1,12 @@
-// Délégation, comme dans Power Apps : sur une table Dataverse, Filter, LookUp, Search, Sort, SortByColumns, FirstN, First et
-// CountRows, composés de l'intérieur vers l'extérieur (FirstN(Sort(Filter(T, …), …), n) : une requête), sont exécutés par sa
-// source (Data/TableQuery) ; ce qui ne se traduit pas est évalué par le moteur sur les lignes en cache (ITableStore.MaxRows au
+// Délégation, comme dans Power Apps : sur une table Dataverse, Filter, LookUp, Search, Sort, SortByColumns, FirstN, First,
+// CountRows, CountIf, et Sum, Average, Min, Max d'une colonne nombre, composés de l'intérieur vers l'extérieur
+// (FirstN(Sort(Filter(T, …), …), n) : une requête ; Sum(Filter(T, …), Colonne) : un agrégat), sont exécutés par sa source
+// (Data/TableQuery) ; ce qui ne se traduit pas est évalué par le moteur sur les lignes en cache (ITableStore.MaxRows au
 // plus), et rien ne se compose après un nombre de lignes fixé (FirstN, LookUp, First). Conditions traduisibles : comparaison
 // d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un lookup) à une valeur qui ne dépend pas de la ligne,
 // IsBlank, StartsWith, in (texte contenu, liste de valeurs), And, Or, Not. Tri : colonnes texte, nombre, booléen, date, guid.
 // Réécriture de l'IR : l'appel délégué devient __Query(T, valeurs…) (LookUp(__Query(…), true, résultat?), First(__Query(…)))
-// ou __Count(T, valeurs…) ; les valeurs (sous-expressions indépendantes de la ligne) restent évaluées par le moteur.
+// ou __Aggregate(T, valeurs…) ; les valeurs (sous-expressions indépendantes de la ligne) restent évaluées par le moteur.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Functions;
 using Microsoft.PowerFx.Core.IR;
@@ -60,18 +61,25 @@ sealed partial class Runtime
                 case "First" when builder.Top(null):
                     return new CallNode(call.IRContext, call.Function, [Query(builder.Plan)]);
                 case "CountRows":
-                    return new CallNode(call.IRContext, new QueryFunction(runtime, plan, count: true), [plan.Table, .. plan.Values]);
+                    return Aggregated(call, plan, Aggregate.Count, null);
+                case "CountIf" when builder.Where(call.Args.Skip(1)):
+                    return Aggregated(call, builder.Plan, Aggregate.Count, null);
+                case "Sum" or "Average" or "Min" or "Max" when call.Args.Count == 2 && builder.Aggregable(call.Args[1]) is { } column:
+                    return Aggregated(call, plan, Enum.Parse<Aggregate>(call.Function.Name), column.Name);
                 default:
                     return call;
             }
         }
 
-        CallNode Query(Plan plan) => new(plan.Table.IRContext, new QueryFunction(runtime, plan, count: false), [plan.Table, .. plan.Values]);
+        CallNode Query(Plan plan) => new(plan.Table.IRContext, new QueryFunction(runtime, plan, null, null), [plan.Table, .. plan.Values]);
+
+        CallNode Aggregated(CallNode call, Plan plan, Aggregate aggregate, string? column) =>
+            new(call.IRContext, new QueryFunction(runtime, plan, aggregate, column), [plan.Table, .. plan.Values]);
 
         // Table Dataverse (clé primaire connue), ou requête déléguée à laquelle composer
         Plan? PlanOf(IntermediateNode node) => node switch
         {
-            CallNode { Function: QueryFunction { Count: false } query } => query.Plan,
+            CallNode { Function: QueryFunction { Aggregate: null } query } => query.Plan,
             ResolvedObjectNode { Value: NameSymbol table } when runtime.Source(table.Name) is { PrimaryKey: not null } source =>
                 new Plan(node, source, [], [], _ => new TableQuery(null, [], null), false),
             _ => null,
@@ -147,6 +155,9 @@ sealed partial class Runtime
             _limited = true;
             return true;
         }
+
+        // Colonne nombre agrégée (Sum, Average, Min, Max), si le nombre de lignes n'est pas fixé
+        public Column? Aggregable(IntermediateNode node) => !_limited && Column(node) is { Type: "Number" } column ? column : null;
 
         // Étape appliquée à la requête des étapes précédentes
         void Compose(Func<TableQuery, object?[], TableQuery> step)
@@ -261,15 +272,15 @@ sealed partial class Runtime
         }
     }
 
-    // __Query(T, valeurs…) : lignes de la requête, lues dans la source de T ; __Count : leur nombre
-    sealed class QueryFunction(Runtime runtime, Plan plan, bool count)
-        : BuiltinFunction(count ? "__Count" : "__Query", _ => "__Query", FunctionCategories.Table, count ? DType.Number : DType.EmptyTable,
-            0, 1, int.MaxValue),
+    // __Query(T, valeurs…) : lignes de la requête, lues dans la source de T ; __Aggregate : leur agrégat
+    sealed class QueryFunction(Runtime runtime, Plan plan, Aggregate? aggregate, string? column)
+        : BuiltinFunction(aggregate == null ? "__Query" : "__Aggregate", _ => "__Query", FunctionCategories.Table,
+            aggregate == null ? DType.EmptyTable : DType.Number, 0, 1, int.MaxValue),
           IFunctionInvoker
     {
         public Plan Plan => plan;
 
-        public bool Count => count;
+        public Aggregate? Aggregate => aggregate;
 
         public override bool IsSelfContained => true;
 
@@ -279,7 +290,7 @@ sealed partial class Runtime
         {
             if (info.Args[0] is not DataverseTable table) return Error($"{Name} : table Dataverse attendue", info.ReturnType);
             var query = plan.Query([.. plan.Converters.Select((convert, i) => convert(info.Args[i + 1]))]);
-            return count ? await table.CountAsync(query) : await table.QueryAsync(query);
+            return aggregate is { } a ? await table.AggregateAsync(query, a, column, info.ReturnType) : await table.QueryAsync(query);
         }
     }
 }

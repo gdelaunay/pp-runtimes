@@ -253,11 +253,18 @@ sealed partial class Runtime
             return FormulaValue.NewTable(record, rows.Select(row => runtime.Row(source!, row, record)));
         }
 
-        public async Task<FormulaValue> CountAsync(TableQuery query)
+        // Aucune valeur : comme le moteur, vide, ou division par zéro pour une moyenne
+        public async Task<FormulaValue> AggregateAsync(TableQuery query, Aggregate aggregate, string? column, FormulaType type)
         {
-            var count = 0;
-            if (await Write(async () => count = await store!.CountAsync(query)) is { } error) return error;
-            return FormulaValue.New((double)count);
+            double? value = null;
+            if (await Write(async () => value = await store!.AggregateAsync(query, aggregate, column)) is { } error) return error;
+            return value switch
+            {
+                { } v => type == FormulaType.Decimal ? FormulaValue.New((decimal)v) : FormulaValue.New(v),
+                null when aggregate == Aggregate.Average =>
+                    FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.Div0, Message = "Division par zéro" }, type),
+                null => FormulaValue.NewBlank(type),
+            };
         }
 
         IEnumerable<RecordValue> Current => _sourceMutableIndex.Where(r => r.IsValue).Select(r => r.Value);

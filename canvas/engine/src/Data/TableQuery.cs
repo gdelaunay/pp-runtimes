@@ -7,6 +7,8 @@ sealed record TableQuery(Condition? Where, IReadOnlyList<Order> OrderBy, int? To
 
 sealed record Order(string Column, bool Descending);
 
+enum Aggregate { Count, Sum, Average, Min, Max }
+
 abstract record Condition;
 
 enum Op { Eq, Ne, Lt, Le, Gt, Ge }

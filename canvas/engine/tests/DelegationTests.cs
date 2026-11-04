@@ -1,6 +1,6 @@
 // Délégation sur une table en mémoire de 600 lignes (Projets pp : p0…p599, priorité i, code C{i} sauf à partir de 595,
 // p599 Actif ; une tâche liée à p599) : lecture non déléguée plafonnée à 500 lignes, requête déléguée (filtre, recherche, tri,
-// nombre de lignes, comptage) sur toutes les lignes, textes comparés sans tenir compte de la casse, comme Dataverse
+// nombre de lignes, comptage, agrégats) sur toutes les lignes, textes comparés sans tenir compte de la casse, comme Dataverse
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 using PpCanvas.Typing;
@@ -63,11 +63,25 @@ public class DelegationTests
     [InlineData("First(Filter('Projets pp', pptst_priorite > 597)).Nom = \"p598\"")]
     [InlineData("Concat(FirstN(Sort(Filter('Projets pp', pptst_priorite >= 590), pptst_priorite, SortOrder.Descending), 2), Nom, \",\") = \"p599,p598\"")]
     [InlineData("CountRows(FirstN(Filter('Projets pp', pptst_priorite >= 590), 3)) = 3")]
-    // Après un nombre de lignes fixé, plus rien ne se délègue : Filter sur les 3 premières lignes
+    [InlineData("CountIf('Projets pp', pptst_priorite >= 590) = 10")]
+    [InlineData("CountIf(Filter('Projets pp', pptst_priorite >= 590), IsBlank('Code (maker)')) = 5")]
+    [InlineData("Sum('Projets pp', pptst_priorite) = 179700")]
+    [InlineData("Average('Projets pp', pptst_priorite) = 299.5")]
+    [InlineData("Max('Projets pp', pptst_priorite) = 599")]
+    [InlineData("Min(Filter('Projets pp', pptst_priorite >= 590), pptst_priorite) = 590")]
+    [InlineData("Sum(Search('Projets pp', \"p59\", Nom), pptst_priorite) = 6004")]
+    // Agrégat sans valeur : comme le moteur sur une table vide (vide, moyenne en division par zéro)
+    [InlineData("IsBlank(Sum(Filter('Projets pp', Nom = \"x\"), pptst_priorite))")]
+    [InlineData("IsError(Average(Filter('Projets pp', Nom = \"x\"), pptst_priorite))")]
+    [InlineData("IsBlank(Max(Filter('Projets pp', Nom = \"x\"), pptst_priorite))")]
+    // Après un nombre de lignes fixé, plus rien ne se délègue : Filter et Sum sur les 3 premières lignes
     [InlineData("CountRows(Filter(FirstN('Projets pp', 3), pptst_priorite > 0)) = 2")]
-    // Non déléguées (fonction sur la colonne, colonne comparée à la ligne) : 500 premières lignes
+    [InlineData("Sum(FirstN('Projets pp', 3), pptst_priorite) = 3")]
+    // Non déléguées (fonction sur la colonne, colonne comparée à la ligne, calcul agrégé) : 500 premières lignes
     [InlineData("CountRows(Filter('Projets pp', Len(Nom) = 4 && Nom = \"p599\")) = 0")]
     [InlineData("CountRows(Filter('Projets pp', Nom = Nom)) = 500")]
+    [InlineData("CountIf('Projets pp', Nom = Nom) = 500")]
+    [InlineData("Sum('Projets pp', pptst_priorite * 2) = 249500")]
     public async Task Query(string formula) => await AssertTrue(Runtime(), formula);
 
     // Ligne hors du cache, obtenue par une requête déléguée : écrite et supprimée par sa clé
