@@ -1,0 +1,19 @@
+Connector: office365users
+Operations:
+  MyProfileV2:
+    Response:
+      displayName: Alice Martin
+      mail: alice@contoso.com
+      hireDate: 2024-03-01T08:00:00Z
+      businessPhones: [01 02 03 04 05]
+  UserProfileV2:
+    - Args: { id: bob@contoso.com }
+      Response: { displayName: Bob Durand, jobTitle: Comptable }
+    - Error: Utilisateur introuvable
+  SearchUserV2:
+    - Args: { searchTerm: "a" }
+      Response:
+        value:
+          - { DisplayName: Alice Martin, Mail: alice@contoso.com }
+          - { DisplayName: Anne Petit }
+  UpdateMyProfile: {}

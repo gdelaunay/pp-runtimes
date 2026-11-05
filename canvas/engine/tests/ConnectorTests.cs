@@ -1,0 +1,105 @@
+// Connecteurs : WADL du .msapr lue en opérations typées, formules refusées au typage, réponses simulées invalides ; appels en
+// direct dans l'environnement de PP_CANVAS_ENV, qui doit avoir une connexion Office 365 Users active (LiveFact)
+using Azure.Identity;
+using Microsoft.PowerFx.Types;
+using PpCanvas.Data;
+using PpCanvas.Execution;
+using PpCanvas.Testing;
+using PpCanvas.Typing;
+
+namespace PpCanvas.Tests;
+
+public class ConnectorTests
+{
+    const string Users = "'Utilisateursd’Office365'";
+
+    [Fact]
+    public void WadlIsRead()
+    {
+        var connector = Assert.Single(Fixtures.Load("Connecteurs").Data.Connectors);
+        Assert.Equal("Utilisateursd’Office365", connector.Name);
+        Assert.Equal("shared_office365users", connector.Api);
+        var profile = connector.Operations.Single(o => o.Name == "UserProfileV2");
+        Assert.Equal(("GET", "/{connectionId}/codeless/v1.0/users/{id}"), (profile.Method, profile.Path));
+        // connectionId : rempli par l'hôte, absent des arguments
+        Assert.Equal(["id", "$select"], profile.Params.Select(p => p.Name));
+        Assert.True(connector.Operations.Single(o => o.Name == "UpdateMyProfile").Behavior);
+        // Corps binaire : non pris en charge
+        Assert.DoesNotContain(connector.Operations, o => o.Name == "UpdateMyPhoto");
+    }
+
+    [Theory]
+    [InlineData(Users + ".MyProfileV2(\"x\")", "argument")]
+    [InlineData(Users + ".UserProfileV2()", "argument")]
+    [InlineData(Users + ".SearchUserV2({nope: 1})", "nope")]
+    [InlineData(Users + ".SearchUserV2({top: \"x\"})", "top")]
+    [InlineData(Users + ".MyProfileV2().absent", "absent")]
+    public async Task Rejected(string formula, string message)
+    {
+        var value = await new Runtime(Fixtures.Load("Connecteurs")).EvalAsync(null, formula, true, null);
+        var error = Assert.IsType<ErrorValue>(value);
+        Assert.Contains("formule invalide", Runtime.Errors(error));
+        Assert.Contains(message, Runtime.Errors(error));
+    }
+
+    // Écriture : réservée aux formules d'action
+    [Fact]
+    public async Task BehaviorOnly()
+    {
+        var value = await new Runtime(Fixtures.Load("Connecteurs")).EvalAsync(null, Users + ".UpdateMyProfile({aboutMe: \"x\"})", false, null);
+        Assert.Contains("formule invalide", Runtime.Errors(Assert.IsType<ErrorValue>(value)));
+    }
+
+    // Sans réponse simulée : erreur de la formule, avec les arguments
+    [Fact]
+    public async Task NotSimulated()
+    {
+        var value = await new Runtime(Fixtures.Load("Connecteurs")).EvalAsync(null, Users + ".UserProfileV2(\"bob\")", false, null);
+        Assert.Contains("appel non simulé (id: \"bob\")", Runtime.Errors(Assert.IsType<ErrorValue>(value)));
+    }
+
+    // Toutes les erreurs ensemble, avec le fichier et l'opération
+    [Fact]
+    public void InvalidDataIsReported()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var connectors = Directory.CreateDirectory(Path.Combine(dir, "tests", "connectors")).FullName;
+            File.WriteAllText(Path.Combine(connectors, "office365users.yaml"), """
+                Operations:
+                  Absente: {}
+                  MyProfileV2:
+                    Response: { displayName: [a], inconnu: 1, hireDate: demain }
+                  UserProfileV2:
+                    - Args: { userId: x }
+                  UpdateMyProfile:
+                    Response: {}
+                """);
+            File.WriteAllText(Path.Combine(connectors, "Sharepoint.yaml"), "Operations: {}\n");
+            var e = Assert.Throws<InvalidDataException>(() => ConnectorData.Load(dir, Fixtures.Load("Connecteurs").Data));
+            Assert.Contains("tests/connectors/office365users.yaml, Absente : opération inconnue de Utilisateursd’Office365", e.Message);
+            Assert.Contains("tests/connectors/office365users.yaml, MyProfileV2, Response.displayName : valeur simple attendue", e.Message);
+            Assert.Contains("tests/connectors/office365users.yaml, MyProfileV2, Response : champ inconnu inconnu", e.Message);
+            Assert.Contains("tests/connectors/office365users.yaml, MyProfileV2, Response.hireDate : date", e.Message);
+            Assert.Contains("tests/connectors/office365users.yaml, UserProfileV2 : Args : paramètre userId inconnu (id, $select)", e.Message);
+            Assert.Contains("tests/connectors/office365users.yaml, UpdateMyProfile : Response : l'opération ne renvoie rien", e.Message);
+            Assert.Contains("tests/connectors/Sharepoint.yaml : connecteur Sharepoint absent de l'app", e.Message);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    // Profil du compte et utilisateur inconnu, lus par le service de connecteurs
+    [LiveFact]
+    public async Task Live()
+    {
+        var app = Fixtures.Load("Connecteurs");
+        var credential = new DefaultAzureCredential();
+        var environment = await new Dataverse(new Uri(LiveFactAttribute.Url!), app.Data, credential).EnvironmentIdAsync();
+        var runtime = new Runtime(app, [], RunContext.Empty with { Connectors = new ConnectorClient(environment, credential) });
+        var profile = await runtime.EvalAsync(null, $"With({{p: {Users}.MyProfile()}}, p.UserPrincipalName & \"|\" & {Users}.UserProfileV2(p.UserPrincipalName, {{'$select': \"displayName\"}}).displayName)", false, null);
+        Assert.Matches(@"^.+@.+\|.+$", Assert.IsType<StringValue>(profile).Value);
+        var unknown = await runtime.EvalAsync(null, $"{Users}.UserProfileV2(\"absent@{Guid.NewGuid():N}.invalid\")", false, null);
+        Assert.Contains("Utilisateursd’Office365.UserProfileV2 : ", Runtime.Errors(Assert.IsType<ErrorValue>(unknown)));
+    }
+}

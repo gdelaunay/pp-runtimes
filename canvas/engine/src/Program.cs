@@ -1,6 +1,7 @@
-// pp-canvas test <dossier de l'app> [--junit <fichier>] [--dataverse <url>] : joue les tests Test Studio (tests/*.yaml) de la
-// canvas app sur le runtime. --junit : écrit aussi le rapport JUnit (Testing/JUnitReport) ; --dataverse : tables Dataverse
-// lues dans cet environnement (Data/Dataverse) au lieu des données de test.
+// pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url>] : joue les tests Test Studio (tests/*.yaml) de la
+// canvas app sur le runtime. --junit : écrit aussi le rapport JUnit (Testing/JUnitReport) ; --env : URL Dataverse d'un
+// environnement, où les tables Dataverse sont lues (Data/Dataverse) et les connecteurs appelés (Data/ConnectorClient) au
+// lieu des données de test et des réponses simulées.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
 using System.Text;
 using Azure.Identity;
@@ -10,10 +11,10 @@ using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-string[] known = ["--junit", "--dataverse"];
+string[] known = ["--junit", "--env"];
 if (args is not ["test", var dir, .. var rest] || rest.Length % 2 != 0 || rest.Where((_, i) => i % 2 == 0).Any(o => !known.Contains(o)))
 {
-    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--dataverse <url>]");
+    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url>]");
     return 2;
 }
 var options = rest.Chunk(2).ToDictionary(o => o[0], o => o[1]);
@@ -24,10 +25,13 @@ try
     var appDir = Path.GetFullPath(dir);
     var app = AppLoader.Load(appDir);
     var tests = TestLoader.Load(appDir, app);
-    if (options.TryGetValue("--dataverse", out var url))
+    if (options.TryGetValue("--env", out var url))
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) throw new InvalidDataException($"--dataverse : URL attendue ({url})");
-        tests = tests with { Context = tests.Context with { Store = new Dataverse(uri, app.Data).Store } };
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) throw new InvalidDataException($"--env : URL attendue ({url})");
+        var credential = new DefaultAzureCredential();
+        var dataverse = new Dataverse(uri, app.Data, credential);
+        var connectors = app.Data.Connectors.Count > 0 ? new ConnectorClient(await dataverse.EnvironmentIdAsync(), credential) : null;
+        tests = tests with { Context = tests.Context with { Store = dataverse.Store, Connectors = connectors ?? tests.Context.Connectors } };
     }
     suites = await new TestRunner(app, tests).RunAsync();
     if (options.TryGetValue("--junit", out var junit)) JUnitReport.Write(suites, junit);

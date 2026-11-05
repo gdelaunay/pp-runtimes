@@ -1,4 +1,4 @@
-// Tables de l'app Donnees lues en direct (Data/Dataverse), dans l'environnement de PP_CANVAS_DATAVERSE (URL, session az ou
+// Tables de l'app Donnees lues en direct (Data/Dataverse), dans l'environnement de PP_CANVAS_ENV (URL, session az ou
 // utilisateur d'application) ; ignorés sans lui. L'environnement contient la solution des tables pptst_ et la ligne DATA-001.
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
@@ -7,13 +7,13 @@ using PpCanvas.Typing;
 
 namespace PpCanvas.Tests;
 
-public sealed class DataverseFactAttribute : FactAttribute
+public sealed class LiveFactAttribute : FactAttribute
 {
-    public static readonly string? Url = Environment.GetEnvironmentVariable("PP_CANVAS_DATAVERSE");
+    public static readonly string? Url = Environment.GetEnvironmentVariable("PP_CANVAS_ENV");
 
-    public DataverseFactAttribute()
+    public LiveFactAttribute()
     {
-        if (Url == null) Skip = "PP_CANVAS_DATAVERSE non défini";
+        if (Url == null) Skip = "PP_CANVAS_ENV non défini";
     }
 }
 
@@ -23,7 +23,7 @@ public class DataverseTests
     static Runtime Live(params string[] scripts)
     {
         var app = Fixtures.Load("Donnees");
-        var context = RunContext.Empty with { Store = new Dataverse(new Uri(DataverseFactAttribute.Url!), app.Data).Store };
+        var context = RunContext.Empty with { Store = new Dataverse(new Uri(LiveFactAttribute.Url!), app.Data).Store };
         return new Runtime(app, scripts.Select(s => new Script(s)), context);
     }
 
@@ -34,11 +34,11 @@ public class DataverseTests
     static void AssertTrue(FormulaValue value) =>
         Assert.True(value is BooleanValue { Value: true }, value is ErrorValue e ? Runtime.Errors(e) : value.ToObject()?.ToString());
 
-    [DataverseFact]
+    [LiveFact]
     public async Task Rows() => AssertTrue(await Eval("CountRows('Projets pp') > 0"));
 
     // Choix, choix multiple, date et date et heure de DATA-001
-    [DataverseFact]
+    [LiveFact]
     public async Task Values()
     {
         var value = await Eval("""
@@ -49,7 +49,7 @@ public class DataverseTests
     }
 
     // Lookup vers une ligne lue dans la table liée, relation 1-N
-    [DataverseFact]
+    [LiveFact]
     public async Task Links()
     {
         var value = await Eval("""
@@ -60,7 +60,7 @@ public class DataverseTests
     }
 
     // Lignes créées par le test (code unique), relues sur le serveur (Refresh), supprimées à la fin
-    [DataverseFact]
+    [LiveFact]
     public async Task Writes()
     {
         var code = $"RT-{Guid.NewGuid():N}"[..12];
@@ -100,7 +100,7 @@ public class DataverseTests
 
     // Délégation : mêmes lignes filtrées, recherchées, triées et comptées par Dataverse et par la table simulée (Data/MemoryStore),
     // qui doit donner le même résultat (casse, accents, colonnes et choix vides, Not, in, ordre des colonnes vides, agrégats)
-    [DataverseFact]
+    [LiveFact]
     public async Task DelegationMatchesMemory()
     {
         var code = $"RT-{Guid.NewGuid():N}"[..12];
@@ -144,7 +144,7 @@ public class DataverseTests
         {
             foreach (var row in rows) Assert.IsNotType<ErrorValue>(await live.EvalAsync(null, $"Collect('Projets pp', {row})", true, null));
             var app = Fixtures.Load("Donnees");
-            var store = new Dataverse(new Uri(DataverseFactAttribute.Url!), app.Data).Store(app.Data.Sources.First(s => s.Name == "Projets pp"));
+            var store = new Dataverse(new Uri(LiveFactAttribute.Url!), app.Data).Store(app.Data.Sources.First(s => s.Name == "Projets pp"));
             var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>
             {
                 ["Projets pp"] = await store.QueryAsync(new TableQuery(new StartsWith("pptst_code", code), [], null)),
@@ -167,7 +167,7 @@ public class DataverseTests
     }
 
     // Écriture refusée par le serveur (lookup vers une ligne supprimée) : erreur ErrorKind.Sync, dans Errors
-    [DataverseFact]
+    [LiveFact]
     public async Task Rejected()
     {
         var code = $"RT-{Guid.NewGuid():N}"[..12];

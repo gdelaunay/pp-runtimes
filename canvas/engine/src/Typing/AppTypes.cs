@@ -97,6 +97,9 @@ sealed class AppTypes
         foreach (var e in app.Elements.Where(e => e.Kind == ElementKind.Control && e.Control == null)) _opaque.Add(e.Name);
 
         CanvasLibrary.AddFunctions(Config, new StudioEngine(Config));
+        foreach (var connector in app.Data.Connectors)
+            foreach (var operation in connector.Operations)
+                Config.AddFunction(ConnectorFunction.Create(connector, operation));
         _engine = new StudioEngine(Config);
 
         AddComponentFunctions();

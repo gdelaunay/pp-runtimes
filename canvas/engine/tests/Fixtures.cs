@@ -2,6 +2,7 @@
 // - Runtime et Donnees : écrites pour le runtime dans pp-toolkit (contrôles, composants, timers, fonctions canvas ; tables
 //   Dataverse avec données de test) ;
 // - TestStudio et Dataverse : copies d'apps de pp-toolkit, avec app.msapr (tests Test Studio, tables Dataverse et choix).
+// - Connecteurs : connecteur Office 365 Users (WADL du .msapr), réponses simulées (tests/connectors).
 using PpCanvas.Loading;
 using PpCanvas.Model;
 

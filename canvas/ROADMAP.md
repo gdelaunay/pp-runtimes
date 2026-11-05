@@ -26,12 +26,13 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Dataverse en direct** : en direct pour l'intégration, simulé (tables en mémoire) pour le hors ligne et la CI. Le paquet `Microsoft.PowerFx.Dataverse` est écarté : sa dernière version (1.3.2, mai 2025) est construite contre Power Fx 1.3.1 et ne se charge pas avec 1.8.1 (`DataverseDelegationParameters` : `TypeLoadException`), il dépend des internes du moteur (réservés aux assemblies signées par Microsoft) et passe par le SDK (`IOrganizationService`), pas par la Web API. Power Fx 1.8.1 fournit l'abstraction de délégation (`IDelegatableTableValue`, `DelegationParameters` et sa traduction OData, `TableDelegationInfo`), pas la réécriture des formules en requêtes : elle est écrite dans le runtime (`Runtime.Delegation`), et sert aussi aux bases locales. Une source de lignes par table (`Data/ITableStore`), sous la sémantique Dataverse du runtime : en mémoire, Dataverse en direct (Web API, `--dataverse`), puis une base locale à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)). Dans l'ordre :
-   1. **Connecteurs** (Office 365, SharePoint…) : `Microsoft.PowerFx.Connectors` appelle les vrais services par le service de connecteurs ; mode simulé à concevoir.
+1. **Connecteurs tabulaires** (listes SharePoint, SQL Server, Excel) : une source de lignes (`Data/ITableStore`) par connecteur, avec sa propre délégation (celle de SharePoint n'est pas celle de Dataverse) et son pendant simulé ; connecteurs personnalisés. Puis une base locale à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)).
 2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
 3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
 5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
+
+Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, sans les paquets Power Fx prévus pour : `Microsoft.PowerFx.Dataverse` (dernière version 1.3.2, mai 2025) est construit contre Power Fx 1.3.1 et ne se charge pas avec 1.8.1 (`DataverseDelegationParameters` : `TypeLoadException`), dépend des internes du moteur et passe par le SDK, pas par la Web API ; `Microsoft.PowerFx.Connectors` part de la description OpenAPI d'un connecteur, alors que l'app ne porte que sa WADL (celle de Studio). Power Fx 1.8.1 fournit l'abstraction de délégation (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture des formules en requêtes : elle est écrite dans le runtime (`Runtime.Delegation`), et servira aussi aux autres sources.
 
 ## À vérifier dans Power Apps
 
@@ -41,6 +42,7 @@ Comportements que la doc Microsoft ne tranche pas, implémentés au plus probabl
 - `Required` des colonnes `SystemRequired` (clé, propriétaire, état) : jamais requises par le runtime, pour `Validate` comme pour `DataSourceInfo` ;
 - `Errors` après un `Update` ou un `UpdateIf` en échec ;
 - agrégats délégués sans aucune valeur (`Sum`, `Min`, `Max` vides, `Average` en division par zéro, comme le moteur ; Dataverse renvoie 0) et `Average` d'une colonne entière (exacte ; Dataverse la tronque) ;
+- connecteurs : valeur d'une opération sans réponse (`true` dans le runtime), type d'erreur d'un appel refusé (`ErrorKind.Network`), image d'une réponse (texte en data URI) ;
 - `Ungroup` quand une colonne du groupe existe déjà dans la table : refusé au typage par le runtime, ce qui rend inutilisable l'`Ungroup` d'une relation Dataverse.
 
 ## Plus tard
@@ -57,6 +59,7 @@ Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 ## Pièges
 
 - **Délégation** : une source simulée doit sélectionner les mêmes lignes que Dataverse, sinon un test peut réussir à tort. La sémantique de Dataverse (casse, accents, colonnes vides, tri) est relevée en direct par `DataverseTests`, à étendre avec chaque nouvelle fonction déléguée.
+- **Réponses simulées** : vérifiées d'après les types de la WADL, pas d'après le comportement du service (champs remplis, erreurs) : un test en direct (`--env`) reste la référence.
 - **Rendu limité aux contrôles modernes** : les contrôles classiques ne sont pas Fluent, et une app qui en utilise se rendra mal. C'est une limite de périmètre assumée, qui borne la parité avec Power Apps. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
 
 ## Et autour (prospectif)

@@ -1,8 +1,8 @@
 // Exécution d'une canvas app sur l'interpréteur Power Fx : état (variables, collections, sources en mémoire, contexte des
 // écrans, valeurs saisies), propriétés des contrôles évaluées à la lecture, fonctions canvas à effets (ICanvasHost).
 // Types : ceux inférés par AppTypes. Contrôles : Runtime.Controls (saisie, listes), Runtime.Galleries, Runtime.Forms,
-// Runtime.Components, Runtime.Timers ; tables Dataverse : Runtime.Data ; autres fonctions canvas : Runtime.Functions.
-// Hors champ : connecteurs.
+// Runtime.Components, Runtime.Timers ; tables Dataverse : Runtime.Data ; connecteurs : Runtime.Connectors ; autres fonctions
+// canvas : Runtime.Functions.
 using System.Globalization;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Utils;
@@ -19,12 +19,14 @@ sealed record Trace(string Message, DateTime Timestamp);
 // Données et réglages d'une exécution : lignes de chaque table Dataverse (Testing/TestData : colonne → string, double, bool,
 // DateTime, Guid, liste de libellés pour un choix multiple ; choix en libellé, lookup en Guid de la ligne visée), champs de
 // User(), valeurs de Param(). Store : source des lignes de chaque table Dataverse (Data/Dataverse en direct) ; sans elle, en
-// mémoire avec Data
+// mémoire avec Data. Connectors : appels des connecteurs (simulés par les données de test, ou en direct) ; sans lui, aucun
+// appel simulé
 sealed record RunContext(
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Data,
     IReadOnlyDictionary<string, string> User,
     IReadOnlyDictionary<string, string> Params,
-    Func<DataSource, ITableStore>? Store = null)
+    Func<DataSource, ITableStore>? Store = null,
+    IConnectorService? Connectors = null)
 {
     public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
         new Dictionary<string, string>(), new Dictionary<string, string>());
@@ -163,6 +165,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         values.Add(_globalValues);
         var config = new RuntimeConfig(ReadOnlySymbolValues.Compose([.. values]));
         config.AddService<ICanvasHost>(this);
+        config.AddService<IConnectorHost>(this);
         config.AddService<ITracer>(this);
 
         _depth++;

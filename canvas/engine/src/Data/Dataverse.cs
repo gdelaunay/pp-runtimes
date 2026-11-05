@@ -1,6 +1,7 @@
 // Connexion à un environnement Dataverse (Web API v9.2). Jeton : DefaultAzureCredential (variables AZURE_TENANT_ID,
 // AZURE_CLIENT_ID et AZURE_CLIENT_SECRET d'un utilisateur d'application en CI, session az en dev), gardé jusqu'à son expiration.
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Azure.Core;
 using Azure.Identity;
 using PpCanvas.Model;
@@ -26,26 +27,12 @@ sealed class Dataverse
 
     public ITableStore Store(DataSource source) => new DataverseStore(_http, source, _data);
 
-    sealed class TokenHandler(TokenCredential credential, string scope) : DelegatingHandler(new HttpClientHandler())
+    // Identifiant de l'environnement Power Platform (connecteurs : Data/ConnectorClient)
+    public async Task<string> EnvironmentIdAsync()
     {
-        AccessToken _token;
-
-        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancel)
-        {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(cancel));
-            return base.Send(request, cancel);
-        }
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
-        {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(cancel));
-            return base.SendAsync(request, cancel);
-        }
-
-        string Token(CancellationToken cancel)
-        {
-            if (_token.ExpiresOn < DateTimeOffset.UtcNow.AddMinutes(5)) _token = credential.GetToken(new TokenRequestContext([scope]), cancel);
-            return _token.Token;
-        }
+        using var response = await _http.GetAsync("RetrieveCurrentOrganization(AccessType=@a)?@a=Microsoft.Dynamics.CRM.EndpointAccessType'Default'");
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("Detail").GetProperty("EnvironmentId").GetString()!;
     }
 }

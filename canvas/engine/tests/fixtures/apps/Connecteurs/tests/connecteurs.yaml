@@ -1,0 +1,21 @@
+Suite: Connecteurs
+Cases:
+  - Name: Profil
+    Steps:
+      - Assert(Label1.Text = "Alice Martin")
+      - Assert(CountRows('Utilisateursd’Office365'.MyProfileV2().businessPhones) = 1)
+      - Assert(Year('Utilisateursd’Office365'.MyProfileV2().hireDate) = 2024)
+  - Name: Arguments
+    Steps:
+      - Assert('Utilisateursd’Office365'.UserProfileV2("bob@contoso.com").jobTitle = "Comptable")
+      - Assert(CountRows('Utilisateursd’Office365'.SearchUserV2({searchTerm:"a"}).value) = 2)
+      - Assert(IsBlank(Last('Utilisateursd’Office365'.SearchUserV2({searchTerm:"a"}).value).Mail))
+  - Name: Erreurs
+    Steps:
+      - Assert(IsError('Utilisateursd’Office365'.UserProfileV2("eve@contoso.com")))
+      - Assert(IfError('Utilisateursd’Office365'.UserProfileV2("eve@contoso.com").displayName, FirstError.Message) = "Utilisateur introuvable")
+      - Assert(IsError('Utilisateursd’Office365'.SearchUserV2({searchTerm:"z"})))
+  - Name: Écriture
+    Steps:
+      - Set(ok, 'Utilisateursd’Office365'.UpdateMyProfile({aboutMe:"Bonjour"}))
+      - Assert(ok)

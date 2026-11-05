@@ -1,6 +1,6 @@
 // Tests Test Studio d'une app : tests/<suite>.yaml (une suite par fichier), tests/_app.yaml (propriétés globales :
 // OnTestCaseStart, OnTestCaseComplete, OnTestSuiteComplete), et pour l'exécution locale tests/_runtime.yaml (User(), Param())
-// et tests/data (TestData). Format : docs/tests.md de pp-toolkit. Sans Id, une suite ou un cas est identifié par son nom.
+// tests/data (TestData) et tests/connectors (ConnectorData). Format : docs/tests.md de pp-toolkit. Sans Id, une suite ou un cas est identifié par son nom.
 using PpCanvas.Execution;
 using PpCanvas.Loading;
 using PpCanvas.Model;
@@ -45,7 +45,8 @@ static class TestLoader
         var properties = File.Exists(appFile) ? Read<Dictionary<string, string>?>(appFile) : null;
         var suites = Directory.EnumerateFiles(dir, "*.yaml").Where(f => f != appFile && f != runtimeFile).Order(StringComparer.Ordinal).Select(Suite).ToList();
         var (user, parameters) = File.Exists(runtimeFile) ? Runtime(runtimeFile) : ([], []);
-        return new AppTests(properties ?? [], suites, new RunContext(TestData.Load(appDir, app.Data), user, parameters));
+        return new AppTests(properties ?? [], suites,
+            new RunContext(TestData.Load(appDir, app.Data), user, parameters, Connectors: ConnectorData.Load(appDir, app.Data)));
     }
 
     // _runtime.yaml : User (FullName, Email, Image, EntraObjectId) et Params (nom: valeur), valeurs simples

@@ -23,6 +23,8 @@
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
     <Publicize Include="Microsoft.PowerFx.Core" />
     <Publicize Include="Microsoft.PowerFx.Interpreter" />
+    <!-- Objet non typé lu dans du JSON (réponses des connecteurs) -->
+    <Publicize Include="Microsoft.PowerFx.Json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,4 +1,5 @@
-// Archive .msapr d'une app (zip écrit par Studio) : sources de données (colonnes, contraintes, défauts), choix Dataverse, thèmes modernes
+// Archive .msapr d'une app (zip écrit par Studio) : sources de données (colonnes, contraintes, défauts), connecteurs (Loading/Wadl),
+// choix Dataverse, thèmes modernes
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -26,6 +27,7 @@ sealed class Msapr(string file)
     public AppData Data()
     {
         var sources = new List<DataSource>();
+        var connectors = new List<Connector>();
         var optionSets = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         var optionValues = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
         var booleanSets = new HashSet<string>(StringComparer.Ordinal);
@@ -42,11 +44,16 @@ sealed class Msapr(string file)
             var name = Str(s["Name"]);
             var type = Str(s["Type"]);
             if (name == null || type is "OptionSetInfo" or "ViewInfo") continue;
+            if (type == "ServiceInfo" && Str(s["WadlMetadata"]?["WadlXml"]) is { } wadl)
+            {
+                connectors.Add(Wadl.Read(name, Str(s["ApiId"])?.Split('/')[^1] ?? name, wadl));
+                continue;
+            }
             var definition = type == "NativeCDSDataSourceInfo" ? Embedded(s["TableDefinition"]) : null;
             var meta = Embedded(definition?["EntityMetadata"]);
             if (meta?["Attributes"] is not JsonArray attributes)
             {
-                // Connecteur, Excel, table sans métadonnées : nom connu, non typé
+                // Excel, table sans métadonnées : nom connu, non typé
                 if (!sources.Any(x => x.Name == name)) sources.Add(new DataSource(name, null, null));
                 continue;
             }
@@ -94,7 +101,7 @@ sealed class Msapr(string file)
             sources.Add(new DataSource(name, Str(s["LogicalName"]) ?? Str(meta["LogicalName"]), columns,
                 Str(meta["PrimaryIdAttribute"]), Str(meta["PrimaryNameAttribute"]), Str(s["EntitySetName"])));
         }
-        return new AppData(sources, optionSets, optionValues, booleanSets);
+        return new AppData(sources, connectors, optionSets, optionValues, booleanSets);
     }
 
     // Valeur par défaut (Defaults) : booléen, choix en libellé (DefaultFormValue -1 : aucune)

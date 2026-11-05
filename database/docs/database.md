@@ -2,7 +2,7 @@
 
 Nom de travail : **DataWorld**. Une base locale dont la surface est celle qu'une canvas app attend de Dataverse (tables typées, choix, lookups, relations, écritures, requêtes OData), sur du SQL ouvert, sans service Microsoft dans la chaîne. Usage : mettre une base locale à la place des tables Dataverse d'une app, pour le dev, les tests, la CI, le hors ligne.
 
-Il se branche sur le [runtime canvas](../../canvas/README.md) par la source de lignes des tables Dataverse (`Data/ITableStore` du moteur) : les tables en mémoire d'aujourd'hui, Dataverse en direct ([ROADMAP](../../canvas/ROADMAP.md), étape 1) et DataWorld en sont trois implémentations, sous la même sémantique Dataverse du runtime, et partagent la même délégation.
+Il se branche sur le [runtime canvas](../../canvas/README.md) par la source de lignes des tables Dataverse (`Data/ITableStore` du moteur) : les tables en mémoire, Dataverse en direct et DataWorld en sont trois implémentations, sous la même sémantique Dataverse du runtime, et partagent la même délégation.
 
 ## Ce que DataWorld n'est pas
 
@@ -98,7 +98,7 @@ Dynamics, règles métier et workflows côté serveur, plug-ins, sécurité par 
 
 ## Ordre de travail
 
-Après l'étape 1 de la ROADMAP canvas (Dataverse en direct, délégation) :
+Le runtime ayant Dataverse en direct et la délégation ([ROADMAP](../../canvas/ROADMAP.md), étape 1) :
 
 1. schéma → DDL SQLite : types, clé GUID, `rowversion`, audit, propriétaire ;
 2. pilote de niveau 0 (lecture, puis évaluation par le moteur), branché sur les tests du runtime avec les données de test ;

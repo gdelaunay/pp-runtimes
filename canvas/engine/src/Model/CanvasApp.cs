@@ -52,19 +52,20 @@ sealed record ComponentFunction(string Returns, IReadOnlyList<Parameter> Params,
 
 sealed record Parameter(string Name, string Type);
 
-// Sources de données de l'app et choix Dataverse (nom dans les formules → libellés) ; OptionValues : valeur Dataverse →
-// libellé, par choix ; BooleanOptionSets : choix Oui/Non
+// Sources de données de l'app, connecteurs et choix Dataverse (nom dans les formules → libellés) ; OptionValues : valeur
+// Dataverse → libellé, par choix ; BooleanOptionSets : choix Oui/Non
 sealed record AppData(
     IReadOnlyList<DataSource> Sources,
+    IReadOnlyList<Connector> Connectors,
     IReadOnlyDictionary<string, IReadOnlyList<string>> OptionSets,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> OptionValues,
     IReadOnlySet<string> BooleanOptionSets)
 {
-    public static readonly AppData Empty = new([], new Dictionary<string, IReadOnlyList<string>>(),
+    public static readonly AppData Empty = new([], [], new Dictionary<string, IReadOnlyList<string>>(),
         new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>());
 }
 
-// Table Dataverse typée (Columns) ou source opaque (connecteur, Excel, thème… : Columns null). PrimaryKey et PrimaryName :
+// Table Dataverse typée (Columns) ou source opaque (Excel, thème… : Columns null). PrimaryKey et PrimaryName :
 // noms logiques de la clé et du nom principal ; EntitySet : nom du jeu d'entités
 sealed record DataSource(string Name, string? LogicalName, IReadOnlyList<Column>? Columns,
     string? PrimaryKey = null, string? PrimaryName = null, string? EntitySet = null);
