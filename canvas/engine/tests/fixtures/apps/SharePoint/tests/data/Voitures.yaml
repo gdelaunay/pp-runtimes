@@ -1,0 +1,15 @@
+Table: test_transformation_Voitures
+Records:
+  - Title: Clio
+    cr96f_marque: Renault
+    cr96f_kilometrage: 12000
+    cr96f_moteur: Essence
+  - Title: Transit
+    cr96f_marque: Ford
+    cr96f_kilometrage: 26664
+    cr96f_moteur: Diesel
+  - Id: 10
+    Title: Zoé
+    cr96f_marque: Renault
+    cr96f_kilometrage: 30500
+    cr96f_moteur: { Value: Électrique }

@@ -48,6 +48,28 @@ public class TestDataTests
         finally { Directory.Delete(dir, true); }
     }
 
+    // Liste SharePoint : clé numérique, colonne record par sa valeur ou ses champs
+    [Fact]
+    public void ListRows()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var data = Directory.CreateDirectory(Path.Combine(dir, "tests", "data")).FullName;
+            File.WriteAllText(Path.Combine(data, "Voitures.yaml"),
+                "Table: test_transformation_Voitures\nRecords:\n  - Id: x\n    cr96f_moteur: { Valeur: Diesel }\n  - cr96f_moteur: Diesel\n");
+            var app = Fixtures.Load("SharePoint");
+            var e = Assert.Throws<InvalidDataException>(() => TestData.Load(dir, app.Data));
+            Assert.Contains("tests/data/Voitures.yaml:3 : ID : nombre attendu", e.Message);
+            Assert.Contains("tests/data/Voitures.yaml:3 : cr96f_moteur : champ Valeur inconnu (Value)", e.Message);
+            File.WriteAllText(Path.Combine(data, "Voitures.yaml"), "Table: test_transformation_Voitures\nRecords:\n  - cr96f_moteur: Diesel\n  - Id: 7\n");
+            var rows = TestData.Load(dir, app.Data)["test_transformation_Voitures"];
+            Assert.Equal(8.0, rows[0]["ID"]);
+            Assert.Equal("Diesel", ((IReadOnlyDictionary<string, object>)rows[0]["field_8"])["Value"]);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public void RuntimeSettings()
     {

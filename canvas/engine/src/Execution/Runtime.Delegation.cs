@@ -5,6 +5,8 @@
 // plus), et rien ne se compose après un nombre de lignes fixé (FirstN, LookUp, First). Conditions traduisibles : comparaison
 // d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un lookup) à une valeur qui ne dépend pas de la ligne,
 // IsBlank, StartsWith, in (texte contenu, liste de valeurs), And, Or, Not. Tri : colonnes texte, nombre, booléen, date, guid.
+// Sur une liste SharePoint : Filter, LookUp, Sort, SortByColumns, FirstN et First seulement, avec les fonctions de filtre et
+// les tris que Studio a enregistrés comme ceux de la source et de chaque colonne (Model/Tabular) ; IsBlank jamais délégué.
 // Réécriture de l'IR : l'appel délégué devient __Query(T, valeurs…) (LookUp(__Query(…), true, résultat?), First(__Query(…)))
 // ou __Aggregate(T, valeurs…) ; les valeurs (sous-expressions indépendantes de la ligne) restent évaluées par le moteur.
 using Microsoft.PowerFx;
@@ -47,10 +49,12 @@ sealed partial class Runtime
             var visited = base.Visit(node, context);
             if (visited is not CallNode call || call.Args.Count == 0 || PlanOf(call.Args[0]) is not { } plan) return visited;
             var builder = new Builder(runtime, plan, call.Scope);
+            // Liste SharePoint : ni recherche, ni comptage, ni agrégat délégués (doc Microsoft : délégation de SharePoint)
+            var list = plan.Source.Tabular != null;
             switch (call.Function.Name)
             {
                 case "Filter" when builder.Where(call.Args.Skip(1)):
-                case "Search" when builder.Search([.. call.Args.Skip(1)]):
+                case "Search" when !list && builder.Search([.. call.Args.Skip(1)]):
                 case "Sort" when builder.Sort([.. call.Args.Skip(1)]):
                 case "SortByColumns" when builder.SortByColumns([.. call.Args.Skip(1)]):
                 case "FirstN" when builder.Top(call.Args.Count > 1 ? call.Args[1] : null):
@@ -60,11 +64,11 @@ sealed partial class Runtime
                     return new CallNode(call.IRContext, call.Function, call.Scope, [Query(builder.Plan), always, .. call.Args.Skip(2)]);
                 case "First" when builder.Top(null):
                     return new CallNode(call.IRContext, call.Function, [Query(builder.Plan)]);
-                case "CountRows":
+                case "CountRows" when !list:
                     return Aggregated(call, plan, Aggregate.Count, null);
-                case "CountIf" when builder.Where(call.Args.Skip(1)):
+                case "CountIf" when !list && builder.Where(call.Args.Skip(1)):
                     return Aggregated(call, builder.Plan, Aggregate.Count, null);
-                case "Sum" or "Average" or "Min" or "Max" when call.Args.Count == 2 && builder.Aggregable(call.Args[1]) is { } column:
+                case "Sum" or "Average" or "Min" or "Max" when !list && call.Args.Count == 2 && builder.Aggregable(call.Args[1]) is { } column:
                     return Aggregated(call, plan, Enum.Parse<Aggregate>(call.Function.Name), column.Name);
                 default:
                     return call;
@@ -177,30 +181,30 @@ sealed partial class Runtime
                     return Condition(lazy.Child);
                 case CallNode { Function.Name: "And" or "Or" } call:
                     var parts = call.Args.Select(Condition).ToList();
-                    if (parts.Any(p => p == null)) return null;
+                    if (parts.Any(p => p == null) || !Allows(call.Function.Name.ToLowerInvariant())) return null;
                     return call.Function.Name == "And"
                         ? values => new All([.. parts.Select(p => p!(values))])
                         : values => new Any([.. parts.Select(p => p!(values))]);
                 case CallNode { Function.Name: "Not", Args: [var arg] }:
-                    return Condition(arg) is { } inner ? values => new Not(inner(values)) : null;
-                case CallNode { Function.Name: "IsBlank", Args: [var arg] } when Column(arg) is { } column:
+                    return Condition(arg) is { } inner && Allows("not") ? values => new Not(inner(values)) : null;
+                case CallNode { Function.Name: "IsBlank", Args: [var arg] } when Column(arg) is { } column && Allows("isblank", column):
                     return _ => new Comparison(column.Name, Op.Eq, null);
                 case CallNode { Function.Name: "StartsWith", Args: [var text, var prefix] }
-                    when Column(text) is { Type: "Text" } column && Value(prefix, column) is { } i:
+                    when Column(text) is { Type: "Text" } column && Allows("startswith", column) && Value(prefix, column) is { } i:
                     return values => new StartsWith(column.Name, values[i] as string ?? "");
                 // "texte" in Colonne : texte contenu
                 case IRBinaryOpNode { Op: BinaryOpKind.InText } binary
-                    when Column(binary.Right) is { Type: "Text" } column && Value(binary.Left, column) is { } i:
+                    when Column(binary.Right) is { Type: "Text" } column && Allows("contains", column) && Value(binary.Left, column) is { } i:
                     return values => new Contains(column.Name, values[i] as string ?? "");
                 // Colonne in [valeurs] : l'une des valeurs ; aucune : aucune ligne
                 case IRBinaryOpNode { Op: BinaryOpKind.InScalarTable } binary when Column(binary.Left) is { } column
-                    && Value(binary.Right, v => v is TableValue t ? Rows(t).Select(r => Raw(column, r.Fields.First().Value)).ToList() : null)
+                    && Allows("or") && Allows("eq", column) && Value(binary.Right, v => v is TableValue t ? Rows(t).Select(r => Raw(column, r.Fields.First().Value)).ToList() : null)
                         is { } i:
                     return values => new Any([.. ((IEnumerable<object?>?)values[i] ?? []).Select(v => new Comparison(column.Name, Op.Eq, v))]);
                 case IRBinaryOpNode binary when Operator(binary.Op) is { } op:
-                    if (Column(binary.Left) is { } left && Value(binary.Right, left) is { } r)
+                    if (Column(binary.Left) is { } left && Allows(op.ToString().ToLowerInvariant(), left) && Value(binary.Right, left) is { } r)
                         return values => new Comparison(left.Name, op, values[r]);
-                    if (Column(binary.Right) is { } right && Value(binary.Left, right) is { } l)
+                    if (Column(binary.Right) is { } right && Allows(Flip(op).ToString().ToLowerInvariant(), right) && Value(binary.Left, right) is { } l)
                         return values => new Comparison(right.Name, Flip(op), values[l]);
                     return null;
                 default:
@@ -222,7 +226,13 @@ sealed partial class Runtime
         Column? Find(string name, params string[] types) =>
             plan.Source.Columns!.FirstOrDefault(c => c.Name == name && (types.Length == 0 || types.Contains(c.Type)));
 
-        static Column? Sortable(Column? column) => column?.Type is "Text" or "Number" or "Boolean" or "Date" or "DateTime" or "Guid" ? column : null;
+        // Fonction de filtre exécutée par la source : toutes pour Dataverse (types des colonnes vérifiés ci-dessus), celles des
+        // capacités pour une liste, sur la source et sur la colonne ; IsBlank jamais délégué sur une liste
+        bool Allows(string function, Column? column = null) => plan.Source.Tabular is not { } list
+            || list.Functions.Contains(function) && (column == null || list.Filters.GetValueOrDefault(column.Name)?.Contains(function) == true);
+
+        Column? Sortable(Column? column) => column?.Type is "Text" or "Number" or "Boolean" or "Date" or "DateTime" or "Guid"
+            && plan.Source.Tabular?.Sortable.Contains(column.Name) != false ? column : null;
 
         static object Descending(FormulaValue order) =>
             string.Equals(order is OptionSetValue o ? o.Option : (order as StringValue)?.Value, "Descending", StringComparison.OrdinalIgnoreCase);
@@ -288,7 +298,7 @@ sealed partial class Runtime
 
         public async Task<FormulaValue> InvokeAsync(FunctionInvokeInfo info, CancellationToken cancel)
         {
-            if (info.Args[0] is not DataverseTable table) return Error($"{Name} : table Dataverse attendue", info.ReturnType);
+            if (info.Args[0] is not SourceTable table) return Error($"{Name} : table Dataverse attendue", info.ReturnType);
             var query = plan.Query([.. plan.Converters.Select((convert, i) => convert(info.Args[i + 1]))]);
             return aggregate is { } a ? await table.AggregateAsync(query, a, column, info.ReturnType) : await table.QueryAsync(query);
         }

@@ -1,14 +1,18 @@
-// Lignes en mémoire, partant des données de test : une table Dataverse simulée. Comme Dataverse (vérifié en direct,
-// DataverseTests) : lecture non déléguée plafonnée, agrégat refusé au-delà de ITableStore.MaxAggregateRows lignes, textes comparés sans tenir compte de la casse ni des accents, colonne vide
-// différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs ; la clé d'une ligne ne change pas, ligne
-// introuvable refusée.
+// Lignes en mémoire, partant des données de test : une table Dataverse ou une liste SharePoint simulée. Comme la source (vérifié
+// en direct, DataverseTests et SharePointTests) : lecture non déléguée plafonnée, agrégat refusé au-delà de
+// ITableStore.MaxAggregateRows lignes, textes comparés sans tenir compte de la casse, ni des accents dans Dataverse (SharePoint
+// en tient compte), colonne vide différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs ; la clé
+// d'une ligne ne change pas (générée à l'ajout : GUID dans Dataverse, numéro suivant dans SharePoint), ligne introuvable refusée.
 using System.Globalization;
+using PpCanvas.Model;
 
 namespace PpCanvas.Data;
 
-sealed class MemoryStore(string key, IEnumerable<IReadOnlyDictionary<string, object>> rows) : ITableStore
+sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<string, object>> rows) : ITableStore
 {
+    readonly string _key = source.PrimaryKey!;
     readonly List<Dictionary<string, object>> _rows = [.. rows.Select(Copy)];
+    readonly CompareOptions _text = source.Tabular == null ? CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace : CompareOptions.IgnoreCase;
 
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => [.. _rows.Take(ITableStore.MaxRows).Select(Copy)];
 
@@ -36,7 +40,7 @@ sealed class MemoryStore(string key, IEnumerable<IReadOnlyDictionary<string, obj
     }
 
     // Vide avant toute valeur, inversé en ordre décroissant
-    static int Compare(IReadOnlyList<Order> orders, Dictionary<string, object> a, Dictionary<string, object> b)
+    int Compare(IReadOnlyList<Order> orders, Dictionary<string, object> a, Dictionary<string, object> b)
     {
         foreach (var order in orders)
         {
@@ -51,24 +55,24 @@ sealed class MemoryStore(string key, IEnumerable<IReadOnlyDictionary<string, obj
     {
         var row = new Dictionary<string, object>(StringComparer.Ordinal);
         Apply(row, values);
-        row.TryAdd(key, Guid.NewGuid());
+        row.TryAdd(_key, source.Tabular == null ? Guid.NewGuid() : _rows.Select(r => r.GetValueOrDefault(_key)).OfType<double>().DefaultIfEmpty().Max() + 1);
         _rows.Add(row);
         return Task.FromResult<IReadOnlyDictionary<string, object>>(Copy(row));
     }
 
-    public Task UpdateAsync(Guid id, IReadOnlyDictionary<string, object?> changes)
+    public Task UpdateAsync(object id, IReadOnlyDictionary<string, object?> changes)
     {
-        Apply(Find(id), changes.Where(c => c.Key != key));
+        Apply(Find(id), changes.Where(c => c.Key != _key));
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(Guid id)
+    public Task DeleteAsync(object id)
     {
         _rows.Remove(Find(id));
         return Task.CompletedTask;
     }
 
-    Dictionary<string, object> Find(Guid id) => _rows.FirstOrDefault(r => r.GetValueOrDefault(key) is Guid g && g == id)
+    Dictionary<string, object> Find(object id) => _rows.FirstOrDefault(r => Equals(r.GetValueOrDefault(_key), id))
         ?? throw new RejectedException($"{id} : ligne introuvable");
 
     static Dictionary<string, object> Copy(IReadOnlyDictionary<string, object> row) => new(row, StringComparer.Ordinal);
@@ -80,16 +84,14 @@ sealed class MemoryStore(string key, IEnumerable<IReadOnlyDictionary<string, obj
             else row[column] = value;
     }
 
-    const CompareOptions Text = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
-
-    static bool Matches(Condition condition, IReadOnlyDictionary<string, object> row) => condition switch
+    bool Matches(Condition condition, IReadOnlyDictionary<string, object> row) => condition switch
     {
         All all => all.Conditions.All(c => Matches(c, row)),
         Any any => any.Conditions.Any(c => Matches(c, row)),
         Not not => !Matches(not.Condition, row),
         StartsWith s => row.GetValueOrDefault(s.Column) is string text
-            && CultureInfo.InvariantCulture.CompareInfo.IsPrefix(text, s.Prefix, Text),
-        Contains c => row.GetValueOrDefault(c.Column) is string text && CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, c.Text, Text) >= 0,
+            && CultureInfo.InvariantCulture.CompareInfo.IsPrefix(text, s.Prefix, _text),
+        Contains c => row.GetValueOrDefault(c.Column) is string text && CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, c.Text, _text) >= 0,
         Comparison { Value: null } c => row.ContainsKey(c.Column) == (c.Op == Op.Ne),
         Comparison { Op: Op.Ne } c when !row.ContainsKey(c.Column) => true,
         Comparison c => row.GetValueOrDefault(c.Column) is { } value && Compare(value, c.Value) is { } order && c.Op switch
@@ -104,9 +106,9 @@ sealed class MemoryStore(string key, IEnumerable<IReadOnlyDictionary<string, obj
         _ => false,
     };
 
-    static int? Compare(object value, object other) => (value, other) switch
+    int? Compare(object value, object other) => (value, other) switch
     {
-        (string a, string b) => string.Compare(a, b, CultureInfo.InvariantCulture, Text),
+        (string a, string b) => string.Compare(a, b, CultureInfo.InvariantCulture, _text),
         (double a, double b) => a.CompareTo(b),
         (bool a, bool b) => a.CompareTo(b),
         (DateTime a, DateTime b) => a.CompareTo(b),

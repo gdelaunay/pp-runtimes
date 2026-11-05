@@ -65,20 +65,28 @@ sealed record AppData(
         new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>());
 }
 
-// Table Dataverse typée (Columns) ou source opaque (Excel, thème… : Columns null). PrimaryKey et PrimaryName :
-// noms logiques de la clé et du nom principal ; EntitySet : nom du jeu d'entités
+// Table typée (Columns) : Dataverse, ou liste d'un connecteur tabulaire (Tabular : SharePoint) ; sinon source opaque (Excel,
+// thème… : Columns null). PrimaryKey et PrimaryName : noms logiques de la clé (GUID dans Dataverse, nombre dans SharePoint) et
+// du nom principal ; EntitySet : nom du jeu d'entités Dataverse
 sealed record DataSource(string Name, string? LogicalName, IReadOnlyList<Column>? Columns,
-    string? PrimaryKey = null, string? PrimaryName = null, string? EntitySet = null);
+    string? PrimaryKey = null, string? PrimaryName = null, string? EntitySet = null, Tabular? Tabular = null);
+
+// Liste d'un connecteur tabulaire (Loading/Cdp) : API (shared_sharepointonline), jeu de données (site) et table (identifiant
+// de la liste). Délégation, d'après les capacités que Studio enregistre : Functions, fonctions de filtre de la source (eq,
+// startswith, and…) ; Filters, celles de chaque colonne filtrable ; Sortable, colonnes triables
+sealed record Tabular(string Api, string Dataset, string Table, IReadOnlySet<string> Functions,
+    IReadOnlyDictionary<string, IReadOnlySet<string>> Filters, IReadOnlySet<string> Sortable);
 
 // Type : Text, Number, Boolean, DateTime, Date, Guid, Image, File, Untyped, Lookup et Relation (Targets : tables liées),
-// Choice et Choices (OptionSet : nom du choix). Logical : nom logique d'un lookup (Name : sa propriété de navigation).
+// Choice et Choices (OptionSet : nom du choix), Record (Fields : ses champs ; choix, personne, image de SharePoint). Logical : nom logique d'un lookup (Name : sa propriété de navigation).
 // Required, MaxLength, MinValue, MaxValue : contraintes (DataSourceInfo, Validate, rejet à l'écriture) ; Required : colonne
 // exigée de l'app (ApplicationRequired), pas celles que Dataverse remplit (SystemRequired : clé, propriétaire, état). Default : valeur par défaut
 // (Defaults), booléen ou libellé d'un choix. Referencing : nom logique du lookup visé par une relation 1-N
-// (ReferencingAttribute du .msapr). Navigation : propriété de navigation d'un lookup dans la Web API (@odata.bind)
+// (ReferencingAttribute du .msapr). Navigation : propriété de navigation d'un lookup dans la Web API (@odata.bind).
+// ReadOnly : remplie par la source, jamais écrite (ID, Created… de SharePoint)
 sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null,
     string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null, object? Default = null,
-    string? Referencing = null, string? Navigation = null)
+    string? Referencing = null, string? Navigation = null, IReadOnlyList<Column>? Fields = null, bool ReadOnly = false)
 {
     // Noms sous lesquels la colonne est désignée : formules, nom logique, nom d'affichage
     public IEnumerable<string> Names => new[] { Name, Logical, Display }.OfType<string>();

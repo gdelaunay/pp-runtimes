@@ -3,7 +3,8 @@
 //   Dataverse avec données de test) ;
 // - TestStudio et Dataverse : copies d'apps de pp-toolkit, avec app.msapr (tests Test Studio, tables Dataverse et choix).
 // - Connecteurs : connecteur Office 365 Users (WADL du .msapr), réponses simulées (tests/connectors) ;
-// - ConnecteurPerso : connecteur personnalisé (jsonplaceholder, corps de requête aplati en arguments), réponses simulées.
+// - ConnecteurPerso : connecteur personnalisé (jsonplaceholder, corps de requête aplati en arguments), réponses simulées ;
+// - SharePoint : liste SharePoint (schéma et capacités du .msapr), données de test.
 using PpCanvas.Loading;
 using PpCanvas.Model;
 

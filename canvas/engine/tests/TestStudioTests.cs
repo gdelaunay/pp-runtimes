@@ -85,6 +85,10 @@ public class TestStudioTests
         { "Connecteurs", "Écriture", "Passed" },
         { "ConnecteurPerso", "Lecture", "Passed" },
         { "ConnecteurPerso", "Corps aplati", "Passed" },
+        { "SharePoint", "Galerie filtrée", "Passed" },
+        { "SharePoint", "Choix et nombres", "Passed" },
+        { "SharePoint", "Clé numérotée", "Passed" },
+        { "SharePoint", "Écritures", "Passed" },
     };
 
     static readonly Dictionary<string, Task<List<SuiteReport>>> Reports = [];
@@ -112,7 +116,7 @@ public class TestStudioTests
     }
 
     // Tous les cas des apps de test ont un statut attendu ; aucune suite en erreur (OnTestSuiteComplete)
-    [Theory, InlineData("Runtime"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso")]
+    [Theory, InlineData("Runtime"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso"), InlineData("SharePoint")]
     public async Task AllCasesCovered(string app)
     {
         var expected = Cases.Select(row => (object[])row).Where(d => (string)d[0] == app).Select(d => (string)d[1]);

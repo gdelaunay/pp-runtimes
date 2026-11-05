@@ -95,7 +95,7 @@ public class ConnectorTests
         var app = Fixtures.Load(fixture);
         var credential = new DefaultAzureCredential();
         var environment = await new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Connectors)!), app.Data, credential).EnvironmentIdAsync();
-        return new Runtime(app, [], RunContext.Empty with { Connectors = new ConnectorClient(environment, credential) });
+        return new Runtime(app, [], RunContext.Empty with { Connectors = new ConnectorClient(new Connections(environment, credential)) });
     }
 
     // Profil du compte et utilisateur inconnu, lus par le service de connecteurs

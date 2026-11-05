@@ -1,7 +1,7 @@
 // pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url>] : joue les tests Test Studio (tests/*.yaml) de la
 // canvas app sur le runtime. --junit : écrit aussi le rapport JUnit (Testing/JUnitReport) ; --env : URL Dataverse d'un
-// environnement, où les tables Dataverse sont lues (Data/Dataverse) et les connecteurs appelés (Data/ConnectorClient) au
-// lieu des données de test et des réponses simulées.
+// environnement, où les tables Dataverse (Data/Dataverse) et les listes SharePoint (Data/SharePointStore) sont lues et les
+// connecteurs appelés (Data/ConnectorClient), au lieu des données de test et des réponses simulées.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
 using System.Text;
 using Azure.Identity;
@@ -30,8 +30,16 @@ try
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) throw new InvalidDataException($"--env : URL attendue ({url})");
         var credential = new DefaultAzureCredential();
         var dataverse = new Dataverse(uri, app.Data, credential);
-        var connectors = app.Data.Connectors.Count > 0 ? new ConnectorClient(await dataverse.EnvironmentIdAsync(), credential) : null;
-        tests = tests with { Context = tests.Context with { Store = dataverse.Store, Connectors = connectors ?? tests.Context.Connectors } };
+        var connections = app.Data.Connectors.Count > 0 || app.Data.Sources.Any(s => s.Tabular != null)
+            ? new Connections(await dataverse.EnvironmentIdAsync(), credential) : null;
+        tests = tests with
+        {
+            Context = tests.Context with
+            {
+                Store = source => source.Tabular != null ? new SharePointStore(connections!, source) : dataverse.Store(source),
+                Connectors = connections != null ? new ConnectorClient(connections) : tests.Context.Connectors,
+            },
+        };
     }
     suites = await new TestRunner(app, tests).RunAsync();
     if (options.TryGetValue("--junit", out var junit)) JUnitReport.Write(suites, junit);

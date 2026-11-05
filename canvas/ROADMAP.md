@@ -26,7 +26,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Connecteurs tabulaires** (listes SharePoint, SQL Server, Excel) : une source de lignes (`Data/ITableStore`) par connecteur, avec sa propre délégation (celle de SharePoint n'est pas celle de Dataverse) et son pendant simulé. Puis une base locale à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)).
+1. **Autres connecteurs tabulaires** (SQL Server, Excel) : comme SharePoint, une source de lignes (`Data/ITableStore`) d'après le schéma et les capacités du `.msapr`, sa sémantique relevée en direct, et son pendant simulé ; colonnes tableau et recherches de SharePoint. Puis une base locale à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)).
 2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
 3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
@@ -42,6 +42,7 @@ Comportements que la doc Microsoft ne tranche pas, implémentés au plus probabl
 - `Required` des colonnes `SystemRequired` (clé, propriétaire, état) : jamais requises par le runtime, pour `Validate` comme pour `DataSourceInfo` ;
 - `Errors` après un `Update` ou un `UpdateIf` en échec ;
 - agrégats délégués sans aucune valeur (`Sum`, `Min`, `Max` vides, `Average` en division par zéro, comme le moteur ; Dataverse renvoie 0) et `Average` d'une colonne entière (exacte ; Dataverse la tronque) ;
+- SharePoint : délégation de `IsBlank` (non délégué par le runtime, alors que la source sait filtrer sur `eq null`) et de `FirstN` ;
 - connecteurs : valeur d'une opération sans réponse (`true` dans le runtime), type d'erreur d'un appel refusé (`ErrorKind.Network`), image d'une réponse (texte en data URI) ;
 - `Ungroup` quand une colonne du groupe existe déjà dans la table : refusé au typage par le runtime, ce qui rend inutilisable l'`Ungroup` d'une relation Dataverse.
 
@@ -58,7 +59,7 @@ Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 
 ## Pièges
 
-- **Délégation** : une source simulée doit sélectionner les mêmes lignes que Dataverse, sinon un test peut réussir à tort. La sémantique de Dataverse (casse, accents, colonnes vides, tri) est relevée en direct par `DataverseTests`, à étendre avec chaque nouvelle fonction déléguée.
+- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort. La sémantique de chaque source (casse, accents, colonnes vides, tri) est relevée en direct, par `DataverseTests` et `SharePointTests`, à étendre avec chaque nouvelle fonction déléguée.
 - **Réponses simulées** : vérifiées d'après les types de la WADL, pas d'après le comportement du service (champs remplis, erreurs) : un test en direct (`--env`) reste la référence.
 - **Rendu limité aux contrôles modernes** : les contrôles classiques ne sont pas Fluent, et une app qui en utilise se rendra mal. C'est une limite de périmètre assumée, qui borne la parité avec Power Apps. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
 

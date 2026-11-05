@@ -1,7 +1,8 @@
 // Données de test d'une app : tests/data/*.yaml et *.csv, au format de `pp data` (docs/data.md de pp-toolkit), un fichier par
-// table Dataverse (fichiers commençant par « _ » ignorés). Lues et vérifiées d'après les tables de l'app (.msapr), toutes les
-// erreurs levées ensemble avant l'exécution. Sortie (RunContext.Data) : lignes par table ; choix en libellé, lookup en GUID de
-// la ligne visée, clé primaire toujours renseignée (générée à défaut).
+// table Dataverse ou liste SharePoint (fichiers commençant par « _ » ignorés). Lues et vérifiées d'après les tables de l'app
+// (.msapr), toutes les erreurs levées ensemble avant l'exécution. Sortie (RunContext.Data) : lignes par table ; choix en
+// libellé, lookup en GUID de la ligne visée, colonne record (choix SharePoint…) par sa valeur (Value) ou { champ: valeur } ;
+// clé primaire toujours renseignée (générée à défaut : GUID, ou numéro suivant d'une liste).
 // Table : clé Table du YAML, sinon nom du fichier (nom, nom logique ou jeu d'entités). Colonne : nom dans les formules, nom
 // logique, nom d'affichage, ou nom logique sans préfixe d'éditeur (Code → pptst_code). Lookup : GUID de la ligne visée, valeur
 // de son nom principal ou { colonne: valeur }, parmi les données de test.
@@ -53,7 +54,7 @@ static partial class TestData
             var source = tables.FirstOrDefault(s => Same(s.Name, table) || Same(s.LogicalName, table) || Same(s.EntitySet, table));
             if (source == null)
             {
-                errors.Add($"{at} : table {table} absente de l'app (tables Dataverse : {(tables.Count > 0 ? string.Join(", ", tables.Select(s => s.Name)) : "aucune")})");
+                errors.Add($"{at} : table {table} absente de l'app (tables : {(tables.Count > 0 ? string.Join(", ", tables.Select(s => s.Name)) : "aucune")})");
                 continue;
             }
             if (!loaded.TryGetValue(source.Name, out var rows)) loaded[source.Name] = rows = [];
@@ -63,8 +64,9 @@ static partial class TestData
                 var lookups = new List<Lookup>();
                 if (record.Id != null)
                 {
-                    if (System.Guid.TryParse(record.Id, out var id) && Guid().IsMatch(record.Id)) row[source.PrimaryKey!] = id;
-                    else errors.Add($"{record.Where} : {source.PrimaryKey} : GUID attendu");
+                    if (source.Tabular != null && double.TryParse(record.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) row[source.PrimaryKey!] = number;
+                    else if (source.Tabular == null && System.Guid.TryParse(record.Id, out var id) && Guid().IsMatch(record.Id)) row[source.PrimaryKey!] = id;
+                    else errors.Add($"{record.Where} : {source.PrimaryKey} : {(source.Tabular != null ? "nombre" : "GUID")} attendu");
                 }
                 foreach (var (key, raw) in record.Values)
                 {
@@ -74,10 +76,18 @@ static partial class TestData
                     if (column.Type == "Lookup") { lookups.Add(new Lookup(column, raw, $"{record.Where} : {key}")); continue; }
                     if (Convert(column, raw, data, Fail) is { } value) row[column.Name] = value;
                 }
-                if (source.PrimaryKey != null) row.TryAdd(source.PrimaryKey, System.Guid.NewGuid());
+                if (source is { PrimaryKey: { } primary, Tabular: null }) row.TryAdd(primary, System.Guid.NewGuid());
                 rows.Add((row, lookups));
             }
         }
+
+        // Clé d'une ligne de liste sans ID : numéro suivant, dans l'ordre des fichiers
+        foreach (var (name, rows) in loaded)
+            if (tables.First(s => s.Name == name) is { PrimaryKey: { } key, Tabular: not null })
+            {
+                var next = rows.Select(r => r.Row.GetValueOrDefault(key)).OfType<double>().DefaultIfEmpty().Max();
+                foreach (var (row, _) in rows) row.TryAdd(key, ++next);
+            }
 
         // Lookups : résolus une fois toutes les lignes lues (cible dans un autre fichier ou plus loin dans le même)
         foreach (var (row, lookups) in loaded.Values.SelectMany(r => r))
@@ -167,6 +177,21 @@ static partial class TestData
             case "Text":
                 fail("texte attendu");
                 return null;
+            // Record : { champ: valeur }, ou sa valeur (Value) seule
+            case "Record" when column.Fields != null:
+                var fields = raw as Dictionary<string, object?> ?? (column.Fields.Any(f => f.Name == "Value") ? new() { ["Value"] = raw } : null);
+                if (fields == null)
+                {
+                    fail("{ champ: valeur } attendu");
+                    return null;
+                }
+                var result = new Dictionary<string, object>(StringComparer.Ordinal);
+                foreach (var (name, value) in fields)
+                {
+                    if (column.Fields.FirstOrDefault(f => Same(f.Name, name)) is not { } field) fail($"champ {name} inconnu ({string.Join(", ", column.Fields.Select(f => f.Name))})");
+                    else if (value != null && Convert(field, value, data, fail) is { } converted) result[field.Name] = converted;
+                }
+                return result;
         }
         fail($"colonne de type {column.Type} non prise en charge dans les données de test");
         return null;

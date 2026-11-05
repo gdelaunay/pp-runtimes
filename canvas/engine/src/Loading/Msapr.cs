@@ -1,5 +1,5 @@
-// Archive .msapr d'une app (zip écrit par Studio) : sources de données (colonnes, contraintes, défauts), connecteurs (Loading/Wadl),
-// choix Dataverse, thèmes modernes
+// Archive .msapr d'une app (zip écrit par Studio) : sources de données (colonnes, contraintes, défauts ; listes : Loading/Cdp),
+// connecteurs (Loading/Wadl), choix Dataverse, thèmes modernes
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -47,6 +47,11 @@ sealed class Msapr(string file)
             if (type == "ServiceInfo" && Str(s["WadlMetadata"]?["WadlXml"]) is { } wadl)
             {
                 connectors.Add(Wadl.Read(name, Str(s["ApiId"])?.Split('/')[^1] ?? name, wadl));
+                continue;
+            }
+            if (type == "ConnectedDataSourceInfo" && Cdp.Read(s) is { } list)
+            {
+                sources.Add(list);
                 continue;
             }
             var definition = type == "NativeCDSDataSourceInfo" ? Embedded(s["TableDefinition"]) : null;
@@ -164,15 +169,15 @@ sealed class Msapr(string file)
         Str(label?["UserLocalizedLabel"]?["Label"]) ?? Str(Array(label?["LocalizedLabels"]).FirstOrDefault()?["Label"]);
 
     // Valeur JSON encodée dans une chaîne (TableDefinition, EntityMetadata), ou déjà objet
-    static JsonNode? Embedded(JsonNode? node)
+    internal static JsonNode? Embedded(JsonNode? node)
     {
         if (node?.GetValueKind() != JsonValueKind.String) return node;
         try { return JsonNode.Parse(node.GetValue<string>()); } catch (JsonException) { return null; }
     }
 
-    static double? Number(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number ? node.GetValue<double>() : null;
+    internal static double? Number(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number ? node.GetValue<double>() : null;
 
-    static string? Str(JsonNode? node) => node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
+    internal static string? Str(JsonNode? node) => node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
 
-    static IEnumerable<JsonNode?> Array(JsonNode? node) => node as JsonArray ?? [];
+    internal static IEnumerable<JsonNode?> Array(JsonNode? node) => node as JsonArray ?? [];
 }

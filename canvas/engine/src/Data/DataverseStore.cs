@@ -87,7 +87,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         return Row(json!.RootElement);
     }
 
-    public async Task UpdateAsync(Guid key, IReadOnlyDictionary<string, object?> changes)
+    public async Task UpdateAsync(object key, IReadOnlyDictionary<string, object?> changes)
     {
         // Lookups vidés : référence supprimée, une requête chacun
         var cleared = changes.Where(c => c.Value == null && Column(c.Key).Type == "Lookup").Select(c => Column(c.Key)).ToList();
@@ -102,7 +102,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
             (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})/{Navigation(lookup)}/$ref")))?.Dispose();
     }
 
-    public async Task DeleteAsync(Guid key) => (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})")))?.Dispose();
+    public async Task DeleteAsync(object key) => (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})")))?.Dispose();
 
     // Réponse JSON (null si vide) ; erreur du serveur : RejectedException
     async Task<JsonDocument?> SendAsync(HttpRequestMessage request)
