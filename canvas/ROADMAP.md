@@ -26,7 +26,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Connecteurs tabulaires** (listes SharePoint, SQL Server, Excel) : une source de lignes (`Data/ITableStore`) par connecteur, avec sa propre délégation (celle de SharePoint n'est pas celle de Dataverse) et son pendant simulé ; connecteurs personnalisés. Puis une base locale à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)).
+1. **Connecteurs tabulaires** (listes SharePoint, SQL Server, Excel) : une source de lignes (`Data/ITableStore`) par connecteur, avec sa propre délégation (celle de SharePoint n'est pas celle de Dataverse) et son pendant simulé. Puis une base locale à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)).
 2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
 3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).

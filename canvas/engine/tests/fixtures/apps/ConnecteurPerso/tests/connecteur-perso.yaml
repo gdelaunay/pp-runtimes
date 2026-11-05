@@ -1,0 +1,12 @@
+Suite: Connecteur personnalisé
+Cases:
+  - Name: Lecture
+    Steps:
+      - Assert(lblUtilisateur.Text = "Leanne Graham")
+      - Assert(lblVille.Text = "Gwenborough")
+      - Assert(CountRows(galArticles.AllItems) = 2)
+      - Assert(First(galArticles.AllItems).title = "Premier article")
+  - Name: Corps aplati
+    Steps:
+      - Select(btnCreer)
+      - Assert(gArticle.id = 101)

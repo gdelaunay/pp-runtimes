@@ -1,5 +1,5 @@
 // Connecteurs : WADL du .msapr lue en opérations typées, formules refusées au typage, réponses simulées invalides ; appels en
-// direct dans l'environnement de PP_CANVAS_ENV, qui doit avoir une connexion Office 365 Users active (LiveFact)
+// direct dans l'environnement de PP_CANVAS_CONNECTORS_ENV (Live)
 using Azure.Identity;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
@@ -89,17 +89,32 @@ public class ConnectorTests
         finally { Directory.Delete(dir, true); }
     }
 
+    // Runtime de l'app de test, connecteurs appelés dans l'environnement
+    static async Task<Runtime> LiveRuntime(string fixture)
+    {
+        var app = Fixtures.Load(fixture);
+        var credential = new DefaultAzureCredential();
+        var environment = await new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Connectors)!), app.Data, credential).EnvironmentIdAsync();
+        return new Runtime(app, [], RunContext.Empty with { Connectors = new ConnectorClient(environment, credential) });
+    }
+
     // Profil du compte et utilisateur inconnu, lus par le service de connecteurs
-    [LiveFact]
+    [LiveFact(LiveFactAttribute.Connectors)]
     public async Task Live()
     {
-        var app = Fixtures.Load("Connecteurs");
-        var credential = new DefaultAzureCredential();
-        var environment = await new Dataverse(new Uri(LiveFactAttribute.Url!), app.Data, credential).EnvironmentIdAsync();
-        var runtime = new Runtime(app, [], RunContext.Empty with { Connectors = new ConnectorClient(environment, credential) });
+        var runtime = await LiveRuntime("Connecteurs");
         var profile = await runtime.EvalAsync(null, $"With({{p: {Users}.MyProfile()}}, p.UserPrincipalName & \"|\" & {Users}.UserProfileV2(p.UserPrincipalName, {{'$select': \"displayName\"}}).displayName)", false, null);
         Assert.Matches(@"^.+@.+\|.+$", Assert.IsType<StringValue>(profile).Value);
         var unknown = await runtime.EvalAsync(null, $"{Users}.UserProfileV2(\"absent@{Guid.NewGuid():N}.invalid\")", false, null);
         Assert.Contains("Utilisateursd’Office365.UserProfileV2 : ", Runtime.Errors(Assert.IsType<ErrorValue>(unknown)));
+    }
+
+    // Connecteur personnalisé (jsonplaceholder) : paramètre de chemin, record d'optionnels
+    [LiveFact(LiveFactAttribute.Connectors)]
+    public async Task LiveCustom()
+    {
+        var runtime = await LiveRuntime("ConnecteurPerso");
+        var value = await runtime.EvalAsync(null, "PPRuntimeTestAPI.GetUser(1).address.city & \"|\" & CountRows(PPRuntimeTestAPI.ListPosts({userId: 1}))", false, null);
+        Assert.Equal("Gwenborough|10", Assert.IsType<StringValue>(value).Value);
     }
 }

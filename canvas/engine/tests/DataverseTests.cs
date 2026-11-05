@@ -1,5 +1,4 @@
-// Tables de l'app Donnees lues en direct (Data/Dataverse), dans l'environnement de PP_CANVAS_ENV (URL, session az ou
-// utilisateur d'application) ; ignorés sans lui. L'environnement contient la solution des tables pptst_ et la ligne DATA-001.
+// Tables de l'app Donnees lues en direct (Data/Dataverse), dans l'environnement de PP_CANVAS_ENV (Live)
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
 using PpCanvas.Execution;
@@ -7,23 +6,13 @@ using PpCanvas.Typing;
 
 namespace PpCanvas.Tests;
 
-public sealed class LiveFactAttribute : FactAttribute
-{
-    public static readonly string? Url = Environment.GetEnvironmentVariable("PP_CANVAS_ENV");
-
-    public LiveFactAttribute()
-    {
-        if (Url == null) Skip = "PP_CANVAS_ENV non défini";
-    }
-}
-
 public class DataverseTests
 {
     // Runtime sur l'environnement ; scripts : formules des étapes (types des variables)
     static Runtime Live(params string[] scripts)
     {
         var app = Fixtures.Load("Donnees");
-        var context = RunContext.Empty with { Store = new Dataverse(new Uri(LiveFactAttribute.Url!), app.Data).Store };
+        var context = RunContext.Empty with { Store = new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Tables)!), app.Data).Store };
         return new Runtime(app, scripts.Select(s => new Script(s)), context);
     }
 
@@ -144,7 +133,7 @@ public class DataverseTests
         {
             foreach (var row in rows) Assert.IsNotType<ErrorValue>(await live.EvalAsync(null, $"Collect('Projets pp', {row})", true, null));
             var app = Fixtures.Load("Donnees");
-            var store = new Dataverse(new Uri(LiveFactAttribute.Url!), app.Data).Store(app.Data.Sources.First(s => s.Name == "Projets pp"));
+            var store = new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Tables)!), app.Data).Store(app.Data.Sources.First(s => s.Name == "Projets pp"));
             var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>
             {
                 ["Projets pp"] = await store.QueryAsync(new TableQuery(new StartsWith("pptst_code", code), [], null)),
