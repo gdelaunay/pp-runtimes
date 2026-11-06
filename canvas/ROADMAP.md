@@ -26,7 +26,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Base locale** à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)) : une source de lignes (`Data/ITableStore`), avec la sémantique de Dataverse.
+1. **Base locale** à la place de Dataverse : DataWorld, service à part compatible avec la Web API ([conception](../database/docs/database.md)), visé par `--env` comme un environnement ; côté runtime, accès sans jeton en local.
 2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
 3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
