@@ -34,12 +34,6 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, sans les paquets Power Fx prévus pour : `Microsoft.PowerFx.Dataverse` (dernière version 1.3.2, mai 2025) est construit contre Power Fx 1.3.1 et ne se charge pas avec 1.8.1 (`DataverseDelegationParameters` : `TypeLoadException`), dépend des internes du moteur et passe par le SDK, pas par la Web API ; `Microsoft.PowerFx.Connectors` part de la description OpenAPI d'un connecteur, alors que l'app ne porte que sa WADL (celle de Studio). Power Fx 1.8.1 fournit l'abstraction de délégation (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture des formules en requêtes : elle est écrite dans le runtime (`Runtime.Delegation`), et servira aussi aux autres sources.
 
-## À vérifier dans Power Apps
-
-Comportements que la doc Microsoft ne tranche pas, implémentés au plus probable :
-
-- connecteurs : valeur d'une opération sans réponse (`true` dans le runtime).
-
 ## Plus tard
 
 Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
