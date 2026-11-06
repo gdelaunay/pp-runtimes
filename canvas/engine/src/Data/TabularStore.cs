@@ -1,0 +1,168 @@
+// Table d'un connecteur tabulaire en direct (liste SharePoint, table SQL Server, tableau Excel), par le service de connecteurs
+// (Data/Connections), au protocole des connecteurs tabulaires : <BaseUrl>/datasets/<jeu>/tables/<table>/items, adresse lue
+// dans le .msapr (Model/Tabular). Lecture : au plus ITableStore.MaxRows lignes sans délégation ; requête déléguée en $filter,
+// $orderby et $top, pages suivantes lues par @odata.nextLink ; agrégat délégué ($apply : SQL Server) ; écritures : POST,
+// PATCH et DELETE de la ligne, colonnes en lecture seule jamais envoyées. Réponse en erreur : RejectedException, avec le
+// message du service. Valeurs au format de ITableStore : colonne record en dictionnaire de ses champs, colonne table en liste.
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using PpCanvas.Model;
+
+namespace PpCanvas.Data;
+
+sealed class TabularStore(Connections connections, DataSource source) : ITableStore
+{
+    Tabular Table => source.Tabular!;
+
+    // Colonnes lues : typées, hors colonnes système ({Link}…) ; colonnes écrites : celles-ci, hors lecture seule
+    readonly List<Column> _columns = [.. source.Columns!.Where(c => c.Type != "Untyped" && !c.Name.StartsWith('{'))];
+
+    // Adresse des lignes (ou d'une ligne) ; jeu de données encodé deux fois (EncodeDataset : SharePoint), sinon tel quel
+    async Task<string> ItemsAsync(object? key = null, string? options = null)
+    {
+        string connection;
+        try { connection = await connections.UrlAsync(Table.Api, Table.Connection); }
+        catch (RejectedException e) { throw new RejectedException($"{source.Name} : {e.Message}"); }
+        var dataset = Table.Encode ? Uri.EscapeDataString(Uri.EscapeDataString(Table.Dataset)) : Table.Dataset;
+        var query = string.Join("&", new[] { Table.KeyQuery, options }.OfType<string>());
+        return $"{connection}{Table.BaseUrl.TrimEnd('/')}/datasets/{dataset}/tables/{Uri.EscapeDataString(Table.Table)}/items"
+            + (key == null ? "" : $"/{Id(key)}") + (query.Length > 0 ? $"?{query}" : "");
+    }
+
+    static string Id(object key) => key is double n ? n.ToString("R", CultureInfo.InvariantCulture) : Uri.EscapeDataString(key.ToString()!);
+
+    public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => QueryAsync(new TableQuery(null, [], null)).GetAwaiter().GetResult();
+
+    public async Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)
+    {
+        var top = query.Top ?? ITableStore.MaxRows;
+        var options = new List<string> { $"$top={top}" };
+        if (query.Where != null) options.Add($"$filter={Uri.EscapeDataString(Filter(query.Where))}");
+        if (query.OrderBy.Count > 0) options.Add($"$orderby={Uri.EscapeDataString(string.Join(",", query.OrderBy.Select(o => $"{o.Column}{(o.Descending ? " desc" : "")}")))}");
+        var rows = new List<IReadOnlyDictionary<string, object>>();
+        for (var url = await ItemsAsync(options: string.Join("&", options)); url != null && rows.Count < top;)
+        {
+            using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
+            rows.AddRange(json!.RootElement.GetProperty("value").EnumerateArray().Select(Row));
+            url = json.RootElement.TryGetProperty("@odata.nextLink", out var next) ? next.GetString() : null;
+        }
+        return rows.Take(top).ToList();
+    }
+
+    // Agrégat d'une colonne ($apply : filtre puis aggregate) ; aucune valeur : 0. Comptages jamais délégués (Execution/Runtime.Delegation)
+    public async Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
+    {
+        var filter = query.Where == null ? "" : $"filter({Filter(query.Where)})/";
+        var apply = $"{filter}aggregate({column} with {aggregate.ToString().ToLowerInvariant()} as v)";
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, await ItemsAsync(options: $"$apply={Uri.EscapeDataString(apply)}")));
+        return json!.RootElement.GetProperty("value").EnumerateArray().FirstOrDefault() is { ValueKind: JsonValueKind.Object } row
+            && row.TryGetProperty("v", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+    }
+
+    string Filter(Condition condition) => condition switch
+    {
+        All all => $"({string.Join(" and ", all.Conditions.Select(Filter))})",
+        // Aucune condition : clé vide, jamais vraie
+        Any { Conditions.Count: 0 } => $"{source.PrimaryKey} eq null",
+        Any any => $"({string.Join(" or ", any.Conditions.Select(Filter))})",
+        Not not => $"not ({Filter(not.Condition)})",
+        StartsWith s => $"startswith({s.Column},{Literal(s.Prefix, null)})",
+        // OData v4 (/v2 : SQL Server, Excel) : contains ; v3 (SharePoint) : substringof
+        Contains c when V4 => $"contains({c.Column},{Literal(c.Text, null)})",
+        Contains c => $"substringof({Literal(c.Text, null)},{c.Column})",
+        Comparison c => $"{c.Column} {c.Op.ToString().ToLowerInvariant()} {Literal(c.Value, Column(c.Column))}",
+        _ => throw new NotSupportedException(condition.ToString()),
+    };
+
+    Column? Column(string name) => _columns.FirstOrDefault(c => c.Name == name);
+
+    bool V4 => Table.BaseUrl.TrimEnd('/').Length > 0;
+
+    string Literal(object? value, Column? column) => value switch
+    {
+        null => "null",
+        string s => $"'{s.Replace("'", "''")}'",
+        bool b => b ? "true" : "false",
+        double n => n.ToString("R", CultureInfo.InvariantCulture),
+        DateTime d when column?.Type == "Date" => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        // Date-heure : littéral ISO en OData v4, datetime'…' en v3
+        DateTime d when V4 => $"{(column?.Unzoned == true ? d : d.ToUniversalTime()):yyyy-MM-ddTHH:mm:ss}Z",
+        DateTime d => $"datetime'{(column?.Unzoned == true ? d : d.ToUniversalTime()):yyyy-MM-ddTHH:mm:ss}'",
+        _ => $"'{value}'",
+    };
+
+    public async Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values)
+    {
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Post, await ItemsAsync()) { Content = Body(values.Where(v => v.Value != null)) });
+        return Row(json!.RootElement);
+    }
+
+    public async Task UpdateAsync(object key, IReadOnlyDictionary<string, object?> changes) =>
+        (await SendAsync(new HttpRequestMessage(HttpMethod.Patch, await ItemsAsync(key)) { Content = Body(changes) }))?.Dispose();
+
+    public async Task DeleteAsync(object key) =>
+        (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, await ItemsAsync(key))))?.Dispose();
+
+    // Réponse JSON (null si vide) ; erreur du service : RejectedException
+    async Task<JsonDocument?> SendAsync(HttpRequestMessage request)
+    {
+        using var response = await connections.Http.SendAsync(request);
+        var text = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode)
+            throw new RejectedException($"{source.Name} : {Connections.Message(text) ?? $"{(int)response.StatusCode} {response.ReasonPhrase}"}");
+        return text.Length > 0 ? JsonDocument.Parse(text) : null;
+    }
+
+    // ---- Lecture ----
+
+    Dictionary<string, object> Row(JsonElement row) => Fields(_columns, row);
+
+    static Dictionary<string, object> Fields(IEnumerable<Column> columns, JsonElement json)
+    {
+        var result = new Dictionary<string, object>(StringComparer.Ordinal);
+        foreach (var column in columns)
+            if (json.TryGetProperty(column.Name, out var value) && value.ValueKind != JsonValueKind.Null && Value(column, value) is { } v)
+                result[column.Name] = v;
+        return result;
+    }
+
+    static object? Value(Column column, JsonElement value) => (column.Type, value.ValueKind) switch
+    {
+        ("Text", JsonValueKind.String) => value.GetString(),
+        ("Number", JsonValueKind.Number) => value.GetDouble(),
+        ("Boolean", JsonValueKind.True or JsonValueKind.False) => value.GetBoolean(),
+        // Date illisible (cellule Excel d'un autre format) : vide
+        ("DateTime", JsonValueKind.String) when value.TryGetDateTime(out var d) => column.Unzoned ? d : d.ToLocalTime(),
+        ("Date", JsonValueKind.String) when value.TryGetDateTime(out var d) => d.Date,
+        ("Record", JsonValueKind.Object) when column.Fields != null => Fields(column.Fields, value),
+        ("Table", JsonValueKind.Array) when column.Fields != null =>
+            value.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object).Select(r => (IReadOnlyDictionary<string, object>)Fields(column.Fields, r)).ToList(),
+        _ => null,
+    };
+
+    // ---- Écriture ----
+
+    // Corps de taille connue : le service de connecteurs refuse un corps envoyé en flux (BadGateway)
+    StringContent Body(IEnumerable<KeyValuePair<string, object?>> values)
+    {
+        var body = new JsonObject();
+        foreach (var (name, value) in values)
+            if (Column(name) is { ReadOnly: false } column) body[name] = Json(value, column);
+        return new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+    }
+
+    static JsonNode? Json(object? value, Column? column) => value switch
+    {
+        null => null,
+        string s => s,
+        double n => n,
+        bool b => b,
+        DateTime d when column?.Type == "Date" => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        DateTime d when column?.Unzoned == true => d.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
+        DateTime d => d.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture),
+        IReadOnlyDictionary<string, object> fields => new JsonObject(fields.Select(f => KeyValuePair.Create(f.Key, Json(f.Value, column?.Fields?.FirstOrDefault(c => c.Name == f.Key))))),
+        IEnumerable<IReadOnlyDictionary<string, object>> rows => new JsonArray([.. rows.Select(r => Json(r, column))]),
+        _ => JsonValue.Create(value.ToString()),
+    };
+}

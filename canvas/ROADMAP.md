@@ -26,7 +26,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Autres connecteurs tabulaires** (SQL Server, Excel) : comme SharePoint, une source de lignes (`Data/ITableStore`) d'après le schéma et les capacités du `.msapr`, sa sémantique relevée en direct, et son pendant simulé ; colonnes tableau et recherches de SharePoint. Puis une base locale à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)).
+1. **Base locale** à la place de Dataverse (SQLite, SQL… : piste [database](../database/docs/database.md)) : une source de lignes (`Data/ITableStore`), avec la sémantique de Dataverse.
 2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
 3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
@@ -47,7 +47,7 @@ Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 
 ## Pièges
 
-- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort. La sémantique de chaque source (casse, accents, colonnes vides, tri) est relevée en direct, par `DataverseTests` et `SharePointTests`, à étendre avec chaque nouvelle fonction déléguée.
+- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort. La sémantique de chaque source (casse, accents, colonnes vides, tri) est relevée en direct, par `DataverseTests`, `SharePointTests` et `TabularTests`, à étendre avec chaque nouvelle fonction déléguée.
 - **Réponses simulées** : vérifiées d'après les types de la WADL, pas d'après le comportement du service (champs remplis, erreurs) : un test en direct (`--env`) reste la référence.
 - **Rendu limité aux contrôles modernes** : les contrôles classiques ne sont pas Fluent, et une app qui en utilise se rendra mal. C'est une limite de périmètre assumée, qui borne la parité avec Power Apps. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
 

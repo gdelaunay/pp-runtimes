@@ -1,0 +1,5 @@
+Table: Tableau1
+Records:
+  - { scenarioCode: ASSUR_01, Label use case: Assurance habitation }
+  - { scenarioCode: ASSUR_02, Label use case: Assurance auto }
+  - { scenarioCode: BANK_01, Label use case: Banque }

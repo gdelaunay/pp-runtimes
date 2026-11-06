@@ -1,0 +1,8 @@
+# Mêmes lignes que la base SQL de l'app (dbo.Produits)
+Table: Produits
+Records:
+  - { Id: 1, Nom: Marteau, Description: Manche bois, Prix: 12.5, Stock: 40, Actif: true, DateAjout: 2026-01-10, ModifieLe: "2026-11-01T09:30:00", CategorieId: 1 }
+  - { Id: 2, Nom: marteau XL, Prix: 19.9, Stock: 0, Actif: false, DateAjout: 2026-02-15, CategorieId: 1 }
+  - { Id: 3, Nom: Élingue, Description: Accents, Prix: 7, Stock: 12, Actif: true, ModifieLe: "2026-10-20T14:00:00" }
+  - { Id: 4, Nom: Câble 2m, Description: Cuivre, Prix: 4.2, Actif: true, DateAjout: 2026-03-01, CategorieId: 2 }
+  - { Id: 5, Nom: Ampoule, Stock: 5, Actif: true, DateAjout: 2026-04-12, ModifieLe: "2026-11-05T08:00:00", CategorieId: 2 }

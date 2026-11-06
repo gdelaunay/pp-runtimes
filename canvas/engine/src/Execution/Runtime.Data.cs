@@ -1,6 +1,6 @@
-// Tables typées (Dataverse, listes SharePoint) : lignes de leur source (Data/ITableStore ; en mémoire : données de test de
+// Tables typées (Dataverse, connecteurs tabulaires) : lignes de leur source (Data/ITableStore ; en mémoire : données de test de
 // RunContext.Data, rechargées à chaque Reset), typées d'après la table d'AppTypes (choix, lookups, relations 1-N, colonnes
-// record) et gardées en cache. Lookups et relations
+// record ou table) et gardées en cache. Lookups et relations
 // lus dans l'état courant de la table liée (un Patch de la ligne visée s'y voit). Ligne retrouvée par sa clé primaire (Patch,
 // Remove, formulaires), clé générée par la source à l'ajout. Relate / Unrelate : lookup de la ligne visée mis à la ligne de la
 // relation, ou vidé. Contraintes des colonnes : Validate ; à l'écriture, texte plus long que la longueur maximale de la colonne
@@ -64,14 +64,24 @@ sealed partial class Runtime
         return FormulaValue.NewError(list, FormulaType.Blank);
     }
 
-    // Écriture rejetée comme par Dataverse : texte plus long que la longueur maximale de la colonne (ErrorKind.ConstraintViolated,
-    // Column renseignée, vérifié dans Power Apps)
+    // Écriture rejetée comme par la source : texte plus long que la longueur maximale de la colonne (ErrorKind.ConstraintViolated,
+    // Column renseignée, message de Dataverse ou du connecteur tabulaire, vérifié dans Power Apps)
     ErrorValue? Reject(DataSource? source, RecordValue changes, RecordValue? row)
     {
         foreach (var column in source?.Columns ?? [])
             if (changes.Type.FieldNames.Contains(column.Name) && TooLong(column, changes.GetField(column.Name)) is { } message)
-                return Rejected(ErrorKind.ConstraintViolated, message, ApiName(column), row ?? changes);
+                return Rejected(ErrorKind.ConstraintViolated,
+                    source!.Tabular == null ? message : $"La valeur ne peut pas compter plus de {Number(column.MaxLength)} caractères",
+                    ApiName(column), row ?? changes);
         return null;
+    }
+
+    // Ajout dans la table d'un connecteur tabulaire : chaque colonne requise vide est rejetée (ErrorKind.MissingRequired), même si
+    // la source a une valeur par défaut (SQL Server : NOT NULL DEFAULT, vérifié dans Power Apps)
+    ErrorValue? RejectIncomplete(DataSource source, RecordValue record, RecordValue row)
+    {
+        var missing = source.Columns!.Where(c => c.Required && !c.ReadOnly && Value(record, c) is null or BlankValue).ToList();
+        return missing.Count == 0 ? null : Rejected(missing.Select(c => (ErrorKind.MissingRequired, Required(c), (string?)c.Name)), row);
     }
 
     // Update : la ligne est remplacée en entier, chaque colonne requise vide est rejetée (ErrorKind.MissingRequired, propriétaire
@@ -137,7 +147,7 @@ sealed partial class Runtime
 
     Dictionary<string, object?> Raw(IEnumerable<Column> columns, RecordValue record) =>
         // Lookup vers plusieurs tables (propriétaire) : jamais écrit
-        columns.Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Record"
+        columns.Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Record" or "Table"
                 || c.Type == "Lookup" && c.Targets is [_])
             .Where(c => record.Type.FieldNames.Contains(c.Name))
             .ToDictionary(c => c.Name, c => Raw(c, record.GetField(c.Name)), StringComparer.Ordinal);
@@ -154,13 +164,16 @@ sealed partial class Runtime
         ("DateTime", DateTimeValue d) => d.Value,
         ("Choice", OptionSetValue o) => o.Option,
         ("Choices", TableValue t) => Rows(t).Select(r => r.GetField("Value")).OfType<OptionSetValue>().Select(o => o.Option).ToList(),
-        // Record (choix, personne de SharePoint) : ses champs renseignés
-        ("Record", RecordValue r) when column.Fields != null =>
-            Raw(column.Fields, r).Where(f => f.Value != null).ToDictionary(f => f.Key, f => f.Value!, StringComparer.Ordinal),
+        // Record (choix, personne de SharePoint) : ses champs renseignés ; Table (choix, personnes multiples) : de même par ligne
+        ("Record", RecordValue r) when column.Fields != null => RawFields(column.Fields, r),
+        ("Table", TableValue t) when column.Fields != null => Rows(t).Select(r => RawFields(column.Fields, r)).ToList(),
         ("Lookup", RecordValue r) when column.Targets is [var t] && SourceOf(t)?.PrimaryKey is { } key
             && r.Type.FieldNames.Contains(key) && r.GetField(key) is GuidValue id => id.Value,
         _ => throw new InvalidOperationException($"{column.Display ?? column.Name} : valeur non enregistrable ({value.Type})"),
     };
+
+    Dictionary<string, object> RawFields(IEnumerable<Column> fields, RecordValue record) =>
+        Raw(fields, record).Where(f => f.Value != null).ToDictionary(f => f.Key, f => f.Value!, StringComparer.Ordinal);
 
     // Lookups et relations : lignes liées lues au type du champ, dont la profondeur est bornée (Types.LinkDepth)
     RecordValue Row(DataSource source, IReadOnlyDictionary<string, object> row, RecordType type) =>
@@ -179,6 +192,11 @@ sealed partial class Runtime
     }
 
     // Valeur d'une colonne au format de Data/ITableStore → valeur du type demandé
+    // Record d'une colonne record, ou d'une ligne d'une colonne table, de ses champs au format de Data/ITableStore
+    RecordValue Fields(IReadOnlyList<Column> columns, IReadOnlyDictionary<string, object> fields, RecordType record) =>
+        FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n,
+            columns.FirstOrDefault(f => f.Name == n) is { } field && fields.TryGetValue(n, out var v) ? Value(field, v, record.GetFieldType(n)) : EmptyOf(record.GetFieldType(n)))));
+
     FormulaValue Value(Column column, object value, FormulaType type)
     {
         switch (column.Type, value)
@@ -195,8 +213,9 @@ sealed partial class Runtime
                     .Select(l => os.TryGetValue(l, out var o) ? o : null).OfType<OptionSetValue>()
                     .Select(o => FormulaValue.NewRecordFromFields(choices.ToRecord(), new NamedValue("Value", o))));
             case ("Record", IReadOnlyDictionary<string, object> fields) when type is RecordType record && column.Fields != null:
-                return FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n,
-                    column.Fields.FirstOrDefault(f => f.Name == n) is { } field && fields.TryGetValue(n, out var v) ? Value(field, v, record.GetFieldType(n)) : EmptyOf(record.GetFieldType(n)))));
+                return Fields(column.Fields, fields, record);
+            case ("Table", IEnumerable<IReadOnlyDictionary<string, object>> rows) when type is TableType table && column.Fields != null:
+                return FormulaValue.NewTable(table.ToRecord(), rows.Select(r => Fields(column.Fields, r, table.ToRecord())));
             case ("Text", string text):
                 return FormulaValue.New(text);
             case ("Number", double number):
@@ -220,13 +239,15 @@ sealed partial class Runtime
     static bool HasKey(RecordValue row, string? key, Guid id) =>
         key != null && row.Type.FieldNames.Contains(key) && row.GetField(key) is GuidValue g && g.Value == id;
 
-    // Clé d'une ligne au format de Data/ITableStore (Guid, double) ; null si le record n'en a pas
+    // Clé d'une ligne au format de Data/ITableStore (Guid, double, texte) ; null si le record n'en a pas
     static object? KeyOf(RecordValue row, string? key) =>
         key != null && row.Type.FieldNames.Contains(key) ? row.GetField(key) switch
         {
             GuidValue g => g.Value,
             NumberValue n => n.Value,
             DecimalValue d => (double)d.Value,
+            // Clé texte : colonne choisie d'un tableau Excel
+            StringValue { Value.Length: > 0 } s => s.Value,
             _ => null,
         } : null;
 
@@ -456,6 +477,7 @@ sealed partial class Runtime
             // Ligne d'une erreur d'ajout : vide (vérifié dans Power Apps)
             var empty = FormulaValue.NewRecordFromFields(record.Type, record.Type.FieldNames.Select(n => new NamedValue(n, EmptyOf(record.Type.GetFieldType(n)))));
             if (runtime.Reject(source, record, empty) is { } rejected) return DValue<RecordValue>.Of(rejected);
+            if (source?.Tabular != null && runtime.RejectIncomplete(source, record, empty) is { } incomplete) return DValue<RecordValue>.Of(incomplete);
             if (store != null)
             {
                 IReadOnlyDictionary<string, object>? row = null;

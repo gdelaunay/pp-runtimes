@@ -1,4 +1,4 @@
-// Liste SharePoint de l'app SharePoint lue en direct (Data/SharePointStore), dans l'environnement de PP_CANVAS_CONNECTORS_ENV
+// Liste SharePoint de l'app SharePoint lue en direct (Data/TabularStore), dans l'environnement de PP_CANVAS_CONNECTORS_ENV
 // (Live) : connexion SharePoint active, liste test_transformation_Voitures (sandbox : lignes créées puis supprimées par le test)
 using Azure.Identity;
 using Microsoft.PowerFx.Types;
@@ -20,8 +20,8 @@ public class SharePointTests
         var environment = await new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Connectors)!), app.Data, credential).EnvironmentIdAsync();
         var connections = new Connections(environment, credential);
         var source = app.Data.Sources.Single(s => s.Name == List);
-        var runtime = new Runtime(app, scripts.Select(s => new Script(s)), RunContext.Empty with { Store = s => new SharePointStore(connections, s) });
-        return (runtime, new SharePointStore(connections, source));
+        var runtime = new Runtime(app, scripts.Select(s => new Script(s)), RunContext.Empty with { Store = s => new TabularStore(connections, s) });
+        return (runtime, new TabularStore(connections, source));
     }
 
     // Liste simulée de 600 lignes (v0…v599, kilométrage i ; v599 : marque « Élan », sans kilométrage)

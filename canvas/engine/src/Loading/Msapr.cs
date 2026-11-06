@@ -37,6 +37,12 @@ sealed class Msapr(string file)
             if (Str(theme?["EntityName"]) is { } name) sources.Add(new DataSource(name, null, null));
 
         var all = Array(Read("References/DataSources.json")?["DataSources"]).OfType<JsonObject>().ToList();
+        // Connexion de l'app pour chaque source d'un connecteur tabulaire (Properties.json : LocalConnectionReferences)
+        var connections = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (_, reference) in Embedded(Read("Properties.json")?["LocalConnectionReferences"]) as JsonObject ?? [])
+            if (Str(reference?["connectionInstanceId"])?.Split('/')[^1] is { } id)
+                foreach (var source in Array(reference?["dataSources"]).Select(Str).OfType<string>())
+                    connections[source] = id;
         var choices = OptionSetColumns(all, optionSets, optionValues, booleanSets);
 
         foreach (var s in all)
@@ -49,7 +55,7 @@ sealed class Msapr(string file)
                 connectors.Add(Wadl.Read(name, Str(s["ApiId"])?.Split('/')[^1] ?? name, wadl));
                 continue;
             }
-            if (type == "ConnectedDataSourceInfo" && Cdp.Read(s) is { } list)
+            if (type == "ConnectedDataSourceInfo" && Cdp.Read(s, connections.GetValueOrDefault(name)) is { } list)
             {
                 sources.Add(list);
                 continue;

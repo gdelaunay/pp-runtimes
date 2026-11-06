@@ -1,0 +1,20 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  SP_VERIFS:
+    Children:
+      - lblP1json:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =150
+            Text: |+
+              =Concat(First(ShowColumns(test_transformation_Voitures, 'Test-choix')).Test_x002d_choix, Value, ", ") & " | " & CountRows(First(ShowColumns(test_transformation_Voitures, 'Test-choix')).Test_x002d_choix) & " || " & Concat(First(ShowColumns(test_transformation_Voitures, Test_x002d_personnes)).Test_x002d_personnes, DisplayName & " <" & Email & ">", ", ")
+            Width: =980
+            X: =20
+            Y: =20

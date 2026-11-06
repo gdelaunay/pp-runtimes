@@ -1,6 +1,6 @@
-// Source des lignes d'une table (Dataverse, liste SharePoint), sous la sémantique du runtime (Execution/Runtime.Data : cache,
+// Source des lignes d'une table (Dataverse, connecteur tabulaire), sous la sémantique du runtime (Execution/Runtime.Data : cache,
 // clé, contraintes, lookups et relations). Lignes au format des données de test (Testing/TestData) : colonne (Column.Name) →
-// string, double, bool, DateTime, Guid, liste de libellés pour un choix multiple, dictionnaire des champs d'une colonne record ;
+// string, double, bool, DateTime, Guid, liste de libellés pour un choix multiple, dictionnaire des champs d'une colonne record, liste de dictionnaires d'une colonne table ;
 // choix en libellé, lookup en Guid de la ligne visée ; colonne absente : vide. Clé : Guid (Dataverse) ou double (SharePoint). Changements : null vide la colonne. Écriture refusée par la source (contrainte, droits…) :
 // RejectedException, que le runtime rend en erreur de la formule (Errors) ; les autres exceptions sont des pannes.
 namespace PpCanvas.Data;

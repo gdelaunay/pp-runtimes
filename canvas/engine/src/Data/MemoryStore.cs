@@ -1,8 +1,9 @@
-// Lignes en mémoire, partant des données de test : une table Dataverse ou une liste SharePoint simulée. Comme la source (vérifié
-// en direct, DataverseTests et SharePointTests) : lecture non déléguée plafonnée, agrégat refusé au-delà de
-// ITableStore.MaxAggregateRows lignes, textes comparés sans tenir compte de la casse, ni des accents dans Dataverse (SharePoint
-// en tient compte), colonne vide différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs ; la clé
-// d'une ligne ne change pas (générée à l'ajout : GUID dans Dataverse, numéro suivant dans SharePoint), ligne introuvable refusée.
+// Lignes en mémoire, partant des données de test : une table Dataverse ou celle d'un connecteur tabulaire simulée. Comme la
+// source (vérifié en direct, DataverseTests, SharePointTests et TabularTests) : lecture non déléguée plafonnée, agrégat refusé
+// au-delà de ITableStore.MaxAggregateRows lignes, textes comparés sans tenir compte de la casse, ni des accents dans Dataverse
+// (les connecteurs tabulaires en tiennent compte), colonne vide différente de toute valeur, ni inférieure ni supérieure, triée
+// avant les valeurs ; la clé d'une ligne ne change pas (générée à l'ajout : GUID dans Dataverse, numéro suivant, ou texte pour
+// un tableau Excel), ligne introuvable refusée.
 // Propriétaire (ownerid) d'une table Dataverse : l'utilisateur courant (owner), pour les lignes qui n'en ont pas et à l'ajout.
 using System.Globalization;
 using PpCanvas.Model;
@@ -58,7 +59,9 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         var row = new Dictionary<string, object>(StringComparer.Ordinal);
         Apply(row, values);
         Owned(row, _owner);
-        row.TryAdd(_key, source.Tabular == null ? Guid.NewGuid() : _rows.Select(r => r.GetValueOrDefault(_key)).OfType<double>().DefaultIfEmpty().Max() + 1);
+        row.TryAdd(_key, source.Tabular == null ? Guid.NewGuid()
+            : source.Columns!.First(c => c.Name == _key).Type == "Text" ? Guid.NewGuid().ToString("N")
+            : _rows.Select(r => r.GetValueOrDefault(_key)).OfType<double>().DefaultIfEmpty().Max() + 1);
         _rows.Add(row);
         return Task.FromResult<IReadOnlyDictionary<string, object>>(Copy(row));
     }

@@ -1,5 +1,5 @@
 // Données de test d'une app : tests/data/*.yaml et *.csv, au format de `pp data` (docs/data.md de pp-toolkit), un fichier par
-// table Dataverse ou liste SharePoint (fichiers commençant par « _ » ignorés). Lues et vérifiées d'après les tables de l'app
+// table Dataverse ou table d'un connecteur tabulaire (fichiers commençant par « _ » ignorés). Lues et vérifiées d'après les tables de l'app
 // (.msapr), toutes les erreurs levées ensemble avant l'exécution. Sortie (RunContext.Data) : lignes par table ; choix en
 // libellé, lookup en GUID de la ligne visée, colonne record (choix SharePoint…) par sa valeur (Value) ou { champ: valeur } ;
 // clé primaire toujours renseignée (générée à défaut : GUID, ou numéro suivant d'une liste).
@@ -141,6 +141,24 @@ static partial class TestData
         reference is Dictionary<string, object?> keys ? $"{{ {string.Join(", ", keys.Select(k => $"{k.Key}: {Text(k.Value)}"))} }}" : Text(reference);
 
     // Valeur brute → valeur du type de la colonne ; null (avec erreur) si invalide
+    // Champs d'un record : { champ: valeur }, ou sa valeur (Value) seule
+    static Dictionary<string, object>? Fields(Column column, object? raw, AppData data, Action<string> fail)
+    {
+        var fields = raw as Dictionary<string, object?> ?? (column.Fields!.Any(f => f.Name == "Value") ? new() { ["Value"] = raw } : null);
+        if (fields == null)
+        {
+            fail("{ champ: valeur } attendu");
+            return null;
+        }
+        var result = new Dictionary<string, object>(StringComparer.Ordinal);
+        foreach (var (name, value) in fields)
+        {
+            if (column.Fields!.FirstOrDefault(f => Same(f.Name, name)) is not { } field) fail($"champ {name} inconnu ({string.Join(", ", column.Fields!.Select(f => f.Name))})");
+            else if (value != null && Convert(field, value, data, fail) is { } converted) result[field.Name] = converted;
+        }
+        return result;
+    }
+
     static object? Convert(Column column, object raw, AppData data, Action<string> fail)
     {
         var text = raw as string ?? "";
@@ -158,6 +176,9 @@ static partial class TestData
             case "Boolean":
                 fail($"booléen attendu ({Text(raw)})");
                 return null;
+            // Date-heure sans fuseau (SQL Server) : telle quelle
+            case "DateTime" when column.Unzoned && DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local):
+                return local;
             case "Date" or "DateTime" when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d):
                 return column.Type == "Date" ? d.Date : d;
             case "Date" or "DateTime":
@@ -177,21 +198,12 @@ static partial class TestData
             case "Text":
                 fail("texte attendu");
                 return null;
-            // Record : { champ: valeur }, ou sa valeur (Value) seule
+            // Record : { champ: valeur }, ou sa valeur (Value) seule ; Table : liste de records
             case "Record" when column.Fields != null:
-                var fields = raw as Dictionary<string, object?> ?? (column.Fields.Any(f => f.Name == "Value") ? new() { ["Value"] = raw } : null);
-                if (fields == null)
-                {
-                    fail("{ champ: valeur } attendu");
-                    return null;
-                }
-                var result = new Dictionary<string, object>(StringComparer.Ordinal);
-                foreach (var (name, value) in fields)
-                {
-                    if (column.Fields.FirstOrDefault(f => Same(f.Name, name)) is not { } field) fail($"champ {name} inconnu ({string.Join(", ", column.Fields.Select(f => f.Name))})");
-                    else if (value != null && Convert(field, value, data, fail) is { } converted) result[field.Name] = converted;
-                }
-                return result;
+                return Fields(column, raw, data, fail);
+            case "Table" when column.Fields != null:
+                var rows = (raw as List<object?> ?? [raw]).Select(r => Fields(column, r, data, fail)).ToList();
+                return rows.All(r => r != null) ? rows.Cast<IReadOnlyDictionary<string, object>>().ToList() : null;
         }
         fail($"colonne de type {column.Type} non prise en charge dans les données de test");
         return null;

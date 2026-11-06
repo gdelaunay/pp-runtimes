@@ -1,6 +1,6 @@
 // pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url>] : joue les tests Test Studio (tests/*.yaml) de la
 // canvas app sur le runtime. --junit : écrit aussi le rapport JUnit (Testing/JUnitReport) ; --env : URL Dataverse d'un
-// environnement, où les tables Dataverse (Data/Dataverse) et les listes SharePoint (Data/SharePointStore) sont lues et les
+// environnement, où les tables Dataverse (Data/Dataverse) et les tables des connecteurs tabulaires (Data/TabularStore) sont lues et les
 // connecteurs appelés (Data/ConnectorClient), au lieu des données de test et des réponses simulées.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
 using System.Text;
@@ -36,7 +36,7 @@ try
         {
             Context = tests.Context with
             {
-                Store = source => source.Tabular != null ? new SharePointStore(connections!, source) : dataverse.Store(source),
+                Store = source => source.Tabular != null ? new TabularStore(connections!, source) : dataverse.Store(source),
                 Connectors = connections != null ? new ConnectorClient(connections) : tests.Context.Connectors,
             },
         };

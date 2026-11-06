@@ -5,8 +5,10 @@
 // plus), et rien ne se compose après un nombre de lignes fixé (FirstN, LookUp, First). Conditions traduisibles : comparaison
 // d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un lookup) à une valeur qui ne dépend pas de la ligne,
 // IsBlank, StartsWith, in (texte contenu, liste de valeurs), And, Or, Not. Tri : colonnes texte, nombre, booléen, date, guid.
-// Sur une liste SharePoint : Filter, LookUp, Sort, SortByColumns, FirstN et First seulement, avec les fonctions de filtre et
-// les tris que Studio a enregistrés comme ceux de la source et de chaque colonne (Model/Tabular) ; IsBlank jamais délégué.
+// Sur la table d'un connecteur tabulaire (liste SharePoint, table SQL Server, tableau Excel) : Filter, LookUp, Search, Sort,
+// SortByColumns, FirstN, First, et Sum, Average, Min, Max, avec les fonctions de filtre, les agrégats et les tris que Studio a
+// enregistrés comme ceux de la source et de chaque colonne (Model/Tabular) ; IsBlank, CountRows et CountIf jamais délégués
+// (vérifié dans Power Apps).
 // Réécriture de l'IR : l'appel délégué devient __Query(T, valeurs…) (LookUp(__Query(…), true, résultat?), First(__Query(…)))
 // ou __Aggregate(T, valeurs…) ; les valeurs (sous-expressions indépendantes de la ligne) restent évaluées par le moteur.
 using Microsoft.PowerFx;
@@ -34,9 +36,9 @@ sealed partial class Runtime
     }
 
     // Requête en construction sur une table : valeurs passées à l'exécution (et leur conversion au format de la source), requête
-    // d'après ces valeurs ; Limited : nombre de lignes fixé
+    // d'après ces valeurs ; Limited : nombre de lignes fixé ; Filtered : condition déjà posée
     sealed record Plan(IntermediateNode Table, DataSource Source, IReadOnlyList<IntermediateNode> Values,
-        IReadOnlyList<Func<FormulaValue, object?>> Converters, Func<object?[], TableQuery> Query, bool Limited);
+        IReadOnlyList<Func<FormulaValue, object?>> Converters, Func<object?[], TableQuery> Query, bool Limited, bool Filtered = false);
 
     sealed class Rewriter(Runtime runtime) : RewritingIRVisitor<IntermediateNode, object?>
     {
@@ -49,12 +51,12 @@ sealed partial class Runtime
             var visited = base.Visit(node, context);
             if (visited is not CallNode call || call.Args.Count == 0 || PlanOf(call.Args[0]) is not { } plan) return visited;
             var builder = new Builder(runtime, plan, call.Scope);
-            // Liste SharePoint : ni recherche, ni comptage, ni agrégat délégués (doc Microsoft : délégation de SharePoint)
+            // Connecteur tabulaire : aucun comptage délégué
             var list = plan.Source.Tabular != null;
             switch (call.Function.Name)
             {
                 case "Filter" when builder.Where(call.Args.Skip(1)):
-                case "Search" when !list && builder.Search([.. call.Args.Skip(1)]):
+                case "Search" when builder.Search([.. call.Args.Skip(1)]):
                 case "Sort" when builder.Sort([.. call.Args.Skip(1)]):
                 case "SortByColumns" when builder.SortByColumns([.. call.Args.Skip(1)]):
                 case "FirstN" when builder.Top(call.Args.Count > 1 ? call.Args[1] : null):
@@ -68,7 +70,7 @@ sealed partial class Runtime
                     return Aggregated(call, plan, Aggregate.Count, null);
                 case "CountIf" when !list && builder.Where(call.Args.Skip(1)):
                     return Aggregated(call, builder.Plan, Aggregate.Count, null);
-                case "Sum" or "Average" or "Min" or "Max" when !list && call.Args.Count == 2 && builder.Aggregable(call.Args[1]) is { } column:
+                case "Sum" or "Average" or "Min" or "Max" when call.Args.Count == 2 && builder.Aggregable(call.Args[1], call.Function.Name) is { } column:
                     return Aggregated(call, plan, Enum.Parse<Aggregate>(call.Function.Name), column.Name);
                 default:
                     return call;
@@ -98,13 +100,18 @@ sealed partial class Runtime
         readonly List<Func<FormulaValue, object?>> _converters = [.. plan.Converters];
         Func<object?[], TableQuery> _query = plan.Query;
         bool _limited = plan.Limited;
+        bool _filtered = plan.Filtered;
 
-        public Plan Plan => plan with { Values = _values, Converters = _converters, Query = _query, Limited = _limited };
+        public Plan Plan => plan with { Values = _values, Converters = _converters, Query = _query, Limited = _limited, Filtered = _filtered };
+
+        // Conditions ajoutées à celles de la requête : plusieurs en tout, si la source sait les combiner (and ; Excel : une seule)
+        bool Combinable(int count) => !_filtered && count <= 1 || Allows("and");
 
         public bool Where(IEnumerable<IntermediateNode> predicates)
         {
             var conditions = predicates.Select(Condition).ToList();
-            if (_limited || conditions.Any(c => c == null)) return false;
+            if (_limited || conditions.Any(c => c == null) || !Combinable(conditions.Count)) return false;
+            _filtered |= conditions.Count > 0;
             Compose((query, values) => query with { Where = And(query.Where, [.. conditions.Select(c => c!(values))]) });
             return true;
         }
@@ -112,9 +119,10 @@ sealed partial class Runtime
         // Search(T, texte, colonnes…) : texte contenu dans l'une des colonnes ; texte vide : toutes les lignes
         public bool Search(IReadOnlyList<IntermediateNode> args)
         {
-            var columns = args.Skip(1).Select(a => a is TextLiteralNode name ? Find(name.LiteralValue, "Text") : null).ToList();
-            if (_limited || args.Count < 2 || columns.Any(c => c == null)) return false;
+            var columns = args.Skip(1).Select(a => a is TextLiteralNode name && Find(name.LiteralValue, "Text") is { } c && Allows("contains", c) ? c : null).ToList();
+            if (_limited || args.Count < 2 || columns.Any(c => c == null) || columns.Count > 1 && !Allows("or") || !Combinable(1)) return false;
             if (Value(args[0], v => (v as StringValue)?.Value ?? "") is not { } i) return false;
+            _filtered = true;
             Compose((query, values) => values[i] is string { Length: > 0 } text
                 ? query with { Where = And(query.Where, [new Any([.. columns.Select(c => new Contains(c!.Name, text))])]) }
                 : query);
@@ -160,8 +168,9 @@ sealed partial class Runtime
             return true;
         }
 
-        // Colonne nombre agrégée (Sum, Average, Min, Max), si le nombre de lignes n'est pas fixé
-        public Column? Aggregable(IntermediateNode node) => !_limited && Column(node) is { Type: "Number" } column ? column : null;
+        // Colonne nombre agrégée (Sum, Average, Min, Max), si le nombre de lignes n'est pas fixé et que la source sait l'agréger
+        public Column? Aggregable(IntermediateNode node, string function) =>
+            !_limited && Column(node) is { Type: "Number" } column && Allows(function.ToLowerInvariant(), column) ? column : null;
 
         // Étape appliquée à la requête des étapes précédentes
         void Compose(Func<TableQuery, object?[], TableQuery> step)

@@ -1,7 +1,7 @@
 // Connexions aux API d'un environnement, par le service de connecteurs, comme Power Apps : adresse de l'API dans
 // l'environnement et connexion (la première à l'état Connected parmi celles accessibles au compte) lues par l'API Power Apps
 // (jeton service.powerapps.com) ; appels avec un jeton apihub.azure.com (Http). Connecteurs d'action : Data/ConnectorClient ;
-// listes : Data/SharePointStore.
+// tables des connecteurs tabulaires : Data/TabularStore.
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Azure.Core;
@@ -18,23 +18,25 @@ sealed class Connections(string environment, TokenCredential credential)
 
     public HttpClient Http { get; } = new(new TokenHandler(credential, "https://apihub.azure.com/.default"));
 
-    // Adresse de la connexion de l'API (shared_office365users…) ; sans connexion active : RejectedException
-    public Task<string> UrlAsync(string api)
+    // Adresse de la connexion de l'API (shared_office365users…) : celle de l'app (connection, référence du .msapr) si elle est
+    // active dans l'environnement, sinon la première active ; aucune : RejectedException
+    public Task<string> UrlAsync(string api, string? connection = null)
     {
         lock (_urls)
-            return _urls.TryGetValue(api, out var url) ? url : _urls[api] = ResolveAsync(api);
+            return _urls.TryGetValue($"{api}/{connection}", out var url) ? url : _urls[$"{api}/{connection}"] = ResolveAsync(api, connection);
     }
 
-    async Task<string> ResolveAsync(string api)
+    async Task<string> ResolveAsync(string api, string? connection)
     {
         var filter = $"api-version=2016-11-01&$filter=environment eq '{environment}'";
         using var info = await GetAsync($"{Apis}/{api}?{filter}");
         var url = info.RootElement.GetProperty("properties").GetProperty("primaryRuntimeUrl").GetString()!.TrimEnd('/');
         using var connections = await GetAsync($"{Apis}/{api}/connections?{filter}");
-        var id = connections.RootElement.GetProperty("value").EnumerateArray()
+        var active = connections.RootElement.GetProperty("value").EnumerateArray()
             .Where(c => c.GetProperty("properties").TryGetProperty("statuses", out var statuses)
                 && statuses.EnumerateArray().Any(s => s.GetProperty("status").GetString() == "Connected"))
-            .Select(c => c.GetProperty("name").GetString()).FirstOrDefault();
+            .Select(c => c.GetProperty("name").GetString()).ToList();
+        var id = active.Contains(connection) ? connection : active.FirstOrDefault();
         return id != null ? $"{url}/{id}" : throw new RejectedException($"aucune connexion {api} active dans l'environnement");
     }
 

@@ -1,0 +1,85 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  EXCEL_VERIFS:
+    Properties:
+      Fill: |+
+        =Color.White
+    Children:
+      - lblE1a_T1:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =70
+            Text: |+
+              =JSON(First(Tableau1))
+            Width: =980
+            X: =20
+            Y: =20
+      - lblE1a_T2:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =70
+            Text: =IfError(JSON(First(Tableau1_1).Sujet), "ERR") & "|" & IfError(JSON(First(Tableau1_1).Description), "ERR") & "|" & IfError(JSON(First(Tableau1_1).Attribution), "ERR") & "|" & IfError(JSON(First(Tableau1_1).État), "ERR") & "|" & IfError(JSON(First(Tableau1_1).Estimation), "ERR") & "|" & IfError(JSON(First(Tableau1_1).'Estim. min pondérée '), "ERR") & "|" & IfError(JSON(First(Tableau1_1).'Estim. max'), "ERR") & "|" & IfError(JSON(First(Tableau1_1).'% Certitude'), "ERR") & "|" & IfError(JSON(First(Tableau1_1).bool), "ERR") & "|" & IfError(JSON(First(Tableau1_1).'Périmètre '), "ERR") & "|" & IfError(JSON(First(Tableau1_1).date), "ERR")
+            Width: =980
+            X: =20
+            Y: =100
+      - lblE1a_T2date:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =50
+            Text: |+
+              =IfError(JSON(First(Tableau1_1).date), "ERR:" & FirstError.Message) & " || " & IfError(Concat(Tableau1_1, Text(date, "yyyy-mm-dd"), ", "), "ERR:" & FirstError.Message)
+            Width: =980
+            X: =20
+            Y: =180
+      - lblE1b_T1:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =50
+            Text: |+
+              =CountRows(Tableau1) & " || " & CountRows(Filter(Tableau1, IsBlank('Description classification'))) & "|" & CountRows(Filter(Tableau1, IsBlank('Description use case'))) & "|" & CountRows(Filter(Tableau1, IsBlank('Label classification'))) & "|" & CountRows(Filter(Tableau1, IsBlank('Label use case'))) & "|" & CountRows(Filter(Tableau1, IsBlank('classificationCode (niveau 2)'))) & "|" & CountRows(Filter(Tableau1, IsBlank(scenarioCode))) & "|" & CountRows(Filter(Tableau1, IsBlank('useCaseCode (niveau 1)')))
+            Width: =980
+            X: =20
+            Y: =240
+      - lblE1b_T2:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =50
+            Text: |+
+              =CountRows(Tableau1_1) & " || " & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank(Sujet)))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank(Description)))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank(Attribution)))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank(État)))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank(Estimation)))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank('Estim. min pondérée ')))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank('Estim. max')))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank('% Certitude')))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank(bool)))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank(date)))), "ERR") & "|" & IfError(Text(CountRows(Filter(Tableau1_1, IsBlank('Périmètre ')))), "ERR")
+            Width: =980
+            X: =20
+            Y: =300
+      - Text34:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =50
+            Text: |+
+              =IfError(Concat(Filter(Tableau1_1, !IsBlank(Sujet)), Sujet & "/" & Estimation & "/" & '% Certitude' & "/" & bool & "/" & date, " ## "), "ERR")
+            Width: =980
+            X: =20
+            Y: =360
+      - lblE2_T1:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =50
+            Text: |+
+              =CountRows(Filter(Tableau1, scenarioCode = "assur_01")) & " || " & Concat(FirstN(Sort(Tableau1, scenarioCode), 5), scenarioCode, ", ") & " || " & CountRows(Tableau1)
+            Width: =980
+            X: =20
+            Y: =420
+      - lblE2_T2:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =50
+            Text: |+
+              =IfError(Text(CountRows(Filter(Tableau1_1, Sujet = "étude specs"))), "ERR:" & FirstError.Message) & " || " & IfError(Concat(FirstN(Sort(Tableau1_1, Sujet), 20), Sujet, ", "), "ERR:" & FirstError.Message) & " || " & IfError(Text(CountRows(Filter(Tableau1_1, bool = "True"))), "ERR:" & FirstError.Message) & " || " & IfError(Text(Sum(Tableau1_1, Value('% Certitude'))), "ERR:" & FirstError.Message)
+            Width: =980
+            X: =20
+            Y: =480

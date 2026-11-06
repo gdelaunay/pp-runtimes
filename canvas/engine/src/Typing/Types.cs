@@ -59,7 +59,7 @@ static class Types
     // les types paresseux font boucler Patch (PowerFx 1.8.1)
     const int LinkDepth = 4;
 
-    // Tables typées (Dataverse, listes SharePoint), noms d'affichage. Lookups et relations 1-N jusqu'à LinkDepth niveaux.
+    // Tables typées (Dataverse, connecteurs tabulaires), noms d'affichage. Lookups et relations 1-N jusqu'à LinkDepth niveaux.
     // Lien vers une table absente de l'app ou polymorphe : record ou table vide (Studio refuse tout accès à ses champs)
     public static Dictionary<string, TableType> DataSources(IEnumerable<DataSource> sources, IReadOnlyDictionary<string, OptionSet> optionSets)
     {
@@ -94,6 +94,7 @@ static class Types
                 "Choice" when c.OptionSet != null && optionSets.TryGetValue(c.OptionSet, out var os) => os.FormulaType,
                 "Choices" when c.OptionSet != null && optionSets.TryGetValue(c.OptionSet, out var os) => TableType.Empty().Add("Value", os.FormulaType),
                 "Record" when c.Fields != null => Record(c.Fields, optionSets, null),
+                "Table" when c.Fields != null => Record(c.Fields, optionSets, null).ToTable(),
                 // Dernier niveau : vide, que le niveau supérieur (plus détaillé) satisfait dans Patch, Set…
                 "Lookup" when linked == null => RecordType.Empty(),
                 "Relation" when linked == null => TableType.Empty(),

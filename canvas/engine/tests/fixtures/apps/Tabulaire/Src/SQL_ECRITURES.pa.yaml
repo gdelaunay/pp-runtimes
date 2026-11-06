@@ -1,0 +1,148 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  SQL_ECRITURES:
+    Children:
+      - Button1:
+          Control: ModernButton@1.0.0
+          Properties:
+            OnSelect: |+
+              =Set(vS, Patch(Produits, Defaults(Produits), {Nom: "VERIF-1", Prix: 1.5})); Set(rS3a, IsError(vS) & " | " & IfError(vS.Id & " | " & vS.Actif, "-") & " | err:" & Concat(Errors(Produits), Column & "/" & Error & "/" & Message, "##"))
+            Text: ="S3a"
+            Width: =120
+            X: =20
+            Y: =20
+      - Text22:
+          Control: ModernText@1.0.0
+          Properties:
+            Height: =36
+            Text: |+
+              =rS3a
+            Width: =840
+            X: =160
+            Y: =20
+      - btnS3a2:
+          Control: ModernButton@1.0.0
+          Properties:
+            OnSelect: |+
+              =Set(vS2, Patch(Produits, Defaults(Produits), {Nom: "VERIF-1", Prix: 1.5, Actif: true})); Set(rS3a2, vS2.Id & " | " & vS2.Actif & " | " & vS2.Nom & " | " & vS2.Prix & " | err:" & Concat(Errors(Produits), Message, "##"))
+            Text: ="S3a+"
+            Width: =120
+            X: =20
+            Y: =70
+      - lblS3a2:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |+
+              =rS3a2
+            Width: =840
+            X: =160
+            Y: =70
+      - btnS3b:
+          Control: ModernButton@1.0.0
+          Properties:
+            OnSelect: |+
+              =Patch(Produits, LookUp(Produits, Nom = "VERIF-1"), {Stock: 3}); Set(rS3b, LookUp(Produits, Nom = "VERIF-1").Stock & " | err:" & Concat(Errors(Produits), Message, "##"))
+            Text: ="S3b"
+            Width: =120
+            X: =20
+            Y: =120
+      - lblS3b:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |+
+              =rS3b
+            Width: =840
+            X: =160
+            Y: =120
+      - btnS3c:
+          Control: ModernButton@1.0.0
+          Properties:
+            OnSelect: |+
+              =Set(vC, Patch(Produits, Defaults(Produits), {Prix: 2, Actif: true})); Set(rS3c, IsError(vC) & " | " & Concat(Errors(Produits), "Msg=" & Message & " Err=" & Error & " Col=" & Column, "##"))
+            Text: ="S3c"
+            Width: =120
+            X: =20
+            Y: =170
+      - lblS3c:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |+
+              =rS3c
+            Width: =840
+            X: =160
+            Y: =170
+      - btnS3d:
+          Control: ModernButton@1.0.0
+          Properties:
+            OnSelect: |+
+              =Set(vD, Patch(Produits, Defaults(Produits), {Nom: "VERIF-" & Concat(Sequence(100), "a"), Actif: true})); Set(rS3d, IsError(vD) & " | " & IfError(Len(vD.Nom), -1) & " | " & Concat(Errors(Produits), "Msg=" & Message & " Err=" & Error & " Col=" & Column, "##"))
+            Text: ="S3d"
+            Width: =120
+            X: =20
+            Y: =220
+      - lblS3d:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |+
+              =rS3d
+            Width: =840
+            X: =160
+            Y: =220
+      - btnS3e:
+          Control: ModernButton@1.0.0
+          Properties:
+            OnSelect: |+
+              =Remove(Produits, LookUp(Produits, Nom = "VERIF-1")); Set(rS3e, CountRows(Filter(Produits, Nom = "VERIF-1")) & " | err:" & Concat(Errors(Produits), Message, "##"))
+            Text: ="S3e"
+            Width: =120
+            X: =20
+            Y: =270
+      - lblS3e:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |+
+              =rS3e
+            Width: =840
+            X: =160
+            Y: =270
+      - btnS3f:
+          Control: ModernButton@1.0.0
+          Properties:
+            OnSelect: |+
+              =Collect(Categories, {Nom: "VERIF-cat"}); Set(vF, Patch(Produits, Defaults(Produits), {Nom: "VERIF-2", Actif: true, CategorieId: LookUp(Categories, Nom = "VERIF-cat").Id})); Set(rS3f, IfError(vF.Id & " | " & vF.CategorieId, "err") & " | " & Concat(Errors(Produits), Message, "##") & " | " & Concat(Errors(Categories), Message, "##"))
+            Text: ="S3f"
+            Width: =120
+            X: =20
+            Y: =320
+      - lblS3f:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |+
+              =rS3f
+            Width: =840
+            X: =160
+            Y: =320
+      - btnNettoyage:
+          Control: ModernButton@1.0.0
+          Properties:
+            OnSelect: |+
+              =Remove(Produits, LookUp(Produits, Nom = "VERIF-2")); Remove(Categories, LookUp(Categories, Nom = "VERIF-cat")); Set(rClean, CountRows(Filter(Produits, StartsWith(Nom, "VERIF-"))) & " | " & CountRows(Filter(Categories, StartsWith(Nom, "VERIF-"))) & " | err:" & Concat(Errors(Produits), Message, "##") & Concat(Errors(Categories), Message, "##"))
+            Text: ="Nettoyage VERIF"
+            Width: =120
+            X: =20
+            Y: =420
+      - lblNettoyage:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |+
+              =rClean
+            Width: =840
+            X: =160
+            Y: =420

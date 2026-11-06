@@ -71,14 +71,20 @@ sealed record AppData(
 sealed record DataSource(string Name, string? LogicalName, IReadOnlyList<Column>? Columns,
     string? PrimaryKey = null, string? PrimaryName = null, string? EntitySet = null, Tabular? Tabular = null);
 
-// Liste d'un connecteur tabulaire (Loading/Cdp) : API (shared_sharepointonline), jeu de données (site) et table (identifiant
-// de la liste). Délégation, d'après les capacités que Studio enregistre : Functions, fonctions de filtre de la source (eq,
-// startswith, and…) ; Filters, celles de chaque colonne filtrable ; Sortable, colonnes triables
+// Table d'un connecteur tabulaire (Loading/Cdp : liste SharePoint, table SQL Server, tableau Excel) : API (shared_sql…), jeu de
+// données (site, serveur et base, fichier) et table, adresse au protocole des connecteurs tabulaires (BaseUrl : / ou /v2 ;
+// Encode : jeu de données encodé deux fois ; KeyQuery : colonne clé d'un tableau Excel, pkColumn=…), Connection : connexion
+// de l'app (référence de son .msapr). Délégation, d'après les capacités que Studio enregistre : Functions, fonctions de filtre
+// de la source (eq, startswith, and…) ; Filters, celles de chaque colonne filtrable (sum, average… : agrégats) ; Sortable,
+// colonnes triables
 sealed record Tabular(string Api, string Dataset, string Table, IReadOnlySet<string> Functions,
-    IReadOnlyDictionary<string, IReadOnlySet<string>> Filters, IReadOnlySet<string> Sortable);
+    IReadOnlyDictionary<string, IReadOnlySet<string>> Filters, IReadOnlySet<string> Sortable,
+    string BaseUrl = "/", bool Encode = false, string? KeyQuery = null, string? Connection = null);
 
-// Type : Text, Number, Boolean, DateTime, Date, Guid, Image, File, Untyped, Lookup et Relation (Targets : tables liées),
-// Choice et Choices (OptionSet : nom du choix), Record (Fields : ses champs ; choix, personne, image de SharePoint). Logical : nom logique d'un lookup (Name : sa propriété de navigation).
+// Type : Text, Number, Boolean, DateTime (Unzoned : sans fuseau, date-heure SQL Server), Date, Guid, Image, File, Untyped,
+// Lookup et Relation (Targets : tables liées), Choice et Choices (OptionSet : nom du choix), Record et Table (Fields : ses
+// champs, ceux d'une ligne pour Table ; choix, personne, image, recherche de SharePoint ; choix et personnes multiples).
+// Logical : nom logique d'un lookup (Name : sa propriété de navigation).
 // Required, MaxLength, MinValue, MaxValue : contraintes (DataSourceInfo, Validate, rejet à l'écriture) ; Required : colonne
 // exigée (ApplicationRequired ou SystemRequired, comme la clé et le propriétaire), sauf celles qu'on ne renseigne pas à la
 // création (état), vérifié dans Power Apps. Integer : nombre entier (moyenne tronquée par Dataverse). Default : valeur par défaut
@@ -86,7 +92,8 @@ sealed record Tabular(string Api, string Dataset, string Table, IReadOnlySet<str
 // (ReferencingAttribute du .msapr). Navigation : propriété de navigation d'un lookup dans la Web API (@odata.bind).
 // ReadOnly : remplie par la source, jamais écrite (ID, Created… de SharePoint)
 sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null,
-    string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null, bool Integer = false, object? Default = null,
+    string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null,
+    bool Integer = false, bool Unzoned = false, object? Default = null,
     string? Referencing = null, string? Navigation = null, IReadOnlyList<Column>? Fields = null, bool ReadOnly = false)
 {
     // Noms sous lesquels la colonne est désignée : formules, nom logique, nom d'affichage
