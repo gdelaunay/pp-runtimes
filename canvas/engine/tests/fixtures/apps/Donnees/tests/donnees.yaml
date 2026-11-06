@@ -209,3 +209,21 @@ Cases:
       - ClearCollect(colProjets, 'Projets pp')
       - |-
         Assert(IsBlank(Validate(colProjets, "pptst_nom", Blank())) && IsBlank(Validate(colProjets, First(colProjets), {pptst_nom: Blank()})), "collection : toujours valide")
+  - Name: Noms d'affichage dans Patch sans table
+    Steps:
+      - |-
+        Assert(Patch(First('Projets pp'), {Nom: "x"}).Nom = "Alpha" && Patch(First('Projets pp'), {pptst_nom: "x"}).Nom = "x", "forme record : nom logique seulement")
+      - |-
+        ClearCollect(colNoms, ShowColumns('Projets pp', pptst_nom, pptst_code))
+      - |-
+        Assert(First(colNoms).Nom = "Alpha" && First(colNoms).pptst_nom = "Alpha")
+      - |-
+        Assert(Patch(First(colNoms), {Nom: "x"}).Nom = "Alpha" && Patch(First(colNoms), {pptst_nom: "x"}).Nom = "x")
+      - |-
+        Patch(colNoms, First(colNoms), {Nom: "x"})
+      - |-
+        Assert(First(colNoms).Nom = "x" && First(colNoms).pptst_nom = "x", "forme table : noms d'affichage")
+      - Set(vLigne, First('Projets pp'))
+      - |-
+        Set(vLigne2, Patch(vLigne, {Nom: "x"}))
+      - Assert(vLigne2.Nom = "Alpha" && vLigne.Nom = "Alpha")

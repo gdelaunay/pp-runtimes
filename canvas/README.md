@@ -114,7 +114,7 @@ Une couche par dossier de `engine/src/` :
 - `Validate` en forme record : contraintes vérifiées dans l'ordre des noms logiques des changements (Studio : ordre écrit, que le moteur ne garde pas) ; sur une ligne existante, Studio répond toujours « Le champ « Id » est obligatoire. » (colonne interne `{Attachments}`), pas le runtime.
 - Studio ne lit que les colonnes utilisées par l'app : une ligne lue y a des colonnes vides (propriétaire…) que le runtime remplit.
 - Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite du moteur Power Fx 1.8.1.
-- `Patch(ligne, changements)` (forme record, sans table) ne ramène pas les noms d'affichage aux noms logiques : `Patch(First('Projets pp'), {Nom: "x"})` ajoute un champ `Nom` sans changer `pptst_nom` (noms logiques à utiliser) : limite du moteur Power Fx 1.8.1.
+- `Patch(collection, ligne, changements)` en erreur (« Field value not supported ») si les lignes ont une colonne table (choix multiple, relation : `ClearCollect(col, 'Projets pp')`) : le moteur Power Fx 1.8.1 retrouve la ligne en comparant tous ses champs.
 - Une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur.
 
 ## Tests du moteur
