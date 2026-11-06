@@ -163,11 +163,11 @@ sealed partial class Runtime
         {
             state.Error = result is ErrorValue error ? Errors(error) : "échec de l'enregistrement";
             state.ErrorKind = "Sync";
-            SetSourceErrors(FormSourceName(source), state.Error, state.ErrorKind, await FormRecordAsync(f));
+            SetSourceErrors(FormSourceName(source), [(state.Error, state.ErrorKind, await FormRecordAsync(f), null)]);
             return await RunAsync(f, "OnFailure");
         }
         (state.Mode, state.Record, state.LastSubmit, state.Error, state.ErrorKind) = ("Edit", submitted, submitted, "", "None");
-        SetSourceErrors(FormSourceName(source), null, "None", null);
+        SetSourceErrors(FormSourceName(source), null);
         ResetFormControls(f);
         return await RunAsync(f, "OnSuccess");
     }

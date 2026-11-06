@@ -22,11 +22,15 @@ sealed partial class Runtime
         var ok = FormulaValue.New(true);
         switch (name)
         {
-            case "__Track" when args is [StringValue tracked, var result]:
-                if (result is ErrorValue error)
-                    SetSourceErrors(tracked.Value, Errors(error), error.Errors.FirstOrDefault()?.Kind.ToString() ?? "Unknown", null,
-                        error.Errors.Select(e => _rejectedColumns.TryGetValue(e, out var column) ? column : null).FirstOrDefault(c => c != null));
-                else SetSourceErrors(tracked.Value, null, "None", null);
+            case "__Track" when args is [StringValue tracked, StringValue function, var result]:
+                if (result is ErrorValue rejected)
+                    foreach (var e in rejected.Errors)
+                        _notices.AddOrUpdate(e, $"Erreur réseau lors de l'utilisation de la fonction {function.Value} : [{tracked.Value}] {e.Message}");
+                SetSourceErrors(tracked.Value, result is ErrorValue error
+                    ? [.. error.Errors.Select(e => _rejections.TryGetValue(e, out var r)
+                        ? (e.Message, e.Kind.ToString(), r.Record, r.Column)
+                        : (e.Message, e.Kind.ToString(), (RecordValue?)null, (string?)null))]
+                    : null);
                 return result;
             case "Remove" when args is [TableValue table, ..]:
                 return await RemoveAsync(table, args.Skip(1));
@@ -93,7 +97,7 @@ sealed partial class Runtime
             case "Validate" when args is [var table, StringValue column, var checkedValue]:
                 return Validate(table, column.Value, checkedValue);
             case "Validate" when args is [var table, RecordValue or BlankValue, RecordValue changes]:
-                return Validate(table, args[1] as RecordValue, changes);
+                return Validate(table, changes);
             case "DataSourceInfo" when args is [var table, OptionSetValue info, ..]:
                 return DataSourceInfo(SourceName(table), info.Option, args.Count > 2 ? Text(args[2]) : null, returnType);
         }
@@ -140,13 +144,13 @@ sealed partial class Runtime
     static FormulaValue ErrorKindValue(string kind, FormulaType type) =>
         type is OptionSetValueType os && os.TryGetValue(kind, out var value) ? value : FormulaValue.NewBlank(type);
 
-    // Enregistrement en échec : erreurs de la table remplacées ; réussi : effacées. Collections : aucune erreur de source
-    // (Errors reste vide, vérifié dans Power Apps)
-    void SetSourceErrors(string? source, string? message, string kind, RecordValue? record, string? column = null)
+    // Enregistrement en échec : erreurs de la table remplacées (une par ligne ou colonne rejetée, vérifié dans Power Apps) ;
+    // réussi (null) : effacées. Collections : aucune erreur de source (Errors reste vide, vérifié dans Power Apps)
+    void SetSourceErrors(string? source, List<(string Message, string Kind, RecordValue? Record, string? Column)>? errors)
     {
         if (source == null || !_types.Tables.ContainsKey(source)) return;
-        if (message == null) _sourceErrors.Remove(source);
-        else _sourceErrors[source] = [(message, kind, record, column)];
+        if (errors == null) _sourceErrors.Remove(source);
+        else _sourceErrors[source] = errors;
     }
 
     FormulaValue DataSourceInfo(string? source, string info, string? columnName, FormulaType type)

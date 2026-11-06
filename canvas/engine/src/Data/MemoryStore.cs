@@ -3,15 +3,17 @@
 // ITableStore.MaxAggregateRows lignes, textes comparés sans tenir compte de la casse, ni des accents dans Dataverse (SharePoint
 // en tient compte), colonne vide différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs ; la clé
 // d'une ligne ne change pas (générée à l'ajout : GUID dans Dataverse, numéro suivant dans SharePoint), ligne introuvable refusée.
+// Propriétaire (ownerid) d'une table Dataverse : l'utilisateur courant (owner), pour les lignes qui n'en ont pas et à l'ajout.
 using System.Globalization;
 using PpCanvas.Model;
 
 namespace PpCanvas.Data;
 
-sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<string, object>> rows) : ITableStore
+sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<string, object>> rows, Guid? owner = null) : ITableStore
 {
     readonly string _key = source.PrimaryKey!;
-    readonly List<Dictionary<string, object>> _rows = [.. rows.Select(Copy)];
+    readonly Guid? _owner = OwnerOf(source, owner);
+    readonly List<Dictionary<string, object>> _rows = [.. rows.Select(r => Owned(Copy(r), OwnerOf(source, owner)))];
     readonly CompareOptions _text = source.Tabular == null ? CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace : CompareOptions.IgnoreCase;
 
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => [.. _rows.Take(ITableStore.MaxRows).Select(Copy)];
@@ -23,17 +25,17 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         return Task.FromResult<IReadOnlyList<IReadOnlyDictionary<string, object>>>([.. rows.Take(query.Top ?? ITableStore.MaxRows).Select(Copy)]);
     }
 
-    public Task<double?> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
+    public Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
     {
         var rows = _rows.Where(r => query.Where == null || Matches(query.Where, r)).ToList();
         if (rows.Count > ITableStore.MaxAggregateRows) throw new RejectedException("AggregateQueryRecordLimit exceeded");
         var values = rows.Select(r => r.GetValueOrDefault(column ?? "")).OfType<double>().ToList();
-        return Task.FromResult<double?>(aggregate switch
+        return Task.FromResult(aggregate switch
         {
             Aggregate.Count => Math.Min(rows.Count, query.Top ?? int.MaxValue),
-            _ when values.Count == 0 => null,
+            _ when values.Count == 0 => 0,
             Aggregate.Sum => values.Sum(),
-            Aggregate.Average => values.Average(),
+            Aggregate.Average => source.Columns!.First(c => c.Name == column).Integer ? Math.Truncate(values.Average()) : values.Average(),
             Aggregate.Min => values.Min(),
             _ => values.Max(),
         });
@@ -55,6 +57,7 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     {
         var row = new Dictionary<string, object>(StringComparer.Ordinal);
         Apply(row, values);
+        Owned(row, _owner);
         row.TryAdd(_key, source.Tabular == null ? Guid.NewGuid() : _rows.Select(r => r.GetValueOrDefault(_key)).OfType<double>().DefaultIfEmpty().Max() + 1);
         _rows.Add(row);
         return Task.FromResult<IReadOnlyDictionary<string, object>>(Copy(row));
@@ -76,6 +79,15 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         ?? throw new RejectedException($"{id} : ligne introuvable");
 
     static Dictionary<string, object> Copy(IReadOnlyDictionary<string, object> row) => new(row, StringComparer.Ordinal);
+
+    static Guid? OwnerOf(DataSource source, Guid? owner) =>
+        source.Tabular == null && source.Columns!.Any(c => c.Name == "ownerid") ? owner : null;
+
+    static Dictionary<string, object> Owned(Dictionary<string, object> row, Guid? owner)
+    {
+        if (owner is { } id) row.TryAdd("ownerid", id);
+        return row;
+    }
 
     static void Apply(Dictionary<string, object> row, IEnumerable<KeyValuePair<string, object?>> changes)
     {

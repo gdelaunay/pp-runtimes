@@ -4,6 +4,7 @@
 // Runtime.Components, Runtime.Timers ; tables Dataverse : Runtime.Data ; connecteurs : Runtime.Connectors ; autres fonctions
 // canvas : Runtime.Functions.
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Utils;
 using Microsoft.PowerFx.Logging;
@@ -64,6 +65,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
     public string? CurrentScreen { get; private set; }
     public List<Trace> Traces { get; } = [];
     public List<string> Notifications { get; } = [];
+    // Notification d'une erreur d'écriture (Studio : « Erreur réseau lors de l'utilisation de la fonction Patch : [T] … »)
+    readonly ConditionalWeakTable<ExpressionError, string> _notices = new();
     public List<string> Launches { get; } = [];
     public List<string> AssertFailures { get; } = [];
 
@@ -173,7 +176,11 @@ sealed partial class Runtime : ICanvasHost, ITracer
         try
         {
             if (_depth == 1) await RefreshNamedFormulasAsync();
-            return await evaluator.EvalAsync(CancellationToken.None, config);
+            var result = await evaluator.EvalAsync(CancellationToken.None, config);
+            // Erreur non gérée d'une action (clic, étape de test) : notifiée comme dans Studio, une fois, avec sa première erreur
+            if (behavior && _depth == 1 && result is ErrorValue { Errors: [var first, ..] })
+                Notifications.Add(_notices.TryGetValue(first, out var notice) ? notice : first.Message);
+            return result;
         }
         catch (Exception ex)
         {

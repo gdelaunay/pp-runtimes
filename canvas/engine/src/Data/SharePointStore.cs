@@ -45,7 +45,7 @@ sealed class SharePointStore(Connections connections, DataSource source) : ITabl
     }
 
     // Comptages et agrégats : jamais délégués sur une liste (Execution/Runtime.Delegation)
-    public Task<double?> AggregateAsync(TableQuery query, Aggregate aggregate, string? column) =>
+    public Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column) =>
         throw new NotSupportedException($"{source.Name} : agrégat non délégué sur une liste");
 
     string Filter(Condition condition) => condition switch

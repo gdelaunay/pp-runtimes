@@ -66,14 +66,14 @@ public class DelegationTests
     [InlineData("CountIf('Projets pp', pptst_priorite >= 590) = 10")]
     [InlineData("CountIf(Filter('Projets pp', pptst_priorite >= 590), IsBlank('Code (maker)')) = 5")]
     [InlineData("Sum('Projets pp', pptst_priorite) = 179700")]
-    [InlineData("Average('Projets pp', pptst_priorite) = 299.5")]
+    [InlineData("Average('Projets pp', pptst_priorite) = 299")]
     [InlineData("Max('Projets pp', pptst_priorite) = 599")]
     [InlineData("Min(Filter('Projets pp', pptst_priorite >= 590), pptst_priorite) = 590")]
     [InlineData("Sum(Search('Projets pp', \"p59\", Nom), pptst_priorite) = 6004")]
-    // Agrégat sans valeur : comme le moteur sur une table vide (vide, moyenne en division par zéro)
-    [InlineData("IsBlank(Sum(Filter('Projets pp', Nom = \"x\"), pptst_priorite))")]
-    [InlineData("IsError(Average(Filter('Projets pp', Nom = \"x\"), pptst_priorite))")]
-    [InlineData("IsBlank(Max(Filter('Projets pp', Nom = \"x\"), pptst_priorite))")]
+    // Agrégat sans valeur : 0, comme Dataverse et Studio
+    [InlineData("Sum(Filter('Projets pp', Nom = \"x\"), pptst_priorite) = 0")]
+    [InlineData("Average(Filter('Projets pp', Nom = \"x\"), pptst_priorite) = 0")]
+    [InlineData("Max(Filter('Projets pp', Nom = \"x\"), pptst_priorite) = 0")]
     // Après un nombre de lignes fixé, plus rien ne se délègue : Filter et Sum sur les 3 premières lignes
     [InlineData("CountRows(Filter(FirstN('Projets pp', 3), pptst_priorite > 0)) = 2")]
     [InlineData("Sum(FirstN('Projets pp', 3), pptst_priorite) = 3")]

@@ -74,16 +74,18 @@ sealed class Msapr(string file)
                 // Colonnes techniques (xxxname, identifiant d'une image…) : absentes des formules, sauf l'image elle-même
                 if (a["IsValidForRead"]?.GetValueKind() == JsonValueKind.False || (Str(a["AttributeOf"]) != null && columnType != "Image")) continue;
                 var column = new Column(logical, Display(logical, Label(a["DisplayName"])), columnType,
-                    Required: Str(a["RequiredLevel"]?["Value"]) == "ApplicationRequired",
-                    MaxLength: Number(a["MaxLength"]), MinValue: Number(a["MinValue"]), MaxValue: Number(a["MaxValue"]));
+                    Required: Str(a["RequiredLevel"]?["Value"]) is "ApplicationRequired" or "SystemRequired" && a["IsValidForCreate"]?.GetValueKind() != JsonValueKind.False,
+                    MaxLength: Number(a["MaxLength"]), MinValue: Number(a["MinValue"]), MaxValue: Number(a["MaxValue"]),
+                    Integer: Str(a["AttributeType"]) is "Integer" or "BigInt");
                 if (columnType == "Lookup")
                 {
-                    // Dans les formules, un lookup porte le nom de sa propriété de navigation (pptst_Projet)
+                    // Dans les formules, un lookup porte le nom de sa propriété de navigation (pptst_Projet) ; nom d'affichage
+                    // d'après celle-ci, ou d'après le nom de la Web API (_ownerid_value : Owner)
                     var nav = Str(Array(meta["ManyToOneRelationships"]).FirstOrDefault(r => Str(r?["ReferencingAttribute"]) == logical)?["ReferencingEntityNavigationPropertyName"]);
                     var columnName = nav != null && Str(names?[nav]) != null ? nav : logical;
                     column = column with
                     {
-                        Name = columnName, Logical = columnName == logical ? null : logical, Display = Display(columnName, column.Display),
+                        Name = columnName, Logical = columnName == logical ? null : logical, Display = Display(columnName, Display($"_{logical}_value", column.Display)),
                         Targets = Array(a["Targets"]).Select(Str).OfType<string>().ToList(), Navigation = nav,
                     };
                 }

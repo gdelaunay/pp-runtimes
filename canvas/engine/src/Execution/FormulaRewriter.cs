@@ -4,8 +4,8 @@
 // - Set(v, x) → __Set("v", x) (record aux champs différents accepté, comme Studio) ;
 // - Filter(T, c1, c2) → Filter(T, (c1) && (c2)) (une seule condition pour le moteur) ;
 // - Choices(T.Col) → Choices(ShowColumns(T, Col)) (T.Col refusé par le moteur en Power Fx 1.0) ;
-// - Patch, Collect, Update, UpdateIf sur une table Dataverse → __Track("T", …) (erreurs pour Errors ; le Remove d'une ligne introuvable n'y
-//   figure pas, vérifié dans Power Apps) ;
+// - Patch, Collect, Update, UpdateIf sur une table Dataverse → __Track("T", "Patch", …) (erreurs pour Errors et la notification, avec le
+//   nom de fonction de Studio : Patch pour UpdateIf ; le Remove d'une ligne introuvable n'y figure pas, vérifié dans Power Apps) ;
 // - comparaison de contrôles ou d'écrans (App.ActiveScreen = Ecran1, acceptée par Studio) → comparaison de leurs noms.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Syntax;
@@ -50,7 +50,8 @@ static class FormulaRewriter
         foreach (var (call, source) in visitor.Writes.Where(w => names.IsTable(w.Source)))
         {
             var span = call.GetCompleteSpan();
-            edits.Add((new Span(span.Min, span.Min), $"__Track({Quote(source)}, "));
+            var function = call.Head.Name.Value == "UpdateIf" ? "Patch" : call.Head.Name.Value;
+            edits.Add((new Span(span.Min, span.Min), $"__Track({Quote(source)}, {Quote(function)}, "));
             edits.Add((new Span(span.Lim, span.Lim), ")"));
         }
         foreach (var column in visitor.ChoicesColumns)

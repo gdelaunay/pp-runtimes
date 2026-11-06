@@ -69,6 +69,8 @@ Cases:
         Assert(Concat(Ungroup(Filter(gGroupes, Projet = "P1"), Titres), Projet & Titre, ",") = "P1a,P1b")
       - |-
         Assert(Sum(AddColumns(gGroupes, Nombre, CountRows(Titres)), Nombre) = 3, "agrégat d'un groupe")
+      - |-
+        Assert(Concat(Ungroup(AddColumns(gGroupes, Titre, "x"), Titres), Titre) = "xxx", "colonne des deux : celle de la table")
       - Assert(CountRows(GroupBy(SousTaches, Projet, Titre, Lignes)) = 3 && IsEmpty(Ungroup(GroupBy(Filter(SousTaches, false), Projet, Titres), Titres)))
   - Name: Calendar, Clock, HashTags, Enable et Disable
     Steps:

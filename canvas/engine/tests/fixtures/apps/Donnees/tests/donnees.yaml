@@ -40,6 +40,8 @@ Cases:
       - Assert(CountRows(Choices('Projets pp'.Statut)) = 4)
       - Assert(DataSourceInfo('Projets pp', DataSourceInfo.MaxLength, Nom) = 200)
       - Assert(DataSourceInfo('Projets pp', DataSourceInfo.Required, Nom) && !DataSourceInfo('Projets pp', DataSourceInfo.Required, 'Code (maker)'))
+      - |-
+        Assert(DataSourceInfo('Projets pp', DataSourceInfo.Required, 'Projet pp') && DataSourceInfo('Projets pp', DataSourceInfo.Required, Owner) && !DataSourceInfo('Projets pp', DataSourceInfo.Required, Status), "clé et propriétaire requis, pas l'état")
       - Assert(DataSourceInfo('Projets pp', DataSourceInfo.DisplayName, 'Code (maker)') = "Code (maker)")
       - Assert(DataSourceInfo('Projets pp', DataSourceInfo.EditPermission))
   - Name: Lookups et relations suivent les Patch
@@ -148,12 +150,19 @@ Cases:
       - Assert(Last('Projets pp').Nom = "Beta 2" && First('Projets pp').Nom = "Alpha")
       - Set(gId, First('Projets pp').'Projet pp')
       - |-
-        Update('Projets pp', First('Projets pp'), {Nom: "Remplacé"})
+        IfError(Update('Projets pp', First('Projets pp'), {Nom: "Remplacé"}), Notify("échec"))
       - |-
-        Assert(First('Projets pp').'Projet pp' = gId && First('Projets pp').Nom = "Remplacé" && IsBlank(First('Projets pp').'Code (maker)'), "ligne remplacée en entier, clé conservée")
+        Assert(CountRows(Errors('Projets pp')) = 2 && First('Projets pp').Nom = "Alpha", "ligne remplacée en entier : clé et propriétaire manquants")
+      - |-
+        Assert(Concat(Errors('Projets pp'), Column, ",") = "_ownerid_value,pptst_ppprojetid" && First(Errors('Projets pp')).Error = ErrorKind.MissingRequired && !IsBlank(First(Errors('Projets pp')).Record))
+      - |-
+        Update('Projets pp', First('Projets pp'), Patch(First('Projets pp'), {pptst_nom: "Remplacé", pptst_code: Blank()}))
+      - |-
+        Assert(First('Projets pp').'Projet pp' = gId && First('Projets pp').Nom = "Remplacé" && IsBlank(First('Projets pp').'Code (maker)') && IsEmpty(Errors('Projets pp')), "ligne entière, propriétaire compris (utilisateur courant)")
       - |-
         IfError(UpdateIf('Projets pp', true, {'Code (maker)': Concat(Sequence(61), "x")}), Notify("échec"))
-      - Assert(CountRows(Errors('Projets pp')) = 1 && First(Errors('Projets pp')).Column = "pptst_code", "écriture rejetée notée pour Errors")
+      - |-
+        Assert(CountRows(Errors('Projets pp')) = 2 && First(Errors('Projets pp')).Column = "pptst_code" && First(Errors('Projets pp')).Message = "La longueur doit être comprise entre 0 et 60", "une erreur par ligne")
       - Refresh('Projets pp')
   - Name: GroupBy, Ungroup et RecordInfo sur une table Dataverse
     Steps:
@@ -172,22 +181,26 @@ Cases:
       - |-
         Assert(IsBlank(Validate('Projets pp', Nom, "Alpha")) && IsBlank(Validate('Projets pp', Priorité, 20)))
       - |-
-        Assert(Validate('Projets pp', Nom, "") = "Nom : valeur requise", Validate('Projets pp', Nom, ""))
+        Assert(Validate('Projets pp', Nom, Blank()) = "Le champ « pptst_nom » est obligatoire.", Validate('Projets pp', Nom, Blank()))
       - |-
-        Assert(Validate('Projets pp', pptst_code, Concat(Sequence(61), "x")) = "Code (maker) : 61 caractères, 60 au maximum", "nom logique")
+        Assert(IsBlank(Validate('Projets pp', Nom, "")), "texte vide : renseigné")
       - |-
-        Assert(Validate('Projets pp', Priorité, 21) = "Priorité : 21, 20 au maximum" && Validate('Projets pp', Priorité, -1) = "Priorité : -1, 0 au minimum")
+        Assert(Validate('Projets pp', "pptst_code", Concat(Sequence(61), "x")) = "La longueur doit être comprise entre 0 et 60", "nom logique en texte")
+      - |-
+        Assert(IsBlank(Validate('Projets pp', "Code (maker)", Concat(Sequence(61), "x"))), "nom d'affichage en texte : colonne inconnue")
+      - |-
+        Assert(Validate('Projets pp', Priorité, 21) = "La valeur doit être de 0 à 20" && Validate('Projets pp', Priorité, -1) = "La valeur doit être de 0 à 20")
       - Set(gLigne, First('Projets pp'))
       - |-
         Assert(IsBlank(Validate('Projets pp', gLigne, {Priorité: 5})), "ligne en variable : forme record")
       - |-
-        Assert(Validate('Projets pp', gLigne, {Priorité: 30}) = "Priorité : 30, 20 au maximum")
+        Assert(Validate('Projets pp', gLigne, {Priorité: 30}) = "La valeur doit être de 0 à 20")
       - |-
-        Assert(Validate('Projets pp', gLigne, {Nom: "", Priorité: 5}) = "Nom : valeur requise", "changements aux noms d'affichage")
+        Assert(Validate('Projets pp', gLigne, {Nom: Blank(), Priorité: 5}) = "Le champ « pptst_nom » est obligatoire.", "changements aux noms d'affichage")
       - |-
-        Assert(Validate('Projets pp', Defaults('Projets pp'), {'Code (maker)': "P9"}) = "Nom : valeur requise", "colonne absente des changements : celle de la ligne")
+        Assert(IsBlank(Validate('Projets pp', Defaults('Projets pp'), {'Code (maker)': "P9"})), "colonne absente des changements : non vérifiée")
       - |-
-        Assert(IsBlank(Validate('Projets pp', Defaults('Projets pp'), {Nom: "Delta"})), "clé, propriétaire et état remplis par Dataverse (SystemRequired)")
+        Assert(IsBlank(Validate('Projets pp', Defaults('Projets pp'), {Nom: "Delta"})), "clé et propriétaire absents des changements")
       - ClearCollect(colProjets, 'Projets pp')
       - |-
         Assert(IsBlank(Validate(colProjets, Nom, "")) && IsBlank(Validate(colProjets, First(colProjets), {Nom: ""})), "collection : toujours valide")

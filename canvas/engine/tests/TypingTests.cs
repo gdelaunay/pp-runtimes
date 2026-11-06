@@ -11,7 +11,6 @@ public class TypingTests
     [InlineData("GroupBy(SousTaches, Projet, Projet)", "Projet")]
     [InlineData("GroupBy(SousTaches, Projet, \"G\")", "identificateur")]
     [InlineData("Ungroup(SousTaches, Projet)", "Table")]
-    [InlineData("Ungroup(AddColumns(GroupBy(SousTaches, Projet, Titres), Titre, 1), Titres)", "Titre")]
     [InlineData("Validate(SousTaches, Absente, 1)", "Absente")]
     [InlineData("Validate(SousTaches, 1, {Titre: \"x\"})", "argument")]
     [InlineData("Validate(SousTaches, First(SousTaches), \"x\")", "argument")]

@@ -36,9 +36,9 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         return [.. json!.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
     }
 
-    // Sans valeur, Dataverse renvoie 0 et sa moyenne d'une colonne entière est tronquée (vérifié en direct) : colonne vide écartée
-    // par le filtre, valeur calculée d'après le nombre de lignes restantes, moyenne d'après la somme
-    public async Task<double?> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
+    // Colonne vide écartée par le filtre, moyenne d'après la somme et le nombre de lignes restantes, tronquée pour une colonne
+    // entière comme celle de Dataverse
+    public async Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
     {
         var where = column == null ? query.Where : new All([.. query.Where == null ? [] : new[] { query.Where }, new Comparison(column, Op.Ne, null)]);
         var value = aggregate switch
@@ -52,8 +52,10 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         var row = json!.RootElement.GetProperty("value")[0];
         var count = row.GetProperty("n").GetDouble();
         if (aggregate == Aggregate.Count) return Math.Min(count, query.Top ?? int.MaxValue);
+        if (count == 0) return 0;
         var v = row.GetProperty("v").GetDouble();
-        return count == 0 ? null : aggregate == Aggregate.Average ? v / count : v;
+        if (aggregate != Aggregate.Average) return v;
+        return source.Columns!.First(c => c.Name == column).Integer ? Math.Truncate(v / count) : v / count;
     }
 
     string Where(TableQuery query) => query.Where == null ? "" : $"&$filter={Uri.EscapeDataString(Filter(query.Where))}";

@@ -1,7 +1,8 @@
 // Fonctions de tables absentes du moteur. Modifications (collections et tables Dataverse) : Remove (le sien refuse une table
 // de lignes et RemoveFlags.All), RemoveIf, UpdateIf, Update ; conditions et changements sont évalués sur toutes les lignes
 // avant la première écriture, les écritures passent par la table (Remove, Patch : ligne retrouvée par sa clé dans une table
-// Dataverse, par le record entier dans une collection). Regroupement : GroupBy, Ungroup.
+// Dataverse, par le record entier dans une collection). UpdateIf écrit chaque ligne, même après un échec, et rend les erreurs
+// de toutes les lignes (vérifié dans Power Apps). Regroupement : GroupBy, Ungroup.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Types;
 
@@ -44,7 +45,7 @@ sealed partial class Runtime
     }
 
     // UpdateIf(T, c1, changes1, c2, changes2…) : changements de la première condition vraie, évalués dans la ligne
-    static async Task<FormulaValue> UpdateIfAsync(TableValue table, IReadOnlyList<FormulaValue> pairs, FormulaType returnType)
+    async Task<FormulaValue> UpdateIfAsync(TableValue table, IReadOnlyList<FormulaValue> pairs, FormulaType returnType)
     {
         var updates = new List<(RecordValue Row, RecordValue Changes)>();
         foreach (var row in Rows(table))
@@ -65,16 +66,20 @@ sealed partial class Runtime
                 }
                 break;
             }
+        var errors = new List<ExpressionError>();
         foreach (var (row, changes) in updates)
-            if (await table.PatchAsync(row, changes, CancellationToken.None) is { IsError: true } failed) return failed.Error;
-        return table;
+            if (await table.PatchAsync(row, changes, CancellationToken.None) is { IsError: true } failed) errors.AddRange(failed.Error.Errors);
+        return errors.Count == 0 ? table : FormulaValue.NewError(errors, returnType);
     }
 
-    // Update(T, ancien, nouveau, RemoveFlags.All?) : ligne remplacée en entier, colonnes absentes du nouveau record vides.
-    // RemoveFlags.All : toutes les copies de la ligne (collections ; une ligne Dataverse est unique)
-    static async Task<FormulaValue> UpdateAsync(TableValue table, RecordValue old, RecordValue replacement, bool all)
+    // Update(T, ancien, nouveau, RemoveFlags.All?) : ligne remplacée en entier, colonnes absentes du nouveau record vides ;
+    // dans Dataverse, rejetée si une colonne requise est vide (clé et propriétaire compris). RemoveFlags.All : toutes les copies
+    // de la ligne (collections ; une ligne Dataverse est unique)
+    async Task<FormulaValue> UpdateAsync(TableValue table, RecordValue old, RecordValue replacement, bool all)
     {
         var record = Conform(replacement, table.Type.ToRecord());
+        if (table is SourceTable { Source: { Tabular: null, Columns: not null } source } && RejectMissing(source, record, old) is { } missing)
+            return missing;
         var copies = all && table is not SourceTable ? Rows(table).Count(r => Same(old, r)) : 1;
         for (var i = 0; i < copies; i++)
             if (await table.PatchAsync(old, record, CancellationToken.None) is { IsError: true } failed) return failed.Error;
@@ -99,12 +104,15 @@ sealed partial class Runtime
             [.. g.Key.Fields, new NamedValue(group, FormulaValue.NewTable(inner, g.Rows.Select(r => Conform(r, inner))))])));
     }
 
-    // Ungroup(T, g) : une ligne par ligne de g, avec les autres colonnes de T ; g vide : aucune ligne
+    // Ungroup(T, g) : une ligne par ligne de g, avec les autres colonnes de T, qui l'emportent sur celles de g ; g vide : aucune ligne
     static TableValue Ungroup(TableValue table, string group, TableType type)
     {
         var record = type.ToRecord();
         return FormulaValue.NewTable(record, Rows(table).SelectMany(row => Rows(row.GetField(group) as TableValue).Select(inner =>
-            Conform(FormulaValue.NewRecordFromFields(row.Fields.Where(f => f.Name != group).Concat(inner.Fields)), record))));
+        {
+            var outer = row.Fields.Where(f => f.Name != group).ToList();
+            return Conform(FormulaValue.NewRecordFromFields(outer.Concat(inner.Fields.Where(f => outer.All(o => o.Name != f.Name)))), record);
+        })));
     }
 
     // Argument évalué par ligne (L de CanvasLibrary), dans la portée de la ligne

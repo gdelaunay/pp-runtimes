@@ -4,7 +4,8 @@
 // lus dans l'état courant de la table liée (un Patch de la ligne visée s'y voit). Ligne retrouvée par sa clé primaire (Patch,
 // Remove, formulaires), clé générée par la source à l'ajout. Relate / Unrelate : lookup de la ligne visée mis à la ligne de la
 // relation, ou vidé. Contraintes des colonnes : Validate ; à l'écriture, texte plus long que la longueur maximale de la colonne
-// rejeté.
+// rejeté, et Update sans une colonne requise.
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Entities;
@@ -28,7 +29,8 @@ sealed partial class Runtime
         var record = type.ToRecord();
         if (Source(name) is not { PrimaryKey: { } key } source || !record.FieldNames.Contains(key))
             return new SourceTable(this, Source(name), record, [], null);
-        var store = _context.Store?.Invoke(source) ?? new MemoryStore(source, _context.Data.GetValueOrDefault(name) ?? []);
+        var store = _context.Store?.Invoke(source)
+            ?? new MemoryStore(source, _context.Data.GetValueOrDefault(name) ?? [], ((GuidValue)User().GetField("EntraObjectId")).Value);
         return new SourceTable(this, source, record, store.Read().Select(row => Row(source, row, record)), store);
     }
 
@@ -43,31 +45,54 @@ sealed partial class Runtime
         return Row(source, source.Columns!.Where(c => c.Default != null).ToDictionary(c => c.Name, c => c.Default!), type);
     }
 
-    // Colonne de chaque écriture rejetée (Errors : Column), attachée à son erreur et relevée par __Track
-    readonly ConditionalWeakTable<ExpressionError, string> _rejectedColumns = new();
+    // Colonne et ligne de chaque écriture rejetée (Errors : Column, Record), attachées à son erreur et relevées par __Track
+    readonly ConditionalWeakTable<ExpressionError, Rejection> _rejections = new();
+
+    sealed record Rejection(string? Column, RecordValue? Record);
+
+    ErrorValue Rejected(ErrorKind kind, string message, string? column, RecordValue? record) => Rejected([(kind, message, column)], record);
+
+    // Erreurs d'une même écriture (Update : une par colonne requise manquante)
+    ErrorValue Rejected(IEnumerable<(ErrorKind Kind, string Message, string? Column)> errors, RecordValue? record)
+    {
+        var list = errors.Select(e =>
+        {
+            var error = new ExpressionError { Kind = e.Kind, Message = e.Message };
+            _rejections.AddOrUpdate(error, new Rejection(e.Column, record));
+            return error;
+        }).ToList();
+        return FormulaValue.NewError(list, FormulaType.Blank);
+    }
 
     // Écriture rejetée comme par Dataverse : texte plus long que la longueur maximale de la colonne (ErrorKind.ConstraintViolated,
     // Column renseignée, vérifié dans Power Apps)
-    ErrorValue? Reject(DataSource? source, RecordValue changes)
+    ErrorValue? Reject(DataSource? source, RecordValue changes, RecordValue? row)
     {
         foreach (var column in source?.Columns ?? [])
             if (changes.Type.FieldNames.Contains(column.Name) && TooLong(column, changes.GetField(column.Name)) is { } message)
-            {
-                var error = new ExpressionError { Kind = ErrorKind.ConstraintViolated, Message = message };
-                _rejectedColumns.AddOrUpdate(error, column.Name);
-                return FormulaValue.NewError(error);
-            }
+                return Rejected(ErrorKind.ConstraintViolated, message, ApiName(column), row ?? changes);
         return null;
     }
 
-    // Validate(T, Colonne, valeur) : message de la première contrainte de la colonne que la valeur enfreint, vide sinon ;
-    // Validate(T, ligne, changements) : de même pour chaque colonne de la ligne modifiée (changements, sinon valeur de la ligne,
-    // sinon vide). Toujours vide sur une collection (doc Microsoft : Validate)
-    FormulaValue Validate(FormulaValue table, string column, FormulaValue value) =>
-        Message(Source(SourceName(table))?.Columns!.FirstOrDefault(c => c.Names.Contains(column)) is { } c ? Violation(c, value) : null);
+    // Update : la ligne est remplacée en entier, chaque colonne requise vide est rejetée (ErrorKind.MissingRequired, clé et
+    // propriétaire compris, vérifié dans Power Apps)
+    ErrorValue? RejectMissing(DataSource source, RecordValue record, RecordValue row)
+    {
+        var missing = source.Columns!.Where(c => c.Required && Value(record, c) is null or BlankValue).ToList();
+        return missing.Count == 0 ? null : Rejected(missing.Select(c => (ErrorKind.MissingRequired, Required(c), (string?)ApiName(c))), row);
+    }
 
-    FormulaValue Validate(FormulaValue table, RecordValue? row, RecordValue changes) =>
-        Message(Source(SourceName(table)) is { } source ? source.Columns!.Select(c => Violation(c, Value(changes, c) ?? Value(row, c))).FirstOrDefault(m => m != null) : null);
+    // Validate(T, Colonne, valeur) : message de la première contrainte de la colonne que la valeur enfreint, vide sinon ; colonne
+    // désignée par son nom logique (en texte, Studio refuse le nom d'affichage). Validate(T, ligne, changements) : de même pour
+    // chaque colonne des changements, les autres ne sont pas vérifiées (vérifié dans Power Apps). Toujours vide sur une
+    // collection (doc Microsoft : Validate)
+    FormulaValue Validate(FormulaValue table, string column, FormulaValue value) =>
+        Message(Source(SourceName(table))?.Columns!.FirstOrDefault(c => c.Name == column || c.Logical == column) is { } c ? Violation(c, value) : null);
+
+    FormulaValue Validate(FormulaValue table, RecordValue changes) =>
+        Message(Source(SourceName(table)) is { } source
+            ? source.Columns!.Select(c => Value(changes, c) is { } v ? Violation(c, v) : null).FirstOrDefault(m => m != null)
+            : null);
 
     // Champ de la colonne sous l'un de ses noms (record écrit avec les noms d'affichage : {Nom: …}) ; null s'il est absent
     static FormulaValue? Value(RecordValue? record, Column column) =>
@@ -75,30 +100,39 @@ sealed partial class Runtime
 
     static FormulaValue Message(string? message) => message == null ? FormulaValue.NewBlank(FormulaType.String) : FormulaValue.New(message);
 
-    // Contraintes du .msapr, dans l'ordre : Required, MaxLength, MinValue, MaxValue
-    static string? Violation(Column column, FormulaValue? value)
+    // Contraintes du .msapr, dans l'ordre : Required (valeur vide ; "" n'est pas vide), MaxLength, MinValue et MaxValue. Messages
+    // de Studio (vérifiés dans Power Apps)
+    static string? Violation(Column column, FormulaValue value)
     {
-        var name = column.Display ?? column.Name;
-        if (value is null or BlankValue or StringValue { Value: "" }) return column.Required ? $"{name} : valeur requise" : null;
+        if (value is BlankValue) return column.Required ? Required(column) : null;
         if (TooLong(column, value) is { } tooLong) return tooLong;
         var number = value switch { NumberValue n => n.Value, DecimalValue d => (double)d.Value, _ => (double?)null };
-        if (number < column.MinValue) return $"{name} : {number}, {column.MinValue} au minimum";
-        if (number > column.MaxValue) return $"{name} : {number}, {column.MaxValue} au maximum";
-        return null;
+        return number < column.MinValue || number > column.MaxValue
+            ? $"La valeur doit être de {Number(column.MinValue)} à {Number(column.MaxValue)}"
+            : null;
     }
+
+    static string Required(Column column) => $"Le champ « {ApiName(column)} » est obligatoire.";
 
     static string? TooLong(Column column, FormulaValue value) =>
         column.MaxLength is { } max && value is StringValue text && text.Value.Length > max
-            ? $"{column.Display ?? column.Name} : {text.Value.Length} caractères, {max} au maximum"
+            ? $"La longueur doit être comprise entre 0 et {Number(max)}"
             : null;
+
+    static string? Number(double? n) => n?.ToString(CultureInfo.GetCultureInfo("fr-FR"));
+
+    // Nom de la colonne dans la Web API, celui des messages de Dataverse et d'Errors : _ownerid_value pour un lookup
+    static string ApiName(Column column) => column.Type == "Lookup" ? $"_{column.Logical ?? column.Name}_value" : column.Name;
 
     // Record vers une ligne de la source (format de Data/ITableStore) : colonnes stockées présentes dans le record, vide en null
     Dictionary<string, object?> Raw(DataSource source, RecordValue record) =>
         Raw(source.Columns!, record);
 
     Dictionary<string, object?> Raw(IEnumerable<Column> columns, RecordValue record) =>
-        columns.Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Lookup" or "Record"
-                && record.Type.FieldNames.Contains(c.Name))
+        // Lookup vers plusieurs tables (propriétaire) : jamais écrit
+        columns.Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Record"
+                || c.Type == "Lookup" && c.Targets is [_])
+            .Where(c => record.Type.FieldNames.Contains(c.Name))
             .ToDictionary(c => c.Name, c => Raw(c, record.GetField(c.Name)), StringComparer.Ordinal);
 
     object? Raw(Column column, FormulaValue value) => (column.Type, value) switch
@@ -144,6 +178,9 @@ sealed partial class Runtime
         {
             case ("Lookup", Guid id) when type is RecordType linked && column.Targets is [var t] && SourceOf(t) is { PrimaryKey: not null } target:
                 return new LinkedRecord(this, target, id, linked);
+            // Table visée absente de l'app, ou plusieurs (propriétaire : utilisateur ou équipe) : lookup renseigné, sans champs lus
+            case ("Lookup", Guid) when type is RecordType linked:
+                return FormulaValue.NewRecordFromFields(linked, linked.FieldNames.Select(n => new NamedValue(n, EmptyOf(linked.GetFieldType(n)))));
             case ("Choice", string label) when type is OptionSetValueType os && os.TryGetValue(label, out var option):
                 return option;
             case ("Choices", IEnumerable<string> labels) when type is TableType choices && choices.ToRecord().GetFieldType("Value") is OptionSetValueType os:
@@ -258,6 +295,8 @@ sealed partial class Runtime
     sealed class SourceTable(Runtime runtime, DataSource? source, RecordType type, IEnumerable<RecordValue> rows, ITableStore? store)
         : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of)), IRefreshable
     {
+        public DataSource? Source => source;
+
         // Refresh : lignes relues dans la source
         public void Refresh()
         {
@@ -281,15 +320,9 @@ sealed partial class Runtime
         // Aucune valeur : comme le moteur, vide, ou division par zéro pour une moyenne
         public async Task<FormulaValue> AggregateAsync(TableQuery query, Aggregate aggregate, string? column, FormulaType type)
         {
-            double? value = null;
+            double value = 0;
             if (await Write(async () => value = await store!.AggregateAsync(query, aggregate, column)) is { } error) return error;
-            return value switch
-            {
-                { } v => type == FormulaType.Decimal ? FormulaValue.New((decimal)v) : FormulaValue.New(v),
-                null when aggregate == Aggregate.Average =>
-                    FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.Div0, Message = "Division par zéro" }, type),
-                null => FormulaValue.NewBlank(type),
-            };
+            return type == FormulaType.Decimal ? FormulaValue.New((decimal)value) : FormulaValue.New(value);
         }
 
         IEnumerable<RecordValue> Current => _sourceMutableIndex.Where(r => r.IsValue).Select(r => r.Value);
@@ -354,7 +387,7 @@ sealed partial class Runtime
 
         public override async Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
         {
-            if (runtime.Reject(source, changeRecord) is { } rejected) return DValue<RecordValue>.Of(rejected);
+            if (runtime.Reject(source, changeRecord, baseRecord) is { } rejected) return DValue<RecordValue>.Of(rejected);
             if (Key is not { } k) return await base.PatchCoreAsync(baseRecord, changeRecord, cancel);
             // Enregistrement de base sans clé (Patch(T, Defaults(T), …)) : ajout de la ligne, comme Dataverse
             if (baseRecord.Type.FieldNames.Contains(k) && baseRecord.GetField(k) is BlankValue)
@@ -373,7 +406,7 @@ sealed partial class Runtime
             var index = IndexOf(baseRecord);
             var key = index >= 0 ? KeyOf(_sourceMutableIndex[index].Value) : Runtime.KeyOf(baseRecord, k);
             if (key == null) return await base.PatchCoreAsync(baseRecord, changes, cancel);
-            if (await Write(() => store.UpdateAsync(key, runtime.Raw(source!, changes))) is { } error) return DValue<RecordValue>.Of(error);
+            if (await Write(() => store.UpdateAsync(key, runtime.Raw(source!, changes)), baseRecord) is { } error) return DValue<RecordValue>.Of(error);
             if (index >= 0) return await base.PatchCoreAsync(baseRecord, changes, cancel);
             var type = Type.ToRecord();
             return DValue<RecordValue>.Of(FormulaValue.NewRecordFromFields(type, type.FieldNames.Select(n => new NamedValue(n,
@@ -396,8 +429,8 @@ sealed partial class Runtime
             return null;
         }
 
-        // Écriture refusée par la source : erreur signalée par la source (ErrorKind.Sync, doc Microsoft : Errors)
-        static async Task<ErrorValue?> Write(Func<Task> write)
+        // Écriture refusée par la source : erreur signalée par la source (ErrorKind.Sync, doc Microsoft : Errors), ligne écrite pour Errors
+        async Task<ErrorValue?> Write(Func<Task> write, RecordValue? row = null)
         {
             try
             {
@@ -406,18 +439,18 @@ sealed partial class Runtime
             }
             catch (RejectedException e)
             {
-                return FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.Sync, Message = e.Message });
+                return runtime.Rejected(ErrorKind.Sync, e.Message, null, row);
             }
         }
 
         // Ajout (Collect, SubmitForm en création) : ligne telle que la source l'a enregistrée, clé comprise
         public override async Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
         {
-            if (runtime.Reject(source, record) is { } rejected) return DValue<RecordValue>.Of(rejected);
+            if (runtime.Reject(source, record, null) is { } rejected) return DValue<RecordValue>.Of(rejected);
             if (store != null)
             {
                 IReadOnlyDictionary<string, object>? row = null;
-                if (await Write(async () => row = await store.InsertAsync(runtime.Raw(source!, record))) is { } error) return DValue<RecordValue>.Of(error);
+                if (await Write(async () => row = await store.InsertAsync(runtime.Raw(source!, record)), record) is { } error) return DValue<RecordValue>.Of(error);
                 record = runtime.Row(source!, row!, Type.ToRecord());
             }
             else if (Key is { } k && Runtime.KeyOf(record, k) == null)

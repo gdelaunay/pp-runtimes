@@ -122,7 +122,7 @@ public class DataverseTests
             Codes($"FirstN(SortByColumns({table}, pptst_priorite, SortOrder.Descending), 2)"),
             $"Text(CountRows(Filter({table}, \"lph\" in Nom)))",
             $"Text(CountIf({table}, pptst_priorite > 1))",
-            // Colonne entière avec une ligne vide : moyenne exacte (13 / 3)
+            // Colonne entière avec une ligne vide : moyenne tronquée (13 / 3)
             $"Text(Sum({table}, pptst_priorite)) & \",\" & Text(Average({table}, pptst_priorite)) & \",\" & Text(Min({table}, pptst_priorite)) & \",\" & Text(Max({table}, pptst_priorite))",
             $"Text(Sum(Filter({table}, Nom = \"alpha\"), pptst_priorite))",
             $"Text(IsBlank(Max(Filter({table}, Nom = \"Beta\"), pptst_priorite))) & \",\" & Text(IsError(Average(Filter({table}, Nom = \"x\"), pptst_priorite)))",

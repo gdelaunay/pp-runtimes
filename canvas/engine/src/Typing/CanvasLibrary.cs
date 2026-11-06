@@ -22,7 +22,7 @@ interface ICanvasHost
 
 static class CanvasLibrary
 {
-    enum Ret { Bool, Text, Untyped, UntypedTable, TextTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg0, SameAsArg1, ErrorsOfArg0, InfoOfArg1, GroupedArg0, UngroupedArg0 }
+    enum Ret { Bool, Text, Untyped, UntypedTable, TextTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg0, SameAsLast, ErrorsOfArg0, InfoOfArg1, GroupedArg0, UngroupedArg0 }
 
     // Nom, arité min et max (-1 : illimitée), retour, fonction de comportement, arguments attendus.
     // Arguments, un caractère par position (le dernier vaut pour les suivants) :
@@ -117,12 +117,13 @@ static class CanvasLibrary
     }
 
     // Fonctions du runtime seulement : cibles des réécritures d'Execution/FormulaRewriter, __Set("v", valeur) (Set aux règles
-    // de Studio) et __Track("T", Patch(T, …)) (erreurs d'écriture notées pour Errors(T), valeur renvoyée telle quelle) ;
+    // de Studio) et __Track("T", "Patch", Patch(T, …)) (erreurs d'écriture notées pour Errors(T) et la notification, valeur
+    // renvoyée telle quelle) ;
     // Calendar.* et Clock.*, typées par le moteur mais absentes de son interpréteur
     public static void AddRuntimeFunctions(PowerFxConfig config)
     {
         config.AddFunction(new CanvasFunction("__Set", 2, 2, Ret.Bool, true, "S*"));
-        config.AddFunction(new CanvasFunction("__Track", 2, 2, Ret.SameAsArg1, true, "S*"));
+        config.AddFunction(new CanvasFunction("__Track", 3, 3, Ret.SameAsLast, true, "SS*"));
         config.AddFunction(new LocaleFunction("Calendar", "MonthsLong", TextTable, c => Texts(c.DateTimeFormat.MonthNames[..12])));
         config.AddFunction(new LocaleFunction("Calendar", "MonthsShort", TextTable, c => Texts(c.DateTimeFormat.AbbreviatedMonthNames[..12])));
         config.AddFunction(new LocaleFunction("Calendar", "WeekdaysLong", TextTable, c => Texts(c.DateTimeFormat.DayNames)));
@@ -239,7 +240,9 @@ static class CanvasLibrary
 
         static bool Fits(char expected, DType t) => Loose(t) || expected switch
         {
-            'C' or 'R' or 'P' => t.IsRecord,
+            'C' or 'R' => t.IsRecord,
+            // Validate : ligne, ou nom logique de la colonne en texte (vérifié dans Power Apps)
+            'P' => t.IsRecord || t.Kind == DKind.String,
             'T' or 'M' => t.IsTable,
             'S' => !t.IsRecord && !t.IsTable,
             'B' => t.Kind == DKind.Boolean,
@@ -271,7 +274,7 @@ static class CanvasLibrary
                 ok = false;
             }
             // Validate(T, ligne, changements) : changements en record
-            if (Name == "Validate" && argTypes.Length > 2 && !IsColumn(args[1], arg0) && !Fits('R', argTypes[2]))
+            if (Name == "Validate" && argTypes.Length > 2 && !IsColumn(args[1], arg0) && argTypes[1].Kind != DKind.String && !Fits('R', argTypes[2]))
             {
                 errors.EnsureError(DocumentErrorSeverity.Severe, args[2], TexlStrings.ErrBadType);
                 ok = false;
@@ -279,7 +282,7 @@ static class CanvasLibrary
             if (!ok) return false;
             if (_ret == Ret.RowOfArg0 && arg0.IsTable) returnType = arg0.ToRecord();
             if (_ret == Ret.SameAsArg0 && arg0.IsTable) returnType = arg0;
-            if (_ret == Ret.SameAsArg1 && argTypes.Length > 1) returnType = argTypes[1];
+            if (_ret == Ret.SameAsLast) returnType = argTypes[^1];
             if (_ret == Ret.GroupedArg0 && arg0.IsTable && !Grouped(context, args, arg0, errors, out returnType)) return false;
             if (_ret == Ret.UngroupedArg0 && arg0.IsTable && !Ungrouped(context, args, arg0, errors, out returnType)) return false;
             // Errors(T) : Record (ligne de T), Column, Message, Error (doc Microsoft, fonction Errors)
@@ -336,7 +339,7 @@ static class CanvasLibrary
             return !fError;
         }
 
-        // Ungroup(T, g) : colonnes de T hors g, et celles de g (doc Microsoft : Ungroup)
+        // Ungroup(T, g) : colonnes de T hors g, et celles de g ; colonne des deux : celle de T (vérifié dans Power Apps)
         bool Ungrouped(CheckTypesContext context, TexlNode[] args, DType table, IErrorContainer errors, out DType returnType)
         {
             returnType = ReturnType;
@@ -349,14 +352,7 @@ static class CanvasLibrary
             var fError = false;
             var result = table.Drop(ref fError, DPath.Root, group);
             foreach (var column in groupType.GetNames(DPath.Root))
-            {
-                if (result.Contains(column.Name))
-                {
-                    errors.EnsureError(DocumentErrorSeverity.Severe, args[1], TexlStrings.ErrColExists_Name, column.Name);
-                    return false;
-                }
-                result = result.Add(ref fError, DPath.Root, column.Name, column.Type);
-            }
+                if (!result.Contains(column.Name)) result = result.Add(ref fError, DPath.Root, column.Name, column.Type);
             returnType = result;
             return !fError;
         }
