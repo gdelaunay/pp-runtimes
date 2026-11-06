@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/DataWorld.csproj" />
+  <Project Path="tests/DataWorld.Tests.csproj" />
+</Solution>

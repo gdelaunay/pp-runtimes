@@ -1,0 +1,12 @@
+Table: pptst_ppprojet
+Records:
+  - Nom: Données
+    Code: DATA-001
+    Statut: Actif
+    Tags: [A, B]
+    DateDebut: 2026-11-01
+    Priorite: 3
+  - Nom: Alpha
+    Code: P1
+    Statut: En pause
+    Tags: [C]

@@ -1,0 +1,112 @@
+// EntityMetadata (format de la Web API, choix fusionnés dans leurs colonnes : OptionSet) → schéma d'une table ; fusion des
+// métadonnées d'une même table venues de plusieurs apps
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace DataWorld.Schema;
+
+static class Metadata
+{
+    public static Table Parse(JsonObject meta)
+    {
+        var logical = Str(meta["LogicalName"]) ?? throw new InvalidDataException("EntityMetadata sans LogicalName");
+        var attributes = new List<Attribute>();
+        foreach (var a in Array(meta["Attributes"]).OfType<JsonObject>())
+            if (Read(a) is { } attribute) attributes.Add(attribute);
+        var lookups = Array(meta["ManyToOneRelationships"]).OfType<JsonObject>()
+            .Where(r => Str(r["ReferencingEntity"]) == logical && attributes.Any(a => a.LogicalName == Str(r["ReferencingAttribute"]) && a.Kind == Kind.Lookup))
+            .Select(r => new Relationship(Str(r["SchemaName"])!, Str(r["ReferencingAttribute"])!, Str(r["ReferencedEntity"])!,
+                Str(r["ReferencingEntityNavigationPropertyName"])!, Str(r["CascadeConfiguration"]?["Delete"]) ?? "NoCascade"))
+            .ToList();
+        return new Table(logical, Str(meta["SchemaName"]) ?? logical, Str(meta["EntitySetName"]) ?? throw new InvalidDataException($"{logical} : EntitySetName absent"),
+            Str(meta["PrimaryIdAttribute"]) ?? throw new InvalidDataException($"{logical} : PrimaryIdAttribute absent"),
+            Str(meta["PrimaryNameAttribute"]), Label(meta["DisplayName"]), attributes, lookups);
+    }
+
+    // Colonne stockée ; null : colonne technique (xxxname, xxx_base…), image, fichier ou type sans stockage
+    static Attribute? Read(JsonObject a)
+    {
+        if (a["IsValidForRead"]?.GetValueKind() == JsonValueKind.False || Str(a["AttributeOf"]) != null) return null;
+        Kind? kind = Str(a["AttributeType"]) switch
+        {
+            "String" or "Memo" or "EntityName" => Kind.Text,
+            "Integer" or "BigInt" => Kind.Integer,
+            "Decimal" or "Double" or "Money" => Kind.Decimal,
+            "Boolean" => Kind.Boolean,
+            "DateTime" => Str(a["DateTimeBehavior"]?["Value"]) == "DateOnly" ? Kind.Date : Kind.DateTime,
+            "Uniqueidentifier" => Kind.Guid,
+            "Lookup" or "Customer" or "Owner" => Kind.Lookup,
+            "Picklist" or "State" or "Status" => Kind.Choice,
+            "Virtual" when Str(a["AttributeTypeName"]?["Value"]) == "MultiSelectPicklistType" => Kind.Choices,
+            _ => null,
+        };
+        if (kind == null) return null;
+        var logical = Str(a["LogicalName"])!;
+        return new Attribute(logical, Str(a["SchemaName"]) ?? logical, Label(a["DisplayName"]), kind.Value,
+            a["IsValidForCreate"]?.GetValueKind() != JsonValueKind.False, a["IsValidForUpdate"]?.GetValueKind() != JsonValueKind.False,
+            Computed: Number(a["SourceType"]) is 1 or 2 or 3,
+            MaxLength: kind == Kind.Text ? (int?)Number(a["MaxLength"]) : null,
+            MinValue: kind is Kind.Integer or Kind.Decimal ? Number(a["MinValue"]) : null,
+            MaxValue: kind is Kind.Integer or Kind.Decimal ? Number(a["MaxValue"]) : null,
+            Precision: kind == Kind.Decimal ? (int?)Number(a["Precision"]) : null,
+            Options: Options(a["OptionSet"]),
+            Default: kind == Kind.Boolean && a["DefaultValue"]?.GetValueKind() is JsonValueKind.True or JsonValueKind.False
+                ? a["DefaultValue"]!.GetValue<bool>() : null);
+    }
+
+    // Options d'un choix, ou Oui / Non d'un booléen (TrueOption, FalseOption)
+    static List<Option>? Options(JsonNode? set)
+    {
+        if (set is not JsonObject o) return null;
+        if (o["TrueOption"] is JsonObject t && o["FalseOption"] is JsonObject f)
+            return [new Option(1, Label(t["Label"]) ?? "Yes"), new Option(0, Label(f["Label"]) ?? "No")];
+        return [.. Array(o["Options"]).OfType<JsonObject>().Where(x => Number(x["Value"]) != null).Select(x =>
+            new Option((int)Number(x["Value"])!, Label(x["Label"]) ?? Number(x["Value"])!.ToString()!, (int?)Number(x["State"]), (int?)Number(x["DefaultStatus"])))];
+    }
+
+    // Métadonnées d'une table déjà connue, complétées par celles d'une autre app : colonnes, options et relations ajoutées ;
+    // colonne d'un autre type refusée
+    public static JsonObject Merge(JsonObject known, JsonObject incoming)
+    {
+        var merged = (JsonObject)known.DeepClone();
+        var table = Str(known["LogicalName"]);
+        var attributes = (JsonArray)(merged["Attributes"] ??= new JsonArray());
+        foreach (var a in Array(incoming["Attributes"]).OfType<JsonObject>())
+        {
+            var existing = attributes.OfType<JsonObject>().FirstOrDefault(x => Str(x["LogicalName"]) == Str(a["LogicalName"]));
+            if (existing == null)
+            {
+                attributes.Add(a.DeepClone());
+                continue;
+            }
+            if (Str(existing["AttributeType"]) != Str(a["AttributeType"]))
+                throw new InvalidDataException($"{table}.{Str(a["LogicalName"])} : type {Str(a["AttributeType"])}, déjà connue en {Str(existing["AttributeType"])}");
+            if (a["OptionSet"] is JsonObject set && Array(set["Options"]) is JsonArray options)
+            {
+                if (existing["OptionSet"] is not JsonObject knownSet) existing["OptionSet"] = set.DeepClone();
+                else
+                {
+                    var list = (JsonArray)(knownSet["Options"] ??= new JsonArray());
+                    foreach (var option in options.OfType<JsonObject>())
+                        if (!list.OfType<JsonObject>().Any(x => Number(x["Value"]) == Number(option["Value"]))) list.Add(option.DeepClone());
+                }
+            }
+        }
+        foreach (var name in new[] { "ManyToOneRelationships", "OneToManyRelationships", "ManyToManyRelationships" })
+        {
+            var list = (JsonArray)(merged[name] ??= new JsonArray());
+            foreach (var r in Array(incoming[name]).OfType<JsonObject>())
+                if (!list.OfType<JsonObject>().Any(x => Str(x["SchemaName"]) == Str(r["SchemaName"]))) list.Add(r.DeepClone());
+        }
+        return merged;
+    }
+
+    public static string? Label(JsonNode? label) =>
+        Str(label?["UserLocalizedLabel"]?["Label"]) ?? Str(Array(label?["LocalizedLabels"]).FirstOrDefault()?["Label"]);
+
+    public static double? Number(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number ? node.GetValue<double>() : null;
+
+    public static string? Str(JsonNode? node) => node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
+
+    public static IEnumerable<JsonNode?> Array(JsonNode? node) => node as JsonArray ?? [];
+}

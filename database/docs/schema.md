@@ -1,0 +1,52 @@
+# Schéma
+
+Tables Dataverse lues dans le `.msapr` des apps, gardées au format de la Web API. [Retour](database.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `Schema/Msapr.cs` | `.msapr` → `EntityMetadata` de chaque table |
+| `Schema/Metadata.cs` | `EntityMetadata` → `Table` ; fusion entre apps |
+| `Schema/Table.cs` | modèle : `Table`, `Attribute`, `Relationship`, `Option`, `Kind` |
+
+## Lecture du `.msapr`
+
+`References/DataSources.json`, sources `NativeCDSDataSourceInfo` : `TableDefinition.EntityMetadata` (JSON encodé dans une chaîne) est la réponse de la Web API pour la table, avec **toutes** ses colonnes et relations, pas seulement celles de l'app. Les options des choix sont à part, dans `TableDefinition` (`PicklistOptionSetAttribute`, `MultiSelectPicklistOptionSetAttribute`, `BooleanOptionSetAttribute`, `StateOptionSetAttribute`, `StatusOptionSetAttribute`) : rangées dans `OptionSet` de chaque colonne, comme les renvoie `EntityDefinitions` avec les attributs typés.
+
+Un dossier donné à `serve` : tous ses `.msapr`.
+
+## Colonnes
+
+| `AttributeType` | `Kind` |
+|---|---|
+| `String`, `Memo`, `EntityName` | `Text` |
+| `Integer`, `BigInt` | `Integer` |
+| `Decimal`, `Double`, `Money` | `Decimal` |
+| `Boolean` | `Boolean` |
+| `DateTime` (`DateTimeBehavior` `DateOnly`) | `Date` |
+| `DateTime` (autres) | `DateTime` |
+| `Uniqueidentifier` | `Guid` |
+| `Lookup`, `Customer`, `Owner` | `Lookup` |
+| `Picklist`, `State`, `Status` | `Choice` |
+| `Virtual` (`MultiSelectPicklistType`) | `Choices` |
+
+Absentes : colonnes non lisibles (`IsValidForRead` faux), techniques (`AttributeOf` renseigné : `xxxname`, `xxxyominame`, `xxx_base`…), images, fichiers, autres virtuelles.
+
+Gardé par colonne : `IsValidForCreate`, `IsValidForUpdate` ; `Computed` (`SourceType` 1, 2, 3 : calculée, cumul, formule) ; `MaxLength` (texte) ; `MinValue`, `MaxValue` (nombres) ; `Precision` (décimal) ; options (valeur, libellé, `State` d'un statut, `DefaultStatus` d'un état ; booléen : `TrueOption` 1, `FalseOption` 0) ; `DefaultValue` d'un booléen.
+
+Nom dans la Web API : nom logique, `_<nom>_value` pour un lookup.
+
+## Lookups
+
+`ManyToOneRelationships` de la table : colonne (`ReferencingAttribute`), table visée (`ReferencedEntity`), propriété de navigation (`ReferencingEntityNavigationPropertyName`, pour `@odata.bind` et `$ref`), comportement à la suppression de la ligne visée (`CascadeConfiguration.Delete`). Un lookup polymorphe (client, propriétaire) a une relation par table visée.
+
+## Fusion entre apps
+
+Chaque `.msapr` ajoute à la base (`Storage/Database.Import`) :
+
+- table inconnue : ajoutée ;
+- table connue : colonnes nouvelles ajoutées (`ALTER TABLE … ADD COLUMN`), options nouvelles d'un choix ajoutées, relations nouvelles ajoutées (par `SchemaName`) ;
+- colonne connue avec un autre `AttributeType` : refusée (erreur au démarrage), jamais écrasée.
+
+Rien n'est retiré : une colonne absente d'une app reste dans la base.

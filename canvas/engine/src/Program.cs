@@ -1,7 +1,8 @@
-// pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url>] : joue les tests Test Studio (tests/*.yaml) de la
-// canvas app sur le runtime. --junit : écrit aussi le rapport JUnit (Testing/JUnitReport) ; --env : URL Dataverse d'un
-// environnement, où les tables Dataverse (Data/Dataverse) et les tables des connecteurs tabulaires (Data/TabularStore) sont lues et les
-// connecteurs appelés (Data/ConnectorClient), au lieu des données de test et des réponses simulées.
+// pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] : joue les tests Test Studio
+// (tests/*.yaml) de la canvas app sur le runtime. --junit : écrit aussi le rapport JUnit (Testing/JUnitReport) ; --env : URL
+// Dataverse d'un environnement, où les tables Dataverse (Data/Dataverse) et les tables des connecteurs tabulaires
+// (Data/TabularStore) sont lues et les connecteurs appelés (Data/ConnectorClient), au lieu des données de test et des réponses
+// simulées ; --dataverse : URL Dataverse (environnement, ou DataWorld en local) où seules les tables Dataverse sont lues.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
 using System.Text;
 using Azure.Identity;
@@ -11,13 +12,18 @@ using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-string[] known = ["--junit", "--env"];
+string[] known = ["--junit", "--env", "--dataverse"];
 if (args is not ["test", var dir, .. var rest] || rest.Length % 2 != 0 || rest.Where((_, i) => i % 2 == 0).Any(o => !known.Contains(o)))
 {
-    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url>]");
+    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>]");
     return 2;
 }
 var options = rest.Chunk(2).ToDictionary(o => o[0], o => o[1]);
+if (options.ContainsKey("--env") && options.ContainsKey("--dataverse"))
+{
+    Console.Error.WriteLine("--env et --dataverse : l'un ou l'autre");
+    return 2;
+}
 
 List<SuiteReport> suites;
 try
@@ -25,6 +31,12 @@ try
     var appDir = Path.GetFullPath(dir);
     var app = AppLoader.Load(appDir);
     var tests = TestLoader.Load(appDir, app);
+    if (options.TryGetValue("--dataverse", out var tables))
+    {
+        if (!Uri.TryCreate(tables, UriKind.Absolute, out var uri)) throw new InvalidDataException($"--dataverse : URL attendue ({tables})");
+        var dataverse = new Dataverse(uri, app.Data);
+        tests = tests with { Context = tests.Context with { Store = source => source.Tabular == null ? dataverse.Store(source) : null } };
+    }
     if (options.TryGetValue("--env", out var url))
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) throw new InvalidDataException($"--env : URL attendue ({url})");

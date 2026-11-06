@@ -1,0 +1,149 @@
+// Base SQLite : métadonnées des tables (EntityMetadata au format de la Web API, table _dataworld_tables) et une table SQLite par
+// table Dataverse (nom logique, colonnes stockées : Schema/Kind). Le fichier reste lisible par tout outil SQLite : comparaisons
+// de Dataverse (sans casse ni accents) par une collation et des fonctions enregistrées à l'ouverture, appliquées dans les requêtes.
+// Une requête à la fois (Locked).
+using System.Globalization;
+using System.Text.Json.Nodes;
+using DataWorld.Schema;
+using Microsoft.Data.Sqlite;
+
+namespace DataWorld.Storage;
+
+sealed class Database : IDisposable
+{
+    public const string Collation = "DATAVERSE";
+
+    static readonly CompareInfo Compare = CultureInfo.InvariantCulture.CompareInfo;
+    const CompareOptions TextOptions = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+
+    readonly SqliteConnection _db;
+    readonly SemaphoreSlim _gate = new(1, 1);
+    Dictionary<string, Table> _tables = [];
+
+    Database(SqliteConnection db) => _db = db;
+
+    public IReadOnlyCollection<Table> Tables => _tables.Values;
+
+    public Table? Table(string logicalName) => _tables.GetValueOrDefault(logicalName);
+
+    public Table? TableBySet(string entitySet) => _tables.Values.FirstOrDefault(t => t.EntitySet == entitySet);
+
+    // Fichier SQLite (créé s'il n'existe pas), ou :memory:
+    public static Database Open(string path)
+    {
+        var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path }.ToString());
+        db.Open();
+        db.CreateCollation(Collation, (a, b) => Compare.Compare(a, b, TextOptions));
+        db.CreateFunction("dv_startswith", (string? text, string prefix) => text != null && Compare.IsPrefix(text, prefix, TextOptions));
+        db.CreateFunction("dv_endswith", (string? text, string suffix) => text != null && Compare.IsSuffix(text, suffix, TextOptions));
+        db.CreateFunction("dv_contains", (string? text, string part) => text != null && Compare.IndexOf(text, part, TextOptions) >= 0);
+        var database = new Database(db);
+        database.Execute("CREATE TABLE IF NOT EXISTS _dataworld_tables (logical_name TEXT PRIMARY KEY, metadata TEXT NOT NULL)");
+        database.Load();
+        return database;
+    }
+
+    void Load()
+    {
+        var tables = new Dictionary<string, Table>(StringComparer.Ordinal);
+        using var command = Command("SELECT metadata FROM _dataworld_tables");
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var table = Metadata.Parse((JsonObject)JsonNode.Parse(reader.GetString(0))!);
+            tables[table.LogicalName] = table;
+        }
+        _tables = tables;
+    }
+
+    // Métadonnées d'une table (EntityMetadata) : ajoutées, ou fusionnées avec celles déjà connues (Schema/Metadata.Merge) ;
+    // table SQLite créée ou complétée des colonnes nouvelles
+    public void Import(JsonObject meta)
+    {
+        var logical = Metadata.Str(meta["LogicalName"]) ?? throw new InvalidDataException("EntityMetadata sans LogicalName");
+        using var select = Command("SELECT metadata FROM _dataworld_tables WHERE logical_name = $name", ("$name", logical));
+        var merged = select.ExecuteScalar() is string known ? Metadata.Merge((JsonObject)JsonNode.Parse(known)!, meta) : meta;
+        var table = Metadata.Parse(merged);
+        Transaction(() =>
+        {
+            Execute("INSERT OR REPLACE INTO _dataworld_tables (logical_name, metadata) VALUES ($name, $meta)", ("$name", logical), ("$meta", merged.ToJsonString()));
+            var existing = Columns(logical);
+            if (existing.Count == 0)
+                Execute($"CREATE TABLE {Quote(logical)} ({string.Join(", ", table.Attributes.Select(a =>
+                    $"{Quote(a.LogicalName)} {Type(a.Kind)}{(a.LogicalName == table.PrimaryId ? " PRIMARY KEY" : "")}"))})");
+            else
+                foreach (var a in table.Attributes.Where(a => !existing.Contains(a.LogicalName)))
+                    Execute($"ALTER TABLE {Quote(logical)} ADD COLUMN {Quote(a.LogicalName)} {Type(a.Kind)}");
+        });
+        _tables[logical] = table;
+    }
+
+    HashSet<string> Columns(string table)
+    {
+        using var command = Command("SELECT name FROM pragma_table_info($table)", ("$table", table));
+        using var reader = command.ExecuteReader();
+        var columns = new HashSet<string>(StringComparer.Ordinal);
+        while (reader.Read()) columns.Add(reader.GetString(0));
+        return columns;
+    }
+
+    static string Type(Kind kind) => kind switch
+    {
+        Kind.Integer or Kind.Boolean or Kind.Choice => "INTEGER",
+        Kind.Decimal => "REAL",
+        Kind.Guid or Kind.Lookup => "BLOB",
+        _ => "TEXT",
+    };
+
+    public static string Quote(string name) => $"\"{name.Replace("\"", "\"\"")}\"";
+
+    public SqliteCommand Command(string sql, params (string Name, object? Value)[] parameters)
+    {
+        var command = _db.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        return command;
+    }
+
+    public int Execute(string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(sql, parameters);
+        return command.ExecuteNonQuery();
+    }
+
+    // Transaction SQL (BEGIN / COMMIT) : les commandes n'ont pas à y être rattachées
+    public void Transaction(Action work)
+    {
+        Execute("BEGIN");
+        try
+        {
+            work();
+            Execute("COMMIT");
+        }
+        catch
+        {
+            Execute("ROLLBACK");
+            throw;
+        }
+    }
+
+    // Aucune ligne dans aucune table
+    public bool IsEmpty() => _tables.Keys.All(t =>
+    {
+        using var command = Command($"SELECT EXISTS (SELECT 1 FROM {Quote(t)})");
+        return (long)command.ExecuteScalar()! == 0;
+    });
+
+    public async Task<T> Locked<T>(Func<T> work)
+    {
+        await _gate.WaitAsync();
+        try { return work(); }
+        finally { _gate.Release(); }
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        _gate.Dispose();
+    }
+}

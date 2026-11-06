@@ -19,14 +19,14 @@ sealed record Trace(string Message, DateTime Timestamp);
 
 // Données et réglages d'une exécution : lignes de chaque table Dataverse (Testing/TestData : colonne → string, double, bool,
 // DateTime, Guid, liste de libellés pour un choix multiple ; choix en libellé, lookup en Guid de la ligne visée), champs de
-// User(), valeurs de Param(). Store : source des lignes de chaque table Dataverse (Data/Dataverse en direct) ; sans elle, en
-// mémoire avec Data. Connectors : appels des connecteurs (simulés par les données de test, ou en direct) ; sans lui, aucun
-// appel simulé
+// User(), valeurs de Param(). Store : source des lignes de chaque table (Data/Dataverse ou Data/TabularStore en direct) ; sans
+// elle, ou si elle renvoie null pour une table, en mémoire avec Data. Connectors : appels des connecteurs (simulés par les
+// données de test, ou en direct) ; sans lui, aucun appel simulé
 sealed record RunContext(
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Data,
     IReadOnlyDictionary<string, string> User,
     IReadOnlyDictionary<string, string> Params,
-    Func<DataSource, ITableStore>? Store = null,
+    Func<DataSource, ITableStore?>? Store = null,
     IConnectorService? Connectors = null)
 {
     public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
