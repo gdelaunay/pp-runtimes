@@ -128,7 +128,15 @@ sealed partial class Runtime
         return name == null ? FormulaValue.NewBlank() : row.GetField(name);
     }
 
-    // Mêmes valeurs pour les champs du premier record
+    // Mêmes valeurs pour les champs du premier record ; records comparés champ à champ, colonnes table ignorées (choix
+    // multiple, relation : le moteur ne sait pas les comparer)
     static bool Same(RecordValue a, RecordValue b) =>
-        a.Fields.All(f => b.Type.FieldNames.Contains(f.Name) && Equals(f.Value.ToObject(), b.GetField(f.Name).ToObject()));
+        a.Fields.All(f => b.Type.FieldNames.Contains(f.Name) && SameValue(f.Value, b.GetField(f.Name)));
+
+    static bool SameValue(FormulaValue a, FormulaValue b) => (a, b) switch
+    {
+        (TableValue, TableValue) => true,
+        (InMemoryRecordValue x, InMemoryRecordValue y) => Same(x, y) && Same(y, x),
+        _ => Equals(a.ToObject(), b.ToObject()),
+    };
 }

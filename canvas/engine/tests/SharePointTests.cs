@@ -49,6 +49,8 @@ public class SharePointTests
     [InlineData("CountRows(Filter(" + List + ", cr96f_kilometrage >= 0)) = 500")]
     [InlineData("CountRows(Search(" + List + ", \"v59\", Title)) = 1")]
     [InlineData("CountRows(Filter(" + List + ", IsBlank(cr96f_kilometrage))) = 0")]
+    // Comparaison à Blank() : déléguée, contrairement à IsBlank (vérifié dans Power Apps)
+    [InlineData("CountRows(Filter(" + List + ", cr96f_kilometrage = Blank())) = 1")]
     [InlineData("CountRows(Filter(" + List + ", \"59\" in Title)) = 5")]
     public async Task Delegation(string formula)
     {
@@ -76,7 +78,8 @@ public class SharePointTests
         [
             "cr96f_marque = \"alpha\"", "cr96f_marque <> \"Alpha\"", "StartsWith(cr96f_marque, \"AL\")", "cr96f_marque = \"Elan\"",
             "StartsWith(cr96f_marque, \"él\")", "cr96f_marque in [\"ALPHA\", \"beta\"]", "\"LPH\" in cr96f_marque",
-            "cr96f_kilometrage > 1", "cr96f_kilometrage <> 1", "IsBlank(cr96f_kilometrage)", "!(cr96f_kilometrage = 1)",
+            "cr96f_kilometrage > 1", "cr96f_kilometrage <> 1", "IsBlank(cr96f_kilometrage)", "cr96f_kilometrage = Blank()",
+            "cr96f_marque = Blank()", "!(cr96f_kilometrage = 1)",
             "cr96f_kilometrage >= 2 && cr96f_kilometrage < 10", "cr96f_kilometrage = 1 || cr96f_marque = \"Beta\"",
         ];
         // Lignes du test (F), dans l'ordre donné par la source ; critère final sur le titre pour départager les égalités

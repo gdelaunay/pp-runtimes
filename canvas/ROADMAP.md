@@ -38,7 +38,6 @@ Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, s
 
 Comportements que la doc Microsoft ne tranche pas, implémentés au plus probable :
 
-- SharePoint : délégation de `IsBlank` (non délégué par le runtime, alors que la source sait filtrer sur `eq null`) et de `FirstN` ;
 - connecteurs : valeur d'une opération sans réponse (`true` dans le runtime).
 
 ## Plus tard

@@ -4,6 +4,7 @@
 // Dataverse, par le record entier dans une collection). UpdateIf écrit chaque ligne, même après un échec, et rend les erreurs
 // de toutes les lignes (vérifié dans Power Apps). Regroupement : GroupBy, Ungroup.
 using Microsoft.PowerFx;
+using Microsoft.PowerFx.Core.IR;
 using Microsoft.PowerFx.Types;
 
 namespace PpCanvas.Execution;
@@ -113,6 +114,47 @@ sealed partial class Runtime
             var outer = row.Fields.Where(f => f.Name != group).ToList();
             return Conform(FormulaValue.NewRecordFromFields(outer.Concat(inner.Fields.Where(f => outer.All(o => o.Name != f.Name)))), record);
         })));
+    }
+
+    // Collection : ligne à modifier ou retirer retrouvée par Same (le moteur compare tous les champs et échoue sur une colonne
+    // table : « Field value not supported »). Remove : première copie de chaque ligne, toutes avec RemoveFlags.All ; ligne
+    // introuvable : erreur NotFound
+    sealed class Collection(RecordType type, IEnumerable<RecordValue> rows)
+        : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of))
+    {
+        int IndexOf(RecordValue record) =>
+            Enumerable.Range(0, _sourceMutableIndex.Count).FirstOrDefault(i => _sourceMutableIndex[i].IsValue && Same(record, _sourceMutableIndex[i].Value), -1);
+
+        public override Task<RecordValue> FindAsync(RecordValue baseRecord, CancellationToken cancel, bool mutationCopy)
+        {
+            var index = IndexOf(baseRecord);
+            if (index < 0) return Task.FromResult<RecordValue>(null!);
+            var row = _sourceMutableIndex[index].Value;
+            if (mutationCopy && row.TryShallowCopy(out var copy))
+            {
+                _sourceMutableIndex[index] = DValue<RecordValue>.Of((RecordValue)copy);
+                row = (RecordValue)copy;
+            }
+            return Task.FromResult(row);
+        }
+
+        public override Task<DValue<BooleanValue>> RemoveAsync(IEnumerable<FormulaValue> recordsToRemove, bool all, CancellationToken cancel)
+        {
+            foreach (var record in recordsToRemove.OfType<RecordValue>())
+            {
+                if (IndexOf(record) < 0)
+                    return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = "Remove : ligne introuvable" })));
+                do _sourceMutableIndex.RemoveAt(IndexOf(record));
+                while (all && IndexOf(record) >= 0);
+            }
+            return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.New(true)));
+        }
+
+        public override bool TryShallowCopy(out FormulaValue copy)
+        {
+            copy = new Collection(Type.ToRecord(), Rows.Where(r => r.IsValue).Select(r => r.Value));
+            return true;
+        }
     }
 
     // Argument évalué par ligne (L de CanvasLibrary), dans la portée de la ligne
