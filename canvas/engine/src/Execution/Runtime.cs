@@ -177,9 +177,10 @@ sealed partial class Runtime : ICanvasHost, ITracer
         {
             if (_depth == 1) await RefreshNamedFormulasAsync();
             var result = await evaluator.EvalAsync(CancellationToken.None, config);
-            // Erreur non gérée d'une action (clic, étape de test) : notifiée comme dans Studio, une fois, avec sa première erreur
-            if (behavior && _depth == 1 && result is ErrorValue { Errors: [var first, ..] })
-                Notifications.Add(_notices.TryGetValue(first, out var notice) ? notice : first.Message);
+            // Écriture en échec non gérée dans une action (clic, étape de test) : notifiée comme dans Studio, une fois, avec sa
+            // première erreur ; pas les autres erreurs (Set(x, 1/0) : aucune notification, vérifié dans Power Apps)
+            if (behavior && _depth == 1 && result is ErrorValue { Errors: [var first, ..] } && _notices.TryGetValue(first, out var notice))
+                Notifications.Add(notice);
             return result;
         }
         catch (Exception ex)

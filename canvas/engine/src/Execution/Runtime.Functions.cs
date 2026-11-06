@@ -26,11 +26,11 @@ sealed partial class Runtime
                 if (result is ErrorValue rejected)
                     foreach (var e in rejected.Errors)
                         _notices.AddOrUpdate(e, $"Erreur réseau lors de l'utilisation de la fonction {function.Value} : [{tracked.Value}] {e.Message}");
-                SetSourceErrors(tracked.Value, result is ErrorValue error
-                    ? [.. error.Errors.Select(e => _rejections.TryGetValue(e, out var r)
+                if (result is ErrorValue error)
+                    SetSourceErrors(tracked.Value, [.. error.Errors.Select(e => _rejections.TryGetValue(e, out var r)
                         ? (e.Message, e.Kind.ToString(), r.Record, r.Column)
-                        : (e.Message, e.Kind.ToString(), (RecordValue?)null, (string?)null))]
-                    : null);
+                        : (e.Message, e.Kind.ToString(), (RecordValue?)null, (string?)null))]);
+                else ClearSourceErrors(tracked.Value, result as RecordValue);
                 return result;
             case "Remove" when args is [TableValue table, ..]:
                 return await RemoveAsync(table, args.Skip(1));
@@ -144,14 +144,28 @@ sealed partial class Runtime
     static FormulaValue ErrorKindValue(string kind, FormulaType type) =>
         type is OptionSetValueType os && os.TryGetValue(kind, out var value) ? value : FormulaValue.NewBlank(type);
 
-    // Enregistrement en échec : erreurs de la table remplacées (une par ligne ou colonne rejetée, vérifié dans Power Apps) ;
-    // réussi (null) : effacées. Collections : aucune erreur de source (Errors reste vide, vérifié dans Power Apps)
-    void SetSourceErrors(string? source, List<(string Message, string Kind, RecordValue? Record, string? Column)>? errors)
+    // Erreurs gardées par ligne, comme Studio (vérifié dans Power Apps) : un enregistrement en échec remplace celles de ses lignes
+    // et ajoute les siennes à la fin (une par colonne ou ligne rejetée) ; réussi, il efface celles de sa ligne (toutes pour une
+    // écriture de plusieurs lignes). Collections : aucune erreur de source (Errors reste vide, vérifié dans Power Apps)
+    void SetSourceErrors(string? source, List<(string Message, string Kind, RecordValue? Record, string? Column)> errors)
     {
         if (source == null || !_types.Tables.ContainsKey(source)) return;
-        if (errors == null) _sourceErrors.Remove(source);
-        else _sourceErrors[source] = errors;
+        var kept = _sourceErrors.GetValueOrDefault(source)?.Where(old => !errors.Any(e => SameRow(source, old.Record, e.Record))) ?? [];
+        _sourceErrors[source] = [.. kept, .. errors];
     }
+
+    void ClearSourceErrors(string? source, RecordValue? written)
+    {
+        if (source == null || !_sourceErrors.TryGetValue(source, out var list)) return;
+        if (written == null) _sourceErrors.Remove(source);
+        else list.RemoveAll(e => SameRow(source, e.Record, written));
+    }
+
+    // Même ligne : même clé primaire, sinon mêmes valeurs (ligne sans clé : ajout)
+    bool SameRow(string source, RecordValue? a, RecordValue? b) =>
+        a != null && b != null && (Source(source)?.PrimaryKey is { } key && KeyOf(a, key) is { } ka
+            ? Equals(ka, KeyOf(b, key))
+            : Same(a, b));
 
     FormulaValue DataSourceInfo(string? source, string info, string? columnName, FormulaType type)
     {

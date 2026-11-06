@@ -12,6 +12,8 @@ public class TypingTests
     [InlineData("GroupBy(SousTaches, Projet, \"G\")", "identificateur")]
     [InlineData("Ungroup(SousTaches, Projet)", "Table")]
     [InlineData("Validate(SousTaches, Absente, 1)", "Absente")]
+    [InlineData("Validate(SousTaches, \"Absente\", 1)", "Absente")]
+    [InlineData("Validate(SousTaches, First(SousTaches), {Absente: 1})", "Absente")]
     [InlineData("Validate(SousTaches, 1, {Titre: \"x\"})", "argument")]
     [InlineData("Validate(SousTaches, First(SousTaches), \"x\")", "argument")]
     public async Task Rejected(string formula, string message)

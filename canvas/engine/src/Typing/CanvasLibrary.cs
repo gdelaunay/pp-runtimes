@@ -72,8 +72,8 @@ static class CanvasLibrary
         // Colonne en identifiant (Studio 3.24042+ : DataSourceInfo(T, DataSourceInfo.MaxLength, Nom))
         ("DataSourceInfo", 2, 3, Ret.InfoOfArg1, false, "TSI"),
         ("RecordInfo", 2, 2, Ret.Bool, false, "RS"),
-        // Validate(T, Colonne, valeur) ou Validate(T, ligne, changements) : forme selon que le 2e argument est une colonne de T
-        ("Validate", 3, 3, Ret.Text, false, "TP*"),
+        // Validate(T, "colonne", valeur) ou Validate(T, ligne, changements) : forme selon que le 2e argument est un texte
+        ("Validate", 3, 3, Ret.Text, false, "TV*"),
         ("Choices", 1, 2, Ret.ChoicesOfArg0, false, "*"),
         ("Defaults", 1, 1, Ret.RowOfArg0, false, "T"),
         ("GroupBy", 3, -1, Ret.GroupedArg0, false, "TI"),
@@ -181,14 +181,14 @@ static class CanvasLibrary
 
         public CanvasFunction(string name, int min, int max, Ret ret, bool behavior, string args)
             : base(name, (_) => name, behavior ? FunctionCategories.Behavior : FunctionCategories.Information, StaticType(ret),
-                args.Contains('L') ? -2 : 0, min, max < 0 ? int.MaxValue : max, args.IndexOfAny(['L', 'I', 'P']) >= 0 ? [DType.EmptyTable] : [])
+                args.Contains('L') ? -2 : 0, min, max < 0 ? int.MaxValue : max, args.IndexOfAny(['L', 'I']) >= 0 ? [DType.EmptyTable] : [])
         {
             _ret = ret;
             _behavior = behavior;
             _args = args;
             // Arguments évalués par ligne et noms de colonnes : dans la portée de la table du 1er argument, déclarée en paramètre
             // (le binder exige les deux des identifiants, comme pour ShowColumns)
-            if (args.IndexOfAny(['L', 'I', 'P']) >= 0)
+            if (args.IndexOfAny(['L', 'I']) >= 0)
                 ScopeInfo = new FunctionScopeInfo(this, usesAllFieldsInScope: true, supportsAsyncLambdas: true, acceptsLiteralPredicates: false);
         }
 
@@ -200,14 +200,12 @@ static class CanvasLibrary
         // __Track reçoit l'erreur de l'écriture au lieu de la propager sans être appelée
         public override bool IsStrict => Name != "__Track";
 
-        // Noms de colonnes : identifiants que le binder ne résout pas comme des noms (I), ou seulement s'ils désignent une colonne
-        // de la table (P : lié dans sa portée, passé en texte par l'IR, comme IsColumn ci-dessous)
-        public override bool HasColumnIdentifiers => _args.IndexOfAny(['I', 'P']) >= 0;
+        // Noms de colonnes : identifiants que le binder ne résout pas comme des noms (I)
+        public override bool HasColumnIdentifiers => _args.Contains('I');
 
         public override ParamIdentifierStatus GetIdentifierParamStatus(TexlNode node, Features features, int index) => Expected(index) switch
         {
             'I' => ParamIdentifierStatus.AlwaysIdentifier,
-            'P' => ParamIdentifierStatus.PossiblyIdentifier,
             _ => ParamIdentifierStatus.NeverIdentifier,
         };
 
@@ -232,17 +230,13 @@ static class CanvasLibrary
 
         char Expected(int i) => _args[Math.Min(i, _args.Length - 1)];
 
-        // Nom d'une colonne de la table, logique ou d'affichage : la règle de l'IR pour un argument PossiblyIdentifier
-        static bool IsColumn(TexlNode arg, DType table) => arg is FirstNameNode { Ident.Name: var name } && table.IsTable
-            && (table.TryGetType(name, out _) || DType.TryGetLogicalNameForColumn(table, name.Value, out _));
-
         static bool Loose(DType t) => t.IsError || t.Kind is DKind.UntypedObject or DKind.Deferred or DKind.Unknown or DKind.ObjNull;
 
         static bool Fits(char expected, DType t) => Loose(t) || expected switch
         {
             'C' or 'R' => t.IsRecord,
-            // Validate : ligne, ou nom logique de la colonne en texte (vérifié dans Power Apps)
-            'P' => t.IsRecord || t.Kind == DKind.String,
+            // Validate : ligne, ou nom de la colonne en texte
+            'V' => t.IsRecord || t.Kind == DKind.String,
             'T' or 'M' => t.IsTable,
             'S' => !t.IsRecord && !t.IsTable,
             'B' => t.Kind == DKind.Boolean,
@@ -259,7 +253,7 @@ static class CanvasLibrary
             var ok = true;
             for (var i = 0; i < argTypes.Length; i++)
             {
-                if (Fits(Expected(i), argTypes[i]) || Expected(i) == 'P' && IsColumn(args[i], arg0)) continue;
+                if (Fits(Expected(i), argTypes[i])) continue;
                 // Booléen attendu (Assert) : message de Studio, avec les types
                 if (Expected(i) == 'B')
                     errors.EnsureError(DocumentErrorSeverity.Severe, args[i], TexlStrings.ErrBadType_ExpectedType_ProvidedType, DType.Boolean.GetKindString(), argTypes[i].GetKindString());
@@ -273,12 +267,7 @@ static class CanvasLibrary
                 errors.EnsureError(DocumentErrorSeverity.Severe, args[1], TexlStrings.ErrBadType);
                 ok = false;
             }
-            // Validate(T, ligne, changements) : changements en record
-            if (Name == "Validate" && argTypes.Length > 2 && !IsColumn(args[1], arg0) && argTypes[1].Kind != DKind.String && !Fits('R', argTypes[2]))
-            {
-                errors.EnsureError(DocumentErrorSeverity.Severe, args[2], TexlStrings.ErrBadType);
-                ok = false;
-            }
+            if (Name == "Validate" && argTypes.Length > 2 && !Validated(args, argTypes, errors)) ok = false;
             if (!ok) return false;
             if (_ret == Ret.RowOfArg0 && arg0.IsTable) returnType = arg0.ToRecord();
             if (_ret == Ret.SameAsArg0 && arg0.IsTable) returnType = arg0;
@@ -337,6 +326,32 @@ static class CanvasLibrary
                 else outer = outer.Drop(ref fError, DPath.Root, column);
             returnType = outer.Add(ref fError, DPath.Root, group, inner);
             return !fError;
+        }
+
+        // Validate : colonne en texte par son nom logique ; changements en record, aux noms logiques des colonnes de T (noms
+        // d'affichage refusés, vérifié dans Power Apps)
+        static bool Validated(TexlNode[] args, DType[] argTypes, IErrorContainer errors)
+        {
+            var table = argTypes[0];
+            if (argTypes[1].Kind == DKind.String)
+            {
+                if (args[1] is not StrLitNode { Value: var column } || !table.IsTable || table.TryGetType(new DName(column), out _)) return true;
+                errors.EnsureError(DocumentErrorSeverity.Severe, args[1], TexlStrings.ErrColDNE_Name, column);
+                return false;
+            }
+            if (!Fits('R', argTypes[2]))
+            {
+                errors.EnsureError(DocumentErrorSeverity.Severe, args[2], TexlStrings.ErrBadType);
+                return false;
+            }
+            if (!table.IsTable || !argTypes[2].IsRecord) return true;
+            foreach (var field in argTypes[2].GetNames(DPath.Root))
+                if (!table.TryGetType(field.Name, out _))
+                {
+                    errors.EnsureError(DocumentErrorSeverity.Severe, args[2], TexlStrings.ErrColDNE_Name, field.Name.Value);
+                    return false;
+                }
+            return true;
         }
 
         // Ungroup(T, g) : colonnes de T hors g, et celles de g ; colonne des deux : celle de T (vérifié dans Power Apps)

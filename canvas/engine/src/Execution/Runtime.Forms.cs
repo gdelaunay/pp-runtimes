@@ -167,7 +167,7 @@ sealed partial class Runtime
             return await RunAsync(f, "OnFailure");
         }
         (state.Mode, state.Record, state.LastSubmit, state.Error, state.ErrorKind) = ("Edit", submitted, submitted, "", "None");
-        SetSourceErrors(FormSourceName(source), null);
+        ClearSourceErrors(FormSourceName(source), submitted);
         ResetFormControls(f);
         return await RunAsync(f, "OnSuccess");
     }

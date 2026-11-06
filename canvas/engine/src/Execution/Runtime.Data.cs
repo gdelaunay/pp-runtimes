@@ -74,24 +74,31 @@ sealed partial class Runtime
         return null;
     }
 
-    // Update : la ligne est remplacée en entier, chaque colonne requise vide est rejetée (ErrorKind.MissingRequired, clé et
-    // propriétaire compris, vérifié dans Power Apps)
+    // Update : la ligne est remplacée en entier, chaque colonne requise vide est rejetée (ErrorKind.MissingRequired, propriétaire
+    // compris), et la clé l'est toujours : vide, requise ; renseignée, générée par Dataverse (ErrorKind.GeneratedValue). Un Update
+    // échoue donc toujours sur une table Dataverse (vérifié dans Power Apps)
     ErrorValue? RejectMissing(DataSource source, RecordValue record, RecordValue row)
     {
-        var missing = source.Columns!.Where(c => c.Required && Value(record, c) is null or BlankValue).ToList();
-        return missing.Count == 0 ? null : Rejected(missing.Select(c => (ErrorKind.MissingRequired, Required(c), (string?)ApiName(c))), row);
+        var errors = source.Columns!.Select(c => (Column: c, Value: Value(record, c)))
+            .Select(x => x.Column.Name == source.PrimaryKey && x.Value is not (null or BlankValue)
+                ? (ErrorKind.GeneratedValue, $"La colonne « {x.Column.Name} » est générée par le serveur et ne peut pas être spécifiée.", (string?)x.Column.Name)
+                : x.Column.Required && x.Value is null or BlankValue ? (ErrorKind.MissingRequired, Required(x.Column), ApiName(x.Column))
+                : default)
+            .Where(e => e.Item2 != null).ToList();
+        return errors.Count == 0 ? null : Rejected(errors!, row);
     }
 
-    // Validate(T, Colonne, valeur) : message de la première contrainte de la colonne que la valeur enfreint, vide sinon ; colonne
-    // désignée par son nom logique (en texte, Studio refuse le nom d'affichage). Validate(T, ligne, changements) : de même pour
-    // chaque colonne des changements, les autres ne sont pas vérifiées (vérifié dans Power Apps). Toujours vide sur une
-    // collection (doc Microsoft : Validate)
+    // Validate(T, "colonne", valeur) : message de la première contrainte de la colonne que la valeur enfreint, vide sinon ; colonne
+    // désignée par son nom logique. Validate(T, ligne, changements) : de même pour chaque colonne des changements, dans l'ordre de
+    // leurs noms (Studio : ordre écrit, que le moteur ne garde pas), les autres ne sont pas vérifiées (vérifié dans Power Apps).
+    // Toujours vide sur une collection (doc Microsoft : Validate)
     FormulaValue Validate(FormulaValue table, string column, FormulaValue value) =>
         Message(Source(SourceName(table))?.Columns!.FirstOrDefault(c => c.Name == column || c.Logical == column) is { } c ? Violation(c, value) : null);
 
     FormulaValue Validate(FormulaValue table, RecordValue changes) =>
         Message(Source(SourceName(table)) is { } source
-            ? source.Columns!.Select(c => Value(changes, c) is { } v ? Violation(c, v) : null).FirstOrDefault(m => m != null)
+            ? changes.Fields.Select(f => source.Columns!.FirstOrDefault(c => c.Name == f.Name) is { } c ? Violation(c, f.Value) : null)
+                .FirstOrDefault(m => m != null)
             : null);
 
     // Champ de la colonne sous l'un de ses noms (record écrit avec les noms d'affichage : {Nom: …}) ; null s'il est absent
@@ -446,11 +453,13 @@ sealed partial class Runtime
         // Ajout (Collect, SubmitForm en création) : ligne telle que la source l'a enregistrée, clé comprise
         public override async Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
         {
-            if (runtime.Reject(source, record, null) is { } rejected) return DValue<RecordValue>.Of(rejected);
+            // Ligne d'une erreur d'ajout : vide (vérifié dans Power Apps)
+            var empty = FormulaValue.NewRecordFromFields(record.Type, record.Type.FieldNames.Select(n => new NamedValue(n, EmptyOf(record.Type.GetFieldType(n)))));
+            if (runtime.Reject(source, record, empty) is { } rejected) return DValue<RecordValue>.Of(rejected);
             if (store != null)
             {
                 IReadOnlyDictionary<string, object>? row = null;
-                if (await Write(async () => row = await store.InsertAsync(runtime.Raw(source!, record)), record) is { } error) return DValue<RecordValue>.Of(error);
+                if (await Write(async () => row = await store.InsertAsync(runtime.Raw(source!, record)), empty) is { } error) return DValue<RecordValue>.Of(error);
                 record = runtime.Row(source!, row!, Type.ToRecord());
             }
             else if (Key is { } k && Runtime.KeyOf(record, k) == null)

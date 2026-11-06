@@ -38,10 +38,9 @@ Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, s
 
 Comportements que la doc Microsoft ne tranche pas, implémentés au plus probable :
 
-- `Validate` : l'ordre des contraintes de colonnes différentes dans la forme record ; la forme record sur une ligne existante (Studio : « Le champ « Id » est obligatoire. ») ; le message d'une colonne inconnue (vide dans le runtime) ;
 - SharePoint : délégation de `IsBlank` (non délégué par le runtime, alors que la source sait filtrer sur `eq null`) et de `FirstN` ;
 - connecteurs : valeur d'une opération sans réponse (`true` dans le runtime) ;
-- notification d'une erreur non gérée hors écriture (le message seul dans le runtime).
+- `Patch(ligne, changements)` sans table : noms d'affichage dans les changements (ignorés par le moteur).
 
 ## Plus tard
 
