@@ -4,18 +4,23 @@
 // (Data/TabularStore) sont lues et les connecteurs appelés (Data/ConnectorClient), au lieu des données de test et des réponses
 // simulées ; --dataverse : URL Dataverse (environnement, ou DataWorld en local) où seules les tables Dataverse sont lues.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
+// pp-canvas dev <dossier de l'app> [--port <n>] [--env <url> | --dataverse <url>] : runtime de dev (Hosting/DevServer), une UI
+// par WebSocket ; données de test (tests/data) et réponses simulées, ou en direct comme pour test.
 using System.Text;
 using Azure.Identity;
 using PpCanvas.Data;
+using PpCanvas.Hosting;
 using PpCanvas.Loading;
 using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-string[] known = ["--junit", "--env", "--dataverse"];
-if (args is not ["test", var dir, .. var rest] || rest.Length % 2 != 0 || rest.Where((_, i) => i % 2 == 0).Any(o => !known.Contains(o)))
+string[] known = args is ["dev", ..] ? ["--port", "--env", "--dataverse"] : ["--junit", "--env", "--dataverse"];
+if (args is not [("test" or "dev") and var command, var dir, .. var rest] || rest.Length % 2 != 0
+    || rest.Where((_, i) => i % 2 == 0).Any(o => !known.Contains(o)))
 {
     Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>]");
+    Console.Error.WriteLine("        pp-canvas dev <dossier de l'app> [--port <n>] [--env <url> | --dataverse <url>]");
     return 2;
 }
 var options = rest.Chunk(2).ToDictionary(o => o[0], o => o[1]);
@@ -52,6 +57,12 @@ try
                 Connectors = connections != null ? new ConnectorClient(connections) : tests.Context.Connectors,
             },
         };
+    }
+    if (command == "dev")
+    {
+        if (!int.TryParse(options.GetValueOrDefault("--port", "5180"), out var port)) throw new InvalidDataException("--port : nombre attendu");
+        await DevServer.RunAsync(app, tests.Context, port);
+        return 0;
     }
     suites = await new TestRunner(app, tests).RunAsync();
     if (options.TryGetValue("--junit", out var junit)) JUnitReport.Write(suites, junit);

@@ -1,5 +1,6 @@
 // Timers, sur une horloge virtuelle (en ms) : le temps n'avance qu'à la fin d'une étape de test, quand le runtime n'a plus
-// rien à faire, jusqu'à la prochaine échéance. Un timer démarre (OnTimerStart) quand son écran s'affiche avec AutoStart, ou
+// rien à faire, jusqu'à la prochaine échéance. Avec l'horloge de l'hôte (Clock, temps réel) : seules les échéances passées
+// sont atteintes, l'hôte rappelle AdvanceTimersAsync à la prochaine (NextTimerEnd). Un timer démarre (OnTimerStart) quand son écran s'affiche avec AutoStart, ou
 // quand Start passe à vrai ; son échéance est son démarrage plus Duration. À l'échéance : OnTimerEnd, puis redémarrage s'il
 // est en Repeat. Value : temps écoulé depuis le démarrage, relevé à chaque avancée. Timers des autres écrans en pause (AutoPause).
 // Comportements relevés dans Power Apps : OnTimerStart voit la valeur précédente (fin de cycle, ou 0 au premier démarrage) ;
@@ -12,6 +13,14 @@ namespace PpCanvas.Execution;
 sealed partial class Runtime
 {
     double _now;
+
+    // Horloge de l'hôte (ms) ; sans elle, horloge virtuelle qui avance d'échéance en échéance
+    public Func<double>? Clock { get; set; }
+    double Now => Clock?.Invoke() ?? _now;
+
+    // Prochaine échéance des timers de l'écran courant ; aucun timer en cours : null
+    public double? NextTimerEnd => CurrentScreen == null ? null
+        : TimersOn(CurrentScreen).Where(t => _running.ContainsKey(t.Name)).Select(t => (double?)_running[t.Name].End).Min();
     // Timer en cours → (démarrage, échéance) ; Start lu à la dernière observation
     readonly Dictionary<string, (double Start, double End)> _running = new(StringComparer.Ordinal);
     readonly Dictionary<string, bool> _starts = new(StringComparer.Ordinal);
@@ -38,13 +47,14 @@ sealed partial class Runtime
         if (_running.ContainsKey(timer.Name)) return FormulaValue.New(true);
         var duration = await PropertyAsync(timer, "Duration", FormulaType.Number) is NumberValue n ? Math.Max(n.Value, 0) : 60000;
         var elapsed = _paused.Remove(timer.Name, out var p) ? Math.Min(p, duration) : 0;
-        _running[timer.Name] = (_now - elapsed, _now - elapsed + duration);
+        var now = Now;
+        _running[timer.Name] = (now - elapsed, now - elapsed + duration);
         return await RunAsync(timer, "OnTimerStart");
     }
 
     void StopTimer(string name)
     {
-        if (_running.Remove(name)) _paused[name] = _values.GetValueOrDefault(name);
+        if (_running.Remove(name, out var run)) _paused[name] = Clock != null ? Now - run.Start : _values.GetValueOrDefault(name);
     }
 
     // Reset(timer) : arrêté, Value à 0
@@ -75,7 +85,7 @@ sealed partial class Runtime
     }
 
     // Fin d'une étape : Start passé à vrai (démarrage) ou à faux (arrêt), puis le temps avance jusqu'à la prochaine échéance des
-    // timers de l'écran courant ; ceux qui l'atteignent se terminent. Puis, comme après une action, Runtime.Recalc
+    // timers de l'écran courant (horloge de l'hôte : le temps présent, si l'échéance est passée) ; ceux qui l'atteignent se terminent. Puis, comme après une action, Runtime.Recalc
     public async Task<FormulaValue> AdvanceTimersAsync()
     {
         var result = await TickAsync();
@@ -97,13 +107,16 @@ sealed partial class Runtime
         }
         var running = timers.Where(t => _running.ContainsKey(t.Name)).ToList();
         if (running.Count == 0) return FormulaValue.New(true);
-        _now = running.Min(t => _running[t.Name].End);
+        var next = running.Min(t => _running[t.Name].End);
+        if (Clock == null) _now = next;
+        else if (next > Now) return FormulaValue.New(true);
+        var now = Now;
         foreach (var timer in running)
         {
-            _values[timer.Name] = _now - _running[timer.Name].Start;
+            _values[timer.Name] = now - _running[timer.Name].Start;
             Invalidate("t:" + timer.Name);
         }
-        foreach (var timer in running.Where(t => _running[t.Name].End <= _now))
+        foreach (var timer in running.Where(t => _running[t.Name].End <= now))
         {
             _running.Remove(timer.Name);
             if (await RunAsync(timer, "OnTimerEnd") is ErrorValue end) return end;

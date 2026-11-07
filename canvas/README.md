@@ -2,7 +2,7 @@
 
 Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interpréteur Power Fx open source (MIT).
 
-Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formules comme Studio, et joue ses **tests Test Studio** dans un terminal ou une CI, avec des données de test en mémoire ou celles d'un environnement réel. Pas de rendu pour l'instant : [frontend](frontend/README.md) et suite : [ROADMAP](ROADMAP.md).
+Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formules comme Studio, et joue ses **tests Test Studio** dans un terminal ou une CI, avec des données de test en mémoire ou celles d'un environnement réel. Le runtime de dev sert l'état de l'app à une UI par WebSocket ; pas encore de rendu : [frontend](frontend/README.md) et suite : [ROADMAP](ROADMAP.md).
 
 ## Ce que ça fait
 
@@ -58,6 +58,7 @@ Projets
 | `… -- test <app> --junit rapport.xml` | + rapport JUnit |
 | `… -- test <app> --env https://<org>.crm.dynamics.com` | tables, listes et connecteurs en direct |
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
+| `… -- dev <app> [--port 5180]` | runtime de dev : une UI par WebSocket sur `/ws` (`--env`, `--dataverse` comme pour `test`) |
 | `dotnet test engine` | tests du moteur |
 
 Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/tests.md](docs/tests.md).
@@ -77,7 +78,7 @@ TestRunner              ──▶ console / rapport JUnit
 |---|---|
 | `engine/` | moteur C# (.NET 10) et CLI `pp-canvas` : `Model`, `Loading`, `Typing`, `Execution`, `Data`, `Testing` |
 | `reference/` | catalogue des contrôles (types et défauts des propriétés), extrait de Studio par pp-toolkit, embarqué dans le moteur ([origine](docs/engine/reference.md)) |
-| `frontend/` | rendu des contrôles modernes (Fluent), à venir |
+| `frontend/` | rendu des contrôles (Fluent, puis classiques), à venir ; protocole avec le runtime de dev |
 | `docs/` | documentation |
 
 Principes : valeurs des propriétés gardées en cache avec leurs dépendances, invalidées par les écritures (dépendances suivies par le runtime, pas par `RecalcEngine`), envoyées à l'UI qui écoute, types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/engine.md](docs/engine.md).

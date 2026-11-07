@@ -1,0 +1,143 @@
+// Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
+// n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : frontend/README.md.
+// Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
+// {seq, viewport, from, count}. Descendant : {ack, busy, error?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using PpCanvas.Execution;
+using PpCanvas.Model;
+
+namespace PpCanvas.Hosting;
+
+sealed class DevSession
+{
+    // Délai au-delà duquel l'UI est prévenue d'une action en cours
+    static readonly TimeSpan BusyAfter = TimeSpan.FromMilliseconds(150);
+
+    readonly CanvasApp _app;
+    readonly Runtime _runtime;
+    readonly Func<string, Task> _send;
+    readonly SemaphoreSlim _sending = new(1, 1);
+    readonly LinkedList<JsonObject> _pending = new();
+    readonly SemaphoreSlim _signal = new(0);
+    readonly Stopwatch _clock = Stopwatch.StartNew();
+    readonly List<Publication> _batches = [];
+
+    public DevSession(CanvasApp app, RunContext context, Func<string, Task> send)
+    {
+        _app = app;
+        _send = send;
+        _runtime = new Runtime(app, null, context) { Clock = () => _clock.Elapsed.TotalMilliseconds, OnUpdate = _batches.Add };
+    }
+
+    // Message de l'UI, mis en file ; une saisie qui suit une saisie en attente de la même cible la remplace
+    public void Receive(string text)
+    {
+        if (JsonNode.Parse(text) is not JsonObject message) return;
+        lock (_pending)
+        {
+            if (message["input"] is { } input && _pending.Last?.Value["input"]?.GetValue<string>() == input.GetValue<string>())
+            {
+                _pending.RemoveLast();
+                _pending.AddLast(message);
+                return;
+            }
+            _pending.AddLast(message);
+        }
+        _signal.Release();
+    }
+
+    public async Task RunAsync(CancellationToken cancel)
+    {
+        var error = await _runtime.StartAsync();
+        await _runtime.AdvanceTimersAsync();
+        await FlushAsync(0, error);
+        while (!cancel.IsCancellationRequested)
+        {
+            var wait = _runtime.NextTimerEnd is { } end
+                ? TimeSpan.FromMilliseconds(Math.Max(0, end - _clock.Elapsed.TotalMilliseconds))
+                : Timeout.InfiniteTimeSpan;
+            if (!await _signal.WaitAsync(wait, cancel))
+            {
+                await _runtime.AdvanceTimersAsync();
+                await FlushAsync(null, null);
+                continue;
+            }
+            JsonObject message;
+            lock (_pending)
+            {
+                message = _pending.First!.Value;
+                _pending.RemoveFirst();
+            }
+            using var slow = new CancellationTokenSource();
+            var busy = Task.Delay(BusyAfter, slow.Token)
+                .ContinueWith(t => t.IsCanceled ? Task.CompletedTask : SendAsync(new JsonObject { ["busy"] = true }), TaskScheduler.Default).Unwrap();
+            error = await HandleAsync(message);
+            await _runtime.AdvanceTimersAsync();
+            slow.Cancel();
+            await busy;
+            await FlushAsync(message["seq"]?.GetValue<long>() ?? 0, error);
+        }
+    }
+
+    async Task<string?> HandleAsync(JsonObject message)
+    {
+        string? Text(string name) => message[name]?.GetValue<string>();
+        int Number(string name) => message[name]?.GetValue<int>() ?? 0;
+        if (Text("input") is { } input) return await _runtime.InputAsync(input, JsonValues.FromJson(message["value"]));
+        if (Text("change") is { } change) return await _runtime.ChangeAsync(change);
+        if (Text("select") is { } select) return await _runtime.SelectAsync(select);
+        if (Text("viewport") is not { } viewport) return "message inconnu";
+        await _runtime.ViewportAsync(viewport, Number("from"), Number("count"));
+        return null;
+    }
+
+    // Lots publiés depuis le dernier envoi, fusionnés en un message ; ack : événement traité (null : réveil d'un timer, rien
+    // d'envoyé si rien n'a changé)
+    async Task FlushAsync(long? ack, string? error)
+    {
+        var batches = _batches.ToList();
+        _batches.Clear();
+        // Nouvel écran : ce qui le précède ne compte plus
+        if (batches.FindLastIndex(b => b.Screen != null) is var last and > 0) batches = batches[last..];
+        if (ack == null && batches.Count == 0) return;
+        var message = new JsonObject { ["ack"] = ack, ["busy"] = false };
+        if (error != null) message["error"] = error;
+        if (batches.FirstOrDefault()?.Screen is { } screen) message["screen"] = Screen(screen);
+        JsonObject Merge(Func<Publication, IEnumerable<(string Key, JsonNode? Value)>> part)
+        {
+            var merged = new JsonObject();
+            foreach (var (key, value) in batches.SelectMany(part)) merged[key] = value;
+            return merged;
+        }
+        var rows = Merge(b => b.Rows.Select(r => (r.Key, (JsonNode?)new JsonArray([.. r.Value.Select(id => (JsonNode)id)]))));
+        var selected = Merge(b => b.Selected.Select(s => (s.Key, (JsonNode?)s.Value)));
+        var props = Merge(b => b.Props.Select(p => (p.Key, JsonValues.ToJson(p.Value))));
+        if (rows.Count > 0) message["rows"] = rows;
+        if (selected.Count > 0) message["selected"] = selected;
+        if (props.Count > 0) message["props"] = props;
+        await SendAsync(message);
+    }
+
+    // Arbre statique d'un écran : ses éléments (nom, type, parent, composant), et les définitions des composants qu'il utilise
+    JsonObject Screen(string name)
+    {
+        static JsonArray Elements(IEnumerable<Element> elements) => [.. elements.Select(e => new JsonObject
+        {
+            ["name"] = e.Name, ["control"] = e.Control, ["parent"] = e.Parent, ["component"] = e.Component,
+        })];
+        var elements = _app.Elements.Where(e => e.Screen == name).ToList();
+        var components = new JsonObject();
+        foreach (var def in elements.Select(e => e.Component).OfType<string>().Distinct())
+            components[def] = Elements(_app.Elements.Where(e => e.Screen == def && e.Kind == ElementKind.Control));
+        return new JsonObject { ["name"] = name, ["elements"] = Elements(elements), ["components"] = components };
+    }
+
+    async Task SendAsync(JsonObject message)
+    {
+        await _sending.WaitAsync();
+        try { await _send(message.ToJsonString()); }
+        finally { _sending.Release(); }
+    }
+}

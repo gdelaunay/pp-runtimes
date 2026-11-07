@@ -30,11 +30,11 @@ Le contrat ne change pas selon le front : un WebSocket dans les deux sens (évé
   "props": { "lblNom.Text#@3": "B", "Label1.Color": "#000000ff" } }
 ```
 
-- `screen` : seulement en arrivant sur un écran ; arbre statique (nom, type de contrôle, parent, ordre, instance de composant `cmpA/…`).
+- `screen` : seulement en arrivant sur un écran ; arbre statique : `elements` (nom, type de contrôle, parent, définition pour une instance de composant, dans l'ordre des sources), `components` (contrôles de chaque définition utilisée ; ceux d'une instance ont pour clé `cmpA/…`).
 - `rows` : identités des lignes dans l'ordre de `Items`, par galerie et ligne englobante. Le moteur nomme une ligne par l'identité de son enregistrement (`@n`, ou `clé=valeur` pour une table), comme Power Apps la suit ([fiche](../docs/fiche-galeries.md)) : un tri ou une suppression n'envoie que cette liste.
 - `selected` : identité de la ligne sélectionnée.
 - `props` : clé de la cellule (`lblNom.Text#@3`) → valeur. Seulement les propriétés qui se rendent : ni comportement, ni `Items`, `Selected`, `AllItems`. Vide → `null`, erreur → `{"error": …}`, couleur → `#rrggbbaa`, date → ISO, enum → sa valeur, image → URL servie par l'hôte.
-- `ack` : dernier événement traité ; `busy` : action lente en cours (Dataverse, connecteur).
+- `ack` : événement traité (0 : démarrage ; `null` : échéance d'un timer) ; `error` : son erreur (cible inconnue, formule en échec) ; `busy` : `{"busy": true}` seul quand une action dure plus de 150 ms (Dataverse, connecteur), `false` dans le message qui la clôt.
 
 **Montant** :
 
@@ -42,7 +42,7 @@ Le contrat ne change pas selon le front : un WebSocket dans les deux sens (évé
 { "seq": 42, "input": "txtNom.Text#@3", "value": "Alph" }
 { "seq": 43, "change": "txtNom#@3" }
 { "seq": 44, "select": "btnOk#@3" }
-{ "seq": 45, "viewport": "galItems", "from": 0, "to": 60 }
+{ "seq": 45, "viewport": "galItems", "from": 0, "count": 60 }
 ```
 
 - `input` : saisie seule ; `change` : `OnChange`. Le front les envoie selon `TriggerOutput` (moderne) ou `DelayOutput` (classique), reçus comme les autres propriétés.

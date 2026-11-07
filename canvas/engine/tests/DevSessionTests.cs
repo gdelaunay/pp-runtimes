@@ -1,0 +1,88 @@
+// Runtime de dev (Hosting/DevSession) : messages de l'UI traités un à un, un message par événement avec ce qui a changé
+using System.Text.Json.Nodes;
+using System.Threading.Channels;
+using PpCanvas.Execution;
+using PpCanvas.Hosting;
+
+namespace PpCanvas.Tests;
+
+public class DevSessionTests
+{
+    // Session sur l'app Runtime ; messages envoyés à l'UI
+    sealed class Ui : IAsyncDisposable
+    {
+        readonly Channel<JsonObject> _sent = Channel.CreateUnbounded<JsonObject>();
+        readonly CancellationTokenSource _stop = new();
+        Task? _running;
+
+        public DevSession Session { get; }
+
+        public Ui() => Session = new DevSession(Fixtures.Load("Runtime"), RunContext.Empty, text =>
+        {
+            _sent.Writer.TryWrite((JsonObject)JsonNode.Parse(text)!);
+            return Task.CompletedTask;
+        });
+
+        public void Start() => _running = Session.RunAsync(_stop.Token);
+
+        // Prochain message, hors {busy: true}
+        public async Task<JsonObject> NextAsync()
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (true)
+            {
+                var message = await _sent.Reader.ReadAsync(timeout.Token);
+                if (message["ack"] != null || message.ContainsKey("ack")) return message;
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _stop.Cancel();
+            try { await (_running ?? Task.CompletedTask); }
+            catch (OperationCanceledException) { }
+        }
+    }
+
+    // Démarrage : tout l'écran ; puis saisie, clic : ack et ce qui a changé ; cible inconnue : erreur
+    [Fact]
+    public async Task StartThenEvents()
+    {
+        await using var ui = new Ui();
+        ui.Start();
+        var start = await ui.NextAsync();
+        Assert.Equal(0, start["ack"]!.GetValue<long>());
+        Assert.Equal("Accueil", start["screen"]!["name"]!.GetValue<string>());
+        Assert.Contains(start["screen"]!["elements"]!.AsArray(), e => e!["name"]!.GetValue<string>() == "lblTitre");
+        Assert.Equal("Nouvelle", start["props"]!["txtNom.Text"]!.GetValue<string>());
+
+        ui.Session.Receive("""{"seq": 1, "input": "txtNom.Text", "value": "Alpha"}""");
+        var input = await ui.NextAsync();
+        Assert.Equal(1, input["ack"]!.GetValue<long>());
+        Assert.Equal("Alpha", input["props"]!["txtNom.Text"]!.GetValue<string>());
+
+        ui.Session.Receive("""{"seq": 2, "select": "btnAjouter"}""");
+        var click = await ui.NextAsync();
+        Assert.Equal(2, click["ack"]!.GetValue<long>());
+        Assert.Equal("Tâches (3) — Ana — 1", click["props"]!["lblTitre.Text"]!.GetValue<string>());
+
+        ui.Session.Receive("""{"seq": 3, "select": "inconnu"}""");
+        var unknown = await ui.NextAsync();
+        Assert.Equal("inconnu : cible inconnue", unknown["error"]!.GetValue<string>());
+        Assert.Null(unknown["props"]);
+    }
+
+    // Frappes en attente de la même cible : seule la dernière est jouée
+    [Fact]
+    public async Task InputsMerge()
+    {
+        await using var ui = new Ui();
+        foreach (var (seq, text) in new[] { (1, "A"), (2, "Al"), (3, "Alp") })
+            ui.Session.Receive($$"""{"seq": {{seq}}, "input": "txtNom.Text", "value": "{{text}}"}""");
+        ui.Start();
+        await ui.NextAsync();
+        var merged = await ui.NextAsync();
+        Assert.Equal(3, merged["ack"]!.GetValue<long>());
+        Assert.Equal("Alp", merged["props"]!["txtNom.Text"]!.GetValue<string>());
+    }
+}

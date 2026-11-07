@@ -1,6 +1,7 @@
 // Événements de l'UI, chacun une action (un lot publié à la fin). Cible : contrôle ou propriété, avec l'instance de composant et
 // les identités des lignes des galeries qui l'englobent, de l'externe à l'interne (cmpA/txtNom.Text#@3, btnOk#@3) ; galerie
 // seule : sa ligne (galItems#@3). Renvoient l'erreur, null si tout va bien
+using System.Globalization;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 
@@ -17,7 +18,7 @@ sealed partial class Runtime
         if (!_types.Globals.TryLookupSlot(e.Symbol, out var slot) || _types.Globals.GetTypeFromSlot(slot) is not RecordType type
             || !type.FieldNames.Contains(property)) return Error($"{target} : propriété inconnue", null);
         var key = await KeyAsync(e, property);
-        _overrides[key] = Coerce(value, type.GetFieldType(property));
+        _overrides[key] = Coerce(FromInput(value, type.GetFieldType(property)), type.GetFieldType(property));
         InputChanged(key);
         return FormulaValue.New(true);
     });
@@ -45,6 +46,12 @@ sealed partial class Runtime
         await SettleAsync();
         return !found ? $"{target} : ligne introuvable" : result is ErrorValue error ? Errors(error) : null;
     }
+
+    // Date saisie en texte ISO (l'UI n'envoie que du texte, des nombres et des booléens)
+    static FormulaValue FromInput(FormulaValue value, FormulaType type) =>
+        value is StringValue s && DateTime.TryParse(s.Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date)
+            ? type == FormulaType.Date ? FormulaValue.NewDateOnly(date.Date) : type == FormulaType.DateTime ? FormulaValue.New(date) : value
+            : value;
 
     // Élément, propriété, instance et lignes d'une cible ; null si elle ne désigne rien
     (Element Element, string Property, (Element, string)[] Rows, Element[] Instances)? Target(string target, bool withProperty)

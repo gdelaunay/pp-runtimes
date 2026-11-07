@@ -1,0 +1,30 @@
+# Runtime de dev
+
+Serveur local qui sert l'état d'une app à une UI : `pp-canvas dev <app> [--port 5180] [--env <url> | --dataverse <url>]`. Protocole : [frontend](../../frontend/README.md#le-protocole-commun-aux-deux-plans). [Retour](../engine.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `Hosting/DevServer.cs` | Kestrel, WebSocket sur `/ws`, une session par connexion |
+| `Hosting/DevSession.cs` | un `Runtime` par UI, file d'événements, messages descendants |
+| `Hosting/JsonValues.cs` | valeurs Power Fx ↔ JSON |
+
+## Session
+
+- Un `Runtime` par UI (chaque onglet a l'état de son app), données de `RunContext` comme pour `test` : données de test et réponses simulées, ou en direct.
+- Démarrage : `StartAsync`, puis un message avec tout l'écran (`ack` 0).
+- File : événements traités un à un (le moteur n'est pas thread-safe). Une saisie qui suit une saisie en attente de la même cible la remplace.
+- Un message par événement traité : lots publiés pendant l'action (`Runtime.OnUpdate`) fusionnés ; nouvel écran : seulement ce qui suit. `error` : erreur renvoyée par l'événement.
+- `{"busy": true}` quand une action dure plus de 150 ms.
+- Timers : `Runtime.Clock` = temps écoulé depuis le début de la session ; après chaque événement, `AdvanceTimersAsync` (démarrages, arrêts, échéances passées) ; réveil à `NextTimerEnd`, message avec `ack` `null` si quelque chose a changé.
+
+## JSON
+
+Vers l'UI : vide → `null`, erreur → `{"error": …}`, texte, nombre, booléen, couleur → `#rrggbbaa`, date → `yyyy-MM-dd`, date-heure → ISO, enum → sa valeur, contrôle → son nom, record → objet, table → tableau (profondeur 3). Depuis l'UI : texte, nombre, booléen, `null` ; une date saisie en texte ISO est convertie au type de la propriété (`InputAsync`).
+
+## Limites
+
+- Pas de rendu : une UI se branche sur `/ws` ([frontend](../../frontend/README.md)).
+- Contrôle d'un composant dans une ligne de galerie : pas ciblable par un événement.
+- Sources lues au lancement : relancer après une modification.

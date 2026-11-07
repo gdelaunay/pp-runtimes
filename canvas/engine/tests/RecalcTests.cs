@@ -146,6 +146,27 @@ public class RecalcTests
         Assert.Empty(scrolled.Rows);
     }
 
+    // Horloge de l'hôte (temps réel) : seules les échéances passées sont atteintes ; NextTimerEnd pour le réveil
+    [Fact]
+    public async Task HostClock()
+    {
+        double now = 0;
+        var runtime = new Runtime(Fixtures.Load("Runtime")) { Clock = () => now };
+        await runtime.StartAsync();
+        await Step(runtime, "Navigate(Detail)");
+        await Step(runtime, "Set(gDurees, true)");
+        now = 100;
+        await runtime.AdvanceTimersAsync();
+        Assert.Equal(1100, runtime.NextTimerEnd);
+        now = 600;
+        await runtime.AdvanceTimersAsync();
+        Assert.Equal(0d, (await runtime.EvalAsync(null, "gCourt", false, null)).ToObject());
+        now = 1150;
+        await runtime.AdvanceTimersAsync();
+        Assert.Equal(1d, (await runtime.EvalAsync(null, "gCourt", false, null)).ToObject());
+        Assert.Equal(2150, runtime.NextTimerEnd);
+    }
+
     // Coût en évaluations de formules : un écran affiché la première fois, puis revisité (valeurs en cache), une saisie (seulement
     // ce qui en dépend)
     [Fact]

@@ -2,7 +2,7 @@
 
 Exécute une canvas app sans Power Apps : charge ses sources, type ses formules, les évalue sur l'interpréteur Power Fx, avec des données en mémoire ou en direct. Assembly `pp-canvas` (.NET 10, espace de noms `PpCanvas`), `engine/src/`.
 
-Dépendances : `Microsoft.PowerFx.Core`, `Interpreter`, `Json` 1.8.1 (internes publicisés par Krafs.Publicizer : types `DType`, `TexlFunction`, liaison, IR), `YamlDotNet`, `Azure.Identity`. Le catalogue `reference/*.json` est embarqué. `InternalsVisibleTo PpCanvas.Tests`.
+Dépendances : `Microsoft.PowerFx.Core`, `Interpreter`, `Json` 1.8.1 (internes publicisés par Krafs.Publicizer : types `DType`, `TexlFunction`, liaison, IR), `YamlDotNet`, `Azure.Identity`, ASP.NET Core (runtime de dev seulement). Le catalogue `reference/*.json` est embarqué. `InternalsVisibleTo PpCanvas.Tests`.
 
 ## Flux
 
@@ -13,6 +13,7 @@ CanvasApp + scripts     ──Typing (AppTypes)──▶ Config, Globals, Contex
 Runtime(app, scripts, RunContext)  : évalue chaque formule, valeurs en cache avec leurs dépendances (Execution)
                                      ◀── Data : ITableStore, IConnectorService
 TestRunner ──▶ SuiteReport ──▶ console (Program) / JUnitReport
+DevServer ──WebSocket──▶ DevSession : un Runtime par UI, événements ──▶ Runtime ──▶ Publication ──▶ JSON
 ```
 
 ## Modules
@@ -30,6 +31,7 @@ TestRunner ──▶ SuiteReport ──▶ console (Program) / JUnitReport
 | Connecteurs | `Loading/Wadl`, `Typing/ConnectorFunction`, `Execution/Runtime.Connectors`, `Data/{IConnectorService,ConnectorClient}` | [connectors](engine/connectors.md) |
 | Sources de lignes | `Data/` | [stores](engine/stores.md) |
 | Tests et CLI | `Testing/`, `Program.cs` | [testing](engine/testing.md) |
+| Runtime de dev | `Hosting/` | [hosting](engine/hosting.md) |
 
 Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](engine/testing.md#tests-du-moteur).
 
@@ -45,6 +47,7 @@ Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](eng
 - `Typing` : dépend de `Model`. Déclare `ICanvasHost` et `IConnectorHost`, que `Runtime` implémente.
 - `Execution` : dépend de `Model`, `Typing`, `Data`.
 - `Testing` : dépend de tout ; `Program` assemble.
+- `Hosting` : dépend de `Execution` et `Model`. Seule couche qui suppose un hôte (réseau, horloge réelle) : le moteur n'en suppose aucun.
 
 ## Points d'extension entre couches
 

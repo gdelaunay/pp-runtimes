@@ -65,7 +65,7 @@ Définition (`Element` de kind `Component`) : un écran dont les propriétés pe
 
 ## Timers
 
-Horloge virtuelle en ms. Le temps n'avance qu'à la fin d'une étape de test (`AdvanceTimersAsync`, appelée par `TestRunner`) : jusqu'à la prochaine échéance des timers de l'écran courant ; ceux des autres écrans sont en pause.
+Horloge virtuelle en ms. Le temps n'avance qu'à la fin d'une étape de test (`AdvanceTimersAsync`, appelée par `TestRunner`) : jusqu'à la prochaine échéance des timers de l'écran courant ; ceux des autres écrans sont en pause. Horloge de l'hôte (`Clock`, temps réel du [runtime de dev](hosting.md)) : `AdvanceTimersAsync` n'atteint que les échéances passées, `NextTimerEnd` donne la prochaine.
 
 - État : `_running` (démarrage, échéance), `_starts` (`Start` à la dernière observation), `_values` (`Value` affichée), `_paused` (temps écoulé d'un timer arrêté).
 - `ShowTimersAsync(écran)` : démarre les timers en `AutoStart` ou `Start` vrai.
