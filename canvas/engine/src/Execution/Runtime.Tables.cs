@@ -75,9 +75,11 @@ sealed partial class Runtime
 
     // Update(T, ancien, nouveau, RemoveFlags.All?) : ligne remplacée en entier, colonnes absentes du nouveau record vides ;
     // dans Dataverse, rejetée si une colonne requise est vide (clé et propriétaire compris). RemoveFlags.All : toutes les copies
-    // de la ligne (collections ; une ligne Dataverse est unique)
+    // de la ligne (collections ; une ligne Dataverse est unique). Ligne introuvable dans une collection : rien, sans erreur
+    // (vérifié dans Power Apps avec Galerie.Selected, qui porte aussi les contrôles du modèle)
     async Task<FormulaValue> UpdateAsync(TableValue table, RecordValue old, RecordValue replacement, bool all)
     {
+        if (table is not SourceTable && !Rows(table).Any(r => Same(old, r))) return table;
         var record = Conform(replacement, table.Type.ToRecord());
         if (table is SourceTable { Source: { Tabular: null, Columns: not null } source } && RejectMissing(source, record, old) is { } missing)
             return missing;

@@ -142,9 +142,10 @@ Réécrit le texte avant la liaison, par éditions sur les spans de l'arbre :
 | `Filter(T, c1, c2…)` | `Filter(T, (c1) && (c2))` |
 | `Choices(T.Col)` | `Choices(ShowColumns(T, Col))` |
 | `Patch`, `Collect`, `Update`, `UpdateIf` sur une table | `__Track("T", "Patch", …)` (`UpdateIf` → `Patch`) |
+| `Patch(T, Galerie.Selected, …)`, `Collect(T, Galerie.Selected…)` | `Galerie.__Row` (ligne sans les contrôles du modèle) |
 | comparaison de contrôles, d'écrans, `App.ActiveScreen` | comparaison de leurs noms |
 
-`RewriteNames` : prédicats (élément, table, variable globale) fournis par `Runtime`.
+`RewriteNames` : prédicats (élément, table, variable globale, galerie) fournis par `Runtime`.
 
 ## ControlRecord
 

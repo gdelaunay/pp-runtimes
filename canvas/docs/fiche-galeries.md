@@ -54,4 +54,39 @@ Même app, deux ajouts.
 
 Règle confirmée : la clé primaire identifie une ligne de table, y compris relue par `Refresh`.
 
-À relever encore : l'app publiée (relevés faits en Play) ; `Remove(colItems, galItems.Selected)` refusé par Studio (incompatibilité de type, `Selected` porte les champs des contrôles), comportement du runtime à vérifier.
+## Selected et les contrôles du modèle
+
+Relevé au cas 4 bis : `Remove(colItems, galItems.Selected)` donne un avertissement de type et ne retire rien. Reproduit par le runtime (cas « Contrôles du modèle dans Selected », « Remove et Patch d'une collection avec Selected », et `Remove` par `Selected` dans « Sélection d'une galerie par la clé primaire »), sauf l'avertissement de Studio et le texte de sa bannière.
+
+Même app, `btnHuit` puis sélectionner C avant chaque cas (C retiré : relancer `btnHuit`).
+
+- `lblCtrl` : `galItems.Selected.txtSaisie.Text`.
+- `btnRemoveSel` : `Remove(colItems, galItems.Selected)`.
+- `btnSupprLigne` dans le modèle : `Remove(colItems, ThisItem)`.
+- `btnPatchSelCol` : `Patch(colItems, galItems.Selected, {Nom: "C+"})`.
+- `btnRemoveSelP` (galerie Dataverse du cas 7, une ligne « GAL X » créée pour l'occasion) : `Remove('Projets pp', galProjets.Selected)`.
+
+| # | Étapes | Question | Résultat (Play) |
+|---|---|---|---|
+| 8a | Taper « y » dans `txtSaisie` de C, sans valider | `lblCtrl` accepté par Studio ? Affiche « y » ? Quels champs l'IntelliSense propose après `galItems.Selected.` ? | Accepté par Studio, aucun avertissement ; affiche **« y »**. IntelliSense : `Nom`, `btnSupprLigne`, `Id`, `lblNom`, `txtSaisie` |
+| 8b | `btnRemoveSel` | Texte exact de l'avertissement ; C retiré ou non ; `Errors(colItems)` ou notification ? | Avertissement : « Type incompatible. La collection ne peut pas contenir de valeurs de ce type. ». Au clic : bannière d'erreur « L'enregistrement spécifié est introuvable. », **C non retiré**. `Errors(colItems)` non lu |
+| 8c | `btnSupprLigne` sur la ligne C | Avertissement ? C retiré ? | Aucun avertissement ; **C retiré**, sans notification (la sélection passe à D) |
+| 8d | `btnPatchSelCol` | Avertissement ? C devient « C+ », ou ligne ajoutée, ou rien ? | Aucun avertissement ; **C devient « C+ »** (même ligne, aucune ajoutée), sans notification |
+| 8e | Sélectionner GAL X, `btnRemoveSelP` | Avertissement ? GAL X supprimée ? | Aucun avertissement ; **GAL X supprimée** (vérifié dans la table), sans notification |
+
+## Collect et Update avec Selected
+
+Reproduit par le runtime (cas « Collect et Update d'une collection avec Selected »), sauf les valeurs des colonnes de contrôles d'une collection remplie par `Collect` (vides).
+
+Même app, `btnHuit` puis sélectionner C avant chaque cas.
+
+- `btnCollectSel` : `Collect(colItems, galItems.Selected)`.
+- `btnPanier` : `Collect(colPanier, galItems.Selected)` (collection qui n'existe nulle part ailleurs).
+- `btnUpdateSel` : `Update(colItems, galItems.Selected, {Id: 3, Nom: "C2"})`.
+- `galPanier` (galerie à côté) : `Items` = `colPanier`, `lblPanier` dans le modèle : `ThisItem.Nom`.
+
+| # | Étapes | Question | Résultat (Play) |
+|---|---|---|---|
+| 9a | `btnCollectSel` | Avertissement (texte exact) ? Ligne ajoutée (C en double) ? Bannière ? | Aucun avertissement (aucun soulignement dans la formule). **C ajoutée en double** (A, B, C, C, D, E…), aucune bannière |
+| 9b | `btnPanier` | Avertissement ? Ligne ajoutée à `colPanier` (`galPanier` affiche C) ? Colonnes proposées par l'IntelliSense après `First(colPanier).` (Nom, Id seulement, ou aussi lblNom, txtSaisie…) ? | Aucun avertissement. **Ligne ajoutée** : `galPanier` affiche C, aucune bannière. IntelliSense après `First(colPanier).` : `btnSupprLigne`, `Id`, `lblNom`, `Nom`, `txtSaisie` (donc aussi les contrôles du modèle) |
+| 9c | `btnUpdateSel` | Avertissement ? C remplacé par C2 ? Bannière ? | Aucun avertissement. **Rien ne change** : C n'est pas remplacé par C2 (cliqué deux fois), aucune bannière |

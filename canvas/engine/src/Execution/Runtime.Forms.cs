@@ -34,13 +34,15 @@ sealed partial class Runtime
         : await FormulaCellAsync(f, "DefaultMode", rowScope: false) is OptionSetValue mode ? mode.Option
         : "Edit";
 
-    // Enregistrement affiché : nouveau (vide) en mode New, sinon le dernier soumis, sinon Item
+    // Enregistrement affiché : nouveau (vide) en mode New, sinon le dernier soumis, sinon Item, réduit aux colonnes de la source
+    // (Galerie.Selected porte aussi les contrôles du modèle)
     async Task<RecordValue?> FormRecordAsync(Element f)
     {
         var state = await FormAsync(f);
-        if (state.Mode == "New") return _types.ItemsOf(f.Name) is { } items ? Conform(FormulaValue.NewRecordFromFields(), items.ToRecord()) : null;
+        var row = _types.ItemsOf(f.Name)?.ToRecord();
+        if (state.Mode == "New") return row != null ? Conform(FormulaValue.NewRecordFromFields(), row) : null;
         if (state.Record != null) return state.Record;
-        return await FormulaCellAsync(f, "Item", rowScope: false) as RecordValue;
+        return await FormulaCellAsync(f, "Item", rowScope: false) is RecordValue item ? row != null ? Conform(item, row) : item : null;
     }
 
     bool InForm(Element e, Element f)

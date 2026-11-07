@@ -50,6 +50,29 @@ Cases:
       - Remove(colItems, First(colItems))
       - Select(galItems, 1)
       - Assert(galItems.Selected.Nom = "B" && txtSaisie.Text = "x", txtSaisie.Text)
+  - Name: Contrôles du modèle dans Selected
+    Steps:
+      - Select(galItems, 3)
+      - SetProperty(txtSaisie.Text, "y")
+      - Assert(galItems.Selected.txtSaisie.Text = "y" && galItems.Selected.lblItem.Text = "C", galItems.Selected.txtSaisie.Text)
+  - Name: Remove et Patch d'une collection avec Selected
+    Steps:
+      - Select(galItems, 3)
+      - Assert(IsError(Remove(colItems, galItems.Selected)) && CountRows(colItems) = 5, "Remove avec Selected")
+      - |-
+        Patch(colItems, galItems.Selected, {Nom: "C+"})
+      - Assert(CountRows(colItems) = 5 && galItems.Selected.Nom = "C+", galItems.Selected.Nom)
+      - Select(galItems, 3, btnSupprLigne)
+      - Assert(CountRows(colItems) = 4 && IsBlank(LookUp(colItems, Nom = "C+")))
+  - Name: Collect et Update d'une collection avec Selected
+    Steps:
+      - Select(galItems, 3)
+      - Collect(colItems, galItems.Selected)
+      - Assert(CountRows(colItems) = 6 && CountRows(Filter(colItems, Nom = "C")) = 2)
+      - Select(btnPanier)
+      - Assert(CountRows(colPanier) = 1 && First(colPanier).Nom = "C", First(colPanier).Nom)
+      - |-
+        Assert(!IsError(Update(colItems, galItems.Selected, {Id: 3, Nom: "C2"})) && IsBlank(LookUp(colItems, Nom = "C2")))
   - Name: Formulaire en modification
     Steps:
       - Select(galTaches, 2)

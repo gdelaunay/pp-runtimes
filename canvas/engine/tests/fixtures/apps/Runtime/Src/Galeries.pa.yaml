@@ -15,3 +15,11 @@ Screens:
                 Control: Classic/TextInput
                 Properties:
                   Default: =""
+            - btnSupprLigne:
+                Control: Classic/Button
+                Properties:
+                  OnSelect: =Remove(colItems, ThisItem)
+      - btnPanier:
+          Control: Classic/Button
+          Properties:
+            OnSelect: =Collect(colPanier, galItems.Selected)

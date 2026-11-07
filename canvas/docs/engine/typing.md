@@ -25,7 +25,7 @@ Ce que Studio ajoute au moteur Power Fx, et l'inférence des types d'une app. Se
 5. Inférence : au plus `MaxPasses = 5` passes (`Infer`), arrêt dès qu'aucun type ne change.
 6. `Globals` et `Contexts` finaux.
 
-**Sorties** : `Config`, `Globals` (`SymbolTable` : fonctions et objets globaux, tables, éléments, formules nommées, variables, collections), `Contexts` (variables de contexte par écran), `Tables`, `NamedFormulas` (nom, texte, dans l'ordre), `UserFunctions` (corps des fonctions utilisateur, dont le runtime relève les lectures), `ItemsOf(nom)` (type des lignes d'une galerie ou d'un formulaire).
+**Sorties** : `Config`, `Globals` (`SymbolTable` : fonctions et objets globaux, tables, éléments, formules nommées, variables, collections), `Contexts` (variables de contexte par écran), `Tables`, `NamedFormulas` (nom, texte, dans l'ordre), `UserFunctions` (corps des fonctions utilisateur, dont le runtime relève les lectures), `ItemsOf(nom)` (type des lignes d'une galerie ou d'un formulaire), `TemplateControls(galerie)` (contrôles de son modèle).
 
 **Inférence** (`Infer`) : chaque formule est vérifiée (`Check`) dans sa portée ; les types sont déduits des appels de formules d'action :
 
@@ -41,7 +41,7 @@ Ce que Studio ajoute au moteur Power Fx, et l'inférence des types d'une app. Se
 
 **Portée d'une formule** (`Scope`) : paramètres (corps de fonction de composant), `Locals`, `ThisItem` (+ `IsSelected` pour une galerie), contexte de l'écran, globaux. `Self` / `Parent` : `StudioEngine.SelfType` / `ParentType`.
 
-**`Record(e)`** : record d'un élément = ses `Props` typées ; `Selected`, `LastSubmit`, `Updates` = ligne des `Items` ; `SelectedItems`, `AllItems` = table ; `App.ActiveScreen` = record de l'écran + `Name`.
+**`Record(e)`** : record d'un élément = ses `Props` typées ; `Selected`, `LastSubmit`, `Updates` = ligne des `Items` (`Selected` d'une galerie : + contrôles du modèle, `TemplateControls`) ; `__Row` d'une galerie = ligne seule ; `SelectedItems`, `AllItems` = table ; `App.ActiveScreen` = record de l'écran + `Name`.
 
 ## CanvasLibrary
 

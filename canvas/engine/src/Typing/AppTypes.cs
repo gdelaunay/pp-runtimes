@@ -242,6 +242,7 @@ sealed class AppTypes
             var t = (prop, items) switch
             {
                 ("ActiveScreen", _) when e.Kind == ElementKind.App => ScreenRecord(),
+                ("Selected", not null) when e.Control == "Gallery" => SelectedRecord(e, items.ToRecord()),
                 ("Selected" or "LastSubmit" or "Updates", not null) => items.ToRecord(),
                 ("SelectedItems" or "AllItems", not null) => items,
                 _ => Types.Property(type, _enums),
@@ -249,8 +250,24 @@ sealed class AppTypes
             try { record = record.Add(prop, t); } catch (ArgumentException) { }
         }
         if (e.Kind == ElementKind.App && !e.Props.ContainsKey("ActiveScreen")) record = record.Add("ActiveScreen", ScreenRecord());
+        // Ligne sélectionnée sans les contrôles du modèle : cible de la réécriture de Patch(T, Galerie.Selected, …)
+        if (e.Control == "Gallery" && items != null) record = record.Add("__Row", items.ToRecord());
         return _records[e.Name] = record;
     }
+
+    // Selected d'une galerie : la ligne, et les contrôles du modèle (Galerie.Selected.txtNom.Text : vérifié dans Studio)
+    RecordType SelectedRecord(Element gallery, RecordType row)
+    {
+        foreach (var c in TemplateControls(gallery))
+            if (!row.FieldNames.Contains(c.Name))
+                try { row = row.Add(c.Name, Record(c)); } catch (ArgumentException) { }
+        return row;
+    }
+
+    // Contrôles du modèle d'une galerie (galeries imbriquées comprises)
+    public IEnumerable<Element> TemplateControls(Element gallery) =>
+        _app.Elements.Where(c => c.Name != gallery.Name && c.Kind == ElementKind.Control
+            && (c.ItemScope == gallery.Name || c.Control == "Gallery" && c.OuterScope == gallery.Name));
 
     // App.ActiveScreen : propriétés d'un écran et Name (vérifié par compile_canvas)
     FormulaType ScreenRecord() =>

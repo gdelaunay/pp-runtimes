@@ -131,7 +131,11 @@ sealed partial class Runtime
             case "Selected":
                 var rows = Rows(await ItemsAsync(g));
                 var index = await SelectedRowAsync(g);
-                return index > 0 ? Coerce(rows[index - 1], type) : FormulaValue.NewBlank(type);
+                return index > 0 ? SelectedRecord(g, rows[index - 1], index, type) : FormulaValue.NewBlank(type);
+            case "__Row":
+                var all = Rows(await ItemsAsync(g));
+                var selected = await SelectedRowAsync(g);
+                return selected > 0 ? Coerce(all[selected - 1], type) : FormulaValue.NewBlank(type);
             case "AllItems":
                 return await ItemsAsync(g) is { } table ? Coerce(table, type) : FormulaValue.NewBlank(type);
             case "AllItemsCount":
@@ -139,6 +143,23 @@ sealed partial class Runtime
         }
         return null;
     }
+
+    // Selected : la ligne, et les contrôles du modèle lus dans cette ligne
+    FormulaValue SelectedRecord(Element g, RecordValue row, int index, FormulaType type)
+    {
+        if (type is not RecordType record) return Coerce(row, type);
+        var controls = _types.TemplateControls(g).Where(c => record.FieldNames.Contains(c.Name)).ToDictionary(c => c.Name);
+        if (controls.Count == 0) return Coerce(row, type);
+        var columns = Conform(row, record);
+        return FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(name => new NamedValue(name,
+            controls.TryGetValue(name, out var c) && record.GetFieldType(name) is RecordType ct
+                ? new ControlRecord(this, c, ct, (g.Name, index))
+                : columns.GetField(name))));
+    }
+
+    // Propriété d'un contrôle de modèle lue dans une ligne donnée (Galerie.Selected.contrôle)
+    internal Task<FormulaValue> PropertyInRowAsync(Element e, string property, FormulaType type, string gallery, int row) =>
+        InRowAsync(gallery, row, () => PropertyAsync(e, property, type));
 
     // ThisItem d'un élément de galerie (sa ligne, avec IsSelected si la formule s'en sert : sans, la ligne reste celle de la
     // table pour Patch(T, ThisItem, …)) ou de formulaire (son enregistrement) ; null si inconnu

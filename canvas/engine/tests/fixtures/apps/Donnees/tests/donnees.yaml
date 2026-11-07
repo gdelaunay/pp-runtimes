@@ -32,6 +32,8 @@ Cases:
       - Assert(galProjets.Selected.Nom = "Beta 2", galProjets.Selected.Nom)
       - Remove('Projets pp', First('Projets pp'))
       - Assert(galProjets.Selected.Nom = "Beta 2", galProjets.Selected.Nom)
+      - Remove('Projets pp', galProjets.Selected)
+      - Assert(CountRows('Projets pp') = 0)
   - Name: Formulaire en création
     Steps:
       - NewForm(frmProjet)
