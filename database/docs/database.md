@@ -9,7 +9,6 @@ Présentation et démarrage rapide : [README](../README.md).
 | [odata](odata.md) | `$filter`, lectures, pages, agrégats |
 | [api](api.md) | routes, écritures, colonnes système, métadonnées, solutions, erreurs |
 | [seed](seed.md) | données initiales (`--data`) |
-| [pp-toolkit](pp-toolkit.md) | fiche de dev : ce qu'il faut changer dans pp-toolkit pour viser DataWorld |
 
 ## Rôle
 
@@ -43,9 +42,8 @@ Ce qu'il lit : `EntityDefinitions` ([api](api.md#métadonnées)), contexte de la
 
 Limites :
 
-- pp-toolkit demande un jeton `az` pour l'adresse de l'environnement, même locale (DataWorld n'en vérifie aucun) : à corriger de son côté ([fiche de dev](pp-toolkit.md)) ;
 - schéma en lecture seule : pas de `pp tables push` ; il vient des `.msapr` ;
-- `pp data pull` d'une table dont un lookup vise une table absente de DataWorld (`account`…) : métadonnées de la cible introuvables, colonnes à choisir (`--columns`).
+- `pp data pull` d'une table dont un lookup vise une table absente de DataWorld (`account`…) : colonne écartée par pp-toolkit, avec un avertissement.
 
 ## Principe : la sémantique de Dataverse
 
@@ -67,12 +65,12 @@ Contre le runtime : `dataworld serve tests/fixtures/Donnees.msapr --db :memory: 
 
 ## Pistes
 
-- **pp-toolkit** : ce qu'il lui manque pour viser DataWorld, voir [pp-toolkit](pp-toolkit.md).
 - **Schéma modifiable par `pp tables push`** (lointain) : écritures de métadonnées (`POST`/`PUT` `EntityDefinitions` et `…/Attributes`, `RelationshipDefinitions`, `GlobalOptionSetDefinitions`, `…/Keys`, actions `InsertOptionValue`/`UpdateOptionValue`/`DeleteOptionValue`, `PublishXml`), table SQLite mise à jour en conséquence. Aujourd'hui le schéma vient seulement des `.msapr`.
 - **Postgres** (base partagée) et **SQL Server** : DDL par dialecte.
 - **Model-driven simplifié** : UI CRUD sur le schéma (vues et formulaires du `.msapr`).
 
 ## À vérifier
 
+- **Relations N-N sur une vraie app** : testées seulement sur une relation ajoutée au schéma de test (aucune fixture n'en a entre deux tables de l'app) ; à vérifier avec une app qui en a une, y compris avec `pp data push` (`ManyToMany`).
 - **Clés alternatives** : absentes des `.msapr` relevés (`Keys` vide) ; à confirmer sur une table qui en a.
 - **Nom** : DataWorld est un nom de travail, à vérifier côté marques avant toute vitrine.
