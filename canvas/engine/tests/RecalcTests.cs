@@ -218,6 +218,53 @@ public class RecalcTests
         Assert.Empty(scrolled.Rows);
     }
 
+    // App Donnees, avec <count> lignes de la table 'Projets pp' (galerie galProjets, libellé lblProjet) ; non démarrée
+    static Runtime Tables(int count)
+    {
+        var app = Fixtures.Load("Donnees");
+        var rows = Enumerable.Range(1, count).Select(i => (IReadOnlyDictionary<string, object>)new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["pptst_ppprojetid"] = Guid.NewGuid(),
+            ["pptst_nom"] = $"PAG {i:000}",
+        }).ToList();
+        return new Runtime(app, null, RunContext.Empty with
+        {
+            Data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(StringComparer.Ordinal) { ["Projets pp"] = rows },
+        })
+        { Verify = true };
+    }
+
+    // Galerie sur une table : 100 lignes chargées, puis 100 de plus quand la fenêtre approche de la fin (relevé dans Studio :
+    // fiche-saisie.md, cas 13). La table, elle, garde toutes ses lignes
+    [Fact]
+    public async Task GalleryPaging()
+    {
+        var runtime = Tables(150);
+        static int Labels(Publication batch) => batch.Props.Keys.Count(k => k.StartsWith("lblProjet.Text#", StringComparison.Ordinal));
+        async Task<double> Loaded() => (await runtime.EvalAsync(null, "galProjets.AllItemsCount", false, null)).ToObject() is double n ? n : -1;
+
+        var screen = Assert.Single(await Batches(runtime, () => runtime.StartAsync()));
+        Assert.Equal("Projets", screen.Screen);
+        Assert.Equal(100, screen.Rows["galProjets"].Length);
+        Assert.Equal(Runtime.DefaultWindow, Labels(screen));
+        Assert.Equal(100d, await Loaded());
+        Assert.Equal(100d, (await runtime.EvalAsync(null, "CountRows(galProjets.AllItems)", false, null)).ToObject());
+        Assert.Equal(150d, (await runtime.EvalAsync(null, "CountRows('Projets pp')", false, null)).ToObject());
+
+        // Fenêtre dans le premier paquet : les lignes entrées dans la fenêtre, sans paquet chargé en plus
+        var moved = Assert.Single(await Batches(runtime, () => runtime.ViewportAsync("galProjets", 20, 50)));
+        Assert.Empty(moved.Rows);
+        Assert.Equal(20, Labels(moved));
+        Assert.Equal(100d, await Loaded());
+
+        // Fenêtre à 20 lignes de la fin du paquet : les 50 suivantes arrivent, et les valeurs des lignes entrées dans la fenêtre
+        var scrolled = Assert.Single(await Batches(runtime, () => runtime.ViewportAsync("galProjets", 60, 50)));
+        Assert.Equal(150, scrolled.Rows["galProjets"].Length);
+        Assert.Equal(40, Labels(scrolled));
+        Assert.Equal(150d, await Loaded());
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
     // Horloge de l'hôte (temps réel) : seules les échéances passées sont atteintes ; NextTimerEnd pour le réveil
     [Fact]
     public async Task HostClock()

@@ -187,12 +187,13 @@ sealed partial class Runtime
     async Task<TableValue?> ItemsAsync(Element e) => await FormulaCellAsync(e, "Items", rowScope: false) as TableValue;
 
     // Lignes de Items, gardées avec sa cellule (identités et positions calculées une fois par valeur de Items) ; galerie sur une
-    // source déléguée : les lignes chargées seulement
+    // table : les lignes chargées seulement (pagination)
     async Task<Lines> LinesAsync(Element e)
     {
         var table = await ItemsAsync(e);
-        var loaded = Paged(e) ? LoadedRows(e) : int.MaxValue;
-        if (_fresh || !_cells.TryGetValue("=" + await KeyAsync(e, "Items"), out var cell) || !ReferenceEquals(cell.Value, table))
+        var key = "=" + await KeyAsync(e, "Items");
+        var loaded = Paged(e) ? LoadedRows(key, e) : int.MaxValue;
+        if (_fresh || !_cells.TryGetValue(key, out var cell) || !ReferenceEquals(cell.Value, table))
             return new Lines(this, [.. Rows(table).Take(loaded)]);
         var all = cell.Lines ??= new Lines(this, Rows(table));
         if (loaded >= all.Count) return all;
@@ -201,10 +202,14 @@ sealed partial class Runtime
 
     // ---- Pagination ----
 
-    // Galerie sur une source déléguée (table Dataverse ou d'un connecteur tabulaire lue par Items) : 100 lignes chargées, puis
-    // 100 de plus quand la fenêtre approche de la fin (vérifié dans Power Apps : fiche-saisie.md, cas 13)
+    // Galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) : 100 lignes chargées, puis 100 de
+    // plus quand la fenêtre approche de la fin (vérifié dans Power Apps : fiche-saisie.md, cas 13). Une collection locale donne
+    // toutes ses lignes d'un coup (cas 10 et 11). Les lignes sont tronquées en mémoire : la source est lue une fois (500 lignes
+    // au plus, comme sans pagination), pas par paquets
     const int PageSize = 100, PageMargin = 20;
+    // Lignes chargées, par cellule de Items (une galerie imbriquée pagine par ligne de la galerie qui l'englobe)
     readonly Dictionary<string, int> _loaded = new(StringComparer.Ordinal);
+    // Galerie dont Items lit une table de l'app
     readonly Dictionary<string, bool> _paged = new(StringComparer.Ordinal);
 
     bool Paged(Element g)
@@ -217,17 +222,21 @@ sealed partial class Runtime
     }
 
     // Lignes chargées ; la cellule qui les lit dépend de l'atome p:<galerie>
-    int LoadedRows(Element g)
+    int LoadedRows(string key, Element g)
     {
         Track("p:" + g.Name);
-        return _loaded.GetValueOrDefault(g.Name, PageSize);
+        return _loaded.GetValueOrDefault(key, PageSize);
     }
 
-    // Fenêtre qui approche de la fin des lignes chargées : 100 de plus
-    void LoadMore(Element g, int end)
+    // Fenêtre qui approche de la fin des lignes chargées : paquets de 100 jusqu'à la couvrir
+    void LoadMore(string key, Element g, int end)
     {
-        if (!Paged(g) || end < _loaded.GetValueOrDefault(g.Name, PageSize) - PageMargin) return;
-        _loaded[g.Name] = _loaded.GetValueOrDefault(g.Name, PageSize) + PageSize;
+        if (!Paged(g)) return;
+        var loaded = _loaded.GetValueOrDefault(key, PageSize);
+        var target = loaded;
+        while (end > target - PageMargin) target += PageSize;
+        if (target == loaded) return;
+        _loaded[key] = target;
         Invalidate("p:" + g.Name);
     }
 

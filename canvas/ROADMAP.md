@@ -32,7 +32,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse au fro
 3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core, `pp-canvas dev <app>`), un WebSocket dans les deux sens vers l'UI ([protocole](frontend/protocol.md)). Dans l'ordre :
    1. *Moteur* : publication par lot en fin d'action (écran, lignes des galeries, sélection, propriétés) ; seulement les cellules invalidées, et les propriétés qui se rendent ; fenêtre des galeries ; en `Verify`, publication incrémentale comparée à un parcours complet ; saisie séparée de `OnChange` ; clic dans une ligne par son identité. Fait ([runtime](docs/engine/runtime.md#réactivité)).
    2. *Hôte* : `pp-canvas dev <app>`, WebSocket, file d'événements sérielle (le moteur n'est pas thread-safe ; frappes fusionnées par clé), valeurs en JSON, timers sur l'horloge réelle, état `busy` pendant une action lente. Fait ([hosting](docs/engine/hosting.md)).
-   3. *À relever dans Studio* ([fiche](docs/fiche-saisie.md)) : quand `Text` et `OnChange` suivent la frappe selon `TriggerOutput` (moderne) et `DelayOutput` (classique) ; entrée changée par l'app ; combien de lignes une galerie charge d'abord.
+   3. *À relever dans Studio* ([fiche](docs/fiche-saisie.md)) : quand `Text` et `OnChange` suivent la frappe selon `TriggerOutput` (moderne) et `DelayOutput` (classique) ; entrée changée par l'app ; combien de lignes une galerie charge d'abord. Fait, sauf une liste SharePoint ([À combler](#à-combler)).
 4. **Frontend** : contrôles modernes sur Fluent d'abord, puis classiques réimplémentés d'après WinJS ([plan](frontend/README.md)).
 5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
 
@@ -44,7 +44,7 @@ Manques de parité avec Power Apps, hors étapes, à prendre entre deux (liste c
 
 - **Relations N:N** : `ManyToManyRelationships` du `.msapr`, `Relate` / `Unrelate`, `ManyToMany` des données de test. Débloqué : DataWorld sert les associations N-N.
 - **Thème** : `App.Theme` et les thèmes modernes sont typés, avec des valeurs fixes (rampe de marque par défaut de Fluent UI, Segoe UI). Reste, avec le front : les valeurs du thème choisi (`ModernThemes.json`, palette générée), les thèmes classiques, et leur traduction en thème Fluent.
-- **Pagination des galeries sur une source déléguée** : une galerie sur une table Dataverse ne charge que 100 lignes (`AllItems`, `AllItemsCount`), puis la suite par paquet de 100 quand le défilement approche de la fin (relevé dans Studio : [fiche saisie](docs/fiche-saisie.md), cas 13) ; le runtime donne toutes les lignes d'un coup (jusqu'à 500). À brancher sur la fenêtre des galeries (`ViewportAsync`) ; à vérifier sur SharePoint.
+- **Pagination sur SharePoint, et sur une recherche** : le runtime pagine toute galerie sur une table de l'app (100 lignes, puis 100 de plus quand la fenêtre approche de la fin) ; à relever dans Studio : une liste SharePoint, et si le chargement repart de 100 quand `Items` change (recherche, tri) — le runtime garde ses paquets ([fiche saisie](docs/fiche-saisie.md), cas 13).
 - **Images de l'app** : les médias de l'app (`Image: =logo`) ne sont ni chargés ni servis ; à faire dans le runtime (chargement des médias des sources) et l'hôte (`/media/<nom>`, URL dans la valeur publiée). Une URL ou une data URI passe telle quelle.
 
 ## Plus tard

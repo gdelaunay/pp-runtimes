@@ -20,7 +20,7 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 | `busy` | toujours | `false` ; un message `{"busy": true}` seul est envoyé quand une action dure plus de 150 ms |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
 | `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
-| `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes, dans l'ordre de `Items` |
+| `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes chargées, dans l'ordre de `Items` ([paquets de 100](#ce-que-lui-doit-faire) pour une galerie sur une table) |
 | `selected` | sélection changée | clé de galerie ou de liste → identités des lignes sélectionnées : une pour une galerie (aucune : galerie vide), plusieurs pour une liste à choix multiple (`ComboBox`) |
 | `props` | valeurs changées | clé de cellule → valeur |
 
@@ -109,7 +109,8 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 
 - **Appliquer un message en une fois** (une frame) : arbre, lignes, puis valeurs.
 - **Lignes** : `rows` fait foi. Une ligne absente de la liste disparaît, avec ses valeurs ; une ligne déplacée garde les siennes (mêmes clés).
-- **Fenêtre** : seules les lignes de la fenêtre ont des valeurs (les 50 premières par défaut). Au défilement, envoyer `viewport` : les valeurs des lignes entrées arrivent dans la réponse. La fenêtre ne concerne que l'affichage : pour l'app, toutes les lignes sont chargées (`AllItemsCount` : 500 pour une collection de 500 lignes, relevé dans Studio), le défilement doit rester fluide, sans indicateur de chargement. Exception relevée dans Studio, pas encore reproduite : une galerie sur une table Dataverse ne charge que 100 lignes, puis la suite par paquet de 100 en approchant de la fin ([fiche](../docs/fiche-saisie.md), cas 13 ; [ROADMAP](../ROADMAP.md#à-combler)).
+- **Fenêtre** : seules les lignes de la fenêtre ont des valeurs (les 50 premières par défaut). Au défilement, envoyer `viewport` : les valeurs des lignes entrées arrivent dans la réponse, et la liste `rows` s'allonge si la galerie charge un paquet de plus.
+- **Paquets de 100** (relevé dans Studio : [fiche](../docs/fiche-saisie.md), cas 13) : une galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) ne charge d'abord que 100 lignes, puis 100 de plus quand la fenêtre approche de la fin du dernier paquet — d'où l'envoi de `viewport` au défilement, sans attendre la fin. `rows` s'allonge alors, et `AllItemsCount` change (100, puis le reste). Aucun indicateur de chargement dans Studio : le défilement doit rester fluide. Une galerie sur une collection locale a toutes ses lignes d'un coup (`AllItemsCount` : 500 pour 500 lignes, relevé dans Studio).
 - **Saisie** (relevé dans Studio : [fiche saisie](../docs/fiche-saisie.md)) : `TriggerOutput` (moderne) et `DelayOutput` (classique) arrivent comme les autres propriétés.
 
   | Contrôle | `input` | `change` |

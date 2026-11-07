@@ -63,12 +63,13 @@ sealed partial class Runtime
     // Lignes visibles d'une galerie (clé : celle de Rows) : celles de la fenêtre sont publiées
     public async Task ViewportAsync(string key, int from, int count)
     {
-        _windows[key] = (Math.Max(0, from), Math.Max(0, count));
-        // Lignes de la galerie relues à la fin de l'action ; galerie paginée : la suite si la fenêtre approche de la fin
+        var (first, rows) = (Math.Max(0, from), Math.Max(0, count));
+        _windows[key] = (first, rows);
+        // Lignes de la galerie relues à la fin de l'action ; galerie sur une table : la suite si la fenêtre approche de la fin
         if (_published.TryGetValue((Part.Rows, key), out var spot))
         {
             spot.Cell = null;
-            LoadMore(spot.Element, from + count);
+            LoadMore(spot.CellKey, spot.Element, first + rows);
         }
         await SettleAsync();
     }
