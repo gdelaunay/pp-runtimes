@@ -19,8 +19,8 @@ export function fit(window: Size, design: Size, maintainAspectRatio: boolean): S
 }
 
 /** Place du canvas dans la sous-fenêtre : centré quand l'échelle laisse du jeu (letterbox). */
-export function center(window: Size, canvas: Size): Size {
-  return { width: Math.max(0, (window.width - canvas.width) / 2), height: Math.max(0, (window.height - canvas.height) / 2) };
+export function center(window: Size, canvas: Size): { x: number; y: number } {
+  return { x: Math.max(0, (window.width - canvas.width) / 2), y: Math.max(0, (window.height - canvas.height) / 2) };
 }
 
 /** Taille d'une sous-fenêtre bornée (le front ne laisse pas traîner un canvas à 0). */

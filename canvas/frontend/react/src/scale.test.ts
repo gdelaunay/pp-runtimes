@@ -14,8 +14,8 @@ describe('sous-fenêtre de l app', () => {
   });
 
   it('le canvas centré rend le jeu de la letterbox', () => {
-    expect(center({ width: 640, height: 640 }, { width: 360, height: 640 })).toEqual({ width: 140, height: 0 });
-    expect(center({ width: 1000, height: 1000 }, { width: 1000, height: 1000 })).toEqual({ width: 0, height: 0 });
+    expect(center({ width: 640, height: 640 }, { width: 360, height: 640 })).toEqual({ x: 140, y: 0 });
+    expect(center({ width: 1000, height: 1000 }, { width: 1000, height: 1000 })).toEqual({ x: 0, y: 0 });
   });
 
   it('une sous-fenêtre ne descend pas à zéro', () => {

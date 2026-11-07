@@ -91,6 +91,10 @@ public class DevSessionTests
         var ignored = await ui.NextAsync();
         Assert.Equal(1, ignored["ack"]!.GetValue<long>());
         Assert.False(ignored.ContainsKey("props"));
+
+        // Taille incomplète : refusée, pas lue comme 0
+        ui.Session.Receive("""{"seq": 2, "resize": {"width": 1000}}""");
+        Assert.Equal("message inconnu", (await ui.NextAsync())["error"]!.GetValue<string>());
     }
 
     // Frappes en attente de la même cible : seule la dernière est jouée

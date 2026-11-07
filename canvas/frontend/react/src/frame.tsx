@@ -3,9 +3,6 @@ import type { Layout } from './protocol';
 import { useRuntime } from './runtime';
 import { center, clamp, fit, type Size } from './scale';
 
-// Défauts d'une app neuve, quand le runtime ne publie pas de layout (hôte plus ancien) : Fixe, téléphone portrait.
-const FALLBACK: Layout = { mode: 'Fixed', width: 640, height: 1136, maintainAspectRatio: true, showStatusBar: false };
-
 const DEVICES: { label: string; size: Size }[] = [
   { label: 'téléphone', size: { width: 375, height: 667 } },
   { label: 'tablette', size: { width: 1024, height: 768 } },
@@ -16,9 +13,9 @@ const DEVICES: { label: string; size: Size }[] = [
  * Sous-fenêtre de l'app : redimensionnable à la souris (poignées natives) ou en px, avec des presets d'appareils.
  * Fixe : le canvas de conception est mis à l'échelle dedans. Réactif : le canvas prend la taille de la sous-fenêtre,
  * qui est envoyée au moteur (`resize`) — c'est lui qui tient `App.Width/Height`, dont `Screen.Width/Height` dérivent.
+ * La taille part de celle de conception : à monter avec une clé sur ces dimensions.
  */
-export function AppFrame({ layout, children }: { layout: Layout | null; children: ReactNode }) {
-  const design = layout ?? FALLBACK;
+export function AppFrame({ layout: design, children }: { layout: Layout; children: ReactNode }) {
   const responsive = design.mode === 'Responsive';
   const { client } = useRuntime();
   const [frame, setFrame] = useState<Size>({ width: design.width, height: design.height });
@@ -40,12 +37,13 @@ export function AppFrame({ layout, children }: { layout: Layout | null; children
     return () => observer.disconnect();
   }, []);
 
-  // En Réactif, la taille de la sous-fenêtre est l'affaire du moteur : rapportée, sans le noyer pendant un glisser
+  // En Réactif, la taille de la sous-fenêtre est l'affaire du moteur : rapportée, sans le noyer pendant un glisser.
+  // Un nouveau layout (runtime relancé) part de la taille de conception : la taille est renvoyée.
   useEffect(() => {
     if (!responsive) return;
     const timer = setTimeout(() => client.resize(frame.width, frame.height), 150);
     return () => clearTimeout(timer);
-  }, [responsive, frame.width, frame.height, client]);
+  }, [design, responsive, frame.width, frame.height, client]);
 
   const logical = responsive ? frame : { width: design.width, height: design.height };
   const scale = responsive ? { x: 1, y: 1 } : fit(frame, design, design.maintainAspectRatio);
@@ -87,8 +85,8 @@ export function AppFrame({ layout, children }: { layout: Layout | null; children
         <div
           style={{
             position: 'absolute',
-            left: offset.width,
-            top: offset.height,
+            left: offset.x,
+            top: offset.y,
             width: logical.width,
             height: logical.height,
             transform: scale.x === 1 && scale.y === 1 ? undefined : `scale(${scale.x},${scale.y})`,

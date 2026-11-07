@@ -23,9 +23,11 @@ export function App() {
         {error && <span title={error}>⚠ erreur (console)</span>}
       </header>
       <main style={{ flex: 1, overflow: 'auto', background: '#e6e6e6', padding: 16 }}>
-        <AppFrame layout={layout}>
-          <CurrentScreen />
-        </AppFrame>
+        {layout && (
+          <AppFrame key={`${layout.width}x${layout.height}`} layout={layout}>
+            <CurrentScreen />
+          </AppFrame>
+        )}
       </main>
     </div>
   );

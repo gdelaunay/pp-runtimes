@@ -1,7 +1,7 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : frontend/README.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
-// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize, width, height}. Descendant : {ack, busy, error?, app?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize: {width, height}}. Descendant : {ack, busy, error?, app?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Diagnostics;
 using System.Text.Json;
@@ -86,15 +86,15 @@ sealed class DevSession
     {
         string? Text(string name) => message[name]?.GetValue<string>();
         int Number(string name) => message[name]?.GetValue<int>() ?? 0;
-        double Dim(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number ? node.GetValue<double>() : 0;
+        double? Dim(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number ? node.GetValue<double>() : null;
         if (Text("input") is { } input) return await _runtime.InputAsync(input, JsonValues.FromJson(message["value"]));
         if (Text("change") is { } change) return await _runtime.ChangeAsync(change);
         if (Text("select") is { } select) return await _runtime.SelectAsync(select);
         if (Text("pick") is { } pick)
             return await _runtime.PickAsync(pick, message["ids"] is JsonArray ids ? [.. ids.Select(id => id?.GetValue<string>() ?? "")] : []);
-        if (message["resize"] is { } size)
+        if (message["resize"] is JsonObject size && Dim(size["width"]) is { } width && Dim(size["height"]) is { } height)
         {
-            await _runtime.ResizeAsync(Dim(size["width"]), Dim(size["height"]));
+            await _runtime.ResizeAsync(width, height);
             return null;
         }
         if (Text("viewport") is not { } viewport) return "message inconnu";

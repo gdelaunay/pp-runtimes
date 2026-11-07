@@ -118,10 +118,17 @@ describe('montage dans le DOM', () => {
     socket.emit({ ack: 4, busy: false, props: { 'txtNom.Text': '' } });
     await until('saisie remplacée', () => field().value === '');
 
-    // En Réactif, la taille de la sous-fenêtre est rapportée au moteur (après le délai du glisser).
-    socket.emit({ ack: 5, busy: false, app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false } });
-    await until('resize envoyé', () => socket.sent.some((message) => 'resize' in message));
-    expect(socket.sent.at(-1)?.resize).toBeTruthy();
+    // En Réactif, la taille de la sous-fenêtre est rapportée au moteur (après le délai du glisser) ; elle part des
+    // dimensions de conception reçues, pas d'une taille d'avant.
+    const responsive = { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false } as const;
+    socket.emit({ ack: 5, busy: false, app: responsive });
+    const resizes = () => socket.sent.filter((message) => 'resize' in message);
+    await until('resize envoyé', () => resizes().length === 1);
+    expect(resizes()[0]?.resize).toEqual({ width: 800, height: 600 });
+
+    // Runtime relancé : nouveau layout, même taille ; elle est renvoyée (le moteur l'a oubliée).
+    socket.emit({ ack: 0, busy: false, app: { ...responsive } });
+    await until('resize renvoyé', () => resizes().length === 2);
 
     tree.unmount();
     root.remove();
