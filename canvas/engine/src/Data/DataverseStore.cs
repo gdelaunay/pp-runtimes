@@ -1,9 +1,11 @@
 // Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), au plus ITableStore.MaxRows lignes sans délégation ;
 // requête déléguée en $filter, $orderby et $top, comptage et agrégats par $apply (ITableStore.MaxAggregateRows lignes au plus).
-// Écritures : POST (ligne enregistrée renvoyée), PATCH (If-Match : jamais de création), DELETE ; lookup par @odata.bind, vidé
-// par DELETE de sa référence ($ref). Réponse en erreur : RejectedException, avec le message du serveur.
+// Écritures : POST (ligne enregistrée renvoyée), PATCH sans If-Match (upsert : la ligne est créée avec sa clé si elle est
+// absente, comme Studio), DELETE ; lookup par @odata.bind, vidé par DELETE de sa référence ($ref). Réponse en erreur :
+// RejectedException, avec le message du serveur.
 // Valeurs au format de ITableStore : choix en libellé (valeurs du .msapr), lookup en Guid (_x_value).
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -32,7 +34,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     {
         var options = $"$select={Select}{Where(query)}&$top={query.Top ?? ITableStore.MaxRows}";
         if (query.OrderBy.Count > 0) options += $"&$orderby={string.Join(",", query.OrderBy.Select(o => $"{Attribute(o.Column)}{(o.Descending ? " desc" : "")}"))}";
-        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?{options}"));
+        using var json = await Json(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?{options}"));
         return [.. json!.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
     }
 
@@ -48,7 +50,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
             _ => "",
         };
         var filter = where == null ? "" : $"filter({Uri.EscapeDataString(Filter(where))})/";
-        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$apply={filter}aggregate({value}$count as n)"));
+        using var json = await Json(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$apply={filter}aggregate({value}$count as n)"));
         var row = json!.RootElement.GetProperty("value")[0];
         var count = row.GetProperty("n").GetDouble();
         if (aggregate == Aggregate.Count) return Math.Min(count, query.Top ?? int.MaxValue);
@@ -85,7 +87,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     {
         var request = new HttpRequestMessage(HttpMethod.Post, $"{source.EntitySet}?$select={Select}") { Content = Body(values.Where(v => v.Value != null)) };
         request.Headers.Add("Prefer", "return=representation");
-        using var json = await SendAsync(request);
+        using var json = await Json(request);
         return Row(json!.RootElement);
     }
 
@@ -94,27 +96,31 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         // Lookups vidés : référence supprimée, une requête chacun
         var cleared = changes.Where(c => c.Value == null && Column(c.Key).Type == "Lookup").Select(c => Column(c.Key)).ToList();
         var set = changes.Where(c => !cleared.Any(l => l.Name == c.Key)).ToList();
+        // Sans If-Match : une ligne absente est créée avec sa clé (upsert, comme Studio)
         if (set.Count > 0)
-        {
-            var request = new HttpRequestMessage(HttpMethod.Patch, $"{source.EntitySet}({key})") { Content = Body(set) };
-            request.Headers.IfMatch.ParseAdd("*");
-            (await SendAsync(request))?.Dispose();
-        }
+            (await SendAsync(new HttpRequestMessage(HttpMethod.Patch, $"{source.EntitySet}({key})") { Content = Body(set) })).Json?.Dispose();
+        // Référence absente (ligne créée par l'upsert, lookup déjà vide) : le 404 n'est pas une erreur
         foreach (var lookup in cleared)
-            (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})/{Navigation(lookup)}/$ref")))?.Dispose();
+            (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})/{Navigation(lookup)}/$ref"), absent: true)).Json?.Dispose();
     }
 
-    public async Task DeleteAsync(object key) => (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})")))?.Dispose();
+    public async Task<bool> DeleteAsync(object key) =>
+        (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})"), absent: true)).Found;
 
-    // Réponse JSON (null si vide) ; erreur du serveur : RejectedException
-    async Task<JsonDocument?> SendAsync(HttpRequestMessage request)
+    // Réponse JSON (null si vide) ; erreur du serveur : RejectedException. Found : la ligne visée existe (un 404 toléré par
+    // `absent` n'est pas une erreur)
+    async Task<(bool Found, JsonDocument? Json)> SendAsync(HttpRequestMessage request, bool absent = false)
     {
         using var response = await http.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
         var json = text.Length > 0 ? JsonDocument.Parse(text) : null;
-        if (response.IsSuccessStatusCode) return json;
+        var found = response.StatusCode != HttpStatusCode.NotFound;
+        if (response.IsSuccessStatusCode || absent && !found) return (found, json);
         using (json) throw new RejectedException(Message(json, response));
     }
+
+    // Lecture et ajout : la réponse seule
+    async Task<JsonDocument?> Json(HttpRequestMessage request) => (await SendAsync(request)).Json;
 
     static string Message(JsonDocument? json, HttpResponseMessage response) =>
         json?.RootElement.TryGetProperty("error", out var e) == true && e.GetProperty("message").GetString() is { } message

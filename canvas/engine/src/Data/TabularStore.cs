@@ -2,9 +2,11 @@
 // (Data/Connections), au protocole des connecteurs tabulaires : <BaseUrl>/datasets/<jeu>/tables/<table>/items, adresse lue
 // dans le .msapr (Model/Tabular). Lecture : au plus ITableStore.MaxRows lignes sans délégation ; requête déléguée en $filter,
 // $orderby et $top, pages suivantes lues par @odata.nextLink ; agrégat délégué ($apply : SQL Server) ; écritures : POST,
-// PATCH et DELETE de la ligne, colonnes en lecture seule jamais envoyées. Réponse en erreur : RejectedException, avec le
-// message du service. Valeurs au format de ITableStore : colonne record en dictionnaire de ses champs, colonne table en liste.
+// PATCH et DELETE de la ligne, colonnes en lecture seule jamais envoyées ; ligne absente de la source : refus du service, sauf
+// à la suppression (`false`). Réponse en erreur : RejectedException, avec le message du service.
+// Valeurs au format de ITableStore : colonne record en dictionnaire de ses champs, colonne table en liste.
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PpCanvas.Model;
@@ -101,18 +103,26 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
     public async Task UpdateAsync(object key, IReadOnlyDictionary<string, object?> changes) =>
         (await SendAsync(new HttpRequestMessage(HttpMethod.Patch, await ItemsAsync(key)) { Content = Body(changes) }))?.Dispose();
 
-    public async Task DeleteAsync(object key) =>
-        (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, await ItemsAsync(key))))?.Dispose();
+    // Ligne absente (404) : false, sans erreur (le service de connecteurs ne crée pas une ligne par sa clé)
+    public async Task<bool> DeleteAsync(object key)
+    {
+        using var response = await connections.Http.SendAsync(new HttpRequestMessage(HttpMethod.Delete, await ItemsAsync(key)));
+        if (response.StatusCode == HttpStatusCode.NotFound) return false;
+        if (!response.IsSuccessStatusCode) throw Rejected(await response.Content.ReadAsStringAsync(), response);
+        return true;
+    }
 
     // Réponse JSON (null si vide) ; erreur du service : RejectedException
     async Task<JsonDocument?> SendAsync(HttpRequestMessage request)
     {
         using var response = await connections.Http.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
-        if (!response.IsSuccessStatusCode)
-            throw new RejectedException($"{source.Name} : {Connections.Message(text) ?? $"{(int)response.StatusCode} {response.ReasonPhrase}"}");
+        if (!response.IsSuccessStatusCode) throw Rejected(text, response);
         return text.Length > 0 ? JsonDocument.Parse(text) : null;
     }
+
+    RejectedException Rejected(string text, HttpResponseMessage response) =>
+        new($"{source.Name} : {Connections.Message(text) ?? $"{(int)response.StatusCode} {response.ReasonPhrase}"}");
 
     // ---- Lecture ----
 

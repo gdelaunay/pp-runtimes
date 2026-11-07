@@ -76,17 +76,19 @@ Tables **Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1
 - Lookups et relations lus dans l'état courant de la table liée (un `Patch` de la ligne visée s'y voit).
 - Une ligne est retrouvée par sa clé primaire (`Patch`, `Remove`, `SubmitForm`), sinon par ses champs de valeur simple ; clé générée à l'ajout, jamais modifiée ensuite.
 - `Refresh` relit la source. `Set` et `UpdateContext` d'une table : copie détachée. `Clear` et `ClearCollect` refusés (collections seulement).
-- `Patch(T, Defaults(T), {…})` ajoute la ligne.
+- `Patch(T, Defaults(T), {…})` ajoute la ligne. Ligne introuvable (supprimée, clé inventée) : recréée, avec la clé de l'enregistrement s'il en a une, comme le fait Dataverse (upsert) ; sans clé, une ligne est créée avec les seuls champs de l'enregistrement de base repris sous les changements. `Errors(T)` reste vide.
+- `Remove` d'une ligne absente de la source : erreur `ErrorKind.NotFound`, message de Studio (« Erreur réseau lors de l'utilisation de la fonction Remove : L'enregistrement spécifié est introuvable. Réponse du serveur : [<table>] Entity '<entité>' With Id = <clé> Does not Exist », nom logique de l'entité, le nom de schéma n'étant pas dans le `.msapr`), absente de `Errors(T)`.
 - **Contraintes à l'écriture** : texte plus long que la longueur maximale rejeté (`ErrorKind.ConstraintViolated`) ; `Update` sans colonne requise rejeté (voir `Update`).
 
-**Collections** : les lignes visées par `Patch`, `Remove`, `Update`… sont retrouvées par leurs valeurs, colonnes table ignorées (choix multiple, relation).
+**Collections** : les lignes visées par `Patch`, `Remove`, `Update`… sont retrouvées par leurs valeurs, colonnes table ignorées (choix multiple, relation). `Patch` d'une ligne introuvable : les seuls changements sont ajoutés, comme dans Studio. `Remove` d'une ligne introuvable : erreur `ErrorKind.NotFound` (« L'enregistrement spécifié est introuvable. »).
+
+**Connecteurs tabulaires** : pas d'upsert (le service ne crée pas une ligne par sa clé) ; `Patch` d'une ligne absente de la source rend l'erreur du service.
 
 **Limites**
 - Relations N:N non prises en charge : `ManyToManyRelationships` du `.msapr` ignorés (comme la clé `ManyToMany` des données de test) ; `Relate` / `Unrelate` ne visent que les relations 1-N. Piste : table d'intersection, `database/docs/database.md`.
 - Sur les tables en mémoire, seules sont vérifiées à l'écriture la longueur maximale et les colonnes requises et la clé d'un `Update` (pas `MinValue`, `MaxValue`). En direct, le serveur vérifie le reste, avec son message.
 - Propriétaire (`Owner`) des lignes simulées : l'utilisateur courant (`User()`).
 - Studio ne lit que les colonnes utilisées par l'app : une ligne y a des colonnes vides (propriétaire…) que le runtime remplit.
-- Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite de Power Fx 1.8.1.
 - Composants de bibliothèque, contrôles hors catalogue, sources autres que celles ci-dessus : noms connus, non typés.
 
 ## Délégation

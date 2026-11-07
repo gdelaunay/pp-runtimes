@@ -120,7 +120,9 @@ sealed partial class Runtime
 
     // Collection : ligne à modifier ou retirer retrouvée par Same (le moteur compare tous les champs et échoue sur une colonne
     // table : « Field value not supported »). Remove : première copie de chaque ligne, toutes avec RemoveFlags.All ; ligne
-    // introuvable : erreur NotFound. Toute écriture invalide sa variable (atom, Runtime.Recalc)
+    // introuvable : erreur NotFound (message de la bannière de Studio, relevé dans Power Apps). Patch d'une ligne introuvable :
+    // les seuls changements sont ajoutés, comme dans Studio (le moteur le fait). Toute écriture invalide sa variable (atom,
+    // Runtime.Recalc)
     sealed class Collection(Runtime runtime, string atom, RecordType type, IEnumerable<RecordValue> rows)
         : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of))
     {
@@ -166,7 +168,8 @@ sealed partial class Runtime
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 if (IndexOf(record) < 0)
-                    return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = "Remove : ligne introuvable" })));
+                    return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError
+                        { Kind = ErrorKind.NotFound, Message = "L'enregistrement spécifié est introuvable." })));
                 do _sourceMutableIndex.RemoveAt(IndexOf(record));
                 while (all && IndexOf(record) >= 0);
             }

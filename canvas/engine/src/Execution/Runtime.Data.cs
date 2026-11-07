@@ -1,10 +1,10 @@
 // Tables typées (Dataverse, connecteurs tabulaires) : lignes de leur source (Data/ITableStore ; en mémoire : données de test de
 // RunContext.Data, rechargées à chaque Reset), typées d'après la table d'AppTypes (choix, lookups, relations 1-N, colonnes
-// record ou table) et gardées en cache. Lookups et relations
-// lus dans l'état courant de la table liée (un Patch de la ligne visée s'y voit). Ligne retrouvée par sa clé primaire (Patch,
-// Remove, formulaires), clé générée par la source à l'ajout. Relate / Unrelate : lookup de la ligne visée mis à la ligne de la
-// relation, ou vidé. Contraintes des colonnes : Validate ; à l'écriture, texte plus long que la longueur maximale de la colonne
-// rejeté, et Update sans une colonne requise.
+// record ou table) et gardées en cache. Lookups et relations lus dans l'état courant de la table liée (un Patch de la ligne
+// visée s'y voit). Ligne retrouvée par sa clé primaire (Patch, Remove, formulaires), sinon par ses champs de valeur simple ;
+// clé générée par la source à l'ajout ; ligne introuvable : écrite comme le fait Dataverse (upsert, recréée avec sa clé).
+// Relate / Unrelate : lookup de la ligne visée mis à la ligne de la relation, ou vidé. Contraintes des colonnes : Validate ;
+// à l'écriture, texte plus long que la longueur maximale de la colonne rejeté, et Update sans une colonne requise.
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
@@ -398,20 +398,24 @@ sealed partial class Runtime
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 var index = IndexOf(record);
-                // Ligne hors du cache (requête déléguée) : supprimée par sa clé
+                // Ligne hors du cache (requête déléguée, déjà supprimée) : supprimée par sa clé ; absente de la source : erreur
                 if (index < 0 && store != null && Runtime.KeyOf(record, Key) is { } id)
                 {
-                    if (await Write(() => store.DeleteAsync(id)) is { } failed) return DValue<BooleanValue>.Of(failed);
-                    continue;
+                    var deleted = false;
+                    if (await Write(async () => deleted = await store.DeleteAsync(id)) is { } failed) return DValue<BooleanValue>.Of(failed);
+                    if (deleted) continue;
+                    return Missing(RemoveNotFound(source, id));
                 }
-                if (index < 0)
-                    return DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = "Remove : ligne introuvable" }));
+                if (index < 0) return Missing(RemoveNotFound());
                 if (store != null && await Write(() => store.DeleteAsync(KeyOf(_sourceMutableIndex[index].Value))) is { } error)
                     return DValue<BooleanValue>.Of(error);
                 _sourceMutableIndex.RemoveAt(index);
             }
             return DValue<BooleanValue>.Of(FormulaValue.New(true));
         }
+
+        static DValue<BooleanValue> Missing(string message) => DValue<BooleanValue>.Of(FormulaValue.NewError(
+            new ExpressionError { Kind = ErrorKind.NotFound, Message = message }));
 
         // Clear et ClearCollect : collections seulement (doc Microsoft : Clear)
         public override Task<DValue<BooleanValue>> ClearAsync(CancellationToken cancel) =>
@@ -429,29 +433,36 @@ sealed partial class Runtime
             runtime.Invalidate(atom);
             if (runtime.Reject(source, changeRecord, baseRecord) is { } rejected) return DValue<RecordValue>.Of(rejected);
             if (Key is not { } k) return await base.PatchCoreAsync(baseRecord, changeRecord, cancel);
-            // Enregistrement de base sans clé (Patch(T, Defaults(T), …)) : ajout de la ligne, comme Dataverse
-            if (baseRecord.Type.FieldNames.Contains(k) && baseRecord.GetField(k) is BlankValue)
-            {
-                var record = Type.ToRecord();
-                return await AppendAsync(FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n,
-                    changeRecord.Type.FieldNames.Contains(n) ? changeRecord.GetField(n)
-                    : baseRecord.Type.FieldNames.Contains(n) ? baseRecord.GetField(n) : FormulaValue.NewBlank(record.GetFieldType(n))))), cancel);
-            }
             // La clé d'une ligne ne change pas (Update d'un record sans clé : clé vide)
             var changes = changeRecord.Type.FieldNames.Contains(k)
                 ? FormulaValue.NewRecordFromFields(changeRecord.Fields.Where(f => f.Name != k))
                 : changeRecord;
+            // Ligne introuvable (supprimée, clé inventée, hors du cache) ou enregistrement de base sans clé
+            // (Patch(T, Defaults(T), …)) : la ligne est créée, comme le fait Dataverse (upsert, vérifié dans Power Apps). La clé
+            // vide d'abord : sans elle, IndexOf retrouverait une ligne existante par ses champs simples
+            var index = baseRecord.Type.FieldNames.Contains(k) && baseRecord.GetField(k) is BlankValue ? -1 : IndexOf(baseRecord);
+            if (index < 0)
+            {
+                var row = Merged(baseRecord, changeRecord);
+                if (store == null || Runtime.KeyOf(baseRecord, k) is not { } key) return await AppendAsync(row, cancel);
+                if (await Write(() => store.UpdateAsync(key, runtime.Raw(source!, changes)), baseRecord) is { } failed)
+                    return DValue<RecordValue>.Of(failed);
+                return await base.AppendAsync(row, cancel);
+            }
             if (store == null) return await base.PatchCoreAsync(baseRecord, changes, cancel);
-            // Ligne hors du cache (requête déléguée) : écrite par sa clé, la source la refuse si elle est introuvable
-            var index = IndexOf(baseRecord);
-            var key = index >= 0 ? KeyOf(_sourceMutableIndex[index].Value) : Runtime.KeyOf(baseRecord, k);
-            if (key == null) return await base.PatchCoreAsync(baseRecord, changes, cancel);
-            if (await Write(() => store.UpdateAsync(key, runtime.Raw(source!, changes)), baseRecord) is { } error) return DValue<RecordValue>.Of(error);
-            if (index >= 0) return await base.PatchCoreAsync(baseRecord, changes, cancel);
-            var type = Type.ToRecord();
-            return DValue<RecordValue>.Of(FormulaValue.NewRecordFromFields(type, type.FieldNames.Select(n => new NamedValue(n,
-                changes.Type.FieldNames.Contains(n) ? changes.GetField(n)
-                : baseRecord.Type.FieldNames.Contains(n) ? baseRecord.GetField(n) : FormulaValue.NewBlank(type.GetFieldType(n))))));
+            if (await Write(() => store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), runtime.Raw(source!, changes)), baseRecord) is { } error)
+                return DValue<RecordValue>.Of(error);
+            return await base.PatchCoreAsync(baseRecord, changes, cancel);
+        }
+
+        // Ligne créée : les changements, puis les champs de l'enregistrement de base, vides sinon (l'ordre de pp-toolkit ; non
+        // vérifié dans Studio)
+        RecordValue Merged(RecordValue baseRecord, RecordValue changeRecord)
+        {
+            var record = Type.ToRecord();
+            return FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n,
+                changeRecord.Type.FieldNames.Contains(n) ? changeRecord.GetField(n)
+                : baseRecord.Type.FieldNames.Contains(n) ? baseRecord.GetField(n) : FormulaValue.NewBlank(record.GetFieldType(n)))));
         }
 
         // Relate / Unrelate : ligne retrouvée comme pour Patch (null : introuvable), puis un de ses champs remplacé
@@ -527,4 +538,12 @@ sealed partial class Runtime
 
     static FormulaValue NotFound(string message, FormulaType type) =>
         FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = message }, type);
+
+    // Message du Remove d'une ligne introuvable, relevé dans Studio : réponse du serveur Dataverse (nom logique de l'entité, le
+    // nom de schéma n'étant pas dans le .msapr), première phrase seule sans table Dataverse ni clé
+    static string RemoveNotFound(DataSource? source = null, object? key = null) =>
+        "Erreur réseau lors de l'utilisation de la fonction Remove : L'enregistrement spécifié est introuvable."
+        + (source is { Tabular: null, LogicalName: { } entity } && key is Guid id
+            ? $" Réponse du serveur : [{source.Name}] Entity '{entity}' With Id = {id} Does not Exist"
+            : "");
 }

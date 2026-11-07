@@ -23,7 +23,7 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 - **Écriture** : dans le store, puis dans le cache. `PatchCoreAsync`, `AppendAsync`, `RemoveAsync`. Le moteur copie la table avant chaque modification et range la copie dans sa variable : la copie garde le store. `Detach(variable)` (`Stored`, utilisé par `Set` / `UpdateContext`) : copie sans store.
 - **Réactivité** : chaque table porte l'atome de sa variable (`v:<nom>`) ; toute écriture (`PatchCoreAsync`, `AppendAsync`, `RemoveAsync`, `ReplaceFieldAsync`, `Refresh`) l'invalide, avec les cellules qui l'ont lue ([runtime](runtime.md#réactivité)). Lookups et relations lisent la table liée par `CurrentRows`, qui relève cet atome.
 - **Ligne retrouvée** (`IndexOf`) : par clé primaire, sinon par ses champs de valeur simple (la comparaison du moteur échoue sur les colonnes image, fichier, relations).
-- **Patch** : record de base sans clé (`Patch(T, Defaults(T), …)`) : ajout. Clé jamais modifiée. Ligne hors cache (requête déléguée) : écrite par sa clé.
+- **Patch** : clé jamais modifiée. Record de base sans clé (`Patch(T, Defaults(T), …)`) ou ligne introuvable (supprimée, clé inventée, hors du cache d'une requête déléguée) : la ligne est créée, comme le fait Dataverse (upsert), avec la clé de l'enregistrement s'il en a une, et (re)vient dans le cache ; sans clé, `AppendAsync` la génère. `Merged` : les changements, puis les champs de l'enregistrement de base, vides sinon. Table d'un connecteur tabulaire : pas d'upsert, l'erreur du service est rendue.
 - **`Refresh`** : relit le store. **`Clear`, `ClearCollect`** : refusés.
 - **Lecture déléguée** : `QueryAsync(TableQuery)`, `AggregateAsync(...)` : lignes lues dans le store hors du cache. Aucune valeur : vide, ou division par zéro pour une moyenne.
 - Écriture refusée par le store (`RejectedException`) : `ErrorValue` `ErrorKind.Sync` (`Write`).
@@ -55,12 +55,12 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 
 `Runtime.Tables` : conditions et changements évalués sur toutes les lignes avant la première écriture ; les écritures passent par la table.
 
-- `Remove(T, lignes…)`, `Remove(T, table)`, `RemoveFlags.All` (toutes les copies, collections). Ligne introuvable : `NotFound`, les précédentes restent retirées. Remplace celui du moteur.
+- `Remove(T, lignes…)`, `Remove(T, table)`, `RemoveFlags.All` (toutes les copies, collections). Ligne introuvable : `NotFound` (message de Studio, `RemoveNotFound`), les précédentes restent retirées. Remplace celui du moteur.
 - `RemoveIf(T, c…)` : lignes dont toutes les conditions sont vraies.
 - `UpdateIf(T, c, changements, …)` : changements de la première condition vraie, évalués dans la ligne ; chaque ligne écrite même après un échec ; erreurs de toutes les lignes.
 - `Update(T, ancienne, nouvelle, RemoveFlags.All?)` : ligne remplacée en entier, colonnes absentes vides.
 - `GroupBy(T, c…, g)` : une ligne par valeur distincte (comparées par `Same`), ordre de première apparition ; `Ungroup(T, g)` : une ligne par ligne de `g`, colonnes de `T` prioritaires.
-- `Collection` : ligne visée retrouvée par `Same` (colonnes table ignorées : le moteur échoue dessus) ; `Remove` retire la première copie, toutes avec `All`.
+- `Collection` : ligne visée retrouvée par `Same` (colonnes table ignorées : le moteur échoue dessus) ; `Remove` retire la première copie, toutes avec `All` ; ligne introuvable : `NotFound` (« L'enregistrement spécifié est introuvable. », la bannière de Studio). `Patch` d'une ligne introuvable : le moteur ajoute les seuls changements (comme Studio).
 - `InRow(argument, ligne)` : évalue un argument `L` ([typing](typing.md#canvaslibrary)) dans la ligne.
 
 ## Erreurs d'écriture

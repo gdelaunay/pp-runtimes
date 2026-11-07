@@ -3,7 +3,7 @@
 // au-delà de ITableStore.MaxAggregateRows lignes, textes comparés sans tenir compte de la casse, ni des accents dans Dataverse
 // (les connecteurs tabulaires en tiennent compte), colonne vide différente de toute valeur, ni inférieure ni supérieure, triée
 // avant les valeurs ; la clé d'une ligne ne change pas (générée à l'ajout : GUID dans Dataverse, numéro suivant, ou texte pour
-// un tableau Excel), ligne introuvable refusée.
+// un tableau Excel) ; ligne absente : créée avec sa clé à la modification (upsert, comme Dataverse), `false` à la suppression.
 // Propriétaire (ownerid) d'une table Dataverse : l'utilisateur courant (owner), pour les lignes qui n'en ont pas et à l'ajout.
 using System.Globalization;
 using PpCanvas.Model;
@@ -66,20 +66,22 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         return Task.FromResult<IReadOnlyDictionary<string, object>>(Copy(row));
     }
 
+    // Ligne absente : créée avec sa clé (PATCH d'une ligne introuvable : upsert, comme Dataverse)
     public Task UpdateAsync(object id, IReadOnlyDictionary<string, object?> changes)
     {
-        Apply(Find(id), changes.Where(c => c.Key != _key));
+        if (Find(id) is not { } row) _rows.Add(row = Owned(new Dictionary<string, object>(StringComparer.Ordinal) { [_key] = id }, _owner));
+        Apply(row, changes.Where(c => c.Key != _key));
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(object id)
+    public Task<bool> DeleteAsync(object id)
     {
-        _rows.Remove(Find(id));
-        return Task.CompletedTask;
+        if (Find(id) is not { } row) return Task.FromResult(false);
+        _rows.Remove(row);
+        return Task.FromResult(true);
     }
 
-    Dictionary<string, object> Find(object id) => _rows.FirstOrDefault(r => Equals(r.GetValueOrDefault(_key), id))
-        ?? throw new RejectedException($"{id} : ligne introuvable");
+    Dictionary<string, object>? Find(object id) => _rows.FirstOrDefault(r => Equals(r.GetValueOrDefault(_key), id));
 
     static Dictionary<string, object> Copy(IReadOnlyDictionary<string, object> row) => new(row, StringComparer.Ordinal);
 

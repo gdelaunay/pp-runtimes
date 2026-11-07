@@ -136,6 +136,30 @@ Cases:
       - Remove('Projets pp', gLigne)
       - Assert(IsError(Remove('Projets pp', gLigne)), "l'erreur revient à l'appelant")
       - Assert(IsEmpty(Errors('Projets pp')) && IsEmpty(Errors('Projets pp', gLigne)))
+  - Name: Patch d'une ligne introuvable
+    Steps:
+      - Set(gLigne, First('Projets pp'))
+      - Remove('Projets pp', gLigne)
+      - |-
+        Patch('Projets pp', gLigne, {Nom: "Alpha 2"})
+      - |-
+        Assert(CountRows('Projets pp') = 2 && LookUp('Projets pp', 'Projet pp' = gLigne.'Projet pp').Nom = "Alpha 2" && IsEmpty(Errors('Projets pp')), "ligne recréée avec sa clé")
+      - |-
+        Patch('Projets pp', {'Projet pp': GUID("00000000-0000-0000-0000-000000000001")}, {Nom: "X"})
+      - |-
+        Assert(LookUp('Projets pp', 'Projet pp' = GUID("00000000-0000-0000-0000-000000000001")).Nom = "X", "clé inventée : ligne créée")
+      - |-
+        Patch('Projets pp', {Nom: "Inexistant"}, {Nom: "Y"})
+      - |-
+        Assert(CountRows('Projets pp') = 4 && !IsBlank(LookUp('Projets pp', Nom = "Y").'Projet pp') && IsBlank(LookUp('Projets pp', Nom = "Inexistant")), "sans clé : ligne créée, clé générée")
+  - Name: Remove d'une ligne introuvable
+    Steps:
+      - Set(gLigne, First('Projets pp'))
+      - Remove('Projets pp', gLigne)
+      - |-
+        IfError(Remove('Projets pp', gLigne), Set(gErreur, FirstError))
+      - |-
+        Assert(gErreur.Kind = ErrorKind.NotFound && StartsWith(gErreur.Message, "Erreur réseau lors de l'utilisation de la fonction Remove : L'enregistrement spécifié est introuvable. Réponse du serveur : [Projets pp] Entity 'pptst_ppprojet' With Id = "), gErreur.Message)
   - Name: Contraintes de colonne sans rejet
     Steps:
       - SetProperty(txtCode.Text, Concat(Sequence(61), "x"))

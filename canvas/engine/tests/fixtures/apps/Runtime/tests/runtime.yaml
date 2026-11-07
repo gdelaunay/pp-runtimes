@@ -32,6 +32,21 @@ Cases:
       - Assert(CountRows(Filter(Taches, Fait, StartsWith(Nom, "R"))) = 1)
       - Remove(Taches, Last(Taches))
       - Assert(CountRows(Taches) = 1 && First(Taches).Fait)
+  - Name: Patch d'une ligne introuvable dans une collection
+    Steps:
+      - |-
+        Patch(Taches, {Nom: "Z", Fait: true}, {Nom: "B"})
+      - Assert(CountRows(Taches) = 3 && Last(Taches).Nom = "B" && IsBlank(Last(Taches).Fait), "ajout des seuls changements")
+      - Set(gTache, First(Taches))
+      - Remove(Taches, gTache)
+      - |-
+        Patch(Taches, gTache, {Nom: "A2"})
+      - |-
+        Assert(CountRows(Taches) = 3 && Last(Taches).Nom = "A2" && IsBlank(Last(Taches).Fait), "enregistrement périmé : ajout")
+      - |-
+        IfError(Remove(Taches, gTache), Set(gErreur, FirstError))
+      - |-
+        Assert(gErreur.Kind = ErrorKind.NotFound && gErreur.Message = "L'enregistrement spécifié est introuvable.", gErreur.Message)
   - Name: État neuf à chaque cas
     Steps:
       - Assert(CountRows(Taches) = 2)

@@ -22,8 +22,8 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 | `QueryAsync(TableQuery)` | lignes de la requête, triées |
 | `AggregateAsync(query, aggregate, colonne?)` | `Count`, `Sum`, `Average`, `Min`, `Max` ; aucune valeur : 0 ; colonne vide ignorée ; moyenne d'une colonne entière tronquée ; `MaxAggregateRows` (50 000) |
 | `InsertAsync(valeurs)` | ligne telle que la source l'a enregistrée (clé générée) |
-| `UpdateAsync(clé, changements)` | `null` vide la colonne |
-| `DeleteAsync(clé)` | |
+| `UpdateAsync(clé, changements)` | `null` vide la colonne ; ligne absente : créée avec sa clé (upsert) |
+| `DeleteAsync(clé)` | `false` : la ligne est absente de la source |
 
 **Format des lignes** (aussi celui des données de test) : colonne (`Column.Name`) → `string`, `double`, `bool`, `DateTime`, `Guid`, liste de libellés (choix multiple), dictionnaire des champs (colonne record), liste de dictionnaires (colonne table). Choix en libellé, lookup en `Guid` de la ligne visée, colonne absente : vide. Clé : `Guid` (Dataverse), `double` (SharePoint), texte (Excel).
 
@@ -38,7 +38,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 - lecture plafonnée à `MaxRows`, agrégat refusé au-delà de `MaxAggregateRows` (`AggregateQueryRecordLimit exceeded`) ;
 - textes comparés sans tenir compte de la casse ; Dataverse : ni des accents (`IgnoreNonSpace`) ; connecteurs tabulaires : accents significatifs ;
 - colonne vide : différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs (après en décroissant) ;
-- clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; ligne introuvable : `RejectedException` ;
+- clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; modification d'une ligne absente : créée avec sa clé (upsert, comme Dataverse), propriétaire compris ; suppression d'une ligne absente : `false` ;
 - propriétaire (`ownerid`, table Dataverse qui l'a) : l'utilisateur courant, pour les lignes qui n'en ont pas et à l'ajout.
 
 ## Dataverse
@@ -53,8 +53,8 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 | requête | `$filter`, `$orderby`, `$top` |
 | agrégat | `$apply=filter(…)/aggregate(… , $count as n)` ; moyenne = somme / nombre (tronquée si entière) ; colonne vide écartée par un filtre |
 | ajout | `POST`, `Prefer: return=representation` |
-| modification | `PATCH`, `If-Match: *` (jamais de création) ; lookup : `@odata.bind` ; lookup vidé : `DELETE …/$ref` |
-| suppression | `DELETE` |
+| modification | `PATCH` sans `If-Match` (upsert : une ligne absente est créée avec sa clé) ; lookup : `@odata.bind` ; lookup vidé : `DELETE …/$ref`, 404 toléré |
+| suppression | `DELETE` (404 : `false`, sans erreur) |
 
 Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur booléenne). Date : `yyyy-MM-dd` ; date-heure : UTC ISO. Erreur serveur : `RejectedException` (message du serveur).
 
@@ -66,7 +66,7 @@ Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur bo
 - Agrégat : `$apply=filter(…)/aggregate(col with fonction as v)` ; aucune valeur : 0.
 - OData v3 (SharePoint, `BaseUrl` = `/`) : `substringof`, `datetime'…'`. OData v4 (SQL Server, Excel, `/v2`) : `contains`, littéral ISO ; date-heure sans fuseau (`Unzoned`) : telle quelle.
 - Record (choix, personne) en objet, table en tableau (lecture et écriture) ; date illisible : vide.
-- Écritures : `POST`, `PATCH`, `DELETE` de la ligne. Corps de taille connue (le service refuse un flux).
+- Écritures : `POST`, `PATCH`, `DELETE` de la ligne. Corps de taille connue (le service refuse un flux). Pas d'upsert : le `PATCH` d'une ligne absente rend l'erreur du service ; `DELETE` d'une ligne absente (404) : `false`.
 - Réponse en erreur : `RejectedException` (`<table> : <message du service>`).
 
 ## Connections

@@ -29,7 +29,9 @@ interface ITableStore
     // Ligne ajoutée, telle que la source l'a enregistrée : clé primaire générée si elle est absente
     Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values);
 
+    // Ligne modifiée, créée avec sa clé si elle est absente (upsert, comme Dataverse)
     Task UpdateAsync(object key, IReadOnlyDictionary<string, object?> changes);
 
-    Task DeleteAsync(object key);
+    // false : la ligne est absente de la source (le runtime en fait son message d'erreur)
+    Task<bool> DeleteAsync(object key);
 }
