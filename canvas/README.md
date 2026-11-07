@@ -10,6 +10,7 @@ Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formu
 - Tables Dataverse et connecteurs tabulaires (SharePoint, SQL Server, Excel) : cache, écritures, contraintes, lookups, relations, délégation.
 - Connecteurs d'action (Office 365, personnalisés), simulés ou en direct.
 - Fonctions canvas à effets (`Patch`, `Collect`, `SubmitForm`, `Navigate`, `Errors`, `Validate`…).
+- Réactivité : valeurs des propriétés en cache avec leurs dépendances, `OnUpdate` pour une UI à l'écoute ([détail](docs/engine/runtime.md#réactivité)).
 - Rapport JUnit pour la CI.
 
 Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : [détail et limites](docs/support.md).

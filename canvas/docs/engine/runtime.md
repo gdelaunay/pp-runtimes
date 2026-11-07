@@ -153,7 +153,7 @@ Réécrit le texte avant la liaison, par éditions sur les spans de l'arbre :
 ## Étendre
 
 - Fonction canvas : signature dans `CanvasLibrary`, effet dans `InvokeAsync` (état, navigation) ou `InvokeMoreAsync` (reste). Hors des deux : « non pris en charge ».
-- Propriété calculée : nouveau cas dans `PropertyAsync`, avant la valeur saisie.
+- Propriété calculée : nouveau cas dans `ComputePropertyAsync`, avant la valeur saisie.
 - Réécriture : edit dans `FormulaRewriter.Rewrite` + collecte dans `Collector`.
 - Réglage d'exécution : champ de `RunContext`, rempli par `TestLoader` ou `Program`.
 - État par cas : à vider dans `Reset()`.

@@ -1,6 +1,6 @@
 # Contrôles
 
-Comportement des contrôles : saisie, listes de choix, galeries, formulaires, composants locaux, timers. Parties de `Runtime` (`partial`), appelées par `PropertyAsync` ([runtime](runtime.md)). [Retour](../engine.md)
+Comportement des contrôles : saisie, listes de choix, galeries, formulaires, composants locaux, timers. Parties de `Runtime` (`partial`), appelées par `ComputePropertyAsync` ([runtime](runtime.md)). [Retour](../engine.md)
 
 ## Fichiers
 

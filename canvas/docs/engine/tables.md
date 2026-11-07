@@ -14,13 +14,14 @@ Tables typées (Dataverse, connecteurs tabulaires) et collections : valeurs, cac
 
 `DataTable(nom, type)` (au `Reset`) : source avec clé primaire → `store = RunContext.Store(source)` ou `MemoryStore` sur les données de test (propriétaire : `EntraObjectId` de `User()`), puis `SourceTable` sur `store.Read()`. Sans clé : `SourceTable` sans store (cache seul).
 
-Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoire.
+Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoire, dont chaque écriture invalide sa variable ; `Copy(variable)` pour `Set` / `UpdateContext` (`Stored`).
 
 ## SourceTable
 
 `TableValue` qui garde ses lignes (`Current`) en cache, comme Power Apps entre deux `Refresh`.
 
-- **Écriture** : dans le store, puis dans le cache. `PatchCoreAsync`, `AppendAsync`, `RemoveAsync`. Le moteur copie la table avant chaque modification et range la copie dans sa variable : la copie garde le store. `Detach()` (`Stored`, utilisé par `Set` / `UpdateContext`) : copie sans store.
+- **Écriture** : dans le store, puis dans le cache. `PatchCoreAsync`, `AppendAsync`, `RemoveAsync`. Le moteur copie la table avant chaque modification et range la copie dans sa variable : la copie garde le store. `Detach(variable)` (`Stored`, utilisé par `Set` / `UpdateContext`) : copie sans store.
+- **Réactivité** : chaque table porte l'atome de sa variable (`v:<nom>`) ; toute écriture (`PatchCoreAsync`, `AppendAsync`, `RemoveAsync`, `ReplaceFieldAsync`, `Refresh`) l'invalide, avec les cellules qui l'ont lue ([runtime](runtime.md#réactivité)). Lookups et relations lisent la table liée par `CurrentRows`, qui relève cet atome.
 - **Ligne retrouvée** (`IndexOf`) : par clé primaire, sinon par ses champs de valeur simple (la comparaison du moteur échoue sur les colonnes image, fichier, relations).
 - **Patch** : record de base sans clé (`Patch(T, Defaults(T), …)`) : ajout. Clé jamais modifiée. Ligne hors cache (requête déléguée) : écrite par sa clé.
 - **`Refresh`** : relit le store. **`Clear`, `ClearCollect`** : refusés.

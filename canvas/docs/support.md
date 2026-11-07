@@ -6,7 +6,7 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 
 ## Sommaire
 
-[Saisie](#saisie) · [Listes de choix](#listes-de-choix) · [Galeries](#galeries) · [Formulaires](#formulaires) · [Composants](#composants) · [Timers](#timers) · [Navigation et app](#navigation-et-app) · [Tables](#tables) · [Délégation](#délégation) · [Connecteurs tabulaires](#connecteurs-tabulaires) · [Connecteurs](#connecteurs) · [Fonctions](#fonctions) · [Test Studio](#test-studio) · [Moteur Power Fx](#moteur-power-fx)
+[Saisie](#saisie) · [Listes de choix](#listes-de-choix) · [Galeries](#galeries) · [Formulaires](#formulaires) · [Composants](#composants) · [Timers](#timers) · [Navigation et app](#navigation-et-app) · [Réactivité](#réactivité) · [Tables](#tables) · [Délégation](#délégation) · [Connecteurs tabulaires](#connecteurs-tabulaires) · [Connecteurs](#connecteurs) · [Fonctions](#fonctions) · [Test Studio](#test-studio) · [Moteur Power Fx](#moteur-power-fx)
 
 ## Saisie
 
@@ -20,7 +20,7 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 
 - `ThisItem` (avec `IsSelected` si la formule s'en sert), `Selected` (ligne choisie, sinon `Default`, sinon la première), `AllItems`, `AllItemsCount`.
 - `Select(galerie, ligne, contrôle?)` sélectionne la ligne et joue le `OnSelect` du contrôle dans cette ligne.
-- Un contrôle lu hors de sa ligne vaut celui de la ligne sélectionnée.
+- Un contrôle lu hors de sa ligne (ailleurs dans l'écran, ou dans une ligne d'une autre galerie) vaut celui de la ligne sélectionnée.
 - Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure ; sélection et saisies de l'intérieure propres à chaque ligne extérieure.
 
 ## Formulaires
@@ -53,6 +53,14 @@ Horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jus
 ## Navigation et app
 
 `App.OnStart`, écran de départ (`App.StartScreen`, sinon le premier), `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `App.ActiveScreen` (`Name` : son nom), formules nommées de `App.Formulas`, `Self`, `Parent`, `User()` et `Param(nom)` d'après `tests/_runtime.yaml`.
+
+## Réactivité
+
+La valeur d'une propriété suit ce qu'elle lit : variables, collections, tables, formules nommées, variables de contexte, saisies, sélection, formulaires, timers, écran courant. Une écriture met à jour les propriétés qui en dépendent, et une UI à l'écoute (`Runtime.OnUpdate`) reçoit les valeurs changées de l'écran courant après chaque action : [détail](engine/runtime.md#réactivité).
+
+- Les formules nommées sont à jour à chaque lecture.
+- `Now()`, `Rand()` et les appels de connecteur sont recalculés quand ce qu'ils lisent change, pas à chaque lecture.
+- **Limite** : les données d'une source modifiées par un tiers n'apparaissent qu'après `Refresh`, comme dans Power Apps.
 
 ## Tables
 
