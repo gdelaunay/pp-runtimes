@@ -1,6 +1,6 @@
 # Runtime de dev
 
-Serveur local qui sert l'état d'une app à une UI : `pp-canvas dev <app> [--port 5180] [--env <url> | --dataverse <url>] [--libraries <dossier>]`. Protocole : [frontend](../../frontend/protocol.md). [Retour](../engine.md)
+Serveur local qui sert l'état d'une app à une UI : `pp-canvas dev <app> [--port 5180] [--env <url> | --dataverse <url>] [--libraries <dossier>]`. Protocole : [protocol](../protocol.md). [Retour](../engine.md)
 
 ## Fichiers
 
@@ -26,5 +26,5 @@ Vers l'UI : vide → `null`, erreur → `{"error": …}`, texte, nombre, boolée
 
 ## Limites
 
-- Le rendu est hors moteur : une UI se branche sur `/ws` ([frontend](../../frontend/README.md)).
+- Le rendu est hors moteur : une UI se branche sur `/ws` ([frontend](../frontend.md)).
 - Sources lues au lancement : relancer après une modification.

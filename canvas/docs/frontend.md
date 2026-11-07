@@ -1,0 +1,58 @@
+# Frontend
+
+Projette l'état d'une app servie par le runtime de dev, et renvoie les événements de l'utilisateur. Vite + React 19 + TypeScript, `frontend/react/` ; les chemins ci-dessous en partent. Ce qui est rendu : [support](support.md#rendu).
+
+Dépendances : `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-icons` ; tests : `vitest`, `jsdom`.
+
+## Flux
+
+```
+WebSocket ──▶ Client.onmessage ──▶ Store.apply(lot)
+                                     │ statut (écran, layout, ack…) ; valeurs ; numéro de lot par cible
+                                     ▼
+              useStatus / useTarget ──▶ App ─ AppFrame ─ CurrentScreen ─ ControlNode ─▶ REGISTRY[type] ─▶ vue
+vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change / resize ──▶ WebSocket
+```
+
+## Modules
+
+| Module | Fichiers | Doc |
+|---|---|---|
+| État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
+| Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `icons.ts` | [rendering](frontend/rendering.md) |
+| Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx` | [layout](frontend/layout.md) |
+| Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
+
+Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws://localhost:5180/ws`), démarre le client, monte `App` sous `FluentProvider` et `RuntimeProvider`.
+
+## Dépendances entre modules
+
+- `protocol.ts`, `keys.ts`, `scale.ts`, `style.ts` : aucune dépendance (sauf types de `protocol.ts`).
+- `store.ts` : `protocol`, `keys`. `client.ts` : `protocol`, `store`.
+- `runtime.tsx` : `store`, `client` ; seul accès des composants au store et au client.
+- `render.tsx`, `controls.tsx`, `frame.tsx` : `runtime`, `keys`, `style` ou `scale`.
+
+## Conventions
+
+- Le moteur est la seule source de l'état : pas d'affichage anticipé, pas d'évaluation, pas de catalogue ; seule exception, la valeur locale d'un champ pendant la frappe.
+- Rien n'est singleton : store et client viennent du `RuntimeProvider`.
+- Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` puis `store.get(clé)` (valeurs d'un contrôle), jamais en s'abonnant à tout.
+- Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.
+- Noms Power Apps conservés tels quels (types, propriétés, enums) ; commentaires et messages en français.
+
+## Où toucher pour…
+
+| Besoin | Endroit |
+|---|---|
+| Nouveau contrôle | composant dans `controls.tsx` (ou un fichier par famille), entrée dans `REGISTRY` (`render.tsx`) |
+| Style commun à des contrôles | `style.ts` |
+| Icône classique | `CLASSIC_ICONS` (`icons.ts`) |
+| Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
+| Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |
+| Sous-fenêtre, échelle, presets | `frame.tsx`, `scale.ts` |
+
+## Tenir la doc à jour
+
+- Un fichier par module dans `docs/frontend/` ; même plan : rôle en tête, **Fichiers**, une section par sujet, **Étendre**.
+- Contrôle ou propriété rendu : [support](support.md#rendu). Point d'entrée qui change : « Où toucher pour… ».
+- La doc décrit l'état courant, pas l'historique.

@@ -1,4 +1,4 @@
-// Protocole UI ↔ runtime ([frontend/protocol.md](../protocol.md)) : ce que le moteur envoie et ce
+// Protocole UI ↔ runtime (docs/protocol.md) : ce que le moteur envoie et ce
 // qu'on lui renvoie. Un message par événement traité, appliqué en une frame.
 
 export type Value = string | number | boolean | null | Record<string, unknown> | unknown[] | ValueError;

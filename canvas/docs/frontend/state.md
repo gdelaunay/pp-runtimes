@@ -1,0 +1,55 @@
+# État et transport
+
+Tient le miroir de l'état publié par le runtime, et envoie les événements de l'UI. Format des messages : [protocole](../protocol.md). [Retour](../frontend.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `src/protocol.ts` | types des messages : `Batch` (descendant), `EventFields` / `Event` (montant), `Layout`, `ScreenTree`, `Value` |
+| `src/keys.ts` | clés de cellule et cibles d'événement : formatage et lecture |
+| `src/store.ts` | `Store` : miroir de l'état, `Status` |
+| `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget` |
+| `src/client.ts` | `Client` : WebSocket, `seq`, reconnexion |
+
+## Clés
+
+- Cellule : `[instance/]contrôle.Propriété[#ligne…]` (`cellKey`, `parseCellKey`).
+- Cible (contrôle, galerie) : la même sans propriété (`targetKey`, `targetOfCellKey`) ; c'est aussi l'`id` DOM du contrôle.
+- Identité de ligne opaque (`@n`, `clé=valeur`), jamais de `#`.
+
+## Store
+
+| Membre | Rôle |
+|---|---|
+| `apply(lot)` | applique un message du runtime en une fois, puis notifie |
+| `getStatus()` | `Status` : `connected`, `busy`, `ack`, `error`, `screen`, `layout` ; nouvel objet à chaque lot |
+| `get(clé)` | valeur d'une cellule |
+| `rowsOf(clé)`, `selectedOf(clé)` | lignes et sélection d'une galerie ou d'une liste |
+| `version(cible)` | numéro du dernier lot qui a touché la cible (0 : jamais) |
+| `subscribe(f)` | abonnement à chaque lot (`useSyncExternalStore`) |
+
+`apply` :
+
+- `screen` présent : valeurs, lignes, sélections et numéros vidés (les valeurs de l'écran précédent ne comptent plus).
+- Chaque valeur, liste de lignes ou sélection reçue est rangée, et sa cible prend le numéro du lot.
+- `ack` numérique : retenu ; `null` (timer) : le précédent reste. `error` : celle du lot, sinon `null`. `screen` et `app` : gardés jusqu'au suivant.
+
+## Hooks
+
+- `useStatus(sélecteur)` : re-rend quand la valeur sélectionnée change (comparaison par référence : sélectionner un champ, pas construire un objet).
+- `useTarget(cible)` : re-rend quand un lot touche la cible ; les valeurs se lisent ensuite par `store.get`.
+- Store et client viennent du `RuntimeProvider` : un test monte un couple frais, rien n'est global.
+
+## Client
+
+- `start()` : ouvre le socket ; `onopen` / `onclose` : `connected`. Après une coupure : nouvelle tentative au bout de `retryMs` (1 s), sauf après `close()`.
+- `select`, `input`, `change`, `pick`, `viewport`, `resize` : un message numéroté (`seq` croissant, jamais remis à zéro), renvoie son `seq`. Socket fermé : événement perdu, avertissement en console.
+- Message illisible du runtime : erreur en console, ignoré.
+- Fabrique de socket injectable (4ᵉ paramètre) pour les tests.
+
+## Étendre
+
+- **Message descendant** : champ dans `Batch`, traité par `apply` ; statut global → `Status`.
+- **Message montant** : variante d'`EventFields`, méthode du `Client`.
+- Dans les deux cas : [protocol.md](../protocol.md) et `DevSession` côté runtime ([hosting](../engine/hosting.md)).

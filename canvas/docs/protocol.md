@@ -1,6 +1,6 @@
 # Protocole UI ↔ runtime
 
-Contrat entre une UI et le runtime de dev ([hosting](../docs/engine/hosting.md)), le même pour tout front. Le moteur tient l'état de l'app ; l'UI affiche ce qu'il publie et renvoie les événements de l'utilisateur. [Plan du front](README.md)
+Contrat entre une UI et le runtime de dev ([hosting](engine/hosting.md)), le même pour tout front. Le moteur tient l'état de l'app ; l'UI affiche ce qu'il publie et renvoie les événements de l'utilisateur. [Retour](README.md)
 
 ## Connexion
 
@@ -66,7 +66,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | ligne | identité de l'enregistrement : `clé=valeur` (clé primaire d'une table), sinon `@n` | `@3`, `pptst_ppprojetid=6f1c…` |
 
 - Lignes de l'externe à l'interne : `txtSous.Text#@1#@7` est dans la ligne `@7` de `galSous`, elle-même dans la ligne `@1` de la galerie qui l'englobe. Contrôle d'un composant : les lignes des galeries qui englobent l'instance, puis celles des galeries du composant (`cmpLigne/lblValeur.Text#@2` : instance `cmpLigne` dans la ligne `@2`).
-- Une identité est opaque et suit l'enregistrement ([fiche](../docs/fiche-galeries.md)) : un tri, un ajout ou une suppression ne renomme pas les autres lignes, ne renvoie pas leurs valeurs ; seul `rows` change.
+- Une identité est opaque et suit l'enregistrement : un tri, un ajout ou une suppression ne renomme pas les autres lignes, ne renvoie pas leurs valeurs ; seul `rows` change.
 - Propriété d'une galerie : hors de ses lignes (`galItems.Height`), ou par ligne quand sa formule lit `ThisItem` (`galItems.TemplateFill#@3`).
 - Contrôle du modèle d'une galerie : une propriété dont la valeur ne dépend pas de la ligne (défaut constant, thème, formule sans `ThisItem`) n'a qu'une clé, sans ligne (`lblNom.Color`), qui vaut pour toutes les lignes ; les autres ont une clé par ligne (`lblNom.Text#@3`). Une propriété est toujours de l'une ou l'autre sorte.
 
@@ -114,8 +114,8 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 - **Appliquer un message en une fois** (une frame) : arbre, lignes, puis valeurs.
 - **Lignes** : `rows` fait foi. Une ligne absente de la liste disparaît, avec ses valeurs ; une ligne déplacée garde les siennes (mêmes clés).
 - **Fenêtre** : seules les lignes de la fenêtre ont des valeurs (les 50 premières par défaut). Au défilement, envoyer `viewport` : les valeurs des lignes entrées arrivent dans la réponse, et la liste `rows` s'allonge si la galerie charge un paquet de plus.
-- **Paquets de 100** (relevé dans Studio : [fiche](../docs/fiche-saisie.md), cas 13) : une galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) ne charge d'abord que 100 lignes, puis 100 de plus quand la fenêtre approche de la fin du dernier paquet — d'où l'envoi de `viewport` au défilement, sans attendre la fin. `rows` s'allonge alors, et `AllItemsCount` change (100, puis le reste). Aucun indicateur de chargement dans Studio : le défilement doit rester fluide. Une galerie sur une collection locale a toutes ses lignes d'un coup (`AllItemsCount` : 500 pour 500 lignes, relevé dans Studio).
-- **Saisie** (relevé dans Studio : [fiche saisie](../docs/fiche-saisie.md)) : `TriggerOutput` (moderne) et `DelayOutput` (classique) arrivent comme les autres propriétés.
+- **Paquets de 100** (relevé dans Studio) : une galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) ne charge d'abord que 100 lignes, puis 100 de plus quand la fenêtre approche de la fin du dernier paquet — d'où l'envoi de `viewport` au défilement, sans attendre la fin. `rows` s'allonge alors, et `AllItemsCount` change (100, puis le reste). Aucun indicateur de chargement dans Studio : le défilement doit rester fluide. Une galerie sur une collection locale a toutes ses lignes d'un coup (`AllItemsCount` : 500 pour 500 lignes, relevé dans Studio).
+- **Saisie** (relevé dans Studio) : `TriggerOutput` (moderne) et `DelayOutput` (classique) arrivent comme les autres propriétés.
 
   | Contrôle | `input` | `change` |
   |---|---|---|
@@ -134,7 +134,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 ## Côté runtime
 
 - Une action à la fois (le moteur n'est pas thread-safe) ; une saisie qui suit une saisie en attente de la même cible la remplace.
-- Une valeur n'est renvoyée que si elle change ; seules les valeurs dont une dépendance a changé sont relues ([réactivité](../docs/engine/runtime.md#réactivité)).
+- Une valeur n'est renvoyée que si elle change ; seules les valeurs dont une dépendance a changé sont relues ([réactivité](engine/runtime.md#réactivité)).
 - `Select` et `SetProperty` des tests prennent le même chemin dans le moteur que `select`, `input` + `change` : le protocole ne demande rien de plus que les tests.
 
 ## Limites actuelles

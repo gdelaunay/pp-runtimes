@@ -6,11 +6,11 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 
 ## Sommaire
 
-[Saisie](#saisie) · [Listes de choix](#listes-de-choix) · [Galeries](#galeries) · [Formulaires](#formulaires) · [Composants](#composants) · [Timers](#timers) · [Navigation et app](#navigation-et-app) · [Réactivité](#réactivité) · [Tables](#tables) · [Délégation](#délégation) · [Connecteurs tabulaires](#connecteurs-tabulaires) · [Connecteurs](#connecteurs) · [Fonctions](#fonctions) · [Test Studio](#test-studio) · [Moteur Power Fx](#moteur-power-fx)
+[Saisie](#saisie) · [Listes de choix](#listes-de-choix) · [Galeries](#galeries) · [Formulaires](#formulaires) · [Composants](#composants) · [Timers](#timers) · [Navigation et app](#navigation-et-app) · [Réactivité](#réactivité) · [Tables](#tables) · [Délégation](#délégation) · [Connecteurs tabulaires](#connecteurs-tabulaires) · [Connecteurs](#connecteurs) · [Fonctions](#fonctions) · [Test Studio](#test-studio) · [Rendu](#rendu) · [Moteur Power Fx](#moteur-power-fx)
 
 ## Saisie
 
-`SetProperty`, puis `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). La sortie d'un contrôle de saisie (`TextInput.Text`, `Toggle.Value`, `Checkbox.Checked`, `DatePicker.SelectedDate`…, classiques et modernes) vaut la valeur saisie, sinon son entrée (`Default`, `DefaultDate`). Une entrée qui change (variable, enregistrement) remplace la saisie, sans `OnChange`. `Reset` efface la saisie. Depuis une UI : saisie et `OnChange` séparés ; `OnChange` seulement si la sortie a changé depuis le dernier ([fiche](fiche-saisie.md)). Dans une galerie, la saisie est propre à chaque ligne.
+`SetProperty`, puis `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). La sortie d'un contrôle de saisie (`TextInput.Text`, `Toggle.Value`, `Checkbox.Checked`, `DatePicker.SelectedDate`…, classiques et modernes) vaut la valeur saisie, sinon son entrée (`Default`, `DefaultDate`). Une entrée qui change (variable, enregistrement) remplace la saisie, sans `OnChange`. `Reset` efface la saisie. Depuis une UI : saisie et `OnChange` séparés ; `OnChange` seulement si la sortie a changé depuis le dernier ([protocole](protocol.md#ce-que-lui-doit-faire)). Dans une galerie, la saisie est propre à chaque ligne.
 
 ## Listes de choix
 
@@ -21,10 +21,10 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 - `ThisItem` (avec `IsSelected` si la formule s'en sert), `Selected` (ligne choisie, sinon `Default`, sinon la première), `AllItems`, `AllItemsCount`.
 - `Select(galerie, ligne, contrôle?)` sélectionne la ligne et joue le `OnSelect` du contrôle dans cette ligne.
 - Un contrôle lu hors de sa ligne (ailleurs dans l'écran, ou dans une ligne d'une autre galerie) vaut celui de la ligne sélectionnée.
-- Sélection et saisies suivent l'enregistrement (tri, ajout, suppression, `Patch`, `Refresh`) : clé primaire d'une table, enregistrement lui-même dans une collection. Enregistrement disparu (supprimé, recréé par `ClearCollect`) : la ligne à sa position. Vérifié dans Studio ([fiche](fiche-galeries.md)). Limite : la position est relevée à la lecture de la sélection ; deux suppressions sans lecture entre elles partent de la position d'avant la première.
+- Sélection et saisies suivent l'enregistrement (tri, ajout, suppression, `Patch`, `Refresh`) : clé primaire d'une table, enregistrement lui-même dans une collection. Enregistrement disparu (supprimé, recréé par `ClearCollect`) : la ligne à sa position. Vérifié dans Studio (dans les relevés, la ligne à la même position était aussi la suivante : les deux règles restent à départager). Limite : la position est relevée à la lecture de la sélection ; deux suppressions sans lecture entre elles partent de la position d'avant la première.
 - `Selected` porte aussi les contrôles du modèle (`Galerie.Selected.txtNom.Text`, lu dans la ligne sélectionnée). D'où, comme dans Studio : `Remove(collection, Galerie.Selected)` ne trouve pas la ligne (erreur), `Patch(collection, Galerie.Selected, …)` et `Remove(table, Galerie.Selected)` (clé primaire) la trouvent ; `Remove(collection, ThisItem)` la retire ; un formulaire dont `Item` est `Galerie.Selected` écrit la ligne ; `Collect(collection, Galerie.Selected)` ajoute la ligne ; `Update(collection, Galerie.Selected, …)` ne trouve pas la ligne et ne fait rien, sans erreur (comme toute ligne introuvable d'une collection). Une collection remplie par `Collect(…, Galerie.Selected)` a aussi les colonnes des contrôles, avec leurs valeurs copiées au moment du `Collect`.
 - Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure ; sélection et saisies de l'intérieure propres à chaque ligne extérieure.
-- Une galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) ne charge que 100 lignes : `AllItems` et `AllItemsCount` les donnent, puis 100 de plus quand la fenêtre de l'UI approche de la fin ([fiche](fiche-saisie.md), cas 13). Une collection locale donne toutes ses lignes. Limites : les lignes sont tronquées en mémoire (la source est lue une fois, 500 lignes au plus, pas par paquets) ; le compteur n'est pas remis à 100 quand la valeur de `Items` change (nouvelle recherche) ; le comportement de Studio sur une liste SharePoint reste à relever.
+- Une galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) ne charge que 100 lignes : `AllItems` et `AllItemsCount` les donnent, puis 100 de plus quand la fenêtre de l'UI approche de la fin (relevé dans Studio). Une collection locale donne toutes ses lignes. Limites : les lignes sont tronquées en mémoire (la source est lue une fois, 500 lignes au plus, pas par paquets) ; le compteur n'est pas remis à 100 quand la valeur de `Items` change (nouvelle recherche) ; le comportement de Studio sur une liste SharePoint reste à relever.
 
 ## Formulaires
 
@@ -179,6 +179,56 @@ Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx]
 
 `OnTestCaseStart`, `OnTestCaseComplete` (son erreur fait échouer le cas), `OnTestSuiteComplete` (son erreur est signalée sur la suite) ; un cas sans étape est ignoré, comme dans Studio. Format des fichiers : [tests](tests.md).
 
+## Rendu
+
+Ce que le front React affiche ([frontend](frontend.md)). Toutes les valeurs viennent du runtime, résolues : une propriété à `null` ou absente prend le repli indiqué, sinon rien. Une valeur en erreur s'affiche `⚠ message` à la place du texte. Le look des classiques est approché, pas relevé contre le player.
+
+### Écran et sous-fenêtre
+
+- **Sous-fenêtre** : l'app s'affiche dans une sous-fenêtre de la page, redimensionnable à la poignée, en px (120 au minimum) ou par preset (conception, téléphone 375 × 667, tablette 1024 × 768, bureau 1280 × 800). Elle part des dimensions de conception reçues dans `app`, et n'apparaît qu'à sa réception.
+- **Fixe** : le canvas de conception est mis à l'échelle dans la sous-fenêtre, uniforme et centré si `maintainAspectRatio`, étiré sur chaque axe sinon.
+- **Réactif** : pas d'échelle ; la taille de la sous-fenêtre part en `resize` après 150 ms sans changement, et de nouveau à chaque `app` reçu (runtime relancé).
+- **Écran** : `Fill` (`null` : blanc) ; `Width` et `Height` publiés, sinon toute la sous-fenêtre ; ce qui dépasse est rogné.
+- **Bandeau** : connexion, écran courant, `busy`, `error` (détail dans la console).
+- Limites : `ShowStatusBar` reçu mais pas rendu ; transitions d'écran non rendues.
+
+### Contrôles rendus
+
+Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le parent), `Visible` (faux : pas rendu), couleurs `#rrggbbaa`. `id` DOM : la cible du contrôle (`[instance/]nom[#ligne…]`).
+
+| Type | Propriétés rendues | Limites |
+|---|---|---|
+| `Screen` | `Fill` | |
+| `Label` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `VerticalAlign`, `Wrap` (vrai par défaut), `AutoHeight`, `Overflow` (`Scroll`) | |
+| `Classic/Button` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `Align`, `Tooltip` ; clic → `select` | `HoverFill`, `PressedFill` et autres états non rendus |
+| `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | |
+| `Rectangle` | fond et bordure | |
+| `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, à taille fixe ; les autres s'affichent par leur nom |
+
+- **Texte** : `Color`, `Font`, `Size`, `FontWeight` (`Lighter`, `Normal`, `Semibold`, `Bold`), `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
+- **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None` ou plein ; pointillés non rendus), `Radius*`.
+- **`DisplayMode`** : `Disabled` : couleurs `Disabled*`, contrôle inerte ; `View` : inerte, opacité réduite (approché, pas relevé).
+
+### Instances de composants
+
+- Instance (`CanvasComponent`) : conteneur à ses `X`, `Y`, `Width`, `Height`, contenu rogné ; ses contrôles viennent de la définition (`screen.components`), valeurs préfixées par l'instance (`cmpA/lblValeur.Text`).
+- Composants de bibliothèque : comme les locaux.
+
+### Interaction
+
+- **Clic** : `select` de la cible ; aucun effet avant la réponse du runtime.
+- **Saisie** : un `input` par frappe ; `change` à la sortie du champ et à Entrée (champ d'une ligne). Le champ garde sa valeur locale tant qu'une réponse ne couvre pas son dernier envoi ; une valeur changée par l'app (`Reset`, `Default`) la remplace ensuite.
+- Limites : `DelayOutput` et `TriggerOutput` ignorés ([protocole](protocol.md#ce-que-lui-doit-faire)) ; après une reconnexion, un champ peut garder sa valeur locale jusqu'à la réponse suivante ; `pick` et `viewport` existent dans le client, sans contrôle qui les envoie.
+
+### Connexion
+
+- Reconnexion toutes les secondes après une coupure ; le runtime renvoie alors tout l'écran.
+- Un événement émis hors connexion est perdu (avertissement dans la console).
+
+### Non rendu
+
+Galeries, formulaires et cartes, conteneurs (`GroupContainer`, auto-layout), listes (`DropDown`, `ComboBox`, `Radio`, `ListBox`), autres classiques, contrôles modernes, thème de l'app, images de l'app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md) (étape 4).
+
 ## Moteur Power Fx
 
-Fonctions et sémantique du moteur open source (`Microsoft.PowerFx` 1.8.1), sans réimplémentation : `IsMatch`, `Match`, `MatchAll`, `JSON`, `ParseJSON`, `Distinct`, formules, texte, dates, tables, `Patch` et `Collect` sur collections, etc. Les fonctions que le moteur n'implémente pas sont les fonctions canvas ci-dessus (effets sur l'environnement) ; le rendu des contrôles est le [frontend](../frontend/README.md).
+Fonctions et sémantique du moteur open source (`Microsoft.PowerFx` 1.8.1), sans réimplémentation : `IsMatch`, `Match`, `MatchAll`, `JSON`, `ParseJSON`, `Distinct`, formules, texte, dates, tables, `Patch` et `Collect` sur collections, etc. Les fonctions que le moteur n'implémente pas sont les fonctions canvas ci-dessus (effets sur l'environnement) ; le rendu des contrôles est le [frontend](frontend.md) ([rendu](#rendu)).

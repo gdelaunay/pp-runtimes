@@ -168,7 +168,7 @@ public class RecalcTests
     }
 
     // OnChange venu de l'UI : seulement si la sortie a changé depuis le dernier, ou depuis l'entrée ; l'entrée changée par l'app
-    // remplace la saisie, sans OnChange (relevé dans Studio : fiche-saisie.md)
+    // remplace la saisie, sans OnChange (relevé dans Studio)
     [Fact]
     public async Task ChangeOnlyWhenChanged()
     {
@@ -294,8 +294,8 @@ public class RecalcTests
         { Verify = true };
     }
 
-    // Galerie sur une table : 100 lignes chargées, puis 100 de plus quand la fenêtre approche de la fin (relevé dans Studio :
-    // fiche-saisie.md, cas 13). La table, elle, garde toutes ses lignes
+    // Galerie sur une table : 100 lignes chargées, puis 100 de plus quand la fenêtre approche de la fin (relevé dans Studio).
+    // La table, elle, garde toutes ses lignes
     [Fact]
     public async Task GalleryPaging()
     {
