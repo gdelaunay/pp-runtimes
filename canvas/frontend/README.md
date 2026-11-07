@@ -24,7 +24,7 @@ Deux faits, vérifiés en lisant l'écosystème Fluent, pas en le réinventant :
 
 **Limites à poser franchement :**
 - *Périmètre* : les composants PCF custom ne se rendront pas fidèlement. C'est une frontière de scope, pas un bug.
-- *Contrôles classiques, plus tard* : dans le player, ils sont écrits en [WinJS](https://github.com/winjs/winjs) (MIT, archivé), propriétés réactives (`getValue`/`setValue`, un `onChangeX` par propriété ; voir [références](../docs/references.md#player-power-apps-observé)). WinJS sert de référence de comportement, pas de dépendance : réimplémenter le petit sous-ensemble utilisé (rectangle, label, bouton, saisie, galerie, icône, image…), propriétés tirées du catalogue de `reference/`.
+- *Contrôles classiques, plus tard* : dans le player, ils sont écrits en [WinJS](https://github.com/winjs/winjs) (MIT, archivé), propriétés réactives (`getValue`/`setValue`, un `onChangeX` par propriété ; voir [références](../docs/references.md#player-power-apps-observé)). WinJS sert de référence de comportement, pas de dépendance : réimplémenter le petit sous-ensemble utilisé (liste dans [Rendu](#rendu)), propriétés tirées du catalogue de `reference/`.
 - *Ce qui n'est PAS offert* : la **sémantique runtime** — focus, sélection de ligne de galerie, état d'un contrôle après `Reset`, navigation d'écran, délégation sur les vraies données. Ces comportements ne viennent pas de Fluent, ils viennent du moteur et de l'orchestration. Le rendu cache la difficulté, il ne la supprime pas.
 
 ## Le protocole, commun aux deux plans
@@ -47,7 +47,9 @@ UI       --{seq, input | change | select | viewport}--> runtime
 - **Galeries** : le modèle (enfants de la galerie) est répété pour chaque identité de `rows` ; valeurs par ligne sous `contrôle.Propriété#ligne` ; ligne sélectionnée : `selected`.
 - **Conteneurs à disposition automatique** : propriétés `autoLayoutInputs` et `gridLayoutInputs` du catalogue pour leurs enfants.
 - **Composants** : contrôles de `screen.components`, valeurs préfixées par l'instance.
-- Correspondance contrôle → composant Fluent, et pour les classiques le sous-ensemble WinJS : à lister ici.
+- **Layout de l'app** : Fixe (`DocumentLayoutScaleToFit`, défaut) → le canvas de conception (`DocumentLayoutWidth/Height` du `.msapr`) est mis à l'échelle dans la fenêtre (`transform: scale`, letterbox si `MaintainAspectRatio`) ; Réactif → pas d'échelle, `Screen.Width/Height` suivent le `viewport`, `Screen.Size` (1–4) via `App.SizeBreakpoints`. Le mode et les dimensions de conception doivent arriver dans le message `screen` ; côté moteur c'est un manque ([ROADMAP, À combler](../ROADMAP.md#à-combler)) : les clés sont relevées dans pp-toolkit `reference/app-settings.md`.
+- Correspondance contrôle → composant Fluent : à lister ici au fil de l'implémentation.
+- **Classiques, cœur du catalogue** (`family: Classic` de `reference/controls.json`, 60 au total) — **liste indicative, rien n'est tranché** : à ajuster d'après les contrôles réellement présents dans les apps visées, au fil de l'implémentation. Première ébauche, à rendre : Label, Classic/Button, Classic/TextInput, Classic/DropDown, Classic/CheckBox, Classic/Radio, Classic/Toggle, Classic/Slider, Classic/DatePicker, Classic/ComboBox, Classic/Icon, Image, Rectangle, Circle, HtmlViewer, Gallery, Form/FormViewer (+ DataCard/TypedDataCard, FluidGrid), DataTable(+Column), ListBox, Lookup, GroupContainer, Attachments. Écartés pour l'instant (longue traîne, à reconsidérer si une app cible les utilise) : caméra, code-barres, micro, audio/vidéo, PowerBI, PDFViewer, FormsPro, Export/Import, charts, formes exotiques (Star, Octagon…), PenInput, RichTextEditor, SpeechControl, SalesNavigator, MixedReality, EntityForm. Fidélité visuelle : comme le reste, relevée contre le player (fiche par contrôle, méthode de [références](../docs/references.md#player-power-apps-observé)) ; WinJS ([cloné dans `_upstream`](../../README.md)) reste une référence de comportement, pas de look ni de dépendance.
 
 ## Plan v1 — React + Fluent UI v9
 
@@ -109,12 +111,17 @@ Le protocole reste identique, donc seul le rendu change :
 | effort initial | faible (écosystème) | faible mais moins balisé |
 | parité rendu | — | **mêmes composants** via les WC |
 
-## Ordre logique (cohérent avec la roadmap)
+## Étapes du front
 
-1. **Runner de tests headless** (fait) — l'interpréteur + les fonctions à effets, **sans aucun front**. Valide le dur.
-2. **Protocole** figé, et le runtime de dev qui le sert (fait : étape 3 de la [roadmap](../ROADMAP.md), [protocol.md](protocol.md)).
-3. **v1 React/Fluent** sur le protocole — démontre `pp apps preview`.
-4. **v2 htmx** sur le même protocole — si le low-tech a du sens une fois la valeur prouvée.
+Ordre logique, cohérent avec la [roadmap](../ROADMAP.md) (étape 4). Les deux premiers points sont faits : le runner de tests headless a validé le dur sans front, et le protocole est figé, servi par le runtime de dev ([protocol.md](protocol.md)). La suite, dans l'ordre — chaque tranche est démontrable sur la fixture `engine/tests/fixtures/apps/Runtime` :
+
+1. **Squelette + tranche verticale minimale** (plan v1) : projet React + `@fluentui/react-components`, client WS, store miroir + `useSyncExternalStore`, registre et `<ControlRenderer>` ; position absolue, textes, couleurs ; un clic aller-retour (`select` → lot → re-render). Contrôles suffisants : Screen, Rectangle, Label, Classic/Button, Classic/TextInput, Icon.
+2. **Layout de l'app** : dépend du comblement côté moteur ([ROADMAP, À combler](../ROADMAP.md#à-combler), « Layout de l'app ») : mode et dimensions de conception dans le message `screen`, conteneur à l'échelle en Fixe, `viewport` en Réactif. À faire tôt pour ne pas coder le positionnement deux fois.
+3. **Interaction complète** : saisie (`TriggerOutput`/`DelayOutput`, frappes fusionnées, focus préservé quand les props changent), sélection de ligne de galerie, `viewport`/pagination au défilement, navigation multi-écrans, état `busy`.
+4. **Layouts composés** : GroupContainer (auto-layout horizontal/vertical/stack/grid), Gallery (template répété, hauteur variable), Form/DataCard (colonnes, FluidGrid), DataTable. Le morceau jugé le plus difficile — prévoir des relevés dans Studio au fur et à mesure.
+5. **Contrôles modernes** : mapping quasi 1:1 vers Fluent v9, registre à compléter ; thème (valeurs du thème choisi, [À combler](../ROADMAP.md#à-combler)).
+6. **Look des classiques** : fiche de relevé par contrôle contre le player, CSS brut au plus près des mesures ; le sous-ensemble rendu suit la [liste indicative](#rendu), qui variera selon les apps cibles.
+7. **Intégration** : le front servi par le runtime de dev (une commande `preview`), puis seulement, si la valeur est prouvée, la v2 htmx comme second consommateur du protocole (pas une réécriture : mêmes Fluent WC).
 
 ## Ouverture / à vérifier avant d'en faire un argument
 
