@@ -141,6 +141,7 @@ sealed partial class Runtime
                 var at = await SelectedRowAsync(g);
                 return at > 0 ? Copy(SelectedRecord(g, copied[at - 1], at, type)) : FormulaValue.NewBlank(type);
             case "AllItems":
+                if (Paged(g) && type is TableType paged) return FormulaValue.NewTable(paged.ToRecord(), (await LinesAsync(g)).Records.Select(r => Conform(r, paged.ToRecord())));
                 return await ItemsAsync(g) is { } table ? Coerce(table, type) : FormulaValue.NewBlank(type);
             case "AllItemsCount":
                 return FormulaValue.New((double)(await LinesAsync(g)).Count);

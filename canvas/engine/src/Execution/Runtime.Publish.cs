@@ -64,8 +64,12 @@ sealed partial class Runtime
     public async Task ViewportAsync(string key, int from, int count)
     {
         _windows[key] = (Math.Max(0, from), Math.Max(0, count));
-        // Lignes de la galerie relues à la fin de l'action
-        if (_published.TryGetValue((Part.Rows, key), out var spot)) spot.Cell = null;
+        // Lignes de la galerie relues à la fin de l'action ; galerie paginée : la suite si la fenêtre approche de la fin
+        if (_published.TryGetValue((Part.Rows, key), out var spot))
+        {
+            spot.Cell = null;
+            LoadMore(spot.Element, from + count);
+        }
         await SettleAsync();
     }
 

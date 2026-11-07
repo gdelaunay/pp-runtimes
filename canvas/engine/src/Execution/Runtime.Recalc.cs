@@ -22,6 +22,8 @@ sealed partial class Runtime
         // Lignes de la table (Items d'une galerie), gardées avec la cellule : une collection est modifiée sur place, sa cellule
         // est recalculée à chaque écriture
         public Lines? Lines { get; set; }
+        // Lignes chargées d'une galerie paginée (Runtime.Controls : pagination)
+        public Lines? Page { get; set; }
     }
 
     readonly Dictionary<string, Cell> _cells = new(StringComparer.Ordinal);

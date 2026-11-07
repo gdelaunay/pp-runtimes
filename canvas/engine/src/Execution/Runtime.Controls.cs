@@ -43,6 +43,7 @@ sealed partial class Runtime
         _forms.Clear();
         _entries.Clear();
         _committed.Clear();
+        _loaded.Clear();
         ResetTimers();
     }
 
@@ -185,13 +186,49 @@ sealed partial class Runtime
 
     async Task<TableValue?> ItemsAsync(Element e) => await FormulaCellAsync(e, "Items", rowScope: false) as TableValue;
 
-    // Lignes de Items, gardées avec sa cellule (identités et positions calculées une fois par valeur de Items)
+    // Lignes de Items, gardées avec sa cellule (identités et positions calculées une fois par valeur de Items) ; galerie sur une
+    // source déléguée : les lignes chargées seulement
     async Task<Lines> LinesAsync(Element e)
     {
         var table = await ItemsAsync(e);
+        var loaded = Paged(e) ? LoadedRows(e) : int.MaxValue;
         if (_fresh || !_cells.TryGetValue("=" + await KeyAsync(e, "Items"), out var cell) || !ReferenceEquals(cell.Value, table))
-            return new Lines(this, Rows(table));
-        return cell.Lines ??= new Lines(this, Rows(table));
+            return new Lines(this, [.. Rows(table).Take(loaded)]);
+        var all = cell.Lines ??= new Lines(this, Rows(table));
+        if (loaded >= all.Count) return all;
+        return cell.Page is { } page && page.Count == loaded ? page : cell.Page = new Lines(this, [.. all.Records.Take(loaded)]);
+    }
+
+    // ---- Pagination ----
+
+    // Galerie sur une source déléguée (table Dataverse ou d'un connecteur tabulaire lue par Items) : 100 lignes chargées, puis
+    // 100 de plus quand la fenêtre approche de la fin (vérifié dans Power Apps : fiche-saisie.md, cas 13)
+    const int PageSize = 100, PageMargin = 20;
+    readonly Dictionary<string, int> _loaded = new(StringComparer.Ordinal);
+    readonly Dictionary<string, bool> _paged = new(StringComparer.Ordinal);
+
+    bool Paged(Element g)
+    {
+        if (_paged.TryGetValue(g.Name, out var known)) return known;
+        if (!IsGallery(g) || Formula(g, "Items") is not { } text) return _paged[g.Name] = false;
+        var scan = new PurityScan();
+        _engine.Parse(text, Options(false)).Root.Accept(scan);
+        return _paged[g.Name] = scan.Names.Any(_types.Tables.ContainsKey);
+    }
+
+    // Lignes chargées ; la cellule qui les lit dépend de l'atome p:<galerie>
+    int LoadedRows(Element g)
+    {
+        Track("p:" + g.Name);
+        return _loaded.GetValueOrDefault(g.Name, PageSize);
+    }
+
+    // Fenêtre qui approche de la fin des lignes chargées : 100 de plus
+    void LoadMore(Element g, int end)
+    {
+        if (!Paged(g) || end < _loaded.GetValueOrDefault(g.Name, PageSize) - PageMargin) return;
+        _loaded[g.Name] = _loaded.GetValueOrDefault(g.Name, PageSize) + PageSize;
+        Invalidate("p:" + g.Name);
     }
 
     static List<RecordValue> Rows(TableValue? table) => table?.Rows.Where(r => r.IsValue).Select(r => r.Value).ToList() ?? [];
