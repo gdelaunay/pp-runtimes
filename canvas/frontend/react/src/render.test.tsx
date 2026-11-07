@@ -84,10 +84,16 @@ describe('projection d un lot du runtime', () => {
     expect(html()).toContain('background:#ffffff');
   });
 
-  it('dimensions de l app : défaut en attendant le moteur', () => {
-    expect(html()).toContain('640 × 1136'); // App.Width et App.Height à null (étape 2)
-    store.apply({ ack: 0, busy: false, props: { 'App.Width': 700, 'App.Height': 400 } });
-    expect(html()).toContain('700 × 400');
+  it('la sous-fenêtre porte le layout publié au démarrage', () => {
+    expect(html()).toContain('Fixe');
+    expect(html()).toContain('640 × 1136');
+    store.apply({
+      ack: 0,
+      busy: false,
+      app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false },
+    });
+    expect(html()).toContain('Réactif');
+    expect(html()).toContain('800 × 600');
   });
 
   it('valeur en erreur : affichée comme telle', () => {

@@ -30,7 +30,7 @@ Rendu d'une canvas app servie par le runtime de dev ([protocole](protocol.md)). 
 - **Galeries** : le modèle (enfants de la galerie) est répété pour chaque identité de `rows` ; valeurs par ligne sous `contrôle.Propriété#ligne` ; ligne sélectionnée : `selected`.
 - **Conteneurs à disposition automatique** : propriétés `autoLayoutInputs` et `gridLayoutInputs` du catalogue pour leurs enfants.
 - **Composants** : contrôles de `screen.components`, valeurs préfixées par l'instance.
-- **Layout de l'app** : le viewport de l'app est une sous-fenêtre de la page, redimensionnable (poignées, px, presets d'appareils comme le preview de Studio), pas la fenêtre du navigateur. Fixe (`DocumentLayoutScaleToFit`, défaut) : le canvas de conception est mis à l'échelle dans la sous-fenêtre (`transform: scale`, letterbox si `MaintainAspectRatio`). Réactif : pas d'échelle, la taille de la sous-fenêtre est envoyée au moteur. Le mode et les dimensions de conception arrivent dans un champ `app` du message de démarrage. Côté moteur, rien de cela n'existe encore ([ROADMAP, À combler](../ROADMAP.md#à-combler)) : le front se rabat sur 640 × 1136.
+- **Layout de l'app** : fait ([`frame.tsx`](react/src/frame.tsx), [`scale.ts`](react/src/scale.ts)). La sous-fenêtre de l'app est redimensionnable (poignées natives, px, presets d'appareils), pas la fenêtre du navigateur. Fixe : le canvas de conception est mis à l'échelle (`scale`, letterbox si `maintainAspectRatio`, étiré sinon). Réactif : pas d'échelle, la taille de la sous-fenêtre est envoyée en `resize` (différée de 150 ms pendant un glisser). Le moteur tient `App.Width/Height` (dimensions de conception en Fixe, taille rapportée en Réactif) et `Screen.Width/Height` avec. Reste : `App.Size`, `Screen.Size` et `Screen.Orientation` (seuils à relever dans Studio), et la zone `ShowStatusBar`.
 
 ### Registre
 
@@ -95,7 +95,7 @@ L'`id` est la cible du contrôle (`Label1`, dans une galerie `lblNom#@3`, à éc
 Chaque tranche est démontrable sur la fixture `Runtime`.
 
 1. **Squelette** : client WS, store, registre, position absolue, textes, couleurs, clic aller-retour ; Screen, Rectangle, Label, Classic/Button, Classic/TextInput, Classic/Icon. Fait.
-2. **Layout de l'app** ([Rendu](#rendu)) : après le comblement côté moteur. À faire tôt pour ne pas coder le positionnement deux fois.
+2. **Layout de l'app** ([Rendu](#rendu)) : fait — sous-fenêtre redimensionnable, échelle en Fixe, `resize` en Réactif, dimensions publiées par le moteur. Restent `App.Size`, `Screen.Size`, `Screen.Orientation` et la zone `ShowStatusBar`.
 3. **Interaction complète** : saisie (`TriggerOutput`/`DelayOutput`, focus préservé), sélection de ligne de galerie, `viewport` au défilement, navigation, état `busy`. Reste du squelette : `DelayOutput` n'est pas géré (une frappe = un `input`) ; après une reconnexion, un champ peut garder sa valeur locale jusqu'à la réponse suivante.
 4. **Layouts composés** : GroupContainer (auto-layout horizontal/vertical/stack/grid), Gallery (hauteur variable), Form/DataCard (colonnes, FluidGrid), DataTable. Le plus difficile : relevés dans Studio au fur et à mesure.
 5. **Contrôles modernes** : registre Fluent v9 ; thème de l'app ([À combler](../ROADMAP.md#à-combler)).
@@ -104,5 +104,6 @@ Chaque tranche est démontrable sur la fixture `Runtime`.
 
 ## À vérifier
 
+- *Échelle en Fixe* : échelle uniforme avec letterbox quand `maintainAspectRatio` est vrai, étirement sur chaque axe sinon, et centrage du canvas — déduit du player, pas encore mesuré dans Studio. Idem du délai de 150 ms avant `resize` en Réactif (choix du front, pour ne pas noyer l'hôte pendant un glisser). Les tests portent sur les fonctions pures et le DOM : jsdom n'a pas de moteur de rendu.
 - *Fluent WC et les contrôles modernes* : les Web Components couvrent-ils tout ce que React v9 couvre ? À lister avant de promettre la v2.
 - *Licence* : Fluent UI est MIT ; les contrôles Power Apps eux-mêmes (rendu propriétaire, connecteurs, service) sont hors périmètre.

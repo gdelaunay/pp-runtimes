@@ -24,11 +24,22 @@ export interface ScreenTree {
   components: Record<string, ScreenElement[]>;
 }
 
+/** Réglages d'affichage de l'app, publiés au démarrage (`app`). */
+export interface Layout {
+  /** Fixed : le canvas de conception est mis à l'échelle dans la sous-fenêtre. Responsive : ses dimensions suivent la sous-fenêtre. */
+  mode: 'Fixed' | 'Responsive';
+  width: number;
+  height: number;
+  maintainAspectRatio: boolean;
+  showStatusBar: boolean;
+}
+
 /** Message du runtime vers l'UI. */
 export interface Batch {
   ack: number | null;
   busy: boolean;
   error?: string;
+  app?: Layout;
   screen?: ScreenTree;
   rows?: Record<string, string[]>;
   selected?: Record<string, string[]>;
@@ -41,7 +52,8 @@ export type EventFields =
   | { change: string }
   | { select: string }
   | { pick: string; ids: string[] }
-  | { viewport: string; from: number; count: number };
+  | { viewport: string; from: number; count: number }
+  | { resize: { width: number; height: number } };
 
 /** Message de l'UI vers le runtime : `seq` croissant, renvoyé dans `ack`. */
 export type Event = { seq: number } & EventFields;

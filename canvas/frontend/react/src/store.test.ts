@@ -74,6 +74,14 @@ describe('store miroir', () => {
     expect(store.getStatus().error).toBeNull();
   });
 
+  it('le layout de l app arrive au démarrage et reste', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false } });
+    expect(store.getStatus().layout).toMatchObject({ mode: 'Responsive', width: 800 });
+    apply(store, { ack: 1, busy: false, props: { 'txtNom.Text': 'a' } });
+    expect(store.getStatus().layout?.mode).toBe('Responsive');
+  });
+
   it('numérote chaque cible au lot qui la touche', () => {
     const store = new Store();
     apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'a', 'cmpA/lbl.Text#@1': 'b' }, rows: { galItems: ['@1'] } });

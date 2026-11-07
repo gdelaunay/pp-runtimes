@@ -88,6 +88,7 @@ export const PROPS: Record<string, unknown> = {
 export const START: Batch = {
   ack: 0,
   busy: false,
+  app: { mode: 'Fixed', width: 640, height: 1136, maintainAspectRatio: true, showStatusBar: false },
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
   props: PROPS as Batch['props'],
 };

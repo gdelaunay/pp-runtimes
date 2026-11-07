@@ -68,6 +68,11 @@ export class Client {
     return this.send({ viewport: gallery, from, count });
   }
 
+  /** Taille de la sous-fenêtre de l'app, seulement utile en Réactif : elle alimente `App.Width/Height`. */
+  resize(width: number, height: number): number {
+    return this.send({ resize: { width, height } });
+  }
+
   /** Ferme sans se reconnecter (fin de vie du front, test). */
   close(): void {
     this.closed = true;

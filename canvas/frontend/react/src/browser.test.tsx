@@ -67,7 +67,7 @@ describe('montage dans le DOM', () => {
     socket.emit(START);
 
     const seen = (text: string) => root.innerHTML.includes(text);
-    const field = () => root.querySelector('input') as HTMLInputElement;
+    const field = () => root.querySelector('input[type="text"]') as HTMLInputElement; // les champs du chrome sont en number
     await until('écran rendu', () => seen('Tâches (2)'));
     expect(field().value).toBe('Nouvelle');
     expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
@@ -85,8 +85,8 @@ describe('montage dans le DOM', () => {
     expect(root.querySelector('#lblTitre')?.textContent).toContain('Tâches (2)');
     expect(document.getElementById('cmpA/lblValeur')?.textContent).toBe('10');
 
-    // Clic sur le premier bouton des sources : btnAjouter.
-    const button = root.querySelector('button');
+    // Clic sur le bouton de l'app (les boutons du chrome de la sous-fenêtre sont avant lui dans le DOM).
+    const button = root.querySelector('#btnAjouter');
     expect(button?.textContent).toBe('Ajouter');
     button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await until('select parti', () => socket.sent.length === 1);
@@ -117,6 +117,11 @@ describe('montage dans le DOM', () => {
     // Une entrée changée par l'app (ici `Reset`, publié sur l'ack du clic) remplace la saisie.
     socket.emit({ ack: 4, busy: false, props: { 'txtNom.Text': '' } });
     await until('saisie remplacée', () => field().value === '');
+
+    // En Réactif, la taille de la sous-fenêtre est rapportée au moteur (après le délai du glisser).
+    socket.emit({ ack: 5, busy: false, app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false } });
+    await until('resize envoyé', () => socket.sent.some((message) => 'resize' in message));
+    expect(socket.sent.at(-1)?.resize).toBeTruthy();
 
     tree.unmount();
     root.remove();
