@@ -77,10 +77,10 @@ sealed partial class Runtime
             }
         }
 
-        CallNode Query(Plan plan) => new(plan.Table.IRContext, new QueryFunction(runtime, plan, null, null), [plan.Table, .. plan.Values]);
+        CallNode Query(Plan plan) => new(plan.Table.IRContext, new QueryFunction(plan, null, null), [plan.Table, .. plan.Values]);
 
         CallNode Aggregated(CallNode call, Plan plan, Aggregate aggregate, string? column) =>
-            new(call.IRContext, new QueryFunction(runtime, plan, aggregate, column), [plan.Table, .. plan.Values]);
+            new(call.IRContext, new QueryFunction(plan, aggregate, column), [plan.Table, .. plan.Values]);
 
         // Table Dataverse (clé primaire connue), ou requête déléguée à laquelle composer
         Plan? PlanOf(IntermediateNode node) => node switch
@@ -292,7 +292,7 @@ sealed partial class Runtime
     }
 
     // __Query(T, valeurs…) : lignes de la requête, lues dans la source de T ; __Aggregate : leur agrégat
-    sealed class QueryFunction(Runtime runtime, Plan plan, Aggregate? aggregate, string? column)
+    sealed class QueryFunction(Plan plan, Aggregate? aggregate, string? column)
         : BuiltinFunction(aggregate == null ? "__Query" : "__Aggregate", _ => "__Query", FunctionCategories.Table,
             aggregate == null ? DType.EmptyTable : DType.Number, 0, 1, int.MaxValue),
           IFunctionInvoker

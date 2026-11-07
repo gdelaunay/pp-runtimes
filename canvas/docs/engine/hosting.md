@@ -26,5 +26,4 @@ Vers l'UI : vide → `null`, erreur → `{"error": …}`, texte, nombre, boolée
 ## Limites
 
 - Pas de rendu : une UI se branche sur `/ws` ([frontend](../../frontend/README.md)).
-- Contrôle d'un composant dans une ligne de galerie : pas ciblable par un événement.
 - Sources lues au lancement : relancer après une modification.

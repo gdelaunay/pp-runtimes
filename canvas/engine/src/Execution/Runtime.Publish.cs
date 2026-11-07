@@ -8,9 +8,10 @@ using PpCanvas.Model;
 namespace PpCanvas.Execution;
 
 // Lot envoyé à l'UI après une action. Screen : nouvel écran (le lot porte alors tout l'écran). Rows : identités des lignes de
-// chaque galerie dans l'ordre de Items (clé : galerie et lignes des galeries englobantes, galSous#@1). Selected : identité de la
-// ligne sélectionnée. Props : valeurs des propriétés qui se rendent, par clé de cellule (lblNom.Text#@3)
-sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string?> Selected, Dictionary<string, FormulaValue> Props)
+// chaque galerie et de chaque liste dans l'ordre de Items (clé : galerie ou liste, et lignes des galeries englobantes,
+// galSous#@1). Selected : identités des lignes sélectionnées (une pour une galerie, plusieurs pour une liste à choix
+// multiple). Props : valeurs des propriétés qui se rendent, par clé de cellule (lblNom.Text#@3)
+sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string[]> Selected, Dictionary<string, FormulaValue> Props)
 {
     public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0;
 }
@@ -110,7 +111,7 @@ sealed partial class Runtime
         foreach (var e in elements.Where(e => Container(e) == gallery))
         {
             await DiscoverElementAsync(e, inRows: false, into, batch);
-            if (IsGallery(e)) await DiscoverGalleryAsync(e, elements, into, batch);
+            if (IsGallery(e) || IsList(e)) await DiscoverLinesAsync(e, elements, into, batch);
             if (Definition(e) is { } def)
                 await InInstanceAsync(e, async () =>
                 {
@@ -123,23 +124,37 @@ sealed partial class Runtime
     // Galerie dont les lignes contiennent l'élément
     string? Container(Element e) => (IsGallery(e) ? OuterGallery(e) : GalleryOf(e))?.Name;
 
-    // Lignes de la galerie, ligne sélectionnée, puis le contenu des lignes visibles
-    async Task DiscoverGalleryAsync(Element g, List<Element> elements, Dictionary<(Part, string), Spot> into, Publication? batch)
+    // Lignes d'une galerie ou d'une liste, lignes sélectionnées ; galerie : puis le contenu des lignes visibles
+    async Task DiscoverLinesAsync(Element g, List<Element> elements, Dictionary<(Part, string), Spot> into, Publication? batch)
     {
         var lines = await LinesAsync(g);
-        var key = await SelectionKeyAsync(g);
+        var key = await LinesKeyAsync(g);
         var rows = Add(into, new Spot(Part.Rows, g, "Items", null, [.. _walk], [.. _instances], key, "=" + await KeyAsync(g, "Items")));
         rows.Cell = _cells.GetValueOrDefault(rows.CellKey);
         rows.Text = string.Join('\u0001', lines.Ids);
-        rows.Visible = Visible(key, lines);
+        rows.Visible = IsGallery(g) ? Visible(key, lines) : [];
         batch?.Rows[key] = lines.Ids;
 
         var selected = Add(into, new Spot(Part.Selected, g, "Selected", null, [.. _walk], [.. _instances], key, ""));
-        var id = lines.IdAt(await SelectedRowAsync(g));
-        selected.Text = id ?? "";
-        batch?.Selected[key] = id;
+        var ids = await SelectedIdsAsync(g);
+        selected.Text = string.Join('\u0001', ids);
+        batch?.Selected[key] = ids;
 
         foreach (var visible in rows.Visible) await DiscoverRowAsync(g, lines.IndexOf(visible), visible, elements, into, batch);
+    }
+
+    // Clé des lignes d'une galerie (galerie et lignes des galeries qui l'englobent) ou d'une liste (comme ses propriétés, sans
+    // propriété : cmpA/ddStatut#@3)
+    async Task<string> LinesKeyAsync(Element e) => IsGallery(e) ? await SelectionKeyAsync(e) : await KeyAsync(e, null);
+
+    // Identités des lignes sélectionnées : celle d'une galerie ; celles d'une liste (ligne de Items de même valeur)
+    async Task<string[]> SelectedIdsAsync(Element e)
+    {
+        var lines = await LinesAsync(e);
+        if (IsGallery(e)) return lines.IdAt(await SelectedRowAsync(e)) is { } id ? [id] : [];
+        return [.. (await SelectionAsync(e))
+            .Select(r => lines.Records.FindIndex(x => ReferenceEquals(x, r)) is var i and >= 0 ? i : lines.Records.FindIndex(x => Same(r, x)))
+            .Where(i => i >= 0).Select(i => lines.Ids[i])];
     }
 
     async Task DiscoverRowAsync(Element g, int row, string id, List<Element> elements, Dictionary<(Part, string), Spot> into, Publication? batch)
@@ -175,11 +190,10 @@ sealed partial class Runtime
         }
     }
 
-    // Propriété affichée par l'UI : pas les records et tables (Items, Selected, AllItems d'une galerie : publiés par Rows et
-    // Selected ; Item d'un formulaire), sauf les choix d'une liste
+    // Propriété affichée par l'UI : pas les records et tables (Items, Selected, AllItems d'une galerie, Selected, SelectedItems
+    // d'une liste : publiés par Rows et Selected ; Item d'un formulaire), sauf Items d'une liste (textes de ses choix)
     static bool Rendered(Element e, string property, FormulaType type) =>
-        type is not (RecordType or TableType)
-        || e.Control != null && Selections.ContainsKey(e.Control) && property is "Items" or "Selected" or "SelectedItems";
+        type is not (RecordType or TableType) || IsList(e) && property == "Items";
 
     static Spot Add(Dictionary<(Part, string), Spot> into, Spot spot) => into[(spot.Part, spot.Key)] = spot;
 
@@ -219,10 +233,11 @@ sealed partial class Runtime
         {
             if (spot.Part == Part.Selected)
             {
-                var id = (await LinesAsync(spot.Element)).IdAt(await SelectedRowAsync(spot.Element));
-                if ((id ?? "") == spot.Text) return;
-                spot.Text = id ?? "";
-                batch.Selected[spot.Key] = id;
+                var ids = await SelectedIdsAsync(spot.Element);
+                var selected = string.Join('\u0001', ids);
+                if (selected == spot.Text) return;
+                spot.Text = selected;
+                batch.Selected[spot.Key] = ids;
                 return;
             }
             var value = await PropertyAsync(spot.Element, spot.Property, spot.Type!);
@@ -235,7 +250,8 @@ sealed partial class Runtime
         if (!found) _published.Remove((spot.Part, spot.Key));
     }
 
-    // Lignes de la galerie : nouvel ordre publié ; lignes sorties de la fenêtre retirées avec leurs valeurs, lignes entrées parcourues
+    // Lignes d'une galerie ou d'une liste : nouvel ordre publié ; galerie : lignes sorties de la fenêtre retirées avec leurs
+    // valeurs, lignes entrées parcourues
     async Task RefreshRowsAsync(Spot spot, Publication batch)
     {
         var found = await InSpotAsync(spot, async () =>
@@ -249,6 +265,7 @@ sealed partial class Runtime
                 spot.Text = text;
                 batch.Rows[spot.Key] = lines.Ids;
             }
+            if (!IsGallery(g)) return;
             var visible = Visible(spot.Key, lines);
             var gone = spot.Visible.Except(visible).ToHashSet(StringComparer.Ordinal);
             if (gone.Count > 0) Drop(spot.Rows, g, gone);

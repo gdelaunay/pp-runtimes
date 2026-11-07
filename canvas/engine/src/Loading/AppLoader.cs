@@ -10,7 +10,7 @@ sealed class AppLoader
 {
     // Propriétés de l'App lisibles hors catalogue (App.Width…)
     static readonly (string Name, string Type)[] AppOutputs =
-        [("Width", "Number"), ("Height", "Number"), ("Size", "Number"), ("DesignWidth", "Number"), ("DesignHeight", "Number"), ("Theme", "Record")];
+        [("Width", "Number"), ("Height", "Number"), ("Size", "Number"), ("DesignWidth", "Number"), ("DesignHeight", "Number"), ("Theme", "Theme")];
 
     // DataType des propriétés personnalisées → type du catalogue (Screen, Record, Table, média : non typés)
     static readonly Dictionary<string, string> ComponentTypes = new()

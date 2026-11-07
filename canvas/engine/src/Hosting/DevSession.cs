@@ -1,7 +1,7 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : frontend/README.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
-// {seq, viewport, from, count}. Descendant : {ack, busy, error?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// {seq, pick, ids}, {seq, viewport, from, count}. Descendant : {ack, busy, error?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Diagnostics;
 using System.Text.Json.Nodes;
@@ -88,6 +88,8 @@ sealed class DevSession
         if (Text("input") is { } input) return await _runtime.InputAsync(input, JsonValues.FromJson(message["value"]));
         if (Text("change") is { } change) return await _runtime.ChangeAsync(change);
         if (Text("select") is { } select) return await _runtime.SelectAsync(select);
+        if (Text("pick") is { } pick)
+            return await _runtime.PickAsync(pick, message["ids"] is JsonArray ids ? [.. ids.Select(id => id?.GetValue<string>() ?? "")] : []);
         if (Text("viewport") is not { } viewport) return "message inconnu";
         await _runtime.ViewportAsync(viewport, Number("from"), Number("count"));
         return null;
@@ -111,8 +113,9 @@ sealed class DevSession
             foreach (var (key, value) in batches.SelectMany(part)) merged[key] = value;
             return merged;
         }
-        var rows = Merge(b => b.Rows.Select(r => (r.Key, (JsonNode?)new JsonArray([.. r.Value.Select(id => (JsonNode)id)]))));
-        var selected = Merge(b => b.Selected.Select(s => (s.Key, (JsonNode?)s.Value)));
+        static JsonNode? Ids(string[] ids) => new JsonArray([.. ids.Select(id => (JsonNode)id)]);
+        var rows = Merge(b => b.Rows.Select(r => (r.Key, Ids(r.Value))));
+        var selected = Merge(b => b.Selected.Select(s => (s.Key, Ids(s.Value))));
         var props = Merge(b => b.Props.Select(p => (p.Key, JsonValues.ToJson(p.Value))));
         if (rows.Count > 0) message["rows"] = rows;
         if (selected.Count > 0) message["selected"] = selected;

@@ -65,6 +65,8 @@ sealed partial class Runtime
             return CurrentScreen != null && type is RecordType screen ? new ControlRecord(this, _elements[CurrentScreen], screen) : FormulaValue.NewBlank(type);
         }
         if (e.Kind == ElementKind.Screen && property == "Name") return FormulaValue.New(e.Name);
+        // Thème de l'app sans formule : le thème par défaut
+        if (e.Kind == ElementKind.App && property == "Theme" && Formula(e, property) == null) return _types.ThemeValue("PowerAppsTheme");
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;
         if (IsForm(e) && await FormPropertyAsync(e, property, type) is { } f) return f;
         if (property == "Valid" && IsCard(e)) return FormulaValue.New(await CardValidAsync(e));
@@ -80,11 +82,11 @@ sealed partial class Runtime
 
     // Clé d'une valeur saisie, et d'une cellule : contrôle et propriété, identité des lignes en cours des galeries qui l'englobent
     // (« #<id>#<id> » dans une galerie imbriquée : une saisie suit son enregistrement), instance pour un contrôle de composant
-    async Task<string> KeyAsync(Element e, string property)
+    async Task<string> KeyAsync(Element e, string? property)
     {
         var rows = "";
-        foreach (var g in Enclosing(e, property)) rows = $"#{await RowKeyAsync(g)}{rows}";
-        var key = $"{e.Name}.{property}{rows}";
+        foreach (var g in Enclosing(e, property ?? "")) rows = $"#{await RowKeyAsync(g)}{rows}";
+        var key = property == null ? e.Name + rows : $"{e.Name}.{property}{rows}";
         return CurrentInstance(e) is { } instance ? $"{instance.Name}/{key}" : key;
     }
 
@@ -178,6 +180,8 @@ sealed partial class Runtime
     }
 
     // ---- Listes de choix ----
+
+    static bool IsList(Element e) => e.Control != null && Selections.ContainsKey(e.Control);
 
     async Task<TableValue?> ItemsAsync(Element e) => await FormulaCellAsync(e, "Items", rowScope: false) as TableValue;
 

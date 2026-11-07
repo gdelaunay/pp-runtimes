@@ -31,8 +31,36 @@ static class Types
         "Blob" => FormulaType.Blob,
         _ when type.StartsWith("Enum:") && enums.TryGetValue(type[5..], out var os) => os.FormulaType,
         "Enum:ErrorKind" => ErrorKindType,
+        "Theme" => Theme(enums),
         _ => Opaque,
     };
+
+    // Thème moderne (App.Theme, PowerAppsTheme) : nom, police, rampe de 16 couleurs et couleur du texte sur Primary (doc
+    // Microsoft : « Use modern themes in canvas apps »)
+    public static RecordType Theme(IReadOnlyDictionary<string, OptionSet> enums) => RecordType.Empty()
+        .Add("Name", FormulaType.String)
+        .Add("Font", enums.TryGetValue("Font", out var font) ? font.FormulaType : FormulaType.String)
+        .Add("Colors", ThemeColors.Aggregate(RecordType.Empty(), (record, slot) => record.Add(slot.Name, FormulaType.Color)));
+
+    // Valeurs fixes en attendant le vrai thème de l'app : rampe de marque par défaut de Fluent UI, police Segoe UI
+    static readonly (string Name, string Hex)[] ThemeColors =
+    [
+        ("Darker70", "061724"), ("Darker60", "082338"), ("Darker50", "0a2e4a"), ("Darker40", "0c3b5e"), ("Darker30", "0e4775"),
+        ("Darker20", "0f548c"), ("Darker10", "115ea3"), ("Primary", "0f6cbd"), ("Lighter10", "2886de"), ("Lighter20", "479ef5"),
+        ("Lighter30", "62abf5"), ("Lighter40", "77b7f7"), ("Lighter50", "96c6fa"), ("Lighter60", "b4d6fa"), ("Lighter70", "cfe4fa"),
+        ("Lighter80", "ebf3fc"), ("PrimaryForeground", "ffffff"),
+    ];
+
+    public static RecordValue ThemeValue(string name, IReadOnlyDictionary<string, OptionSet> enums)
+    {
+        var type = Theme(enums);
+        FormulaValue font = enums.TryGetValue("Font", out var fonts) && fonts.TryGetValue(new DName("Segoe UI"), out var segoe)
+            ? segoe : FormulaValue.New("Segoe UI");
+        var colors = FormulaValue.NewRecordFromFields(ThemeColors.Select(c =>
+            new NamedValue(c.Name, FormulaValue.New(System.Drawing.Color.FromArgb(Convert.ToInt32("ff" + c.Hex, 16))))));
+        return FormulaValue.NewRecordFromFields(type, new NamedValue("Name", FormulaValue.New(name)), new NamedValue("Font", font),
+            new NamedValue("Colors", colors));
+    }
 
     // Enum du moteur (Form.ErrorKind, Errors(T).Error), absent du catalogue des contrôles
     public static readonly FormulaType ErrorKindType = new Engine(new PowerFxConfig()).Check("ErrorKind.None").ReturnType;

@@ -48,6 +48,10 @@ Cases:
   - Name: Set d'un record aux champs différents
     Steps:
       - Assert(v.Nom = "y" && v.Ville = "Brest" && IsBlank(v.Age))
+  - Name: Thème par défaut
+    Steps:
+      - Assert(App.Theme.Name = "PowerAppsTheme" && App.Theme.Colors.Primary = ColorValue("#0f6cbd"), App.Theme.Name)
+      - Assert(lblTitre.Font = Font.'Segoe UI' && txtNom.Font = App.Theme.Font)
   - Name: App.ActiveScreen
     Steps:
       - Assert(App.ActiveScreen.Name = "Accueil", App.ActiveScreen.Name)

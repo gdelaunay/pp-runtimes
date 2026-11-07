@@ -59,10 +59,11 @@ sealed record AppData(
     IReadOnlyList<Connector> Connectors,
     IReadOnlyDictionary<string, IReadOnlyList<string>> OptionSets,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> OptionValues,
-    IReadOnlySet<string> BooleanOptionSets)
+    IReadOnlySet<string> BooleanOptionSets,
+    IReadOnlyList<string> Themes)
 {
     public static readonly AppData Empty = new([], [], new Dictionary<string, IReadOnlyList<string>>(),
-        new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>());
+        new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>(), []);
 }
 
 // Table typée (Columns) : Dataverse, ou liste d'un connecteur tabulaire (Tabular : SharePoint) ; sinon source opaque (Excel,

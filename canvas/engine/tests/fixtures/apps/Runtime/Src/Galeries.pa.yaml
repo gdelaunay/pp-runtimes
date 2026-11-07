@@ -15,6 +15,12 @@ Screens:
                 Control: Classic/TextInput
                 Properties:
                   Default: =""
+            - cmpLigne:
+                Control: CanvasComponent
+                ComponentName: cmpCompteur
+                Properties:
+                  Libelle: =ThisItem.Nom
+                  Pas: =ThisItem.Id
             - btnSupprLigne:
                 Control: Classic/Button
                 Properties:

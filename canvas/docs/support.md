@@ -14,7 +14,7 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 
 ## Listes de choix
 
-`DropDown`, `ComboBox`, `Radio`, `ListBox`, classiques et modernes, `TabList` : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`), première ligne pour une liste déroulante. `SetProperty(dd.Selected, {…})`.
+`DropDown`, `ComboBox`, `Radio`, `ListBox`, classiques et modernes, `TabList` : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`), première ligne pour une liste déroulante. `SetProperty(dd.Selected, {…})`. Depuis une UI : choix par l'identité des lignes de `Items`, puis `OnChange` si la sélection a changé.
 
 ## Galeries
 
@@ -40,6 +40,7 @@ Composants **locaux** : une formule de la définition s'évalue pour l'instance 
 - Entrée : formule de l'instance, sinon `Default` de la définition.
 - `OutputFunction`, `Action` : corps dans la définition. `InputFunction`, `Event` : corps sur l'instance, sinon `Default`.
 - Paramètres en portée ; saisies des contrôles internes propres à chaque instance. `Reset(instance)` efface ces saisies et joue `OnReset`.
+- Instance dans une galerie : ses contrôles internes ont leurs valeurs et leurs saisies propres à chaque ligne.
 
 **Limite** : composants de bibliothèque non pris en charge (instance opaque).
 
@@ -55,6 +56,8 @@ Horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jus
 ## Navigation et app
 
 `App.OnStart`, écran de départ (`App.StartScreen`, sinon le premier), `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `App.ActiveScreen` (`Name` : son nom), formules nommées de `App.Formulas`, `Self`, `Parent`, `User()` et `Param(nom)` d'après `tests/_runtime.yaml`.
+
+- **Thème** : `App.Theme`, `PowerAppsTheme` et les thèmes modernes de l'app sont typés comme dans Studio (`Name`, `Font`, `Colors` : 16 teintes de `Darker70` à `Lighter80`, et `PrimaryForeground`). **Limite** : valeurs fixes pour tous (rampe de marque par défaut de Fluent UI, police Segoe UI), pas celles du thème choisi ; thèmes classiques non gérés.
 
 ## Réactivité
 

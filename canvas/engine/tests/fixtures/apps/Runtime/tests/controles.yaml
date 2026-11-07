@@ -87,6 +87,14 @@ Cases:
       - Set(varDefaut, "b")
       - Set(varDefaut, "a")
       - Assert(txtDefaut.Text = "a", txtDefaut.Text)
+  - Name: Composant dans une ligne de galerie
+    Steps:
+      - Select(galItems, 3)
+      - |-
+        Assert(galItems.Selected.cmpLigne.Affichage = "C : 30", galItems.Selected.cmpLigne.Affichage)
+      - Select(galItems, 1)
+      - |-
+        Assert(galItems.Selected.cmpLigne.Affichage = "A : 10", galItems.Selected.cmpLigne.Affichage)
   - Name: Formulaire en modification
     Steps:
       - Select(galTaches, 2)

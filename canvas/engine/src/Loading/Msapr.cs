@@ -32,9 +32,8 @@ sealed class Msapr(string file)
         var optionValues = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
         var booleanSets = new HashSet<string>(StringComparer.Ordinal);
 
-        // Thèmes modernes (App.Theme = PowerAppsTheme) : noms connus, non typés
-        foreach (var theme in Array(Read("References/ModernThemes.json")?["Themes"]))
-            if (Str(theme?["EntityName"]) is { } name) sources.Add(new DataSource(name, null, null));
+        // Thèmes modernes (App.Theme = PowerAppsTheme) : leurs noms
+        var themes = Array(Read("References/ModernThemes.json")?["Themes"]).Select(t => Str(t?["EntityName"])).OfType<string>().ToList();
 
         var all = Array(Read("References/DataSources.json")?["DataSources"]).OfType<JsonObject>().ToList();
         // Connexion de l'app pour chaque source d'un connecteur tabulaire (Properties.json : LocalConnectionReferences)
@@ -114,7 +113,7 @@ sealed class Msapr(string file)
             sources.Add(new DataSource(name, Str(s["LogicalName"]) ?? Str(meta["LogicalName"]), columns,
                 Str(meta["PrimaryIdAttribute"]), Str(meta["PrimaryNameAttribute"]), Str(s["EntitySetName"])));
         }
-        return new AppData(sources, connectors, optionSets, optionValues, booleanSets);
+        return new AppData(sources, connectors, optionSets, optionValues, booleanSets, themes);
     }
 
     // Valeur par défaut (Defaults) : booléen, choix en libellé (DefaultFormValue -1 : aucune)

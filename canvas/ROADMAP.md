@@ -43,7 +43,8 @@ Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, s
 Manques de parité avec Power Apps, hors étapes, à prendre entre deux (liste complète des limites : [docs/support.md](docs/support.md)) :
 
 - **Relations N:N** : `ManyToManyRelationships` du `.msapr`, `Relate` / `Unrelate`, `ManyToMany` des données de test. Débloqué : DataWorld sert les associations N-N.
-- **Thème** : `App.Theme` n'est pas typé (thèmes modernes : noms connus seulement), les défauts du catalogue qui le lisent sont en erreur (`Font` des contrôles classiques : `App.Theme.Font`). Valeurs fixes en attendant ; le vrai thème (classique, moderne, et sa traduction en thème Fluent) avec le front.
+- **Thème** : `App.Theme` et les thèmes modernes sont typés, avec des valeurs fixes (rampe de marque par défaut de Fluent UI, Segoe UI). Reste, avec le front : les valeurs du thème choisi (`ModernThemes.json`, palette générée), les thèmes classiques, et leur traduction en thème Fluent.
+- **Premier affichage d'un écran** : environ 0,5 s (build Debug) pour une galerie de 50 lignes visibles de 3 contrôles classiques, soit ≈ 7 000 valeurs publiées (≈ 47 propriétés par contrôle, la plupart des défauts constants identiques d'une ligne à l'autre) ; idem quand un tri change les lignes de la fenêtre. Piste : publier une fois par modèle de galerie une valeur identique dans toutes les lignes, et ne pas l'envoyer ligne par ligne. À mesurer en Release avant de toucher au protocole.
 - **Images de l'app** : les médias de l'app (`Image: =logo`) ne sont ni chargés ni servis ; à faire dans le runtime (chargement des médias des sources) et l'hôte (`/media/<nom>`, URL dans la valeur publiée). Une URL ou une data URI passe telle quelle.
 
 ## Plus tard

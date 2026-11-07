@@ -52,7 +52,7 @@ Contenu, origine et mise à jour du catalogue : [reference](reference.md). `Cata
 
 | Entrée | Contenu | Produit |
 |---|---|---|
-| `References/ModernThemes.json` | thèmes | sources opaques |
+| `References/ModernThemes.json` | thèmes | `AppData.Themes` (noms) |
 | `Properties.json` → `LocalConnectionReferences` | connexion par source | `Tabular.Connection` |
 | `References/DataSources.json` | sources, selon `Type` | voir ci-dessous |
 

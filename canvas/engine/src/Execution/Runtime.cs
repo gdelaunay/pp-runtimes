@@ -102,6 +102,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             if (!globals.TryLookupSlot(name, out var slot)) continue;
             var type = globals.GetTypeFromSlot(slot);
             _globalValues.Set(slot, _symbols.TryGetValue(name, out var e) ? new ControlRecord(this, e, (RecordType)type)
+                : _types.Themes.Contains(name) ? _types.ThemeValue(name)
                 : type is TableType table ? _types.Tables.ContainsKey(name) ? DataTable(name, table) : new Collection(this, "v:" + name, table.ToRecord(), [])
                 : FormulaValue.NewBlank(type));
         }

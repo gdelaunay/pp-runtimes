@@ -51,6 +51,9 @@ sealed class AppTypes
     public PowerFxConfig Config { get; }
     // Symboles de l'app : objets globaux, sources, éléments, formules nommées, variables et collections typées
     public SymbolTable Globals { get; }
+    // Thèmes modernes : PowerAppsTheme (thème par défaut) et ceux de l'app
+    public IReadOnlyList<string> Themes => [.. new[] { "PowerAppsTheme" }.Concat(_app.Data.Themes).Distinct()];
+    public RecordValue ThemeValue(string name) => Types.ThemeValue(name, _enums);
     // Variables de contexte de chaque écran
     public IReadOnlyDictionary<string, SymbolTable> Contexts { get; }
     // Tables Dataverse de l'app
@@ -198,8 +201,8 @@ sealed class AppTypes
         if (!final)
         {
             foreach (var name in _opaque) TryAdd(g, name, FormulaType.Deferred);
-            TryAdd(g, "PowerAppsTheme", FormulaType.Deferred);
         }
+        foreach (var theme in Themes) TryAdd(g, theme, Types.Theme(_enums));
         foreach (var e in _app.Elements) TryAdd(g, e.Symbol, Record(e));
         Declare(g, _named, final);
         Declare(g, _globals, final, mutable: true);

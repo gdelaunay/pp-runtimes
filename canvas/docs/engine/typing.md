@@ -74,7 +74,7 @@ Autres éléments : `Enums` (enums canvas absents du catalogue), `AddGlobals` (`
 
 ## Types
 
-- `Property(type, enums)` : type catalogue → `FormulaType` ; inconnu : `Opaque` (`UntypedObject`).
+- `Property(type, enums)` : type catalogue → `FormulaType` ; `Theme` : thème moderne (`Theme`, valeurs fixes : `ThemeValue`) ; inconnu : `Opaque` (`UntypedObject`).
 - `MakeOptionSet(nom, valeurs, boolean?)` : option set (`BooleanOptionSet` : convertible en booléen).
 - `DataSources(sources, optionSets)` : table typée par source, noms d'affichage. Lookups et relations 1-N suivis sur `LinkDepth = 4` niveaux ; types construits d'avance (les types paresseux font boucler `Patch`). Lien vers une table absente ou polymorphe : record ou table vide.
 - Colonne → type : `Image` (`Full`, `Value`), `File` (`FileName`, `Value`), `Choice` → option set, `Choices` → table de `Value`, `Record` / `Table` → d'après `Fields`.

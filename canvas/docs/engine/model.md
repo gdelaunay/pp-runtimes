@@ -31,9 +31,9 @@ Représentation d'une app chargée. Aucune logique : `Loading` le produit, tous 
 
 **Types de propriété et de colonne** : chaînes du catalogue (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Date`, `Image`, `Enum:<nom>`, `Record`, `Table`…), converties en types Power Fx par `Typing/Types`.
 
-**`AppData`** : `Sources`, `Connectors`, `OptionSets` (nom → libellés), `OptionValues` (nom → valeur → libellé), `BooleanOptionSets` (choix Oui/Non).
+**`AppData`** : `Sources`, `Connectors`, `OptionSets` (nom → libellés), `OptionValues` (nom → valeur → libellé), `BooleanOptionSets` (choix Oui/Non), `Themes` (noms des thèmes modernes).
 
-**`DataSource`** : `Name`, `LogicalName`, `Columns` (`null` : source opaque : Excel sans métadonnées, thème), `PrimaryKey`, `PrimaryName`, `EntitySet` (Dataverse), `Tabular` (connecteur tabulaire).
+**`DataSource`** : `Name`, `LogicalName`, `Columns` (`null` : source opaque : Excel sans métadonnées), `PrimaryKey`, `PrimaryName`, `EntitySet` (Dataverse), `Tabular` (connecteur tabulaire).
 
 **`Tabular`** : `Api`, `Dataset`, `Table`, adresse (`BaseUrl`, `Encode`, `KeyQuery`), `Connection` (référence de l'app), capacités de délégation : `Functions` (fonctions de filtre de la source), `Filters` (par colonne), `Sortable`.
 

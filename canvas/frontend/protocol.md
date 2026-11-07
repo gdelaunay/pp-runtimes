@@ -20,8 +20,8 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 | `busy` | toujours | `false` ; un message `{"busy": true}` seul est envoyé quand une action dure plus de 150 ms |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
 | `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
-| `rows` | lignes changées | clé de galerie → identités de **toutes** ses lignes, dans l'ordre de `Items` |
-| `selected` | sélection changée | clé de galerie → identité de la ligne sélectionnée (`null` : galerie vide) |
+| `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes, dans l'ordre de `Items` |
+| `selected` | sélection changée | clé de galerie ou de liste → identités des lignes sélectionnées : une pour une galerie (aucune : galerie vide), plusieurs pour une liste à choix multiple (`ComboBox`) |
 | `props` | valeurs changées | clé de cellule → valeur |
 
 Démarrage (app de test `Runtime`, extrait) :
@@ -58,11 +58,12 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 
 | Clé | Forme | Exemples |
 |---|---|---|
-| cellule (`props`) | `[instance/]élément.Propriété[#ligne…]` | `lblTitre.Text`, `App.Theme`, `Accueil.Fill`, `cmpA/lblValeur.Text`, `lblNom.Text#@3`, `txtSous.Text#@1#@7` |
+| cellule (`props`) | `[instance/]élément.Propriété[#ligne…]` | `lblTitre.Text`, `App.Theme`, `Accueil.Fill`, `cmpA/lblValeur.Text`, `lblNom.Text#@3`, `txtSous.Text#@1#@7`, `cmpLigne/lblValeur.Text#@2` |
 | galerie (`rows`, `selected`) | `galerie[#ligne…]` : identités des lignes des galeries qui l'englobent | `galItems`, `galSous#@1` |
+| liste (`rows`, `selected`) | `[instance/]liste[#ligne…]` | `ddStatut`, `cmpA/ddChoix#@3` |
 | ligne | identité de l'enregistrement : `clé=valeur` (clé primaire d'une table), sinon `@n` | `@3`, `pptst_ppprojetid=6f1c…` |
 
-- Lignes de l'externe à l'interne : `txtSous.Text#@1#@7` est dans la ligne `@7` de `galSous`, elle-même dans la ligne `@1` de la galerie qui l'englobe.
+- Lignes de l'externe à l'interne : `txtSous.Text#@1#@7` est dans la ligne `@7` de `galSous`, elle-même dans la ligne `@1` de la galerie qui l'englobe. Contrôle d'un composant : les lignes des galeries qui englobent l'instance, puis celles des galeries du composant (`cmpLigne/lblValeur.Text#@2` : instance `cmpLigne` dans la ligne `@2`).
 - Une identité est opaque et suit l'enregistrement ([fiche](../docs/fiche-galeries.md)) : un tri, un ajout ou une suppression ne renomme pas les autres lignes, ne renvoie pas leurs valeurs ; seul `rows` change.
 - Propriété d'une galerie : hors de ses lignes (`galItems.Height`), ou par ligne quand sa formule lit `ThisItem` (`galItems.TemplateFill#@3`).
 
@@ -79,7 +80,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | contrôle, écran | son nom |
 | record / table | objet / tableau (profondeur 3) |
 
-Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire), sauf `Items`, `Selected` et `SelectedItems` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…).
+Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`.
 
 ## Messages de l'UI
 
@@ -89,7 +90,8 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 { "seq": 42, "input": "txtNom.Text#@3", "value": "Alph" }
 { "seq": 43, "change": "txtNom#@3" }
 { "seq": 44, "select": "btnOk#@3" }
-{ "seq": 45, "viewport": "galItems", "from": 0, "count": 60 }
+{ "seq": 45, "pick": "cmbTaches", "ids": ["@1", "@2"] }
+{ "seq": 46, "viewport": "galItems", "from": 0, "count": 60 }
 ```
 
 | Message | Effet | Cible |
@@ -97,6 +99,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 | `input` + `value` | saisie seule, sans `OnChange` | clé de cellule de la sortie (`Text`, `Value`, `Checked`, `SelectedDate`…) |
 | `change` | `OnChange`, puis `OnCheck` / `OnUncheck` si la sortie est booléenne | contrôle et lignes, sans propriété |
 | `select` | clic : `OnSelect` du contrôle, qui sélectionne sa ligne ; galerie (`galItems#@3`) : sélectionne la ligne, puis son `OnSelect` | contrôle et lignes |
+| `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé | clé de liste ; `ids` : identités de ses `rows` |
 | `viewport` | lignes visibles d'une galerie : `from` (0 = la première), `count` | clé de galerie |
 
 `value` : texte, nombre, booléen ou `null` ; une date en texte ISO, convertie au type de la propriété.
@@ -130,6 +133,5 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 ## Limites actuelles
 
 - Images : la valeur de la propriété telle quelle (URL ou texte), pas encore servie par le runtime.
-- `Font` des contrôles classiques : en erreur (défaut `App.Theme.Font`, thème non typé par le moteur).
-- Contrôle d'un composant placé dans une ligne de galerie : pas ciblable par un événement.
+- Thème : valeurs fixes (rampe de marque par défaut de Fluent UI, police Segoe UI), pas celles du thème de l'app.
 - Sources lues au lancement du runtime : le relancer après une modification.

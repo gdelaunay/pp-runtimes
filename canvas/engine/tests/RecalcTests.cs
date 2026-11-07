@@ -127,6 +127,42 @@ public class RecalcTests
         Assert.Equal(1d, await Changes());
     }
 
+    // Composant dans une ligne de galerie : ses contrôles internes ligne par ligne (clé : instance, contrôle, ligne), et
+    // ciblables par un événement
+    [Fact]
+    public async Task ComponentInGalleryRow()
+    {
+        var runtime = await Started();
+        var screen = Assert.Single(await Batches(runtime, () => Step(runtime, "Navigate(Galeries)")));
+        var ids = screen.Rows["galItems"];
+        Assert.Equal(["10", "20", "30", "40", "50"], ids.Select(id => screen.Props[$"cmpLigne/lblValeur.Text#{id}"].ToObject()));
+        var selected = Assert.Single(await Batches(runtime, async () => Assert.Null(await runtime.SelectAsync($"cmpLigne/lblValeur#{ids[2]}"))));
+        Assert.Equal([ids[2]], selected.Selected["galItems"]);
+        Assert.Empty(selected.Props);
+    }
+
+    // Listes : lignes de Items et sélection par identité ; choix depuis l'UI (une ligne, plusieurs pour une liste à choix multiple)
+    [Fact]
+    public async Task ListPick()
+    {
+        var runtime = await Started();
+        var screen = Assert.Single(await Batches(runtime, () => Step(runtime, "Navigate(Liste)")));
+        var statuts = screen.Rows["ddStatut"];
+        Assert.Equal([statuts[1]], screen.Selected["ddStatut"]);
+        Assert.Single(screen.Selected["cmbTaches"]);
+        Assert.Contains("ddStatut.Items", screen.Props.Keys);
+        Assert.DoesNotContain("ddStatut.Selected", screen.Props.Keys);
+
+        var picked = Assert.Single(await Batches(runtime, async () => Assert.Null(await runtime.PickAsync("ddStatut", [statuts[0]]))));
+        Assert.Equal([statuts[0]], picked.Selected["ddStatut"]);
+        Assert.Equal("Ouvert", picked.Props["lblStatut.Text"].ToObject());
+
+        var taches = screen.Rows["cmbTaches"];
+        var both = Assert.Single(await Batches(runtime, async () => Assert.Null(await runtime.PickAsync("cmbTaches", taches))));
+        Assert.Equal(taches, both.Selected["cmbTaches"]);
+        Assert.NotNull(await runtime.PickAsync("ddStatut", ["@inconnu"]));
+    }
+
     // Lignes d'une galerie par identité : clic dans une ligne (sa suppression), sélection d'une ligne, saisie dans une galerie
     // imbriquée ; seules les lignes et la valeur changée sont envoyées
     [Fact]
@@ -142,7 +178,7 @@ public class RecalcTests
         Assert.DoesNotContain(removed.Props.Keys, k => k.StartsWith("lblItem.", StringComparison.Ordinal));
 
         var selected = Assert.Single(await Batches(runtime, async () => Assert.Null(await runtime.SelectAsync("galItems#" + ids[3]))));
-        Assert.Equal(ids[3], selected.Selected["galItems"]);
+        Assert.Equal([ids[3]], selected.Selected["galItems"]);
 
         var liste = Assert.Single(await Batches(runtime, () => Step(runtime, "Navigate(Liste)")));
         var projet = liste.Rows.Keys.First(k => k.StartsWith("galSous#", StringComparison.Ordinal));

@@ -33,11 +33,14 @@ sealed partial class Runtime
     static bool OutsideRows(Element g, string property) =>
         property == g.Items || property == "Default" || Formula(g, property)?.Contains("ThisItem") != true;
 
-    // Galeries dont la ligne en cours compte pour la propriété de l'élément, de la plus proche à la plus externe
+    // Galeries dont la ligne en cours compte pour la propriété de l'élément, de la plus proche à la plus externe ; élément d'un
+    // composant : puis celles qui englobent l'instance en cours
     IEnumerable<Element> Enclosing(Element e, string property)
     {
         for (var g = IsGallery(e) && OutsideRows(e, property) ? OuterGallery(e) : GalleryOf(e); g != null; g = OuterGallery(g))
             yield return g;
+        if (CurrentInstance(e) is { } instance)
+            foreach (var g in Enclosing(instance, "")) yield return g;
     }
 
     // Select(contrôle) : son OnSelect. Select(galerie, ligne, contrôle?) : sélectionne la ligne, puis OnSelect du contrôle
@@ -50,7 +53,7 @@ sealed partial class Runtime
             await SelectRowAsync(e, index);
             return await InRowAsync(e.Name, index, () => RunAsync(child ?? e, "OnSelect"));
         }
-        if (GalleryOf(e) is { } g) await SelectRowAsync(g, await RowAsync(g));
+        if ((GalleryOf(e) ?? (CurrentInstance(e) is { } instance ? GalleryOf(instance) : null)) is { } g) await SelectRowAsync(g, await RowAsync(g));
         return await RunAsync(e, "OnSelect");
     }
 

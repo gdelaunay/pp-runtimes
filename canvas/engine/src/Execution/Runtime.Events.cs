@@ -36,6 +36,26 @@ sealed partial class Runtime
         return await ChangeAsync(e, value);
     });
 
+    // Choix dans une liste (DropDown, ComboBox…) : lignes de Items désignées par leur identité (Selected : la première ;
+    // SelectedItems pour une liste à choix multiple), puis OnChange si la sélection a changé
+    public Task<string?> PickAsync(string target, IReadOnlyList<string> ids) => ActAsync(target, false, async (e, _) =>
+    {
+        if (e.Control == null || !Selections.TryGetValue(e.Control, out var list)) return Error($"{target} : pas une liste", null);
+        var lines = await LinesAsync(e);
+        if (ids.FirstOrDefault(id => lines.IndexOf(id) == 0) is { } missing) return Error($"{target} : ligne {missing} introuvable", null);
+        var records = ids.Select(id => lines.Records[lines.IndexOf(id) - 1]).ToList();
+        var (property, other) = list.Kind == Pick.Table ? ("SelectedItems", "Selected") : ("Selected", "SelectedItems");
+        if (PropertyType(e, property) is not { } type) return Error($"{target}.{property} : propriété inconnue", null);
+        var before = await SelectedIdsAsync(e);
+        var otherKey = await KeyAsync(e, other);
+        if (_overrides.ContainsKey(otherKey)) RemoveInput(otherKey);
+        var key = await KeyAsync(e, property);
+        _overrides[key] = type is TableType table ? FormulaValue.NewTable(table.ToRecord(), records.Select(r => Conform(r, table.ToRecord())))
+            : records.Count > 0 ? Coerce(records[0], type) : FormulaValue.NewBlank(type);
+        InputChanged(key);
+        return (await SelectedIdsAsync(e)).SequenceEqual(before) ? FormulaValue.New(true) : await RunAsync(e, "OnChange");
+    });
+
     // Type d'une propriété lisible de l'élément ; null si elle n'existe pas
     FormulaType? PropertyType(Element e, string property) =>
         _types.Globals.TryLookupSlot(e.Symbol, out var slot) && _types.Globals.GetTypeFromSlot(slot) is RecordType type && type.FieldNames.Contains(property)
@@ -79,8 +99,10 @@ sealed partial class Runtime
         var (name, property) = dot < 0 ? (head, "") : (head[..dot], head[(dot + 1)..]);
         if (!_elements.TryGetValue(name, out var e) || InDefinition(e) != (instance != null)
             || instance != null && Definition(instance)?.Name != e.Screen) return null;
-        // Galeries englobantes : propriété, ou contrôle (galerie : la sienne d'abord), de l'interne à l'externe
-        var galleries = (withProperty || !IsGallery(e) ? Enclosing(e, property) : Outers(e)).Reverse().ToList();
+        // Galeries englobantes : propriété, ou contrôle (galerie : la sienne d'abord), puis celles de l'instance, de l'interne à
+        // l'externe (hors de l'instance : Enclosing ne les voit pas encore)
+        var inner = withProperty || !IsGallery(e) ? Enclosing(e, property) : Outers(e);
+        var galleries = inner.Concat(instance == null ? [] : Enclosing(instance, "")).Reverse().ToList();
         if (galleries.Count != ids.Length) return null;
         return (e, property, [.. galleries.Zip(ids)], instance == null ? [] : [instance]);
     }
