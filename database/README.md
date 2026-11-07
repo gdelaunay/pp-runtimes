@@ -55,7 +55,7 @@ data/*.yaml|csv ──> dataworld (si base vide)  ·  pp-toolkit (pp data) ─�
 
 - **Tables Dataverse seulement** : listes SharePoint, SQL Server, Excel et connecteurs restent simulés par le runtime.
 - **Schéma figé par les `.msapr`** : métadonnées en lecture seule (pas de `pp tables push`) ; tables visées par un lookup mais absentes des apps (`account`, `systemuser`…) inconnues : leurs GUID sont gardés tels quels, et `pp data pull` d'une table qui les vise demande `--columns`.
-- **pp-toolkit** demande un jeton `az` même pour une adresse locale : à éviter de son côté, comme le fait le runtime.
+- **pp-toolkit** demande un jeton `az` même pour une adresse locale : à corriger de son côté ([fiche de dev](docs/pp-toolkit.md)).
 - Non pris en charge : `$count`, `$expand` hors lookups, clés alternatives, vues, actions et API personnalisées, colonnes calculées (lues vides), images et fichiers.
 - Aucune authentification, aucune sécurité par ligne ni rôle : un utilisateur fixe, propriétaire de tout.
 - Aucune logique côté serveur (plug-ins, workflows, règles métier) : une app qui en dépend se comporte autrement.
