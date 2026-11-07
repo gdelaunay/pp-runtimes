@@ -214,7 +214,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             _screens.Pop();
             _depth--;
             // Fin d'une action : cache vérifié, UI à l'écoute mise à jour
-            if (_depth == 0) await SettleAsync();
+            if (_depth == 0 && !_acting) await SettleAsync();
         }
     }
 

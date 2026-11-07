@@ -56,7 +56,7 @@ sealed partial class Runtime
 
     async Task SelectRowAsync(Element g, int row)
     {
-        _selected[await SelectionKeyAsync(g)] = (IdAt(Rows(await ItemsAsync(g)), row), row);
+        _selected[await SelectionKeyAsync(g)] = ((await LinesAsync(g)).IdAt(row), row);
         Invalidate("s:" + g.Name);
     }
 
@@ -69,23 +69,22 @@ sealed partial class Runtime
     async Task<int> SelectedRowAsync(Element g)
     {
         Track("s:" + g.Name);
-        var rows = Rows(await ItemsAsync(g));
+        var lines = await LinesAsync(g);
         var key = await SelectionKeyAsync(g);
         if (_selected.TryGetValue(key, out var selected))
         {
-            var found = selected.Id == null ? -1 : rows.FindIndex(r => RowId(r) == selected.Id);
-            var row = found >= 0 ? found + 1 : Math.Min(selected.Row, rows.Count);
-            if (row > 0) _selected[key] = (IdAt(rows, row), row);
+            var row = selected.Id != null && lines.IndexOf(selected.Id) is > 0 and var found ? found : Math.Min(selected.Row, lines.Count);
+            if (row > 0) _selected[key] = (lines.IdAt(row), row);
             return row;
         }
-        if (await FormulaCellAsync(g, "Default", rowScope: false) is RecordValue d && rows.FindIndex(r => Same(d, r)) is var index and >= 0)
+        if (await FormulaCellAsync(g, "Default", rowScope: false) is RecordValue d && lines.Records.FindIndex(r => Same(d, r)) is var index and >= 0)
             return index + 1;
-        return rows.Count > 0 ? 1 : 0;
+        return lines.Count > 0 ? 1 : 0;
     }
 
     // Identité d'un enregistrement : clé primaire d'une table du .msapr (ligne relue, copiée dans une collection), sinon
     // l'enregistrement lui-même (collection : recréé, même identique, c'est une autre ligne ; vérifié dans Power Apps)
-    string RowId(RecordValue row)
+    internal string RowId(RecordValue row)
     {
         foreach (var source in _app.Data.Sources)
             if (source.PrimaryKey is { } key && KeyOf(row, key) is { } id)
@@ -93,13 +92,11 @@ sealed partial class Runtime
         return _recordIds.GetValue(row, _ => "@" + ++_lastRecordId);
     }
 
-    string? IdAt(List<RecordValue> rows, int row) => row >= 1 && row <= rows.Count ? RowId(rows[row - 1]) : null;
-
     // Identité de la ligne en cours de la galerie, pour les clés (KeyAsync) ; galerie vide : 0
     async Task<string> RowKeyAsync(Element g)
     {
         var row = await RowAsync(g);
-        return IdAt(Rows(await ItemsAsync(g)), row) ?? row.ToString(CultureInfo.InvariantCulture);
+        return (await LinesAsync(g)).IdAt(row) ?? row.ToString(CultureInfo.InvariantCulture);
     }
 
     // Lignes en cours des galeries qui englobent la galerie (« #<id>#<id> »)
@@ -129,21 +126,21 @@ sealed partial class Runtime
         switch (property)
         {
             case "Selected":
-                var rows = Rows(await ItemsAsync(g));
+                var rows = (await LinesAsync(g)).Records;
                 var index = await SelectedRowAsync(g);
                 return index > 0 ? SelectedRecord(g, rows[index - 1], index, type) : FormulaValue.NewBlank(type);
             case "__Row":
-                var all = Rows(await ItemsAsync(g));
+                var all = (await LinesAsync(g)).Records;
                 var selected = await SelectedRowAsync(g);
                 return selected > 0 ? Coerce(all[selected - 1], type) : FormulaValue.NewBlank(type);
             case "__Copy":
-                var copied = Rows(await ItemsAsync(g));
+                var copied = (await LinesAsync(g)).Records;
                 var at = await SelectedRowAsync(g);
                 return at > 0 ? Copy(SelectedRecord(g, copied[at - 1], at, type)) : FormulaValue.NewBlank(type);
             case "AllItems":
                 return await ItemsAsync(g) is { } table ? Coerce(table, type) : FormulaValue.NewBlank(type);
             case "AllItemsCount":
-                return FormulaValue.New((double)Rows(await ItemsAsync(g)).Count);
+                return FormulaValue.New((double)(await LinesAsync(g)).Count);
         }
         return null;
     }
@@ -182,7 +179,7 @@ sealed partial class Runtime
         var type = items.ToRecord();
         if (IsForm(owner)) return await FormRecordAsync(owner) is { } record ? Conform(record, type) : null;
         if (!IsGallery(owner)) return null;
-        var rows = Rows(await ItemsAsync(owner));
+        var rows = (await LinesAsync(owner)).Records;
         var row = await RowAsync(owner);
         if (row < 1 || row > rows.Count) return null;
         if (!isSelected) return Conform(rows[row - 1], type);

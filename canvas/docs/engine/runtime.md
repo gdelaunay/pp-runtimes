@@ -7,7 +7,10 @@
 | Fichier | Rôle |
 |---|---|
 | `Execution/Runtime.cs` | état, évaluation, propriétés, `InvokeAsync` (fonctions canvas à effets) |
-| `Execution/Runtime.Recalc.cs` | réactivité : cellules, dépendances, invalidation, UI à l'écoute, vérification |
+| `Execution/Runtime.Recalc.cs` | réactivité : cellules, dépendances, invalidation, vérification |
+| `Execution/Runtime.Publish.cs` | UI à l'écoute : lot publié après chaque action |
+| `Execution/Runtime.Events.cs` | événements de l'UI : saisie, `OnChange`, clic |
+| `Execution/Lines.cs` | lignes d'une galerie : identités et positions |
 | `Execution/Runtime.Functions.cs` | `InvokeMoreAsync` : autres fonctions canvas |
 | `Execution/ControlRecord.cs` | valeur d'un contrôle dans les formules |
 | `Execution/FormulaRewriter.cs` | réécritures avant exécution |
@@ -93,8 +96,13 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 
 **Fin d'une action** (`SettleAsync`) : après une évaluation de premier niveau, `StartAsync` et `AdvanceTimersAsync`.
 
-- `OnUpdate(nom, valeur)` (UI à l'écoute) : valeurs changées de l'App et de l'écran courant, nom = clé de la cellule. Contrôles de galerie ligne par ligne ; propriétés d'une galerie hors de ses lignes (`OutsideRows` : `Items`, `Default`, formule sans `ThisItem`) ou par ligne ; contrôles d'un composant par instance. Nouvel écran, ou UI branchée en cours : tout est envoyé. Valeur comparée à la dernière envoyée par sa forme textuelle (`Canonical`), seulement si la cellule a été recalculée.
-- `Verify` : chaque cellule en cache est recalculée sans cache dans son contexte et comparée ; un écart (dépendance oubliée) va dans `Inconsistencies`.
+- `OnUpdate(Publication)` (UI à l'écoute, `Runtime.Publish.cs`) : un lot par action, rien si rien n'a changé. Format : [protocole](../../frontend/README.md#le-protocole-commun-aux-deux-plans).
+  - `Screen` : nouvel écran (ou UI branchée en cours), le lot porte alors tout l'écran ; `Rows` : identités des lignes de chaque galerie dans l'ordre de `Items` (clé : galerie et lignes englobantes, `galSous#@1`) ; `Selected` : identité de la ligne sélectionnée ; `Props` : valeurs, par clé de cellule.
+  - Propriétés publiées : celles qui se rendent, de l'App et de l'écran courant ; pas les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire), sauf `Items`, `Selected`, `SelectedItems` d'une liste. Contrôles de galerie ligne par ligne ; propriétés d'une galerie hors de ses lignes (`OutsideRows` : `Items`, `Default`, formule sans `ThisItem`) ou par ligne ; contrôles d'un composant par instance.
+  - Chaque valeur publiée (`Spot`) garde sa cellule et son contexte (lignes englobantes par identité, instances) : après une action, seules celles dont la cellule a été invalidée sont relues (sans cellule : toujours), pas tout l'écran. Lignes d'abord : une ligne disparue emporte ses valeurs, une ligne entrée dans la fenêtre est parcourue. Valeur envoyée si sa forme textuelle (`Canonical`) change.
+  - Fenêtre d'une galerie (`ViewportAsync(clé, début, nombre)`, `DefaultWindow` = 50 lignes) : toutes les identités sont publiées, les valeurs des lignes de la fenêtre seulement.
+- `Verify` : chaque cellule en cache est recalculée sans cache dans son contexte et comparée ; la publication incrémentale est comparée à celle de tout l'écran (publiée même sans UI). Un écart (dépendance oubliée) va dans `Inconsistencies`.
+- **Événements de l'UI** (`Runtime.Events.cs`) : `InputAsync(cible, valeur)` (saisie seule), `ChangeAsync(cible)` (`OnChange`, puis `OnCheck` / `OnUncheck`), `SelectAsync(cible)` (`OnSelect` ; galerie : sélection de la ligne). Cible : contrôle ou propriété, instance et identités des lignes englobantes, de l'externe à l'interne (`cmpA/txtNom.Text#@3`, `btnOk#@3`, `galItems#@3`). Chacun est une action : un lot publié à la fin. Renvoie l'erreur (cible ou ligne inconnue, formule en échec).
 - `Evaluations` : nombre de formules évaluées (coût d'une action).
 
 ## Fonctions canvas

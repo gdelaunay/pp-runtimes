@@ -19,17 +19,20 @@ app : Src/*.pa.yaml + *.msapr (+ tests/*.yaml)
     │  + boucle d'événements        │
     └───────────────┬───────────────┘
                     ↓
-     onUpdate → WebSocket → front (Fluent)
-     clic → POST /event → Eval("Button1.OnSelect")
+     lot de fin d'action → WebSocket → front (Fluent)
+     clic → WebSocket → Select(Button1)
 ```
 
-Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name, value)` au front : « Excel qui recalcule une cellule ». Le chemin d'un clic est celui de `Select(...)` dans les tests. Les deux usages en découlent : une preview (runtime et front), et les tests (le même runtime, sans front, avec les étapes en entrée). Le plan du front : [frontend/README.md](frontend/README.md).
+Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse au front, en un lot par action, les valeurs changées : « Excel qui recalcule une cellule ». Le chemin d'un clic est celui de `Select(...)` dans les tests. Les deux usages en découlent : une preview (runtime et front), et les tests (le même runtime, sans front, avec les étapes en entrée). Le plan du front : [frontend/README.md](frontend/README.md).
 
 ## Étapes, dans l'ordre
 
 1. **Base locale** à la place de Dataverse : DataWorld, service à part compatible avec la Web API ([database](../database/docs/database.md)), visé par `--dataverse http://localhost:5555`, sans jeton en local. Fait, `pp data` compris.
 2. **Réactivité** : dépendances suivies par le runtime (`SetFormula` de `RecalcEngine` ne connaît que des noms de premier niveau, sans ligne de galerie ni instance de composant, ni l'état des contrôles) ; quand une UI écoute, `onUpdate` pour chaque valeur changée de l'écran courant après une action. Fait ([runtime](docs/engine/runtime.md#réactivité)).
-3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket vers l'UI.
+3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core, `pp-canvas dev <app>`), un WebSocket dans les deux sens vers l'UI ([protocole](frontend/README.md#le-protocole-commun-aux-deux-plans)). Dans l'ordre :
+   1. *Moteur* : publication par lot en fin d'action (écran, lignes des galeries, sélection, propriétés) ; seulement les cellules invalidées, et les propriétés qui se rendent ; fenêtre des galeries ; en `Verify`, publication incrémentale comparée à un parcours complet ; saisie séparée de `OnChange` ; clic dans une ligne par son identité. Fait ([runtime](docs/engine/runtime.md#réactivité)).
+   2. *Hôte* : WebSocket, file d'événements sérielle (le moteur n'est pas thread-safe ; frappes fusionnées par clé), valeurs en JSON, timers sur l'horloge réelle, état `busy` pendant une action lente.
+   3. *À relever dans Studio* : quand `Text` et `OnChange` suivent la frappe selon `TriggerOutput` (moderne) et `DelayOutput` (classique) ; combien de lignes une galerie rend d'abord.
 4. **Frontend** : contrôles modernes sur Fluent d'abord, puis classiques réimplémentés d'après WinJS ([plan](frontend/README.md)).
 5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
 

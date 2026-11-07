@@ -58,7 +58,7 @@ Horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jus
 
 ## Réactivité
 
-La valeur d'une propriété suit ce qu'elle lit : variables, collections, tables, formules nommées, variables de contexte, saisies, sélection, formulaires, timers, écran courant. Une écriture met à jour les propriétés qui en dépendent, et une UI à l'écoute (`Runtime.OnUpdate`) reçoit les valeurs changées de l'écran courant après chaque action : [détail](engine/runtime.md#réactivité).
+La valeur d'une propriété suit ce qu'elle lit : variables, collections, tables, formules nommées, variables de contexte, saisies, sélection, formulaires, timers, écran courant. Une écriture met à jour les propriétés qui en dépendent, et une UI à l'écoute (`Runtime.OnUpdate`) reçoit en un lot ce qui a changé sur l'écran courant après chaque action (lignes des galeries par identité, valeurs des lignes visibles) : [détail](engine/runtime.md#réactivité).
 
 - Les formules nommées sont à jour à chaque lecture.
 - `Now()`, `Rand()` et les appels de connecteur sont recalculés quand ce qu'ils lisent change, pas à chaque lecture.

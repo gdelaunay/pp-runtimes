@@ -89,6 +89,12 @@ sealed partial class Runtime
         var key = await KeyAsync(e, target[(dot + 1)..]);
         _overrides[key] = value;
         InputChanged(key);
+        return await ChangeAsync(e, value);
+    }
+
+    // OnChange, puis OnCheck / OnUncheck pour une valeur booléenne
+    async Task<FormulaValue> ChangeAsync(Element e, FormulaValue value)
+    {
         if (await RunAsync(e, "OnChange") is ErrorValue error) return error;
         return value is BooleanValue b ? await RunAsync(e, b.Value ? "OnCheck" : "OnUncheck") : FormulaValue.New(true);
     }
@@ -130,6 +136,15 @@ sealed partial class Runtime
     // ---- Listes de choix ----
 
     async Task<TableValue?> ItemsAsync(Element e) => await FormulaCellAsync(e, "Items", rowScope: false) as TableValue;
+
+    // Lignes de Items, gardées avec sa cellule (identités et positions calculées une fois par valeur de Items)
+    async Task<Lines> LinesAsync(Element e)
+    {
+        var table = await ItemsAsync(e);
+        if (_fresh || !_cells.TryGetValue("=" + await KeyAsync(e, "Items"), out var cell) || !ReferenceEquals(cell.Value, table))
+            return new Lines(this, Rows(table));
+        return cell.Lines ??= new Lines(this, Rows(table));
+    }
 
     static List<RecordValue> Rows(TableValue? table) => table?.Rows.Where(r => r.IsValue).Select(r => r.Value).ToList() ?? [];
 

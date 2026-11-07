@@ -6,13 +6,26 @@ namespace PpCanvas.Tests;
 
 public class RecalcTests
 {
-    // Valeurs envoyées pendant l'action, par nom
+    // Valeurs envoyées pendant l'action, par clé ; écran affiché sous « Screen »
     static async Task<Dictionary<string, string>> Updates(Runtime runtime, Func<Task> action)
     {
         var updates = new Dictionary<string, string>();
-        runtime.OnUpdate = (name, value) => updates[name] = value is StringValue s ? s.Value : value.ToObject()?.ToString() ?? "";
+        runtime.OnUpdate = batch =>
+        {
+            if (batch.Screen != null) updates["Screen"] = batch.Screen;
+            foreach (var (name, value) in batch.Props) updates[name] = value is StringValue s ? s.Value : value.ToObject()?.ToString() ?? "";
+        };
         await action();
         return updates;
+    }
+
+    // Lots envoyés pendant l'action
+    static async Task<List<Publication>> Batches(Runtime runtime, Func<Task> action)
+    {
+        var batches = new List<Publication>();
+        runtime.OnUpdate = batches.Add;
+        await action();
+        return batches;
     }
 
     static Task Step(Runtime runtime, string formula) => runtime.EvalAsync(null, formula, true, null);
@@ -20,7 +33,7 @@ public class RecalcTests
     // UI à l'écoute dès le démarrage
     static async Task<Runtime> Started()
     {
-        var runtime = new Runtime(Fixtures.Load("Runtime")) { OnUpdate = (_, _) => { } };
+        var runtime = new Runtime(Fixtures.Load("Runtime")) { OnUpdate = _ => { } };
         await runtime.StartAsync();
         return runtime;
     }
@@ -33,7 +46,7 @@ public class RecalcTests
         var start = await Updates(runtime, () => runtime.StartAsync());
         Assert.Equal("Tâches (2) — Ana — 1", start["lblTitre.Text"]);
         Assert.Equal("Nouvelle", start["txtNom.Text"]);
-        Assert.Equal("Accueil", start["App.ActiveScreen"]);
+        Assert.Equal("Accueil", start["Screen"]);
 
         Assert.Equal(new Dictionary<string, string> { ["txtNom.Text"] = "Alpha" },
             await Updates(runtime, () => Step(runtime, "SetProperty(txtNom.Text, \"Alpha\")")));
@@ -59,7 +72,7 @@ public class RecalcTests
     {
         var runtime = await Started();
         var screen = await Updates(runtime, () => Step(runtime, "Navigate(Liste)"));
-        Assert.Equal("Liste", screen["App.ActiveScreen"]);
+        Assert.Equal("Liste", screen["Screen"]);
         Assert.Equal(["Écrire *", "Relire"], InRows(screen, "lblNom.Text"));
         Assert.Equal(["P1 : 2", "P2 : 1"], InRows(screen, "lblCompte.Text"));
         Assert.Equal(["a", "b", "c"], InRows(screen, "txtSous.Text"));
@@ -77,6 +90,60 @@ public class RecalcTests
         await Step(runtime, "Navigate(Galeries)");
         var removed = await Updates(runtime, () => Step(runtime, "Remove(colItems, First(colItems))"));
         Assert.Empty(InRows(removed, "lblItem.Text"));
+    }
+
+    // Événements de l'UI : saisie seule, puis OnChange (OnCheck) ; un lot par action
+    [Fact]
+    public async Task InputThenChange()
+    {
+        var runtime = await Started();
+        await Step(runtime, "Navigate(Liste)");
+        var input = await Batches(runtime, async () => Assert.Null(await runtime.InputAsync("chkUrgent.Value", FormulaValue.New(true))));
+        Assert.Equal("True", Assert.Single(input).Props["chkUrgent.Value"].ToObject()!.ToString());
+        Assert.IsType<BlankValue>(await runtime.EvalAsync(null, "urgent", false, null));
+        Assert.Null(await runtime.ChangeAsync("chkUrgent"));
+        Assert.Equal(true, (await runtime.EvalAsync(null, "urgent", false, null)).ToObject());
+        Assert.NotNull(await runtime.InputAsync("chkUrgent", FormulaValue.New(true)));
+        Assert.NotNull(await runtime.SelectAsync("lblItem#@999"));
+    }
+
+    // Lignes d'une galerie par identité : clic dans une ligne (sa suppression), sélection d'une ligne, saisie dans une galerie
+    // imbriquée ; seules les lignes et la valeur changée sont envoyées
+    [Fact]
+    public async Task GalleryEvents()
+    {
+        var runtime = await Started();
+        var screen = Assert.Single(await Batches(runtime, () => Step(runtime, "Navigate(Galeries)")));
+        var ids = screen.Rows["galItems"];
+        Assert.Equal(5, ids.Length);
+
+        var removed = Assert.Single(await Batches(runtime, async () => Assert.Null(await runtime.SelectAsync("btnSupprLigne#" + ids[1]))));
+        Assert.Equal([ids[0], .. ids[2..]], removed.Rows["galItems"]);
+        Assert.DoesNotContain(removed.Props.Keys, k => k.StartsWith("lblItem.", StringComparison.Ordinal));
+
+        var selected = Assert.Single(await Batches(runtime, async () => Assert.Null(await runtime.SelectAsync("galItems#" + ids[3]))));
+        Assert.Equal(ids[3], selected.Selected["galItems"]);
+
+        var liste = Assert.Single(await Batches(runtime, () => Step(runtime, "Navigate(Liste)")));
+        var projet = liste.Rows.Keys.First(k => k.StartsWith("galSous#", StringComparison.Ordinal));
+        var sous = liste.Rows[projet][0];
+        var typed = Assert.Single(await Batches(runtime, async () => Assert.Null(await runtime.InputAsync($"txtSous.Text{projet[7..]}#{sous}", FormulaValue.New("z")))));
+        Assert.Equal($"txtSous.Text{projet[7..]}#{sous}", Assert.Single(typed.Props).Key);
+    }
+
+    // Fenêtre d'une galerie : toutes les identités, les valeurs des lignes visibles seulement ; défilement : les lignes entrées
+    [Fact]
+    public async Task GalleryWindow()
+    {
+        var runtime = await Started();
+        await Step(runtime, "ClearCollect(colItems, ForAll(Sequence(120), {Id: Value, Nom: Text(Value, \"000\")}))");
+        static int Labels(Publication batch) => batch.Props.Keys.Count(k => k.StartsWith("lblItem.Text#", StringComparison.Ordinal));
+        var screen = Assert.Single(await Batches(runtime, () => Step(runtime, "Navigate(Galeries)")));
+        Assert.Equal(120, screen.Rows["galItems"].Length);
+        Assert.Equal(Runtime.DefaultWindow, Labels(screen));
+        var scrolled = Assert.Single(await Batches(runtime, () => runtime.ViewportAsync("galItems", 100, 50)));
+        Assert.Equal(20, Labels(scrolled));
+        Assert.Empty(scrolled.Rows);
     }
 
     // Coût en évaluations de formules : un écran affiché la première fois, puis revisité (valeurs en cache), une saisie (seulement

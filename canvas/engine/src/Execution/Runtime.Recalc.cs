@@ -4,8 +4,8 @@
 // celle d'une saisie (KeyAsync : lignes des galeries, instance de composant), son contexte d'évaluation.
 // Atomes : v:<nom> (variable, collection, table, formule nommée), c:<écran>.<nom> (variable de contexte), i:<contrôle> (saisies),
 // s:<galerie> (sélection), f:<formulaire> (mode, enregistrement), t:<timer> (Value), e:<table> (Errors), screen (écran courant).
-// Après chaque action (évaluation de premier niveau, avancée des timers) : OnUpdate reçoit les valeurs changées de l'écran
-// courant, si une UI écoute ; Verify compare chaque cellule en cache à son évaluation complète, sans cache (Inconsistencies).
+// Après chaque action (évaluation de premier niveau, avancée des timers) : Verify compare chaque cellule en cache à son
+// évaluation complète, sans cache (Inconsistencies) ; une UI à l'écoute reçoit ce qui a changé (Runtime.Publish).
 using System.Globalization;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Syntax;
@@ -17,7 +17,12 @@ namespace PpCanvas.Execution;
 sealed partial class Runtime
 {
     // Valeur d'une cellule, et de quoi la recalculer dans son contexte (lignes des galeries, instances de composant) pour Verify
-    sealed record Cell(FormulaValue Value, FormulaType? Type, Func<Task<FormulaValue>> Compute, Dictionary<string, int> Rows, Element[] Instances);
+    sealed record Cell(FormulaValue Value, FormulaType? Type, Func<Task<FormulaValue>> Compute, Dictionary<string, int> Rows, Element[] Instances)
+    {
+        // Lignes de la table (Items d'une galerie), gardées avec la cellule : une collection est modifiée sur place, sa cellule
+        // est recalculée à chaque écriture
+        public Lines? Lines { get; set; }
+    }
 
     readonly Dictionary<string, Cell> _cells = new(StringComparer.Ordinal);
     // Atome → cellules qui l'ont lu
@@ -29,8 +34,6 @@ sealed partial class Runtime
     // Évaluation sans cache (Verify) ; imbrication trop profonde pendant un calcul : rien n'est gardé ; action terminée en cours
     bool _fresh, _overflow, _settling;
 
-    // UI à l'écoute : valeurs changées de l'écran courant après chaque action (nom : clé de la cellule, Label1.Text, lblNom.Text#@2)
-    public Action<string, FormulaValue>? OnUpdate { get; set; }
     // Évaluations de formules depuis le début (coût d'une action)
     public int Evaluations { get; private set; }
     // Vérification du cache après chaque action ; écarts relevés (dépendance oubliée), jamais vidés
@@ -41,8 +44,7 @@ sealed partial class Runtime
     {
         _cells.Clear();
         _dependents.Clear();
-        _published.Clear();
-        _publishedScreen = null;
+        ResetPublication();
     }
 
     void Track(string atom)
@@ -224,7 +226,7 @@ sealed partial class Runtime
         try
         {
             if (Verify) await VerifyAsync();
-            if (OnUpdate != null) await PublishAsync();
+            if (OnUpdate != null || Verify) await PublishAsync();
         }
         finally { _settling = false; }
     }
@@ -245,63 +247,6 @@ sealed partial class Runtime
             }
         }
         finally { _fresh = false; }
-    }
-
-    // ---- UI à l'écoute ----
-
-    // Dernière valeur envoyée par nom : cellule (inchangée tant qu'elle est en cache) et forme textuelle
-    readonly Dictionary<string, (Cell? Cell, string Text)> _published = new(StringComparer.Ordinal);
-    string? _publishedScreen;
-
-    // Propriétés de l'App et des éléments de l'écran courant ; contrôles de galerie ligne par ligne ; contrôles d'un composant
-    // par instance. Nouvel écran : tout est envoyé
-    async Task PublishAsync()
-    {
-        if (CurrentScreen == null) return;
-        if (_publishedScreen != CurrentScreen)
-        {
-            _published.Clear();
-            _publishedScreen = CurrentScreen;
-        }
-        if (_appElement != null) await PublishElementAsync(_appElement, inRows: false);
-        await PublishScopeAsync([.. _elements.Values.Where(e => e.Screen == CurrentScreen)], null);
-    }
-
-    // Éléments d'une portée : hors galerie (gallery null), ou dans la ligne en cours de la galerie
-    async Task<bool> PublishScopeAsync(List<Element> elements, string? gallery)
-    {
-        foreach (var e in elements.Where(e => Container(e) == gallery))
-        {
-            await PublishElementAsync(e, inRows: false);
-            if (IsGallery(e))
-                for (var row = 1; row <= Rows(await ItemsAsync(e)).Count; row++)
-                    await InRowAsync(e.Name, row, async () => await PublishElementAsync(e, inRows: true) && await PublishScopeAsync(elements, e.Name));
-            if (e.Kind == ElementKind.Control && Definition(e) is { } def)
-                await InInstanceAsync(e, () => PublishScopeAsync([.. _elements.Values.Where(c => c.Screen == def.Name && c.Kind == ElementKind.Control)], null));
-        }
-        return true;
-    }
-
-    // Galerie dont les lignes contiennent l'élément
-    string? Container(Element e) => (IsGallery(e) ? OuterGallery(e) : GalleryOf(e))?.Name;
-
-    // Propriétés de l'élément ; d'une galerie, celles hors de ses lignes, ou celles propres à chaque ligne (inRows)
-    async Task<bool> PublishElementAsync(Element e, bool inRows)
-    {
-        if (!_types.Globals.TryLookupSlot(e.Symbol, out var slot) || _types.Globals.GetTypeFromSlot(slot) is not RecordType type) return true;
-        foreach (var property in e.Props.Keys.Where(type.FieldNames.Contains))
-        {
-            if (inRows == (!IsGallery(e) || OutsideRows(e, property))) continue;
-            var key = await KeyAsync(e, property);
-            var value = await PropertyAsync(e, property, type.GetFieldType(property));
-            var cell = _cells.GetValueOrDefault(key);
-            var known = _published.TryGetValue(key, out var last);
-            if (known && cell != null && ReferenceEquals(last.Cell, cell)) continue;
-            var text = Canonical(value);
-            _published[key] = (cell, text);
-            if (!known || last.Text != text) OnUpdate?.Invoke(key, value);
-        }
-        return true;
     }
 
     // Forme textuelle d'une valeur, pour comparer : profondeur bornée (lookups et relations se suivent sans fin)

@@ -18,34 +18,42 @@ Deux faits, vérifiés en lisant l'écosystème Fluent, pas en le réinventant :
 
 ## Le protocole, commun aux deux plans
 
-Le contrat ne change pas selon le front. Le moteur parle, le front écoute et renvoie des événements.
+Le contrat ne change pas selon le front : un WebSocket dans les deux sens (événements ordonnés, pas de requête HTTP par frappe). Le moteur envoie **un lot par action**, le front l'applique en une frame et renvoie des événements.
 
-```
-moteur  --(onUpdate: {name, value})-->  WebSocket  -->  front (appliquer)
-front   --(événement: {event, value})-->  POST /event  -->  moteur (Eval)
-```
-
-Packets descendants — ce que `Runtime.OnUpdate` produit naturellement (une dépendance bouge, la valeur recalculée sort ; nom = clé de la cellule, `lblNom.Text#@2` dans une ligne de galerie, suffixe = identité de l'enregistrement : `@n`, ou `clé=valeur` pour une ligne de table) :
+**Descendant** : ce qui a changé pendant l'action.
 
 ```json
-{ "type": "prop", "name": "Label1.Text", "value": "Bonjour Bob" }
-{ "type": "vis",  "name": "Gallery1",     "value": { "visible": false } }
-{ "type": "nav",  "name": "Screen",        "value": "Détails" }
+{ "ack": 42, "busy": false,
+  "screen": { "name": "Liste", "elements": [ … ] },
+  "rows": { "galItems": ["@1", "@3", "@2"], "galSous#@1": ["@7"] },
+  "selected": { "galItems": "@3" },
+  "props": { "lblNom.Text#@3": "B", "Label1.Color": "#000000ff" } }
 ```
 
-Packets montants — le clic, la saisie, la sélection, déclenchent l'événement Power Apps correspondant :
+- `screen` : seulement en arrivant sur un écran ; arbre statique (nom, type de contrôle, parent, ordre, instance de composant `cmpA/…`).
+- `rows` : identités des lignes dans l'ordre de `Items`, par galerie et ligne englobante. Le moteur nomme une ligne par l'identité de son enregistrement (`@n`, ou `clé=valeur` pour une table), comme Power Apps la suit ([fiche](../docs/fiche-galeries.md)) : un tri ou une suppression n'envoie que cette liste.
+- `selected` : identité de la ligne sélectionnée.
+- `props` : clé de la cellule (`lblNom.Text#@3`) → valeur. Seulement les propriétés qui se rendent : ni comportement, ni `Items`, `Selected`, `AllItems`. Vide → `null`, erreur → `{"error": …}`, couleur → `#rrggbbaa`, date → ISO, enum → sa valeur, image → URL servie par l'hôte.
+- `ack` : dernier événement traité ; `busy` : action lente en cours (Dataverse, connecteur).
+
+**Montant** :
 
 ```json
-{ "event": "Button1.OnSelect" }
-{ "event": "TextBox1.OnChange", "value": "saisie…" }
-{ "event": "Gallery1.OnSelect", "index": 3 }
+{ "seq": 42, "input": "txtNom.Text#@3", "value": "Alph" }
+{ "seq": 43, "change": "txtNom#@3" }
+{ "seq": 44, "select": "btnOk#@3" }
+{ "seq": 45, "viewport": "galItems", "from": 0, "to": 60 }
 ```
 
-**Le point clé** : `Assert`/`Select` des tests (`docs/tests.md` (pp-toolkit)) passe par **exactement le même chemin montant** (`/event` avec `Select(btnX)` → `Button1.OnSelect`). Le front n'est pas requis pour que le protocole serve aux tests — d'où le runner d'abord, la preview ensuite, sans travail jeté.
+- `input` : saisie seule ; `change` : `OnChange`. Le front les envoie selon `TriggerOutput` (moderne) ou `DelayOutput` (classique), reçus comme les autres propriétés.
+- `select` : `OnSelect`, ligne désignée par son identité.
+- `viewport` : lignes visibles d'une galerie. Toutes les identités sont envoyées, les valeurs seulement pour les lignes visibles (50 premières par défaut).
 
-Le plan est de figer ce protocole **avant** le premier composant : il est le vrai dénominateur commun des deux fronts, et il est petit.
+**Côté front** : un champ qui a le focus garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un `ack` plus ancien (sinon le texte saute pendant la frappe).
 
-**Lignes de galerie** : le moteur nomme une ligne par l'identité de son enregistrement, comme Power Apps la suit ([fiche](../docs/fiche-galeries.md)) ; un tri ou une suppression ne renomme pas les autres lignes. Reste à porter dans le protocole : l'ordre des lignes (les identités de la galerie, dans l'ordre de `Items`), et un événement montant qui désigne la ligne par son identité plutôt que par `"index"`.
+**Côté hôte** : une action à la fois (le moteur n'est pas thread-safe), frappes en attente fusionnées par clé.
+
+**Le point clé** : `Select`/`SetProperty` des tests (`docs/tests.md` (pp-toolkit)) prennent le même chemin dans le moteur que les événements montants. Le front n'est pas requis pour que le protocole serve aux tests.
 
 ## Plan v1 — React + Fluent UI v9
 
@@ -53,7 +61,7 @@ Objectif : **vitesse de développement**, pas élégance. Écosystème riche, ra
 
 - **Composants** : `@fluentui/react-components` v9 (`FluentProvider` + thème Fluent = jetons Power Apps modernes). Mapping `NomDuContrôle → FluentComponent` dans un registre, un `<ControlRenderer>` qui lit les props courantes et rend le Fluent correspondant.
 - **État** : un petit **store externe** (`Map<name, value>`) tenu à jour par les paquets WS, consommé via `useSyncExternalStore`. Pas de Redux, pas de framework d'état — le runtime *est* le state, le store n'est qu'un miroir. Une valeur arrive, le composant abonné se re-render, c'est tout.
-- **Remontée** : `onClick → POST /event {event:"Button1.OnSelect"}`. Pas d'optimistic UI : le front attend le paquet descendant, cohérent avec un modèle « le moteur est roi ».
+- **Remontée** : `onClick` → `{seq, select: "Button1"}` sur le WebSocket. Pas d'optimistic UI : le front attend le paquet descendant, cohérent avec un modèle « le moteur est roi ».
 
 Idéal pour le MVP : on démontre `pp apps preview` et une démo parlante en quelques jours de câblage, le temps de prouver que des gens veulent du Power Apps local.
 
@@ -61,7 +69,7 @@ Idéal pour le MVP : on démontre `pp apps preview` et une démo parlante en que
 
 Objectif : **disparaître**. Le moteur est le state ; le front ne devrait pas être une app qui synchronise un state, juste une **projection** du state serveur. C'est le modèle htmx. Et sur ce cas précis, htmx est conceptuellement plus juste que React — pas pour la pureté, pour l'adéquation au problème : « le serveur recalcule, le client affiche ».
 
-**Mais htmx ne sert pas ici dans son mode par défaut.** Point important : htmx, tel qu'on le vend, *swap du HTML*. Ce qu'on veut, c'est des **données** (le paquet `{name, value}`) appliquées à des composants `<fluent-*>` **déjà en place**. Deux réponses, à combiner :
+**Mais htmx ne sert pas ici dans son mode par défaut.** Point important : htmx, tel qu'on le vend, *swap du HTML*. Ce qu'on veut, c'est des **données** (les `props` du lot) appliquées à des composants `<fluent-*>` **déjà en place**. Deux réponses, à combiner :
 
 1. **Abonner htmx au WebSocket, intercepter avant le swap.** L'extension WS d'htmx 2 (`hx-ws`) reçoit le message brut et déclenche `htmx:wsAfterMessage` **avec `event.detail` = texte brut**. On `stopDefault()` et on ne fait jamais de swap : htmx devient le transport, pas le renderer.
 2. **`_hyperscript` pour appliquer l'état sans écrire du framework.** La question que j'oubliais, et qui change le plan : c'est quoi une « couche qui applique » sans React ? **_hyperscript** — le DSL de Carson Gross (auteur d'htmx), quelques lignes par élément, orienté événements et effets DOM directs. `on … set …` applique une valeur à un attribut/propriété/`@text` sans composant, sans état, sans build.
@@ -102,7 +110,7 @@ Le protocole reste identique, donc seul le rendu change :
 |---|---|---|
 | composants | `@fluentui/react-components` v9 | `<fluent-*>` Web Components |
 | état | store externe + `useSyncExternalStore` | le DOM lui-même, `set`/`tell` |
-| remontée | `onClick → POST /event` | `hx-ws="send"` (le clic repart par le WS) |
+| remontée | `onClick` → WS | `hx-ws="send"` |
 | bundle | build, node_modules, thème | une page, quelques attributs |
 | effort initial | faible (écosystème) | faible mais moins balisé |
 | parité rendu | — | **mêmes composants** via les WC |
@@ -110,7 +118,7 @@ Le protocole reste identique, donc seul le rendu change :
 ## Ordre logique (cohérent avec la roadmap)
 
 1. **Runner de tests headless** (fait) — l'interpréteur + les fonctions à effets, **sans aucun front**. Valide le dur.
-2. **Protocole `/event` + paquet `{name,value}`** figé — déjà nécessaire pour le runner.
+2. **Protocole** figé, et le runtime de dev qui le sert (étape 3 de la [roadmap](../ROADMAP.md)).
 3. **v1 React/Fluent** sur le protocole — démontre `pp apps preview`.
 4. **v2 htmx** sur le même protocole — si le low-tech a du sens une fois la valeur prouvée.
 
@@ -121,4 +129,4 @@ Le protocole reste identique, donc seul le rendu change :
 - *`useSyncExternalStore`* : la voie la plus propre pour le plan React, mais à confirmer avec le thème Fluent (`FluentProvider`) en contexte de mises à jour externes.
 - *hype* : ne pas vendre « on clone Power Apps ». Vendre « un runtime Power Fx qui tourne où on veut, avec un front de ton choix ». Le frontend n'est pas l'argument — le moteur l'est.
 
-Code de référence : `../engine/src/` (le moteur), [ROADMAP.md](../ROADMAP.md) (le plan), `docs/tests.md` (pp-toolkit) (le contrat de tests qui partage `/event`).
+Code de référence : `../engine/src/` (le moteur), [ROADMAP.md](../ROADMAP.md) (le plan), `docs/tests.md` (pp-toolkit) (le contrat de tests, même chemin que les événements).
