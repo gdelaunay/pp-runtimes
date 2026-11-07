@@ -4,7 +4,7 @@ import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
 import { isError, type Value } from './protocol';
 import { useRuntime, useStatus } from './runtime';
-import { bool, chromeStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, valignStyle, word, type Read } from './style';
+import { bool, boxStyle, chromeStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from './style';
 
 export interface ViewProps {
   /** Cible du contrôle (`[instance/]nom[#ligne…]`) : identifiant DOM et cible des événements. */
@@ -50,7 +50,9 @@ export function ScreenView({ id, read, box, children }: ViewProps) {
 export function LabelView({ id, read, box }: ViewProps) {
   const style: CSSProperties = {
     ...box,
+    ...boxStyle(read),
     ...textStyle(read),
+    color: tone(read, 'Color', 'DisabledColor'),
     ...paddingStyle(read),
     ...valignStyle(read),
     display: 'flex',

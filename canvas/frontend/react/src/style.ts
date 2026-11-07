@@ -56,26 +56,34 @@ export function valignStyle(read: Read): CSSProperties {
   return { alignItems: VALIGN[word(read('VerticalAlign')) ?? 'Top'] };
 }
 
-/**
- * Fond, couleur, bordure d'un contrôle classique. `View` et `Disabled` : Power Apps rend le
- * contrôle inerte, avec ses couleurs `Disabled*` quand elles existent.
- */
-export function chromeStyle(read: Read, defaults: { fill?: string; color?: string } = {}): CSSProperties {
-  const off = isDisabled(read);
-  const pick = (on: string, offProp: string) => (off ? cssColor(read(offProp)) : cssColor(read(on)));
+// Couleur d'une propriété, ou de sa variante `Disabled*` quand le contrôle est désactivé.
+export const tone = (read: Read, on: string, off: string) => cssColor(read(isDisabled(read) ? off : on));
+
+/** Fond et bordure d'un contrôle classique (`Fill`, `Border*`, `Radius*`, variantes `Disabled*`). */
+export function boxStyle(read: Read, fill?: string): CSSProperties {
   const thickness = num(read('BorderThickness')) ?? 0;
   return {
-    background: pick('Fill', 'DisabledFill') ?? defaults.fill,
-    color: pick('Color', 'DisabledColor') ?? defaults.color,
-    borderColor: pick('BorderColor', 'DisabledBorderColor'),
+    background: tone(read, 'Fill', 'DisabledFill') ?? fill,
+    borderColor: tone(read, 'BorderColor', 'DisabledBorderColor'),
     borderStyle: word(read('BorderStyle')) === 'None' || thickness === 0 ? 'hidden' : 'solid',
     borderWidth: thickness,
     borderTopLeftRadius: num(read('RadiusTopLeft')),
     borderTopRightRadius: num(read('RadiusTopRight')),
     borderBottomLeftRadius: num(read('RadiusBottomLeft')),
     borderBottomRightRadius: num(read('RadiusBottomRight')),
+  };
+}
+
+/**
+ * Fond, couleur, bordure d'un contrôle classique interactif. `View` et `Disabled` : Power Apps rend le
+ * contrôle inerte, avec ses couleurs `Disabled*` quand elles existent.
+ */
+export function chromeStyle(read: Read, defaults: { fill?: string; color?: string } = {}): CSSProperties {
+  return {
+    ...boxStyle(read, defaults.fill),
+    color: tone(read, 'Color', 'DisabledColor') ?? defaults.color,
     opacity: displayMode(read) === 'View' ? 0.6 : undefined,
-    cursor: off ? 'not-allowed' : undefined,
+    cursor: isDisabled(read) ? 'not-allowed' : undefined,
   };
 }
 

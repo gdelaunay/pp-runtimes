@@ -96,6 +96,13 @@ describe('projection d un lot du runtime', () => {
     expect(html()).toContain('800 × 600');
   });
 
+  it('label : fond et bordure', () => {
+    store.apply({ ack: 0, busy: false, props: { 'lblTitre.Fill': '#ff000080', 'lblTitre.BorderThickness': 2, 'lblTitre.BorderColor': '#0000ffff' } });
+    const out = html();
+    expect(out).toMatch(/background:rgba\(255,0,0,0\.50/);
+    expect(out).toContain('border-color:rgb(0,0,255);border-style:solid;border-width:2px');
+  });
+
   it('valeur en erreur : affichée comme telle', () => {
     store.apply({ ack: 0, busy: false, props: { 'lblTitre.Text': { error: 'formule invalide' } } });
     expect(html()).toContain('formule invalide');
