@@ -63,7 +63,9 @@ sealed partial class Runtime
         if (e.Control != null && Selections.ContainsKey(e.Control) && property is "Selected" or "SelectedItems" or "SelectedText")
             return await SelectionPropertyAsync(e, property, type);
         if (TryInput(key, out var value)) return Coerce(value, type);
-        if (Formula(e, property) is { } text) return Coerce(await EvalAsync(e, text, false, type, rowScope: property != e.Items), type);
+        if (Formula(e, property) is { } text)
+            return !e.Formulas.ContainsKey(property) && IsConstant(text) ? await ConstantAsync(e, text, type)
+                : Coerce(await EvalAsync(e, text, false, type, rowScope: property != e.Items), type);
         if (e.Control != null && Inputs.TryGetValue(e.Control, out var io) && io.Output == property && Formula(e, io.Input) is { } initial)
             return Coerce(await EvalAsync(e, initial, false, null), type);
         return FormulaValue.NewBlank(type);

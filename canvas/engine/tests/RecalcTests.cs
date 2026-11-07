@@ -83,6 +83,6 @@ public class RecalcTests
         await Cost("Navigate(Accueil)");
         var again = await Cost("Navigate(Liste)");
         var input = await Cost("SetProperty(txtSous.Text, \"z\")");
-        Assert.True(first > 100 && again < first / 10 && input <= 2, $"écran : {first}, revisité : {again}, saisie : {input}");
+        Assert.True(first < 300 && again < first / 10 && input <= 2, $"écran : {first}, revisité : {again}, saisie : {input}");
     }
 }

@@ -134,6 +134,49 @@ sealed partial class Runtime
         });
     }
 
+    // ---- Défauts constants ----
+
+    // Valeurs des formules constantes (défauts du catalogue : 4, RGBA(0, 0, 0, 0), Align.Left), par type et texte : calculées une
+    // fois pour toutes les cellules, sans lecture donc sans invalidation. Valeurs simples seulement (pas de table partagée)
+    readonly Dictionary<string, FormulaValue> _constants = new(StringComparer.Ordinal);
+    readonly Dictionary<string, bool> _pure = new(StringComparer.Ordinal);
+
+    // Fonctions dont le résultat change d'un appel à l'autre
+    static readonly HashSet<string> Volatile = new(["Now", "Today", "UTCNow", "UTCToday", "Rand", "RandBetween", "GUID", "User", "Param"], StringComparer.Ordinal);
+
+    // Formule indépendante de tout état : ni Self, Parent, ThisItem, ni élément, variable ou objet global, ni fonction volatile
+    bool IsConstant(string text)
+    {
+        if (_pure.TryGetValue(text, out var known)) return known;
+        var scan = new PurityScan();
+        _engine.Parse(text, Options(false)).Root.Accept(scan);
+        return _pure[text] = !scan.Impure && scan.Names.All(n => n != "ThisItem" && !_symbols.ContainsKey(n) && !_types.Globals.TryLookupSlot(n, out _));
+    }
+
+    async Task<FormulaValue> ConstantAsync(Element e, string text, FormulaType type)
+    {
+        var key = $"{type._type}\u0001{text}";
+        if (!_fresh && _constants.TryGetValue(key, out var known)) return known;
+        var value = Coerce(await EvalAsync(e, text, false, type, rowScope: false), type);
+        if (!_fresh && value is not (ErrorValue or RecordValue or TableValue)) _constants[key] = value;
+        return value;
+    }
+
+    sealed class PurityScan : IdentityTexlVisitor
+    {
+        public bool Impure;
+        public readonly HashSet<string> Names = new(StringComparer.Ordinal);
+        public override void Visit(SelfNode node) => Impure = true;
+        public override void Visit(ParentNode node) => Impure = true;
+        public override void Visit(FirstNameNode node) => Names.Add(node.Ident.Name.Value);
+
+        public override bool PreVisit(CallNode node)
+        {
+            Impure |= Volatile.Contains(node.Head.Name.Value);
+            return true;
+        }
+    }
+
     // ---- Lectures d'une formule ----
 
     // Atomes des noms de la formule (variables, collections, tables, formules nommées, variables de contexte de l'écran), corps

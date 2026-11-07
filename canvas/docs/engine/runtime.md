@@ -86,6 +86,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 | `e:<table>` | `Errors` | écriture en échec ou réussie, `Revert` |
 | `screen` | `App.ActiveScreen`, formules de l'App | `Navigate`, `Back` |
 
+- **Défauts constants** : un défaut du catalogue qui ne cite ni `Self`, `Parent`, `ThisItem`, élément, variable ou objet global, ni fonction volatile (`Now`, `Rand`, `User`…) vaut la même chose partout (`4`, `RGBA(0, 0, 0, 0)`, `Align.Left`). Calculé une fois par type et texte (`ConstantAsync`), partagé par toutes les cellules (valeurs simples seulement). Les défauts du catalogue font l'essentiel des évaluations d'un écran.
 - **Formules nommées** : cellules `v:<nom>`, dont la valeur est rangée dans la variable que lit le moteur ; recalculées avant toute formule qui les cite, si elles sont invalidées.
 - **Variable** (`Set`, `UpdateContext`) : une table y est une copie qui porte l'atome de la variable (`Stored`).
 - Une valeur ne dépend que de ses lectures : `Now()`, `Rand()` et les appels de connecteur sont recalculés quand une lecture change, comme dans Power Apps.
