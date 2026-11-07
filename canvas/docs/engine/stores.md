@@ -38,7 +38,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 - lecture plafonnée à `MaxRows`, agrégat refusé au-delà de `MaxAggregateRows` (`AggregateQueryRecordLimit exceeded`) ;
 - textes comparés sans tenir compte de la casse ; Dataverse : ni des accents (`IgnoreNonSpace`) ; connecteurs tabulaires : accents significatifs ;
 - colonne vide : différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs (après en décroissant) ;
-- clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; modification d'une ligne absente : créée avec sa clé (upsert, comme Dataverse), propriétaire compris ; suppression d'une ligne absente : `false` ;
+- clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; modification d'une ligne absente : créée avec sa clé (upsert, comme Dataverse), propriétaire compris, refusée pour un connecteur tabulaire (`RejectedException`, comme le service) ; suppression d'une ligne absente : `false` ;
 - propriétaire (`ownerid`, table Dataverse qui l'a) : l'utilisateur courant, pour les lignes qui n'en ont pas et à l'ajout.
 
 ## Dataverse

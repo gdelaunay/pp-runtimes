@@ -397,18 +397,19 @@ sealed partial class Runtime
             runtime.Invalidate(atom);
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
+                // Ligne supprimée par sa clé, en cache ou non (requête déléguée) ; absente de la source (déjà supprimée, y
+                // compris par un autre) : erreur, et retirée du cache
                 var index = IndexOf(record);
-                // Ligne hors du cache (requête déléguée, déjà supprimée) : supprimée par sa clé ; absente de la source : erreur
-                if (index < 0 && store != null && Runtime.KeyOf(record, Key) is { } id)
+                var id = Runtime.KeyOf(index >= 0 ? _sourceMutableIndex[index].Value : record, Key);
+                if (store != null && id != null)
                 {
                     var deleted = false;
                     if (await Write(async () => deleted = await store.DeleteAsync(id)) is { } failed) return DValue<BooleanValue>.Of(failed);
-                    if (deleted) continue;
-                    return Missing(RemoveNotFound(source, id));
+                    if (index >= 0) _sourceMutableIndex.RemoveAt(index);
+                    if (!deleted) return Missing(RemoveNotFound(source, id));
+                    continue;
                 }
                 if (index < 0) return Missing(RemoveNotFound());
-                if (store != null && await Write(() => store.DeleteAsync(KeyOf(_sourceMutableIndex[index].Value))) is { } error)
-                    return DValue<BooleanValue>.Of(error);
                 _sourceMutableIndex.RemoveAt(index);
             }
             return DValue<BooleanValue>.Of(FormulaValue.New(true));
@@ -437,16 +438,30 @@ sealed partial class Runtime
             var changes = changeRecord.Type.FieldNames.Contains(k)
                 ? FormulaValue.NewRecordFromFields(changeRecord.Fields.Where(f => f.Name != k))
                 : changeRecord;
-            // Ligne introuvable (supprimée, clé inventée, hors du cache) ou enregistrement de base sans clé
-            // (Patch(T, Defaults(T), …)) : la ligne est créée, comme le fait Dataverse (upsert, vérifié dans Power Apps). La clé
-            // vide d'abord : sans elle, IndexOf retrouverait une ligne existante par ses champs simples
+            // Ligne introuvable (supprimée, clé inventée) ou enregistrement de base sans clé (Patch(T, Defaults(T), …)) : la
+            // ligne est créée, comme le fait Dataverse (upsert, vérifié dans Power Apps). La clé vide d'abord : sans elle,
+            // IndexOf retrouverait une ligne existante par ses champs simples
             var index = baseRecord.Type.FieldNames.Contains(k) && baseRecord.GetField(k) is BlankValue ? -1 : IndexOf(baseRecord);
             if (index < 0)
             {
                 var row = Merged(baseRecord, changeRecord);
                 if (store == null || Runtime.KeyOf(baseRecord, k) is not { } key) return await AppendAsync(row, cancel);
-                if (await Write(() => store.UpdateAsync(key, runtime.Raw(source!, changes)), baseRecord) is { } failed)
+                // Ligne hors du cache (requête déléguée) : modifiée par sa clé, le cache reste tel quel
+                IReadOnlyList<IReadOnlyDictionary<string, object>> found = [];
+                if (await Write(async () => found = await store.QueryAsync(new TableQuery(new Comparison(k, Op.Eq, key), [], 1)), baseRecord) is { } failed)
                     return DValue<RecordValue>.Of(failed);
+                if (found.Count > 0)
+                {
+                    if (await Write(() => store.UpdateAsync(key, runtime.Raw(source!, changes)), baseRecord) is { } updateFailed)
+                        return DValue<RecordValue>.Of(updateFailed);
+                    return DValue<RecordValue>.Of(Merged(runtime.Row(source!, found[0], Type.ToRecord()), changes));
+                }
+                // Absente de la source : créée avec sa clé et tous ses champs, comme l'ajoute le cache (connecteur tabulaire :
+                // pas d'upsert, la source refuse)
+                var created = runtime.Raw(source!, row).Where(v => v.Key != k && v.Value != null
+                    && source!.Columns!.First(c => c.Name == v.Key) is { ReadOnly: false }).ToDictionary(StringComparer.Ordinal);
+                if (await Write(() => store.UpdateAsync(key, created), baseRecord) is { } refused)
+                    return DValue<RecordValue>.Of(refused);
                 return await base.AppendAsync(row, cancel);
             }
             if (store == null) return await base.PatchCoreAsync(baseRecord, changes, cancel);
@@ -455,8 +470,8 @@ sealed partial class Runtime
             return await base.PatchCoreAsync(baseRecord, changes, cancel);
         }
 
-        // Ligne créée : les changements, puis les champs de l'enregistrement de base, vides sinon (l'ordre de pp-toolkit ; non
-        // vérifié dans Studio)
+        // Ligne écrite : les changements, puis les champs de l'enregistrement de base, vides sinon (ligne créée : l'ordre de
+        // pp-toolkit, non vérifié dans Studio)
         RecordValue Merged(RecordValue baseRecord, RecordValue changeRecord)
         {
             var record = Type.ToRecord();

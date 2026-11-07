@@ -3,7 +3,8 @@
 // au-delà de ITableStore.MaxAggregateRows lignes, textes comparés sans tenir compte de la casse, ni des accents dans Dataverse
 // (les connecteurs tabulaires en tiennent compte), colonne vide différente de toute valeur, ni inférieure ni supérieure, triée
 // avant les valeurs ; la clé d'une ligne ne change pas (générée à l'ajout : GUID dans Dataverse, numéro suivant, ou texte pour
-// un tableau Excel) ; ligne absente : créée avec sa clé à la modification (upsert, comme Dataverse), `false` à la suppression.
+// un tableau Excel) ; ligne absente : créée avec sa clé à la modification (upsert, comme Dataverse ; refusée pour un connecteur
+// tabulaire), `false` à la suppression.
 // Propriétaire (ownerid) d'une table Dataverse : l'utilisateur courant (owner), pour les lignes qui n'en ont pas et à l'ajout.
 using System.Globalization;
 using PpCanvas.Model;
@@ -66,10 +67,14 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         return Task.FromResult<IReadOnlyDictionary<string, object>>(Copy(row));
     }
 
-    // Ligne absente : créée avec sa clé (PATCH d'une ligne introuvable : upsert, comme Dataverse)
+    // Ligne absente : créée avec sa clé (PATCH d'une ligne introuvable : upsert, comme Dataverse) ; connecteur tabulaire : refusée
     public Task UpdateAsync(object id, IReadOnlyDictionary<string, object?> changes)
     {
-        if (Find(id) is not { } row) _rows.Add(row = Owned(new Dictionary<string, object>(StringComparer.Ordinal) { [_key] = id }, _owner));
+        if (Find(id) is not { } row)
+        {
+            if (source.Tabular != null) throw new RejectedException($"{source.Name} : {id} : ligne introuvable");
+            _rows.Add(row = Owned(new Dictionary<string, object>(StringComparer.Ordinal) { [_key] = id }, _owner));
+        }
         Apply(row, changes.Where(c => c.Key != _key));
         return Task.CompletedTask;
     }

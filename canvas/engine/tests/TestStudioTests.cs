@@ -106,6 +106,7 @@ public class TestStudioTests
         { "SharePoint", "Choix et nombres", "Passed" },
         { "SharePoint", "Clé numérotée", "Passed" },
         { "SharePoint", "Écritures", "Passed" },
+        { "SharePoint", "Patch d'un élément introuvable", "Passed" },
         { "Tabulaire", "SQL Server, types", "Passed" },
         { "Tabulaire", "SQL Server, filtres et tri", "Passed" },
         { "Tabulaire", "SQL Server, écritures", "Passed" },

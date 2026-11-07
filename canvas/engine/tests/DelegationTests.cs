@@ -84,7 +84,7 @@ public class DelegationTests
     [InlineData("Sum('Projets pp', pptst_priorite * 2) = 249500")]
     public async Task Query(string formula) => await AssertTrue(Runtime(), formula);
 
-    // Ligne hors du cache, obtenue par une requête déléguée : écrite et supprimée par sa clé
+    // Ligne hors du cache, obtenue par une requête déléguée : écrite et supprimée par sa clé, sans entrer dans le cache
     [Fact]
     public async Task WritesOutsideCache()
     {
@@ -96,5 +96,7 @@ public class DelegationTests
         var runtime = Runtime(steps);
         foreach (var step in steps) Assert.IsNotType<ErrorValue>(await runtime.EvalAsync(null, step, true, null));
         await AssertTrue(runtime, "LookUp('Projets pp', Nom = \"p599\").'Code (maker)' = \"X\" && IsBlank(LookUp('Projets pp', Nom = \"p598\"))");
+        // Le cache reste tel quel : la ligne modifiée n'y est pas ajoutée
+        await AssertTrue(runtime, "CountRows(ShowColumns('Projets pp', Nom)) = 500");
     }
 }

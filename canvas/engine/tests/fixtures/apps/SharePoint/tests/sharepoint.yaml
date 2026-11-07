@@ -23,3 +23,9 @@ Cases:
       - Assert(LookUp(test_transformation_Voitures, Title = "Clio").cr96f_moteur.Value = "Diesel")
       - Remove(test_transformation_Voitures, LookUp(test_transformation_Voitures, Title = "Clio"))
       - Assert(CountRows(test_transformation_Voitures) = 2)
+  - Name: Patch d'un élément introuvable
+    Steps:
+      - Set(gVoiture, LookUp(test_transformation_Voitures, Title = "Clio"))
+      - Remove(test_transformation_Voitures, gVoiture)
+      - |-
+        Assert(IsError(Patch(test_transformation_Voitures, gVoiture, {Title: "Clio 2"})) && CountRows(test_transformation_Voitures) = 2, "pas d'upsert")

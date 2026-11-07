@@ -116,6 +116,52 @@ public class LoaderTests
         finally { Directory.Delete(dir, true); }
     }
 
+    // Bibliothèque citée seulement par un composant d'une autre bibliothèque : lue aussi
+    [Fact]
+    public void NestedLibraryComponents()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "Src"));
+            File.WriteAllText(Path.Combine(dir, "Src", "Ecran.pa.yaml"), """
+                Screens:
+                  Ecran:
+                    Children:
+                      - cmpA1:
+                          Control: CanvasComponent
+                          ComponentName: cmpA
+                          ComponentLibraryUniqueName: LibA
+                """);
+            Directory.CreateDirectory(Path.Combine(dir, "libraries", "LibA", "Src", "Components"));
+            File.WriteAllText(Path.Combine(dir, "libraries", "LibA", "Src", "Components", "cmpA.pa.yaml"), """
+                ComponentDefinitions:
+                  cmpA:
+                    DefinitionType: CanvasComponent
+                    Children:
+                      - cmpB1:
+                          Control: CanvasComponent
+                          ComponentName: cmpB
+                          ComponentLibraryUniqueName: LibB
+                """);
+            Directory.CreateDirectory(Path.Combine(dir, "libraries", "LibB", "Src", "Components"));
+            File.WriteAllText(Path.Combine(dir, "libraries", "LibB", "Src", "Components", "cmpB.pa.yaml"), """
+                ComponentDefinitions:
+                  cmpB:
+                    DefinitionType: CanvasComponent
+                    CustomProperties:
+                      Valeur:
+                        PropertyKind: Input
+                        DataType: Number
+                """);
+
+            var app = AppLoader.Load(dir, Path.Combine(dir, "libraries"));
+            Assert.Equal(("CanvasComponent", "cmpB"), (app.Element("cmpB1").Control, app.Element("cmpB1").Component));
+            Assert.Contains("Valeur", app.Element("cmpB1").Props.Keys);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public void DataverseColumns()
     {

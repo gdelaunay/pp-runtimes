@@ -60,21 +60,27 @@ sealed class AppLoader
         return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), Msapr.Find(appDir)?.Data() ?? AppData.Empty, loader._catalog.Enums());
     }
 
-    // Racines des .pa.yaml des composants des bibliothèques dont l'app a des instances (ComponentLibraryUniqueName) ;
-    // bibliothèque absente du dossier : aucune racine, ses instances restent opaques
+    // Racines des .pa.yaml des composants des bibliothèques dont l'app, ou un composant d'une bibliothèque lue, a des instances
+    // (ComponentLibraryUniqueName) ; bibliothèque absente du dossier : aucune racine, ses instances restent opaques
     static List<YamlMappingNode?> LibraryRoots(string librariesDir, IEnumerable<YamlMappingNode?> roots)
     {
         var files = new List<YamlMappingNode?>();
-        foreach (var name in roots.SelectMany(Libraries).Distinct(StringComparer.Ordinal))
+        var pending = new Queue<string>(roots.SelectMany(Libraries));
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        while (pending.TryDequeue(out var name))
         {
             var components = Path.Combine(librariesDir, name, "Src", "Components");
-            if (Directory.Exists(components))
-                files.AddRange(Directory.EnumerateFiles(components, "*.pa.yaml").Order(StringComparer.Ordinal).Select(Parse));
+            if (!seen.Add(name) || !Directory.Exists(components)) continue;
+            foreach (var root in Directory.EnumerateFiles(components, "*.pa.yaml").Order(StringComparer.Ordinal).Select(Parse))
+            {
+                files.Add(root);
+                foreach (var lib in Libraries(root)) pending.Enqueue(lib);
+            }
         }
         return files;
     }
 
-    // Noms de bibliothèques cités par les instances de l'app
+    // Noms de bibliothèques cités par les instances d'un fichier
     static IEnumerable<string> Libraries(YamlNode? node) => node switch
     {
         YamlMappingNode map => map.Children.SelectMany(p =>

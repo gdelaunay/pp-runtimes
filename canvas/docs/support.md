@@ -43,7 +43,7 @@ Composants **locaux** : une formule de la définition s'évalue pour l'instance 
 - Paramètres en portée ; saisies des contrôles internes propres à chaque instance. `Reset(instance)` efface ces saisies et joue `OnReset`.
 - Instance dans une galerie : ses contrôles internes ont leurs valeurs et leurs saisies propres à chaque ligne.
 
-Composants de **bibliothèque** (instance portant `ComponentLibraryUniqueName`) : leurs définitions sont lues dans `libraries/<Lib>/Src/Components/*.pa.yaml`, à la racine du projet (`<dossier de l'app>/../../libraries`, structure d'un projet pp-toolkit ; autre dossier : `--libraries`), et exécutées comme des composants locaux. Une définition locale du même nom l'emporte.
+Composants de **bibliothèque** (instance portant `ComponentLibraryUniqueName`) : leurs définitions sont lues dans `libraries/<Lib>/Src/Components/*.pa.yaml`, à la racine du projet (`<dossier de l'app>/../../libraries`, structure d'un projet pp-toolkit ; autre dossier : `--libraries`), et exécutées comme des composants locaux, y compris les bibliothèques citées par un composant de bibliothèque. Un composant est désigné par son nom, unique dans l'app comme dans Studio : une définition locale du même nom l'emporte, puis la première bibliothèque lue.
 
 **Limites**
 - Bibliothèque introuvable : instance opaque (nom connu, non typé), sans erreur de chargement.
@@ -80,8 +80,8 @@ Tables **Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1
 - Lookups et relations lus dans l'état courant de la table liée (un `Patch` de la ligne visée s'y voit).
 - Une ligne est retrouvée par sa clé primaire (`Patch`, `Remove`, `SubmitForm`), sinon par ses champs de valeur simple ; clé générée à l'ajout, jamais modifiée ensuite.
 - `Refresh` relit la source. `Set` et `UpdateContext` d'une table : copie détachée. `Clear` et `ClearCollect` refusés (collections seulement).
-- `Patch(T, Defaults(T), {…})` ajoute la ligne. Ligne introuvable (supprimée, clé inventée) : recréée, avec la clé de l'enregistrement s'il en a une, comme le fait Dataverse (upsert) ; sans clé, une ligne est créée avec les seuls champs de l'enregistrement de base repris sous les changements. `Errors(T)` reste vide.
-- `Remove` d'une ligne absente de la source : erreur `ErrorKind.NotFound`, message de Studio (« Erreur réseau lors de l'utilisation de la fonction Remove : L'enregistrement spécifié est introuvable. Réponse du serveur : [<table>] Entity '<entité>' With Id = <clé> Does not Exist », nom logique de l'entité, le nom de schéma n'étant pas dans le `.msapr`), absente de `Errors(T)`.
+- `Patch(T, Defaults(T), {…})` ajoute la ligne. Ligne introuvable (supprimée, clé inventée) : recréée, avec la clé de l'enregistrement s'il en a une, comme le fait Dataverse (upsert) ; ses champs (les changements, puis ceux de l'enregistrement de base) sont écrits dans la source. `Errors(T)` reste vide.
+- `Remove` d'une ligne absente de la source : erreur `ErrorKind.NotFound`, message de Studio (« Erreur réseau lors de l'utilisation de la fonction Remove : L'enregistrement spécifié est introuvable. Réponse du serveur : [<table>] Entity '<entité>' With Id = <clé> Does not Exist », nom logique de l'entité, le nom de schéma n'étant pas dans le `.msapr`), absente de `Errors(T)`. Ligne encore en cache mais supprimée de la source (en direct) : même erreur, et la ligne quitte le cache.
 - **Contraintes à l'écriture** : texte plus long que la longueur maximale rejeté (`ErrorKind.ConstraintViolated`) ; `Update` sans colonne requise rejeté (voir `Update`).
 
 **Collections** : les lignes visées par `Patch`, `Remove`, `Update`… sont retrouvées par leurs valeurs, colonnes table ignorées (choix multiple, relation). `Patch` d'une ligne introuvable : les seuls changements sont ajoutés, comme dans Studio. `Remove` d'une ligne introuvable : erreur `ErrorKind.NotFound` (« L'enregistrement spécifié est introuvable. »).
@@ -107,7 +107,7 @@ Comme Power Apps : ce qui se traduit est exécuté par la source sur toutes ses 
 - **Conditions traduisibles** : comparaison d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un lookup : `Projet.'Projet pp' = …`) à une valeur qui ne dépend pas de la ligne, `IsBlank`, `StartsWith`, `in` (texte contenu, liste de valeurs), `And`, `Or`, `Not`. Tri sur une colonne texte, nombre, booléen, date ou guid.
 - **Sémantique de Dataverse** (relevée en direct, reproduite en mémoire) : textes comparés et triés sans tenir compte de la casse ni des accents (`Nom = "elan"` trouve « Élan ») ; colonne vide différente de toute valeur (`<>`), ni inférieure ni supérieure, triée avant les valeurs (après en ordre décroissant).
 - **Comptages et agrégats** : 50 000 lignes au plus, au-delà erreur `ErrorKind.Sync` ; colonne vide ignorée ; sans aucune valeur, 0 ; moyenne d'une colonne entière tronquée.
-- Une ligne obtenue par délégation, hors du cache, s'écrit et se supprime par sa clé.
+- Une ligne obtenue par délégation, hors du cache, s'écrit et se supprime par sa clé, sans entrer dans le cache.
 
 **Connecteurs tabulaires** : `Filter`, `LookUp`, `Search`, `Sort`, `SortByColumns`, `FirstN`, `First`, et `Sum`, `Average`, `Min`, `Max`, avec les fonctions de filtre (`eq`, `startswith`, `contains`, `and`…), les agrégats (`sum`, `average`… : SQL Server, `$apply`) et les tris que Studio a enregistrés pour la table et chaque colonne.
 - Une source sans `and` (Excel) n'accepte qu'une condition par requête.
