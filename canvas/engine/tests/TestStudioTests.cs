@@ -42,6 +42,7 @@ public class TestStudioTests
         { "Runtime", "OutputFunction", "Passed" },
         { "Runtime", "Action et Event", "Passed" },
         { "Runtime", "Reset et OnReset", "Passed" },
+        { "Runtime", "Composant de bibliothèque", "Passed" },
         { "Runtime", "User et Param", "Passed" },
         { "Runtime", "Launch", "Passed" },
         { "Runtime", "SaveData, LoadData, ClearData", "Passed" },

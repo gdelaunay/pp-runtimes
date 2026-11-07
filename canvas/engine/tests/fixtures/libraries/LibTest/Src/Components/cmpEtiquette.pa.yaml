@@ -1,0 +1,25 @@
+ComponentDefinitions:
+  cmpEtiquette:
+    DefinitionType: CanvasComponent
+    CustomProperties:
+      Libelle:
+        PropertyKind: Input
+        DataType: Text
+        Default: ="?"
+      Longueur:
+        PropertyKind: Output
+        DataType: Number
+      Encadrer:
+        PropertyKind: OutputFunction
+        DataType: Text
+        Parameters:
+          - Signe:
+              DataType: Text
+    Properties:
+      Longueur: =Len(lblEtiquette.Text)
+      Encadrer: =Signe & cmpEtiquette.Libelle & Signe
+    Children:
+      - lblEtiquette:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="★ " & cmpEtiquette.Libelle

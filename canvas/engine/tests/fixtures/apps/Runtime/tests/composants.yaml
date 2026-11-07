@@ -1,4 +1,4 @@
-# Composant local à deux instances (dotnet test engine)
+# Composant local à deux instances, composant de bibliothèque (fixtures/libraries/LibTest) (dotnet test engine)
 Suite: Composants
 Cases:
   - Name: Entrées, sortie et InputFunction par instance
@@ -21,3 +21,8 @@ Cases:
     Steps:
       - Reset(cmpB)
       - Assert(gReset = "B", gReset)
+  - Name: Composant de bibliothèque
+    Steps:
+      - Assert(etqA.Longueur = 9 && etqB.Longueur = 3, Text(etqA.Longueur) & "/" & Text(etqB.Longueur))
+      - |-
+        Assert(etqA.Encadrer("|") = "|Bonjour|" && etqB.Encadrer("|") = "|?|")

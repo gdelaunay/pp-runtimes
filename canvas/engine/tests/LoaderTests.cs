@@ -51,6 +51,71 @@ public class LoaderTests
         Assert.Null(app.Element("galProjets").OuterScope);
     }
 
+    // Composants d'une bibliothèque (fixtures/libraries) : définitions chargées comme des composants locaux
+    [Fact]
+    public void LibraryComponents()
+    {
+        var app = Fixtures.Load("Runtime");
+        var etqA = app.Element("etqA");
+        Assert.Equal(("CanvasComponent", "cmpEtiquette"), (etqA.Control, etqA.Component));
+        Assert.Equal("\"Bonjour\"", etqA.Formulas["Libelle"].Text);
+        // Entrée sans formule sur l'instance : Default de la définition ; OutputFunction : fonction, pas propriété lisible
+        Assert.Equal("\"?\"", app.Element("etqB").Defaults["Libelle"]);
+        Assert.Equal("Number", etqA.Props["Longueur"]);
+        Assert.Equal(("Text", "Signe"), (etqA.Functions["Encadrer"].Returns, etqA.Functions["Encadrer"].Params.Single().Name));
+        // Définition et contrôles internes lus dans la bibliothèque
+        Assert.Equal((ElementKind.Component, "cmpEtiquette"), (app.Element("cmpEtiquette").Kind, app.Element("cmpEtiquette").Screen));
+        Assert.Equal("Len(lblEtiquette.Text)", app.Element("cmpEtiquette").Formulas["Longueur"].Text);
+        Assert.Equal(("cmpEtiquette", "cmpEtiquette"), (app.Element("lblEtiquette").Parent, app.Element("lblEtiquette").Screen));
+        // Autre dossier de bibliothèques (--libraries) : bibliothèque introuvable, instance opaque, sans erreur
+        Assert.Null(AppLoader.Load(Fixtures.Dir("Runtime"), Path.Combine(Fixtures.Dir("Runtime"), "absent")).Element("etqA").Control);
+    }
+
+    // Définition locale et définition de bibliothèque du même nom : la locale l'emporte, une seule définition chargée
+    [Fact]
+    public void LocalComponentWinsOverLibrary()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "Src"));
+            File.WriteAllText(Path.Combine(dir, "Src", "Ecran.pa.yaml"), """
+                Screens:
+                  Ecran:
+                    Children:
+                      - cmpX:
+                          Control: CanvasComponent
+                          ComponentName: cmpCommun
+                          ComponentLibraryUniqueName: Lib
+                """);
+            File.WriteAllText(Path.Combine(dir, "Src", "Components.pa.yaml"), """
+                ComponentDefinitions:
+                  cmpCommun:
+                    DefinitionType: CanvasComponent
+                    CustomProperties:
+                      Locale:
+                        PropertyKind: Input
+                        DataType: Text
+                """);
+            Directory.CreateDirectory(Path.Combine(dir, "libraries", "Lib", "Src", "Components"));
+            File.WriteAllText(Path.Combine(dir, "libraries", "Lib", "Src", "Components", "cmpCommun.pa.yaml"), """
+                ComponentDefinitions:
+                  cmpCommun:
+                    DefinitionType: CanvasComponent
+                    CustomProperties:
+                      DeBibliotheque:
+                        PropertyKind: Input
+                        DataType: Number
+                """);
+
+            var app = AppLoader.Load(dir, Path.Combine(dir, "libraries"));
+            Assert.Contains("Locale", app.Element("cmpX").Props.Keys);
+            Assert.DoesNotContain("DeBibliotheque", app.Element("cmpX").Props.Keys);
+            Assert.Single(app.Elements, e => e.Name == "cmpCommun");
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public void DataverseColumns()
     {
@@ -76,7 +141,8 @@ public class LoaderTests
         var etat = essais.Columns!.Single(c => c.Display == "État");
         Assert.Equal(("Choice", "État (Essais pp)"), (etat.Type, etat.OptionSet));
         Assert.Contains("Ouvert", app.Data.OptionSets["État (Essais pp)"]);
-        // Thème moderne : nommé dans les thèmes, pas dans les sources ; composant de bibliothèque : connu, non typé
+        // Thème moderne : nommé dans les thèmes, pas dans les sources ; composant d'une bibliothèque absente des fixtures :
+        // connu, non typé
         Assert.Contains("PowerAppsTheme", app.Data.Themes);
         Assert.DoesNotContain(app.Data.Sources, s => s.Name == "PowerAppsTheme");
         Assert.Null(app.Element("badge1").Control);

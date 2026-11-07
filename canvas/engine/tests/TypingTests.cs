@@ -16,6 +16,7 @@ public class TypingTests
     [InlineData("Validate(SousTaches, First(SousTaches), {Absente: 1})", "Absente")]
     [InlineData("Validate(SousTaches, 1, {Titre: \"x\"})", "argument")]
     [InlineData("Validate(SousTaches, First(SousTaches), \"x\")", "argument")]
+    [InlineData("etqA.Absente", "Absente")] // instance d'un composant de bibliothèque : typée comme un composant local
     public async Task Rejected(string formula, string message)
     {
         var value = await new Runtime(Fixtures.Load("Runtime")).EvalAsync(null, formula, true, null);

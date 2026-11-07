@@ -43,7 +43,11 @@ Composants **locaux** : une formule de la définition s'évalue pour l'instance 
 - Paramètres en portée ; saisies des contrôles internes propres à chaque instance. `Reset(instance)` efface ces saisies et joue `OnReset`.
 - Instance dans une galerie : ses contrôles internes ont leurs valeurs et leurs saisies propres à chaque ligne.
 
-**Limite** : composants de bibliothèque non pris en charge (instance opaque).
+Composants de **bibliothèque** (instance portant `ComponentLibraryUniqueName`) : leurs définitions sont lues dans `libraries/<Lib>/Src/Components/*.pa.yaml`, à la racine du projet (`<dossier de l'app>/../../libraries`, structure d'un projet pp-toolkit ; autre dossier : `--libraries`), et exécutées comme des composants locaux. Une définition locale du même nom l'emporte.
+
+**Limites**
+- Bibliothèque introuvable : instance opaque (nom connu, non typé), sans erreur de chargement.
+- La copie publiée du composant dans le `.msapr` de l'app (`msapp/Components/<id>.json`) n'est pas lue : l'exécution se base sur les sources de la bibliothèque, une modification non publiée est donc prise en compte, alors que Studio exécute la copie.
 
 ## Timers
 
@@ -90,7 +94,7 @@ Tables **Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1
 - Propriétaire (`Owner`) des lignes simulées : l'utilisateur courant (`User()`).
 - Studio ne lit que les colonnes utilisées par l'app : une ligne y a des colonnes vides (propriétaire…) que le runtime remplit.
 - Non relevé dans Studio : les champs de l'enregistrement de base repris dans une ligne recréée (les changements d'abord, puis ses champs, vides sinon).
-- Composants de bibliothèque, contrôles hors catalogue, sources autres que celles ci-dessus : noms connus, non typés.
+- Contrôles hors catalogue, composants d'une bibliothèque introuvable, sources autres que celles ci-dessus : noms connus, non typés.
 
 ## Délégation
 

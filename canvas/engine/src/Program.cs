@@ -1,11 +1,12 @@
-// pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] : joue les tests Test Studio
-// (tests/*.yaml) de la canvas app sur le runtime. --junit : écrit aussi le rapport JUnit (Testing/JUnitReport) ; --env : URL
-// Dataverse d'un environnement, où les tables Dataverse (Data/Dataverse) et les tables des connecteurs tabulaires
-// (Data/TabularStore) sont lues et les connecteurs appelés (Data/ConnectorClient), au lieu des données de test et des réponses
-// simulées ; --dataverse : URL Dataverse (environnement, ou DataWorld en local) où seules les tables Dataverse sont lues.
+// pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>] : joue les
+// tests Test Studio (tests/*.yaml) de la canvas app sur le runtime. --junit : écrit aussi le rapport JUnit
+// (Testing/JUnitReport) ; --env : URL Dataverse d'un environnement, où les tables Dataverse (Data/Dataverse) et les tables des
+// connecteurs tabulaires (Data/TabularStore) sont lues et les connecteurs appelés (Data/ConnectorClient), au lieu des données de
+// test et des réponses simulées ; --dataverse : URL Dataverse (environnement, ou DataWorld en local) où seules les tables
+// Dataverse sont lues ; --libraries : dossier des bibliothèques de composants, <dossier de l'app>/../../libraries par défaut.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
-// pp-canvas dev <dossier de l'app> [--port <n>] [--env <url> | --dataverse <url>] : runtime de dev (Hosting/DevServer), une UI
-// par WebSocket ; données de test (tests/data) et réponses simulées, ou en direct comme pour test.
+// pp-canvas dev <dossier de l'app> [--port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>] : runtime de dev
+// (Hosting/DevServer), une UI par WebSocket ; données de test (tests/data) et réponses simulées, ou en direct comme pour test.
 using System.Text;
 using Azure.Identity;
 using PpCanvas.Data;
@@ -15,12 +16,12 @@ using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-string[] known = args is ["dev", ..] ? ["--port", "--env", "--dataverse"] : ["--junit", "--env", "--dataverse"];
+string[] known = args is ["dev", ..] ? ["--port", "--env", "--dataverse", "--libraries"] : ["--junit", "--env", "--dataverse", "--libraries"];
 if (args is not [("test" or "dev") and var command, var dir, .. var rest] || rest.Length % 2 != 0
     || rest.Where((_, i) => i % 2 == 0).Any(o => !known.Contains(o)))
 {
-    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>]");
-    Console.Error.WriteLine("        pp-canvas dev <dossier de l'app> [--port <n>] [--env <url> | --dataverse <url>]");
+    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
+    Console.Error.WriteLine("        pp-canvas dev <dossier de l'app> [--port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
     return 2;
 }
 var options = rest.Chunk(2).ToDictionary(o => o[0], o => o[1]);
@@ -34,7 +35,7 @@ List<SuiteReport> suites;
 try
 {
     var appDir = Path.GetFullPath(dir);
-    var app = AppLoader.Load(appDir);
+    var app = AppLoader.Load(appDir, options.TryGetValue("--libraries", out var libs) ? Path.GetFullPath(libs) : null);
     var tests = TestLoader.Load(appDir, app);
     if (options.TryGetValue("--dataverse", out var tables))
     {

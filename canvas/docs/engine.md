@@ -7,7 +7,7 @@ Dépendances : `Microsoft.PowerFx.Core`, `Interpreter`, `Json` 1.8.1 (internes p
 ## Flux
 
 ```
-Src/*.pa.yaml + *.msapr ──Loading──▶ CanvasApp (Model)
+Src/*.pa.yaml + libraries/<Lib> + *.msapr ──Loading──▶ CanvasApp (Model)
 tests/                  ──Testing──▶ AppTests : suites, RunContext (données, connecteurs, utilisateur)
 CanvasApp + scripts     ──Typing (AppTypes)──▶ Config, Globals, Contexts, Tables
 Runtime(app, scripts, RunContext)  : évalue chaque formule, valeurs en cache avec leurs dépendances (Execution)

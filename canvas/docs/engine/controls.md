@@ -62,7 +62,7 @@ Définition (`Element` de kind `Component`) : un écran dont les propriétés pe
 - `ComponentPropertyAsync` : propriété de la définition lue dans une instance, ou propriété d'instance sans formule propre : celle de la définition, évaluée pour l'instance. Entrée : formule de l'instance, sinon `Default` de la définition.
 - `CallComponentAsync(composant, fonction, args)` : corps dans la définition (`OutputFunction`, `Action`) ou sur l'instance (`InputFunction`, `Event`, sinon `Default`). Paramètres en portée (locals). Corps de l'instance évalué dans la portée de l'app. Sans corps : `true` (comportement) ou vide.
 - `ResetComponentAsync` : efface les saisies préfixées `instance/`, puis `OnReset` de la définition.
-- Composants de bibliothèque : définition absente des sources, instance opaque.
+- Composants de bibliothèque : définitions chargées avec celles de l'app ([chargement](loading.md)), exécutées ici comme des composants locaux ; bibliothèque introuvable : instance opaque.
 
 ## Timers
 

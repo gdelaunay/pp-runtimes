@@ -16,6 +16,8 @@ Une app = un dossier `Src/*.pa.yaml` (sources de Studio), avec en option son `*.
 
 Les fichiers commençant par `_` dans `data/` et `connectors/` sont ignorés.
 
+Une app d'un projet pp-toolkit a ses composants de bibliothèque dans `<app>/../../libraries/<Lib>/Src/Components/*.pa.yaml`, lus comme des composants locaux ; autre emplacement : `--libraries <dossier>`. Bibliothèque introuvable : ses instances ne sont pas typées ([support](support.md#composants)).
+
 ## Suites et cas
 
 ```yaml
@@ -78,7 +80,7 @@ Operations:
 ## Exécution
 
 ```
-dotnet run --project engine/src -- test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>]
+dotnet run --project engine/src -- test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]
 ```
 
 | Option | Effet |
@@ -86,6 +88,7 @@ dotnet run --project engine/src -- test <dossier de l'app> [--junit <fichier>] [
 | `--junit <fichier>` | écrit un rapport JUnit |
 | `--env <url>` | mode direct complet (ci-dessous) |
 | `--dataverse <url>` | tables Dataverse seules lues et écrites à cette adresse (environnement, ou DataWorld en local) ; tables tabulaires en mémoire, connecteurs simulés |
+| `--libraries <dossier>` | bibliothèques de composants lues dans ce dossier, au lieu de `<dossier de l'app>/../../libraries` |
 
 Code de sortie : 0 tout réussi ; 1 un cas échoue ; 2 l'app ou ses tests ne se chargent pas (YAML invalide, données de test ou réponses simulées qui ne correspondent pas à l'app : fichier et ligne ou opération indiqués), ou rapport JUnit non écrit.
 

@@ -68,14 +68,14 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 
 ## Tests du moteur
 
-`engine/tests/` (xUnit, `PpCanvas.Tests`). Apps de test : `fixtures/apps/` (`Fixtures.Load`, `Fixtures.Dir`).
+`engine/tests/` (xUnit, `PpCanvas.Tests`). Apps de test : `fixtures/apps/` (`Fixtures.Load`, `Fixtures.Dir`) ; bibliothèques de composants : `fixtures/libraries/` (`<appDir>/../../libraries` depuis une app de test).
 
 | App | Origine / contenu |
 |---|---|
 | `Runtime` | écrite pour le moteur : saisie, collections, navigation, contexte, galeries, formulaires, listes de choix, composants, timers, fonctions canvas |
 | `Donnees` | tables Dataverse et données de test, écritures, `Errors`, `Defaults`, `DataSourceInfo`, `Validate` |
 | `TestStudio` | suites multiples, `_app.yaml` |
-| `Dataverse` | tables et choix, composant de bibliothèque |
+| `Dataverse` | tables et choix, composant d'une bibliothèque absente des fixtures (instance opaque) |
 | `Connecteurs` | Office 365 Users, réponses simulées |
 | `ConnecteurPerso` | connecteur personnalisé, réponses simulées |
 | `SharePoint` | liste SharePoint, données de test |
@@ -109,4 +109,4 @@ Les tests en direct comparent les lignes et agrégats de la source réelle à ce
 
 - Nouveau fichier ou clé dans `tests/` : `TestLoader` (suites, `_runtime`), `TestData` (données), `ConnectorData` (réponses).
 - Nouveau champ de rapport : `CaseReport`, `Program` (console), `JUnitReport`.
-- Nouveau comportement testé : un cas Test Studio dans une app de `fixtures/apps` + son statut attendu dans `TestStudioTests` ; nouvelle app = nouveau dossier + ligne ci-dessus.
+- Nouveau comportement testé : un cas Test Studio dans une app de `fixtures/apps` + son statut attendu dans `TestStudioTests` ; nouvelle app = nouveau dossier + ligne ci-dessus ; nouveau composant de bibliothèque = `fixtures/libraries/<Lib>/Src/Components/`.

@@ -1,5 +1,6 @@
 // Lecture d'une canvas app (Src/*.pa.yaml, *.msapr) : éléments (App, écrans, composants, contrôles) avec leurs
-// propriétés typées d'après le catalogue et leurs formules, sources de données, enums du catalogue.
+// propriétés typées d'après le catalogue et leurs formules, sources de données, enums du catalogue. Les composants des
+// bibliothèques importées (libraries/<Lib>/Src/Components) sont lus comme des composants locaux.
 using PpCanvas.Model;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
@@ -38,7 +39,7 @@ sealed class AppLoader
     readonly List<Element> _elements = [];
     readonly Dictionary<string, ComponentDef> _components = new(StringComparer.Ordinal);
 
-    public static CanvasApp Load(string appDir)
+    public static CanvasApp Load(string appDir, string? libraries = null)
     {
         var src = Path.Combine(appDir, "Src");
         if (!Directory.Exists(src)) throw new DirectoryNotFoundException($"{appDir} : dossier Src absent, ce n'est pas une canvas app");
@@ -47,12 +48,40 @@ sealed class AppLoader
 
         var loader = new AppLoader();
         foreach (var (_, root) in files) loader.ComponentDefinitions(root);
+        // Composants des bibliothèques importées (libraries/<Lib>/Src/Components, structure d'un projet pp-toolkit) : chargés
+        // comme des composants locaux. Une définition de l'app du même nom l'emporte
+        var library = LibraryRoots(libraries ?? Path.Combine(appDir, "..", "..", "libraries"), files.Select(f => f.Root))
+            .Select(root => (Root: root, Names: loader.ComponentDefinitions(root, unique: true))).ToList();
         foreach (var (_, root) in files) loader.AddFile(root);
+        foreach (var (root, names) in library) loader.AddFile(root, names);
 
         var editorState = files.FirstOrDefault(f => f.File.EndsWith("_EditorState.pa.yaml", StringComparison.OrdinalIgnoreCase)).Root;
         var screens = loader._elements.Where(e => e.Kind == ElementKind.Screen).Select(e => e.Name).ToList();
         return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), Msapr.Find(appDir)?.Data() ?? AppData.Empty, loader._catalog.Enums());
     }
+
+    // Racines des .pa.yaml des composants des bibliothèques dont l'app a des instances (ComponentLibraryUniqueName) ;
+    // bibliothèque absente du dossier : aucune racine, ses instances restent opaques
+    static List<YamlMappingNode?> LibraryRoots(string librariesDir, IEnumerable<YamlMappingNode?> roots)
+    {
+        var files = new List<YamlMappingNode?>();
+        foreach (var name in roots.SelectMany(Libraries).Distinct(StringComparer.Ordinal))
+        {
+            var components = Path.Combine(librariesDir, name, "Src", "Components");
+            if (Directory.Exists(components))
+                files.AddRange(Directory.EnumerateFiles(components, "*.pa.yaml").Order(StringComparer.Ordinal).Select(Parse));
+        }
+        return files;
+    }
+
+    // Noms de bibliothèques cités par les instances de l'app
+    static IEnumerable<string> Libraries(YamlNode? node) => node switch
+    {
+        YamlMappingNode map => map.Children.SelectMany(p =>
+            Scalar(p.Key) == "ComponentLibraryUniqueName" && Scalar(p.Value) is { } lib ? new[] { lib } : Libraries(p.Value)),
+        YamlSequenceNode seq => seq.Children.SelectMany(Libraries),
+        _ => [],
+    };
 
     static YamlMappingNode? Parse(string file)
     {
@@ -86,11 +115,14 @@ sealed class AppLoader
     //   Action : corps (comportement) dans la définition, appel (comportement) depuis l'app
     //   InputFunction : corps sur l'instance, appel depuis le composant
     //   Event : corps (comportement) sur l'instance, appel (comportement) depuis le composant
-    void ComponentDefinitions(YamlMappingNode? root)
+    // Définitions d'un fichier ; unique (fichier de bibliothèque) : une définition déjà lue l'emporte. Noms retenus
+    HashSet<string> ComponentDefinitions(YamlMappingNode? root, bool unique = false)
     {
+        var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (name, def) in Pairs(Get(root, "ComponentDefinitions")))
         {
             if (Scalar(Get(def, "DefinitionType")) != "CanvasComponent") continue;
+            if (unique && _components.ContainsKey(name)) continue;
             var props = ComponentBase.ToDictionary(p => p.Name, p => p.Type);
             var instanceInputs = ComponentBase.ToDictionary(p => p.Name, p => new PropertyDef(p.Type));
             var definitionInputs = new Dictionary<string, PropertyDef>
@@ -134,7 +166,9 @@ sealed class AppLoader
                 }
             }
             _components[name] = new ComponentDef(props, instanceInputs, definitionInputs, functions);
+            names.Add(name);
         }
+        return names;
     }
 
     static string DataType(YamlNode? node) => Scalar(node) is { } t && ComponentTypes.TryGetValue(t, out var type) ? type : "Untyped";
@@ -147,25 +181,30 @@ sealed class AppLoader
 
     // ---- Éléments ----
 
-    void AddFile(YamlMappingNode? root)
+    // library : définitions retenues d'un fichier de bibliothèque (App et écrans ignorés, définitions écartées sautées)
+    void AddFile(YamlMappingNode? root, HashSet<string>? library = null)
     {
         if (root == null) return;
-        var (app, screen) = (_catalog.App, _catalog.Screen);
-        if (Get(root, "App") is YamlMappingNode appNode)
+        if (library == null)
         {
-            var props = Readable(app.Inputs, app.Outputs);
-            foreach (var (name, type) in AppOutputs) props[name] = type;
-            Add("App", ElementKind.App, "App", null, null, null, null, props, NoFunctions, Get(appNode, "Properties"), app.Inputs ?? NoInputs);
-        }
-        foreach (var (name, node) in Pairs(Get(root, "Screens")))
-        {
-            Add(name, ElementKind.Screen, "Screen", null, name, null, null, Readable(screen.Inputs, screen.Outputs), NoFunctions,
-                Get(node, "Properties"), screen.Inputs ?? NoInputs);
-            Children(Get(node, "Children"), new Container(name, name, null, null, null));
+            var (app, screen) = (_catalog.App, _catalog.Screen);
+            if (Get(root, "App") is YamlMappingNode appNode)
+            {
+                var props = Readable(app.Inputs, app.Outputs);
+                foreach (var (name, type) in AppOutputs) props[name] = type;
+                Add("App", ElementKind.App, "App", null, null, null, null, props, NoFunctions, Get(appNode, "Properties"), app.Inputs ?? NoInputs);
+            }
+            foreach (var (name, node) in Pairs(Get(root, "Screens")))
+            {
+                Add(name, ElementKind.Screen, "Screen", null, name, null, null, Readable(screen.Inputs, screen.Outputs), NoFunctions,
+                    Get(node, "Properties"), screen.Inputs ?? NoInputs);
+                Children(Get(node, "Children"), new Container(name, name, null, null, null));
+            }
         }
         // Définition d'un composant : un écran dont les propriétés personnalisées (Comp.Prop) sont celles de l'élément
         foreach (var (name, node) in Pairs(Get(root, "ComponentDefinitions")))
         {
+            if (library != null && !library.Contains(name)) continue;
             if (!_components.TryGetValue(name, out var def)) continue;
             Add(name, ElementKind.Component, "Component", null, name, null, null, def.Props, def.Functions, Get(node, "Properties"), def.DefinitionInputs);
             Children(Get(node, "Children"), new Container(name, name, null, null, null));
@@ -183,7 +222,8 @@ sealed class AppLoader
     {
         if (node is not YamlMappingNode) return;
         var typeName = (Scalar(Get(node, "Control")) ?? "").Split('@')[0];
-        // Instance d'un composant local ; sinon contrôle du catalogue, ou opaque (type inconnu)
+        // Instance d'un composant (local, ou de bibliothèque dont la définition a été trouvée) ; sinon contrôle du catalogue,
+        // ou opaque (type inconnu)
         var componentName = Scalar(Get(node, "ComponentName")) ?? "";
         if (typeName == "CanvasComponent" && _components.TryGetValue(componentName, out var component))
         {

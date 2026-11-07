@@ -1,7 +1,8 @@
 // Composants locaux. Une formule de la définition (sortie, corps d'OutputFunction ou d'Action, contrôles internes) s'évalue
 // pour une instance : la définition (cmpX.Prop) y désigne l'instance en cours. Entrée : formule de l'instance, sinon Default
 // de la définition. InputFunction et Event : corps sur l'instance. Saisies des contrôles internes : par instance.
-// Composants de bibliothèque : définition absente des sources de l'app, instance opaque.
+// Composants de bibliothèque : leurs définitions sont chargées avec celles de l'app (Loading/AppLoader), exécutées ici comme
+// des composants locaux ; bibliothèque introuvable : instance opaque.
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 

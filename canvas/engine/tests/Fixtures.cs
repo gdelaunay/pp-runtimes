@@ -5,6 +5,7 @@
 // - Connecteurs : connecteur Office 365 Users (WADL du .msapr), réponses simulées (tests/connectors) ;
 // - ConnecteurPerso : connecteur personnalisé (jsonplaceholder, corps de requête aplati en arguments), réponses simulées ;
 // - SharePoint : liste SharePoint (schéma et capacités du .msapr), données de test.
+// Bibliothèques de composants : fixtures/libraries (LibTest, lue par Runtime).
 using PpCanvas.Loading;
 using PpCanvas.Model;
 

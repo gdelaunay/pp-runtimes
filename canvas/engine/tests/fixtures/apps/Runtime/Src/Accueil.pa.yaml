@@ -36,6 +36,16 @@ Screens:
             Libelle: ="B"
             Pas: =5
             Formater: =V & " pts"
+      - etqA:
+          Control: CanvasComponent
+          ComponentName: cmpEtiquette
+          ComponentLibraryUniqueName: LibTest
+          Properties:
+            Libelle: ="Bonjour"
+      - etqB:
+          Control: CanvasComponent
+          ComponentName: cmpEtiquette
+          ComponentLibraryUniqueName: LibTest
       - lblNombre:
           Control: Label@2.5.1
           Properties:

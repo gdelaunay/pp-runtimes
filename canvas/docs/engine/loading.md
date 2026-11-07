@@ -6,7 +6,7 @@ Lit un dossier d'app en `CanvasApp` ([modèle](model.md)). [Retour](../engine.md
 
 | Fichier | Rôle |
 |---|---|
-| `Loading/AppLoader.cs` | `Src/*.pa.yaml` → éléments |
+| `Loading/AppLoader.cs` | `Src/*.pa.yaml` et composants des bibliothèques → éléments |
 | `Loading/Catalog.cs` | catalogue des contrôles (`reference/controls.json`, `app-screen.json`, embarqués) |
 | `Loading/Msapr.cs` | archive `.msapr` → `AppData` |
 | `Loading/Cdp.cs` | table d'un connecteur tabulaire → `DataSource` |
@@ -14,14 +14,15 @@ Lit un dossier d'app en `CanvasApp` ([modèle](model.md)). [Retour](../engine.md
 
 ## AppLoader
 
-`AppLoader.Load(appDir)` :
+`AppLoader.Load(appDir, libraries = null)` :
 
 1. `Src/` absent : `DirectoryNotFoundException`. YAML invalide : `InvalidDataException` (fichier, ligne).
-2. Tous les `*.pa.yaml` (ordre ordinal), en deux passes : `ComponentDefinitions` (toutes les définitions), puis `AddFile` (App, écrans, composants, contrôles).
-3. Ordre des écrans : `_EditorState.pa.yaml` → `ScreensOrder`, puis les écrans qu'il ne cite pas.
-4. `AppData` : `Msapr.Find(appDir)` (premier `*.msapr`), sinon `AppData.Empty`.
+2. Tous les `*.pa.yaml` de `Src/` (ordre ordinal), en deux passes : `ComponentDefinitions` (toutes les définitions), puis `AddFile` (App, écrans, composants, contrôles).
+3. **Bibliothèques de composants** : `ComponentLibraryUniqueName` des instances de l'app → `libraries/<Lib>/Src/Components/*.pa.yaml`, dans `libraries` (`<appDir>/../../libraries` par défaut, structure d'un projet pp-toolkit ; CLI `--libraries`). Leurs définitions sont lues entre les deux passes, avec `unique` : une définition déjà lue (locale, ou d'une bibliothèque précédente) l'emporte ; leurs éléments sont ajoutés après ceux de l'app, `AddFile(root, names)` ne retenant que ces définitions (ni App ni écrans). Bibliothèque introuvable : aucun fichier, ses instances restent opaques, sans erreur.
+4. Ordre des écrans : `_EditorState.pa.yaml` → `ScreensOrder`, puis les écrans qu'il ne cite pas.
+5. `AppData` : `Msapr.Find(appDir)` (premier `*.msapr`), sinon `AppData.Empty`.
 
-**Contrôle** : type = `Control` sans `@version`. Instance de composant local si `CanvasComponent` et `ComponentName` connu ; type absent du catalogue : `Control = null`. Entrées = celles du contrôle, de sa variante (`Variant`) et de son conteneur (`GroupContainer` en `AutoLayout` ou `GridLayout`).
+**Contrôle** : type = `Control` sans `@version`. Instance de composant si `CanvasComponent` et `ComponentName` connu (composant local ou d'une bibliothèque chargée) ; type absent du catalogue, définition de composant introuvable : `Control = null`. Entrées = celles du contrôle, de sa variante (`Variant`) et de son conteneur (`GroupContainer` en `AutoLayout` ou `GridLayout`).
 
 **Portées** : un contrôle qui réplique (`Nesting.Replicates`) ouvre une portée `ThisItem` pour ses descendants ; une galerie l'a aussi pour ses propres formules sauf `Items` (portée de l'englobant : `OuterScope`). `Items` est la propriété `Items` ou `DataSource`.
 
@@ -29,7 +30,7 @@ Lit un dossier d'app en `CanvasApp` ([modèle](model.md)). [Retour](../engine.md
 
 **Formules** : propriété dont la valeur commence par `=`. `Behavior` si le type catalogue est `Behavior` ou si le nom est `On…`. `Defaults` : défauts du catalogue des propriétés sans formule.
 
-**Composants** (`ComponentDefinitions`, `DefinitionType: CanvasComponent`) : propriétés de base (`X`, `Y`, `Width`, `Height`, `Visible`, `Fill`) + `CustomProperties` selon `PropertyKind` :
+**Composants** (`ComponentDefinitions`, `DefinitionType: CanvasComponent`, même format dans une bibliothèque) : propriétés de base (`X`, `Y`, `Width`, `Height`, `Visible`, `Fill`) + `CustomProperties` selon `PropertyKind` :
 
 | `PropertyKind` | Propriété lisible | Fonction | Corps |
 |---|---|---|---|

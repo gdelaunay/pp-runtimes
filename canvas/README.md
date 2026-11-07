@@ -6,7 +6,7 @@ Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formu
 
 ## Ce que ça fait
 
-- Saisie, listes de choix, galeries (imbriquées), formulaires, composants locaux, timers, navigation, formules nommées.
+- Saisie, listes de choix, galeries (imbriquées), formulaires, composants locaux et de bibliothèque, timers, navigation, formules nommées.
 - Tables Dataverse et connecteurs tabulaires (SharePoint, SQL Server, Excel) : cache, écritures, contraintes, lookups, relations, délégation.
 - Connecteurs d'action (Office 365, personnalisés), simulés ou en direct.
 - Fonctions canvas à effets (`Patch`, `Collect`, `SubmitForm`, `Navigate`, `Errors`, `Validate`…).
@@ -35,6 +35,8 @@ MonApp/
     connectors/*.yaml      réponses simulées
 ```
 
+Les composants de bibliothèque d'une app sont lus dans `<app>/../../libraries/<Lib>/Src/Components/*.pa.yaml` (structure d'un projet pp-toolkit), ou dans le dossier de `--libraries`.
+
 ```yaml
 # tests/projets.yaml
 Suite: Projets
@@ -58,7 +60,8 @@ Projets
 | `… -- test <app> --junit rapport.xml` | + rapport JUnit |
 | `… -- test <app> --env https://<org>.crm.dynamics.com` | tables, listes et connecteurs en direct |
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
-| `… -- dev <app> [--port 5180]` | runtime de dev : une UI par WebSocket sur `/ws` (`--env`, `--dataverse` comme pour `test`) |
+| `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
+| `… -- dev <app> [--port 5180]` | runtime de dev : une UI par WebSocket sur `/ws` (`--env`, `--dataverse`, `--libraries` comme pour `test`) |
 | `dotnet test engine` | tests du moteur |
 
 Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/tests.md](docs/tests.md).
@@ -66,7 +69,7 @@ Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Form
 ## Architecture
 
 ```
-Src/*.pa.yaml + *.msapr ──Loading──▶ CanvasApp (Model)
+Src/*.pa.yaml + libraries/<Lib> + *.msapr ──Loading──▶ CanvasApp (Model)
 tests/                  ──Testing──▶ suites, données, réponses simulées
 CanvasApp               ──Typing───▶ types inférés comme Studio
 Runtime                 : évalue les formules, état, fonctions canvas
@@ -95,7 +98,8 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 ## Limites principales
 
 - Pas de rendu : un contrôle n'a pas d'état visuel, seulement ses propriétés.
-- Composants de bibliothèque et opérations de connecteur à corps binaire : non pris en charge.
+- Opérations de connecteur à corps binaire : non prises en charge.
+- Composants de bibliothèque : définitions lues dans leurs sources, pas dans la copie publiée du `.msapr` ; bibliothèque introuvable : instance opaque.
 - Relations N:N : non prises en charge.
 - Le moteur Power Fx 1.8.1 diffère de Studio sur quelques cas (ex. `Patch` d'une ligne introuvable réussit sans rien écrire).
 - En direct, les données ne sont pas remises à zéro entre les cas ; en CI, un utilisateur d'application n'a pas de connexion OAuth pour les connecteurs d'action.
