@@ -75,6 +75,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
     public Runtime(CanvasApp app, IEnumerable<Script>? scripts = null, RunContext? context = null)
     {
         _app = app;
+        _layout = app.Layout;
         _context = context ?? RunContext.Empty;
         _types = new AppTypes(app, scripts);
         CanvasLibrary.AddRuntimeFunctions(_types.Config);
@@ -109,6 +110,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         _contextValues = _types.Contexts.ToDictionary(c => c.Key, c => Blank(c.Value), StringComparer.Ordinal);
         _overrides.Clear();
         ResetControls();
+        _host = null;
         _history.Clear();
         _screens.Clear();
         CurrentScreen = null;

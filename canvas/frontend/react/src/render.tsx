@@ -1,0 +1,111 @@
+import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { ButtonView, IconView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';
+import { cellKey, targetKey } from './keys';
+import type { ScreenElement } from './protocol';
+import { useRuntime, useStatus, useTarget } from './runtime';
+import { bool, num, type Read } from './style';
+
+/** Type de contrôle du catalogue → composant. Les contrôles modernes iront chercher un composant Fluent. */
+const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
+  Screen: ScreenView,
+  Label: LabelView,
+  'Classic/Button': ButtonView,
+  'Classic/TextInput': TextView,
+  'Classic/Icon': IconView,
+  Rectangle: RectangleView,
+};
+
+const NO_ROWS: string[] = [];
+const NO_CHILDREN: ScreenElement[] = [];
+
+// Enfants par parent, calculés une fois par arbre (écran ou définition de composant).
+const childIndex = new WeakMap<ScreenElement[], Map<string, ScreenElement[]>>();
+
+function childrenOf(elements: ScreenElement[], parent: string): ScreenElement[] {
+  let index = childIndex.get(elements);
+  if (!index) {
+    index = new Map();
+    for (const el of elements) {
+      if (el.parent === null) continue;
+      const list = index.get(el.parent);
+      if (list) list.push(el);
+      else index.set(el.parent, [el]);
+    }
+    childIndex.set(elements, index);
+  }
+  return index.get(parent) ?? NO_CHILDREN;
+}
+
+interface NodeProps {
+  el: ScreenElement;
+  /** Arbre où chercher les enfants : l'écran, ou la définition du composant englobant. */
+  tree: ScreenElement[];
+  instance: string | null;
+  rows: string[];
+}
+
+export const ControlNode = memo(function ControlNode({ el, tree, instance, rows }: NodeProps): ReactNode {
+  const { store } = useRuntime();
+  const components = useStatus((s) => s.screen?.components);
+  const id = targetKey({ instance, control: el.name, rows });
+  useTarget(id);
+  const read: Read = (property) => store.get(cellKey({ instance, control: el.name, property, rows }));
+
+  if (bool(read('Visible')) === false) return null;
+
+  const box: CSSProperties = {
+    position: 'absolute',
+    left: num(read('X')) ?? 0,
+    top: num(read('Y')) ?? 0,
+    width: num(read('Width')),
+    height: num(read('Height')),
+  };
+
+  if (el.control === 'CanvasComponent') {
+    const definition = (el.component && components?.[el.component]) || NO_CHILDREN;
+    const path = instance ? `${instance}/${el.name}` : el.name;
+    return (
+      <div id={id} style={{ ...box, overflow: 'hidden' }}>
+        {childrenOf(definition, el.component ?? '').map((child) => (
+          <ControlNode key={child.name} el={child} tree={definition} instance={path} rows={rows} />
+        ))}
+      </div>
+    );
+  }
+
+  const View = el.control ? REGISTRY[el.control] : undefined;
+  if (!View) return <NotRendered el={el} id={id} box={box} />;
+
+  const children = childrenOf(tree, el.name).map((child) => (
+    <ControlNode key={child.name} el={child} tree={tree} instance={instance} rows={rows} />
+  ));
+  return <View id={id} name={el.name} instance={instance} rows={rows} read={read} box={box} children={children} />;
+});
+
+/** Contrôle pas encore rendu, ou type inconnu : son emprise, annotée. */
+function NotRendered({ el, id, box }: { el: ScreenElement; id: string; box: CSSProperties }): ReactElement {
+  return (
+    <div
+      id={id}
+      style={{
+        ...box,
+        border: '1px dashed #a0a0a0',
+        color: '#7a7a7a',
+        background: '#fafafa',
+        fontFamily: 'sans-serif',
+        fontSize: 11,
+        padding: 2,
+        overflow: 'hidden',
+      }}
+    >
+      {el.name} · {el.control ?? 'type inconnu'}
+    </div>
+  );
+}
+
+/** Écran courant : racine de l'arbre publié par le runtime. */
+export function CurrentScreen(): ReactNode {
+  const screen = useStatus((s) => s.screen);
+  const root = screen?.elements.find((el) => el.parent === null);
+  return screen && root ? <ControlNode el={root} tree={screen.elements} instance={null} rows={NO_ROWS} /> : null;
+}

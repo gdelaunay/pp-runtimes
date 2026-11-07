@@ -9,7 +9,8 @@
 | `Execution/Runtime.cs` | état, évaluation, propriétés, `InvokeAsync` (fonctions canvas à effets) |
 | `Execution/Runtime.Recalc.cs` | réactivité : cellules, dépendances, invalidation, vérification |
 | `Execution/Runtime.Publish.cs` | UI à l'écoute : lot publié après chaque action |
-| `Execution/Runtime.Events.cs` | événements de l'UI : saisie, `OnChange`, clic |
+| `Execution/Runtime.Events.cs` | événements de l'UI : saisie, `OnChange`, clic, `resize` |
+| `Execution/Runtime.Layout.cs` | dimensions de l'app et de l'écran : layout du `.msapr`, taille rapportée par l'hôte en Réactif |
 | `Execution/Lines.cs` | lignes d'une galerie : identités et positions |
 | `Execution/Runtime.Functions.cs` | `InvokeMoreAsync` : autres fonctions canvas |
 | `Execution/ControlRecord.cs` | valeur d'un contrôle dans les formules |
@@ -97,7 +98,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 
 **Fin d'une action** (`SettleAsync`) : après une évaluation de premier niveau, `StartAsync` et `AdvanceTimersAsync`.
 
-- `OnUpdate(Publication)` (UI à l'écoute, `Runtime.Publish.cs`) : un lot par action, rien si rien n'a changé. Format : [protocole](../../frontend/protocol.md).
+- `OnUpdate(Publication)` (UI à l'écoute, `Runtime.Publish.cs`) : un lot par action, rien si rien n'a changé. Format : [protocole](../protocol.md).
   - `Screen` : nouvel écran (ou UI branchée en cours), le lot porte alors tout l'écran ; `Rows` : identités des lignes de chaque galerie et de chaque liste dans l'ordre de `Items` (clé : galerie et lignes englobantes, `galSous#@1` ; liste : comme ses propriétés, sans propriété) ; `Selected` : identités des lignes sélectionnées (`SelectedIdsAsync` ; liste : lignes de `Items` de même valeur) ; `Props` : valeurs, par clé de cellule.
   - Propriétés publiées : celles qui se rendent, de l'App et de l'écran courant ; pas les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire), sauf `Items` d'une liste (sa sélection : `Selected`). Contrôles de galerie ligne par ligne ; propriétés d'une galerie hors de ses lignes (`OutsideRows` : `Items`, `Default`, formule sans `ThisItem`) ou par ligne ; contrôles d'un composant par instance.
   - Chaque valeur publiée (`Spot`) garde sa cellule et son contexte (lignes englobantes par identité, instances) : après une action, seules celles dont la cellule a été invalidée sont relues (sans cellule : toujours), pas tout l'écran. Lignes d'abord : une ligne disparue emporte ses valeurs, une ligne entrée dans la fenêtre est parcourue. Valeur envoyée si sa forme textuelle (`Canonical`) change.

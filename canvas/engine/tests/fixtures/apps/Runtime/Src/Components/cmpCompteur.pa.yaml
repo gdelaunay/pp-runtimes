@@ -47,3 +47,7 @@ ComponentDefinitions:
           Control: Label
           Properties:
             Text: =cmpCompteur.Formater(cmpCompteur.Pas * 10)
+            X: =0
+            Y: =0
+            Width: =170
+            Height: =40

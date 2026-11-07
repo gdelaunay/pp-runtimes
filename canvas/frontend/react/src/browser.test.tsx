@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it } from 'vitest';
+import { App } from './App';
+import { Client } from './client';
+import { RuntimeProvider } from './runtime';
+import type { Batch } from './protocol';
+import { Store } from './store';
+import { START } from './testdata';
+
+// Le chemin du navigateur : montage React client, effets, `useSyncExternalStore`, clic réel sur un
+// bouton rendu, frappe réelle dans un champ, et ce qui repart sur le socket. Le socket est factice
+// — sous jsdom, le `WebSocket` natif de Node se casse la figure (jsdom remplace `Event`) ; ce n'est
+// pas notre code. Le vrai bout d'essai du protocole reste `live.test.tsx`.
+class FakeSocket {
+  readyState = 1;
+  sent: Record<string, unknown>[] = [];
+  onopen: (() => void) | null = null;
+  onclose: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+
+  send(data: string): void {
+    this.sent.push(JSON.parse(data));
+  }
+
+  close(): void {
+    this.readyState = 3;
+  }
+
+  emit(batch: Batch): void {
+    this.onmessage?.({ data: JSON.stringify(batch) });
+  }
+}
+
+const wait = async (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// React installe son propre tracker sur `value` (propriété own de l'élément) : écrire
+// `field.value` ne déclenche pas son `onChange`. Ce que font les banques de tests React : le setter
+// du prototype, puis un `input` qui bouge.
+function typeInto(element: HTMLInputElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+  if (!setter) throw new Error('setter `value` introuvable');
+  setter.call(element, value);
+  element.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+async function until(label: string, done: () => boolean): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    if (done()) return;
+    await wait();
+  }
+  throw new Error(`timeout : ${label}`);
+}
+
+describe('montage dans le DOM', () => {
+  it('rend l écran, envoie le clic, et suit les valeurs', async () => {
+    const socket = new FakeSocket();
+    const store = new Store();
+    const client = new Client(store, 'ws://test', 1000, () => socket as unknown as WebSocket);
+    const root = document.createElement('div');
+    document.body.append(root);
+    const tree = createRoot(root);
+
+    tree.render(<RuntimeProvider runtime={{ store, client }}><App /></RuntimeProvider>);
+    client.start();
+    socket.onopen?.();
+    socket.emit(START);
+
+    const seen = (text: string) => root.innerHTML.includes(text);
+    const field = () => root.querySelector('input[type="text"]') as HTMLInputElement; // les champs du chrome sont en number
+    await until('écran rendu', () => seen('Tâches (2)'));
+    expect(field().value).toBe('Nouvelle');
+    expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
+    expect(root.innerHTML).toContain('écran Accueil');
+    expect(root.innerHTML).toContain('galItems · Gallery');
+
+    // L'écran occupe le viewport : `Screen.Width/Height` sont à `null`, et une boîte à hauteur 0
+    // avec `overflow: hidden` rogne tous les contrôles (ce que seul un vrai moteur de rendu voit).
+    const screen = root.querySelector('#Accueil') as HTMLElement;
+    expect(screen.style.width).toBe('100%');
+    expect(screen.style.height).toBe('100%');
+
+    // Le nom Power Apps est l'identifiant DOM, y compris derrière un préfixe d'instance.
+    expect(root.querySelector('#btnAjouter')).toBeTruthy();
+    expect(root.querySelector('#lblTitre')?.textContent).toContain('Tâches (2)');
+    expect(document.getElementById('cmpA/lblValeur')?.textContent).toBe('10');
+
+    // Clic sur le bouton de l'app (les boutons du chrome de la sous-fenêtre sont avant lui dans le DOM).
+    const button = root.querySelector('#btnAjouter');
+    expect(button?.textContent).toBe('Ajouter');
+    button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('select parti', () => socket.sent.length === 1);
+    expect(socket.sent[0]).toEqual({ seq: 1, select: 'btnAjouter' });
+
+    // Le lot du runtime suit, et la valeur change à l'écran.
+    socket.emit({ ack: 1, busy: false, props: { 'lblTitre.Text': 'Tâches (3) — Ana — 1' } });
+    await until('titre après clic', () => seen('Tâches (3)'));
+
+    // Frappe : `input` à chaque frappe, `change` à la sortie du champ.
+    typeInto(field(), 'Alpha');
+    await until('input parti', () => socket.sent.length === 2);
+    expect(socket.sent[1]).toEqual({ seq: 2, input: 'txtNom.Text', value: 'Alpha' });
+    expect(field().value).toBe('Alpha'); // la saisie locale reste affichée pendant que c'est en vol
+    field().dispatchEvent(new FocusEvent('focusout', { bubbles: true })); // React écoute `focusout`
+    await until('change parti', () => socket.sent.length === 3);
+    expect(socket.sent[2]).toEqual({ seq: 3, change: 'txtNom' });
+
+    // Règle du champ qui a le focus : une valeur dont l'ack est antérieur à notre dernier `seq` ne
+    // doit pas écraser la saisie en vol (3 envoyé, ack 1 reçu). Acceptée (ack 3), elle la remplace.
+    socket.emit({ ack: 1, busy: false, props: { 'txtNom.Text': 'Nouvelle' } });
+    await wait();
+    expect(field().value).toBe('Alpha');
+    socket.emit({ ack: 3, busy: false, props: { 'txtNom.Text': 'Alpha' } });
+    await wait();
+    expect(field().value).toBe('Alpha');
+
+    // Une entrée changée par l'app (ici `Reset`, publié sur l'ack du clic) remplace la saisie.
+    socket.emit({ ack: 4, busy: false, props: { 'txtNom.Text': '' } });
+    await until('saisie remplacée', () => field().value === '');
+
+    // En Réactif, la taille de la sous-fenêtre est rapportée au moteur (après le délai du glisser) ; elle part des
+    // dimensions de conception reçues, pas d'une taille d'avant.
+    const responsive = { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false } as const;
+    socket.emit({ ack: 5, busy: false, app: responsive });
+    const resizes = () => socket.sent.filter((message) => 'resize' in message);
+    await until('resize envoyé', () => resizes().length === 1);
+    expect(resizes()[0]?.resize).toEqual({ width: 800, height: 600 });
+
+    // Runtime relancé : nouveau layout, même taille ; elle est renvoyée (le moteur l'a oubliée).
+    socket.emit({ ack: 0, busy: false, app: { ...responsive } });
+    await until('resize renvoyé', () => resizes().length === 2);
+
+    tree.unmount();
+    root.remove();
+  });
+});

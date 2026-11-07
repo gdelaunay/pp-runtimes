@@ -3,7 +3,8 @@
 // cellules qui dépendent de son atome, de proche en proche ; elles sont recalculées à leur prochaine lecture. Clé d'une cellule :
 // celle d'une saisie (KeyAsync : lignes des galeries, instance de composant), son contexte d'évaluation.
 // Atomes : v:<nom> (variable, collection, table, formule nommée), c:<écran>.<nom> (variable de contexte), i:<contrôle> (saisies),
-// s:<galerie> (sélection), f:<formulaire> (mode, enregistrement), t:<timer> (Value), e:<table> (Errors), screen (écran courant).
+// s:<galerie> (sélection), f:<formulaire> (mode, enregistrement), t:<timer> (Value), e:<table> (Errors), screen (écran courant),
+// layout (dimensions de l'app et de l'écran, Runtime.Layout).
 // Après chaque action (évaluation de premier niveau, avancée des timers) : Verify compare chaque cellule en cache à son
 // évaluation complète, sans cache (Inconsistencies) ; une UI à l'écoute reçoit ce qui a changé (Runtime.Publish).
 using System.Globalization;

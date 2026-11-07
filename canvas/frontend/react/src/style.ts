@@ -1,0 +1,98 @@
+import type { CSSProperties } from 'react';
+import type { Value } from './protocol';
+
+/** Couleur publiée `#rrggbbaa` → CSS. `null`, erreur et non-couleur : `undefined`. */
+export function cssColor(v: Value | undefined): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(v);
+  if (!m) return undefined;
+  const hex = (i: number) => parseInt(m[i] as string, 16);
+  const a = hex(4);
+  return a === 255 ? `rgb(${hex(1)},${hex(2)},${hex(3)})` : `rgba(${hex(1)},${hex(2)},${hex(3)},${a / 255})`;
+}
+
+export function num(v: Value | undefined): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+}
+
+export function bool(v: Value | undefined): boolean | undefined {
+  return typeof v === 'boolean' ? v : undefined;
+}
+
+/** Texte, ou valeur d'enum publiée telle quelle (`"Left"`, `"Edit"`). */
+export function word(v: Value | undefined): string | undefined {
+  return typeof v === 'string' ? v : undefined;
+}
+
+/** Lecteur des propriétés publiées d'un contrôle. */
+export type Read = (property: string) => Value | undefined;
+
+const WEIGHTS: Record<string, CSSProperties['fontWeight']> = { Lighter: '300', Normal: '400', Semibold: '600', Bold: '700' };
+const ALIGN: Record<string, CSSProperties['textAlign']> = { Left: 'left', Center: 'center', Right: 'right' };
+const VALIGN: Record<string, CSSProperties['alignItems']> = { Top: 'flex-start', Middle: 'center', Bottom: 'flex-end' };
+
+export const displayMode = (read: Read) => word(read('DisplayMode')) ?? 'Edit';
+export const isDisabled = (read: Read) => displayMode(read) === 'Disabled';
+
+/** Styles de texte d'un contrôle classique, d'après ses propriétés publiées. */
+export function textStyle(read: Read): CSSProperties {
+  const decoration = [bool(read('Underline')) && 'underline', bool(read('Strikethrough')) && 'line-through'].filter(
+    Boolean,
+  ) as string[];
+  return {
+    color: cssColor(read('Color')),
+    fontFamily: word(read('Font')),
+    fontSize: num(read('Size')),
+    fontWeight: WEIGHTS[word(read('FontWeight')) ?? ''] ?? '400',
+    fontStyle: bool(read('Italic')) ? 'italic' : undefined,
+    textAlign: ALIGN[word(read('Align')) ?? 'Left'],
+    textDecoration: decoration.length ? decoration.join(' ') : undefined,
+    lineHeight: num(read('LineHeight')) !== undefined ? String(num(read('LineHeight'))) : undefined,
+  };
+}
+
+/** Alignement vertical d'un texte (`VerticalAlign`), dans une boîte en flex. */
+export function valignStyle(read: Read): CSSProperties {
+  return { alignItems: VALIGN[word(read('VerticalAlign')) ?? 'Top'] };
+}
+
+// Couleur d'une propriété, ou de sa variante `Disabled*` quand le contrôle est désactivé.
+export const tone = (read: Read, on: string, off: string) => cssColor(read(isDisabled(read) ? off : on));
+
+/** Fond et bordure d'un contrôle classique (`Fill`, `Border*`, `Radius*`, variantes `Disabled*`). */
+export function boxStyle(read: Read, fill?: string): CSSProperties {
+  const thickness = num(read('BorderThickness')) ?? 0;
+  return {
+    background: tone(read, 'Fill', 'DisabledFill') ?? fill,
+    borderColor: tone(read, 'BorderColor', 'DisabledBorderColor'),
+    borderStyle: word(read('BorderStyle')) === 'None' || thickness === 0 ? 'hidden' : 'solid',
+    borderWidth: thickness,
+    borderTopLeftRadius: num(read('RadiusTopLeft')),
+    borderTopRightRadius: num(read('RadiusTopRight')),
+    borderBottomLeftRadius: num(read('RadiusBottomLeft')),
+    borderBottomRightRadius: num(read('RadiusBottomRight')),
+  };
+}
+
+/**
+ * Fond, couleur, bordure d'un contrôle classique interactif. `View` et `Disabled` : Power Apps rend le
+ * contrôle inerte, avec ses couleurs `Disabled*` quand elles existent.
+ */
+export function chromeStyle(read: Read, defaults: { fill?: string; color?: string } = {}): CSSProperties {
+  return {
+    ...boxStyle(read, defaults.fill),
+    color: tone(read, 'Color', 'DisabledColor') ?? defaults.color,
+    opacity: displayMode(read) === 'View' ? 0.6 : undefined,
+    cursor: isDisabled(read) ? 'not-allowed' : undefined,
+  };
+}
+
+/** Padding public (`PaddingLeft`…) ; Power Apps les publie pour les contrôles qui en ont. */
+export function paddingStyle(read: Read): CSSProperties {
+  return {
+    paddingLeft: num(read('PaddingLeft')),
+    paddingRight: num(read('PaddingRight')),
+    paddingTop: num(read('PaddingTop')),
+    paddingBottom: num(read('PaddingBottom')),
+  };
+}

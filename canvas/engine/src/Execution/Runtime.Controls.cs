@@ -66,6 +66,12 @@ sealed partial class Runtime
             return CurrentScreen != null && type is RecordType screen ? new ControlRecord(this, _elements[CurrentScreen], screen) : FormulaValue.NewBlank(type);
         }
         if (e.Kind == ElementKind.Screen && property == "Name") return FormulaValue.New(e.Name);
+        // Dimensions de l'app et de l'écran sans formule : le layout du .msapr, la taille rapportée par l'hôte en Réactif
+        if (Formula(e, property) == null && LayoutValue(e, property) is { } size)
+        {
+            Track("layout");
+            return FormulaValue.New(size);
+        }
         // Thème de l'app sans formule : le thème par défaut
         if (e.Kind == ElementKind.App && property == "Theme" && Formula(e, property) == null) return _types.ThemeValue("PowerAppsTheme");
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;
@@ -203,7 +209,7 @@ sealed partial class Runtime
     // ---- Pagination ----
 
     // Galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) : 100 lignes chargées, puis 100 de
-    // plus quand la fenêtre approche de la fin (vérifié dans Power Apps : fiche-saisie.md, cas 13). Une collection locale donne
+    // plus quand la fenêtre approche de la fin (relevé dans Studio). Une collection locale donne
     // toutes ses lignes d'un coup (cas 10 et 11). Les lignes sont tronquées en mémoire : la source est lue une fois (500 lignes
     // au plus, comme sans pagination), pas par paquets
     const int PageSize = 100, PageMargin = 20;

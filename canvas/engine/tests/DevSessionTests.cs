@@ -72,6 +72,31 @@ public class DevSessionTests
         Assert.Null(unknown["props"]);
     }
 
+    // Layout : le message de démarrage porte les réglages de l'app, et les dimensions publiées en viennent ; en Fixe, une taille
+    // rapportée est ack sans rien publier
+    [Fact]
+    public async Task AppLayoutAtStart()
+    {
+        await using var ui = new Ui();
+        ui.Start();
+        var start = await ui.NextAsync();
+        Assert.Equal("Fixed", start["app"]!["mode"]!.GetValue<string>());
+        Assert.Equal(640d, start["app"]!["width"]!.GetValue<double>());
+        Assert.Equal(1136d, start["app"]!["height"]!.GetValue<double>());
+        Assert.True(start["app"]!["maintainAspectRatio"]!.GetValue<bool>());
+        Assert.Equal(640d, start["props"]!["App.Width"]!.GetValue<double>());
+        Assert.Equal(640d, start["props"]!["Accueil.Width"]!.GetValue<double>());
+
+        ui.Session.Receive("""{"seq": 1, "resize": {"width": 1000, "height": 700}}""");
+        var ignored = await ui.NextAsync();
+        Assert.Equal(1, ignored["ack"]!.GetValue<long>());
+        Assert.False(ignored.ContainsKey("props"));
+
+        // Taille incomplète : refusée, pas lue comme 0
+        ui.Session.Receive("""{"seq": 2, "resize": {"width": 1000}}""");
+        Assert.Equal("message inconnu", (await ui.NextAsync())["error"]!.GetValue<string>());
+    }
+
     // Frappes en attente de la même cible : seule la dernière est jouée
     [Fact]
     public async Task InputsMerge()

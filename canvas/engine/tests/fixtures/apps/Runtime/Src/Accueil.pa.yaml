@@ -8,27 +8,54 @@ Screens:
           Control: Classic/TextInput@2.3.2
           Properties:
             Default: ="Nouvelle"
+            X: =20
+            Y: =20
+            Width: =600
+            Height: =60
       - btnAjouter:
           Control: Classic/Button@2.2.0
           Properties:
             OnSelect: |-
               =Collect(Taches, {Nom: txtNom.Text, Fait: false}); Reset(txtNom)
             Text: =If(Self.DisplayMode = DisplayMode.Edit, "Ajouter", "-")
+            X: =20
+            Y: =90
+            Width: =280
+            Height: =60
       - btnDetail:
           Control: Classic/Button@2.2.0
           Properties:
             OnSelect: |-
               =Navigate(Detail, ScreenTransition.None, {tache: First(Taches).Nom})
+            X: =320
+            Y: =90
+            Width: =280
+            Height: =60
+      - rectFond:
+          Control: Rectangle
+          Properties:
+            X: =20
+            Y: =165
+            Width: =600
+            Height: =70
       - lblTitre:
           Control: Label@2.5.1
           Properties:
             Text: =Titre & " — " & utilisateur & " — " & visites
+            X: =30
+            Y: =170
+            Width: =580
+            Height: =60
       - cmpA:
           Control: CanvasComponent
           ComponentName: cmpCompteur
           Properties:
             Libelle: ="A"
             OnFini: =Set(gFini, "A")
+            X: =20
+            Y: =250
+            Width: =290
+            Height: =90
       - cmpB:
           Control: CanvasComponent
           ComponentName: cmpCompteur
@@ -36,17 +63,42 @@ Screens:
             Libelle: ="B"
             Pas: =5
             Formater: =V & " pts"
+            X: =330
+            Y: =250
+            Width: =290
+            Height: =90
       - etqA:
           Control: CanvasComponent
           ComponentName: cmpEtiquette
           ComponentLibraryUniqueName: LibTest
           Properties:
             Libelle: ="Bonjour"
+            X: =20
+            Y: =360
+            Width: =290
+            Height: =90
       - etqB:
           Control: CanvasComponent
           ComponentName: cmpEtiquette
           ComponentLibraryUniqueName: LibTest
+          Properties:
+            X: =330
+            Y: =360
+            Width: =290
+            Height: =90
       - lblNombre:
           Control: Label@2.5.1
           Properties:
             Text: =gNum
+            X: =20
+            Y: =470
+            Width: =520
+            Height: =50
+      - icoNom:
+          Control: Classic/Icon
+          Properties:
+            Icon: =Icon.Search
+            X: =560
+            Y: =470
+            Width: =40
+            Height: =40

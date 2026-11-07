@@ -5,10 +5,18 @@ Screens:
           Control: Label@2.5.1
           Properties:
             Text: =tache
+            X: =20
+            Y: =20
+            Width: =600
+            Height: =60
       - btnRetour:
           Control: Classic/Button@2.2.0
           Properties:
             OnSelect: =Back()
+            X: =20
+            Y: =100
+            Width: =200
+            Height: =60
       - tmrAuto:
           Control: Timer
           Properties:

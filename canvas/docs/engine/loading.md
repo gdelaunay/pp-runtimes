@@ -8,7 +8,7 @@ Lit un dossier d'app en `CanvasApp` ([modèle](model.md)). [Retour](../engine.md
 |---|---|
 | `Loading/AppLoader.cs` | `Src/*.pa.yaml` et composants des bibliothèques → éléments |
 | `Loading/Catalog.cs` | catalogue des contrôles (`reference/controls.json`, `app-screen.json`, embarqués) |
-| `Loading/Msapr.cs` | archive `.msapr` → `AppData` |
+| `Loading/Msapr.cs` | archive `.msapr` → `AppData` et `AppLayout` |
 | `Loading/Cdp.cs` | table d'un connecteur tabulaire → `DataSource` |
 | `Loading/Wadl.cs` | description WADL → `Connector` |
 
@@ -20,7 +20,7 @@ Lit un dossier d'app en `CanvasApp` ([modèle](model.md)). [Retour](../engine.md
 2. Tous les `*.pa.yaml` de `Src/` (ordre ordinal), en deux passes : `ComponentDefinitions` (toutes les définitions), puis `AddFile` (App, écrans, composants, contrôles).
 3. **Bibliothèques de composants** : `ComponentLibraryUniqueName` des instances de l'app, puis de celles des composants des bibliothèques lues → `libraries/<Lib>/Src/Components/*.pa.yaml`, dans `libraries` (`<appDir>/../../libraries` par défaut, structure d'un projet pp-toolkit ; CLI `--libraries`). Leurs définitions sont lues entre les deux passes, avec `unique` : une définition déjà lue (locale, ou d'une bibliothèque précédente) l'emporte ; leurs éléments sont ajoutés après ceux de l'app, `AddFile(root, names)` ne retenant que ces définitions (ni App ni écrans). Bibliothèque introuvable : aucun fichier, ses instances restent opaques, sans erreur.
 4. Ordre des écrans : `_EditorState.pa.yaml` → `ScreensOrder`, puis les écrans qu'il ne cite pas.
-5. `AppData` : `Msapr.Find(appDir)` (premier `*.msapr`), sinon `AppData.Empty`.
+5. `AppData` et `AppLayout` : `Msapr.Find(appDir)` (premier `*.msapr`), sinon `AppData.Empty` et `AppLayout.Default`.
 
 **Contrôle** : type = `Control` sans `@version`. Instance de composant si `CanvasComponent` et `ComponentName` connu (composant local ou d'une bibliothèque chargée) ; type absent du catalogue, définition de composant introuvable : `Control = null`. Entrées = celles du contrôle, de sa variante (`Variant`) et de son conteneur (`GroupContainer` en `AutoLayout` ou `GridLayout`).
 
@@ -55,9 +55,12 @@ Contenu, origine et mise à jour du catalogue : [reference](reference.md). `Cata
 |---|---|---|
 | `References/ModernThemes.json` | thèmes | `AppData.Themes` (noms) |
 | `Properties.json` → `LocalConnectionReferences` | connexion par source | `Tabular.Connection` |
+| `Properties.json` → `DocumentLayout*`, `ShowStatusBar` | réglages d'affichage | `AppLayout` (`Layout()`) |
 | `References/DataSources.json` | sources, selon `Type` | voir ci-dessous |
 
 Selon `Type` : `OptionSetInfo` → `OptionSets`, `OptionValues`, `BooleanOptionSets` (indexés par `Table|colonne`) ; `ViewInfo` ignoré ; `ServiceInfo` avec `WadlXml` → `Wadl.Read` ; `ConnectedDataSourceInfo` → `Cdp.Read` ; `NativeCDSDataSourceInfo` → table Dataverse ; sans métadonnées → source opaque.
+
+`Msapr.Layout()` : `DocumentLayoutScaleToFit` (à false = Réactif), `DocumentLayoutWidth/Height` (dimensions de conception), `DocumentLayoutMaintainAspectRatio`, `ShowStatusBar`. Une clé absente vaut le défaut d'une app neuve (`AppLayout.Default` : Fixe, 640 × 1136). `DocumentLayoutOrientation` et `DocumentLayoutLockOrientation` ne sont pas lus : Studio permute `Width` et `Height` selon l'orientation, et le verrouillage regarde l'appareil, pas le rendu.
 
 **Table Dataverse** (`TableDefinition.EntityMetadata`) : colonnes d'après `Attributes`, noms d'affichage de `NativeCDSDataSourceInfoNameMapping`. Écartées : `IsValidForRead` faux, colonnes techniques (`AttributeOf`, sauf image).
 

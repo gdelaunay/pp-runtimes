@@ -2,7 +2,7 @@
 
 Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interpréteur Power Fx open source (MIT).
 
-Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formules comme Studio, et joue ses **tests Test Studio** dans un terminal ou une CI, avec des données de test en mémoire ou celles d'un environnement réel. Le runtime de dev sert l'état de l'app à une UI par WebSocket ; pas encore de rendu : [frontend](frontend/README.md) et suite : [ROADMAP](ROADMAP.md).
+Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formules comme Studio, et joue ses **tests Test Studio** dans un terminal ou une CI, avec des données de test en mémoire ou celles d'un environnement réel. Le runtime de dev sert l'état de l'app par WebSocket à un front React qui la rend dans un navigateur ; suite : [ROADMAP](ROADMAP.md).
 
 ## Ce que ça fait
 
@@ -12,6 +12,7 @@ Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formu
 - Fonctions canvas à effets (`Patch`, `Collect`, `SubmitForm`, `Navigate`, `Errors`, `Validate`…).
 - Réactivité : valeurs des propriétés en cache avec leurs dépendances, `OnUpdate` pour une UI à l'écoute ([détail](docs/engine/runtime.md#réactivité)).
 - Rapport JUnit pour la CI.
+- Rendu dans un navigateur (runtime de dev + front React) : écran courant, six contrôles classiques, clic et saisie, sous-fenêtre de l'app à l'échelle (Fixe) ou à sa taille (Réactif).
 
 Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : [détail et limites](docs/support.md).
 
@@ -62,7 +63,9 @@ Projets
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
 | `… -- dev <app> [--port 5180]` | runtime de dev : une UI par WebSocket sur `/ws` (`--env`, `--dataverse`, `--libraries` comme pour `test`) |
+| `cd frontend/react && npm install && npm run dev` | front sur `http://localhost:5173`, branché sur le runtime de dev (`VITE_WS_URL` pour un autre) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
+| `npm test` (dans `frontend/react`) | tests du front ([détail](docs/frontend/testing.md)) |
 
 Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/tests.md](docs/tests.md).
 
@@ -75,13 +78,14 @@ CanvasApp               ──Typing───▶ types inférés comme Studio
 Runtime                 : évalue les formules, état, fonctions canvas
                           ◀── Data : lignes (mémoire, Dataverse, connecteurs), appels de connecteurs
 TestRunner              ──▶ console / rapport JUnit
+DevServer ◀──WebSocket──▶ frontend/react : rend l'écran, renvoie clics et saisies
 ```
 
 | Dossier | Rôle |
 |---|---|
 | `engine/` | moteur C# (.NET 10) et CLI `pp-canvas` : `Model`, `Loading`, `Typing`, `Execution`, `Data`, `Testing` |
 | `reference/` | catalogue des contrôles (types et défauts des propriétés), extrait de Studio par pp-toolkit, embarqué dans le moteur ([origine](docs/engine/reference.md)) |
-| `frontend/` | rendu des contrôles (Fluent, puis classiques), à venir ; protocole avec le runtime de dev |
+| `frontend/` | front React (Vite, Fluent UI v9), branché sur le runtime de dev ([protocole](docs/protocol.md)) |
 | `docs/` | documentation |
 
 Principes : valeurs des propriétés gardées en cache avec leurs dépendances, invalidées par les écritures (dépendances suivies par le runtime, pas par `RecalcEngine`), envoyées à l'UI qui écoute, types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/engine.md](docs/engine.md).
@@ -91,13 +95,15 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 | Page | Contenu |
 |---|---|
 | [docs/tests.md](docs/tests.md) | écrire les tests d'une app, lancer, mode direct, JUnit |
-| [docs/support.md](docs/support.md) | ce qui est reproduit, limites par thème |
+| [docs/support.md](docs/support.md) | ce qui est reproduit et rendu, limites par thème |
 | [docs/engine.md](docs/engine.md) | architecture du moteur, un fichier par module |
+| [docs/frontend.md](docs/frontend.md) | architecture du front, un fichier par module |
+| [docs/protocol.md](docs/protocol.md) | messages entre le runtime de dev et le front |
 | [ROADMAP.md](ROADMAP.md) | suite du projet |
 
 ## Limites principales
 
-- Pas de rendu : un contrôle n'a pas d'état visuel, seulement ses propriétés.
+- Rendu à ses débuts : six contrôles (écran, label, bouton, saisie, rectangle, icône) et la sous-fenêtre de l'app (échelle en Fixe, taille rapportée en Réactif) ; galeries, formulaires, listes, contrôles modernes et thème ne sont pas rendus.
 - Opérations de connecteur à corps binaire : non prises en charge.
 - Composants de bibliothèque : définitions lues dans leurs sources, pas dans la copie publiée du `.msapr` ; bibliothèque introuvable : instance opaque.
 - Relations N:N : non prises en charge.

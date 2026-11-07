@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Client } from './client';
+import { Store } from './store';
+
+class FakeSocket {
+  readyState = 1;
+  sent: string[] = [];
+  onopen: (() => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+  send(data: string): void {
+    this.sent.push(data);
+  }
+  close(): void {
+    this.readyState = 3;
+    this.onclose?.();
+  }
+}
+
+afterEach(() => vi.useRealTimers());
+
+describe('client', () => {
+  it('se reconnecte après une coupure, pas après close()', () => {
+    vi.useFakeTimers();
+    const sockets: FakeSocket[] = [];
+    const store = new Store();
+    const client = new Client(store, 'ws://test', 1000, () => {
+      const s = new FakeSocket();
+      sockets.push(s);
+      return s as unknown as WebSocket;
+    });
+
+    client.start();
+    sockets[0]?.onopen?.();
+    expect(store.getStatus().connected).toBe(true);
+
+    sockets[0]?.close(); // coupure
+    expect(store.getStatus().connected).toBe(false);
+    vi.advanceTimersByTime(1000);
+    expect(sockets).toHaveLength(2);
+
+    sockets[1]?.close(); // nouvelle coupure, puis fermeture pendant l'attente
+    client.close();
+    vi.advanceTimersByTime(1000);
+    expect(sockets).toHaveLength(2);
+  });
+
+  // Le protocole est le contrat : une forme par message, numérotée à chaque envoi
+  it('envoie les formes du protocole', () => {
+    const socket = new FakeSocket();
+    const client = new Client(new Store(), 'ws://test', 1000, () => socket as unknown as WebSocket);
+    client.start();
+    socket.onopen?.();
+    client.select('btnOk#@3');
+    client.input('txtNom.Text', 'Alph');
+    client.change('txtNom');
+    client.pick('cmbTaches', ['@1', '@2']);
+    client.viewport('galItems', 0, 60);
+    client.resize(800, 600);
+    expect(socket.sent.map((data) => JSON.parse(data))).toEqual([
+      { seq: 1, select: 'btnOk#@3' },
+      { seq: 2, input: 'txtNom.Text', value: 'Alph' },
+      { seq: 3, change: 'txtNom' },
+      { seq: 4, pick: 'cmbTaches', ids: ['@1', '@2'] },
+      { seq: 5, viewport: 'galItems', from: 0, count: 60 },
+      { seq: 6, resize: { width: 800, height: 600 } },
+    ]);
+  });
+});

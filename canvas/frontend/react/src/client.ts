@@ -1,0 +1,90 @@
+import type { Event, EventFields, Value } from './protocol';
+import type { Store } from './store';
+
+const OPEN = 1; // WebSocket.OPEN, sans dépendre du global (les environnements de test le patchent)
+
+/**
+ * Client WebSocket du protocole : un aller simple par événement utilisateur, numéroté (`seq`), et
+ * le lot du runtime revient avec le même numéro (`ack`). Pas d'optimistic UI.
+ */
+export class Client {
+  private socket: WebSocket | null = null;
+  private seq = 0;
+  private closed = false;
+
+  constructor(
+    private store: Store,
+    private url: string,
+    private retryMs = 1000,
+    /** Fabrique de socket, injectée par les tests. */
+    private open: (url: string) => WebSocket = (url) => new WebSocket(url),
+  ) {}
+
+  start(): void {
+    this.closed = false;
+    this.connect();
+  }
+
+  private connect(): void {
+    const socket = this.open(this.url);
+    this.socket = socket;
+    socket.onopen = () => this.store.setConnected(true);
+    socket.onclose = () => {
+      if (this.socket !== socket) return; // remplacé par un autre start()
+      this.store.setConnected(false);
+      setTimeout(() => {
+        if (!this.closed && this.socket === socket) this.connect();
+      }, this.retryMs);
+    };
+    socket.onerror = () => socket.close();
+    socket.onmessage = (e: MessageEvent<string>) => {
+      try {
+        this.store.apply(JSON.parse(e.data));
+      } catch (err) {
+        console.error('message du runtime illisible', e.data, err);
+      }
+    };
+  }
+
+  select(target: string): number {
+    return this.send({ select: target });
+  }
+
+  /** Saisie seule, sans `OnChange`. */
+  input(key: string, value: Value): number {
+    return this.send({ input: key, value });
+  }
+
+  /** `OnChange` du contrôle (et `OnCheck` / `OnUncheck` si la sortie est booléenne). */
+  change(target: string): number {
+    return this.send({ change: target });
+  }
+
+  pick(list: string, ids: string[]): number {
+    return this.send({ pick: list, ids });
+  }
+
+  viewport(gallery: string, from: number, count: number): number {
+    return this.send({ viewport: gallery, from, count });
+  }
+
+  /** Taille de la sous-fenêtre de l'app, seulement utile en Réactif : elle alimente `App.Width/Height`. */
+  resize(width: number, height: number): number {
+    return this.send({ resize: { width, height } });
+  }
+
+  /** Ferme sans se reconnecter (fin de vie du front, test). */
+  close(): void {
+    this.closed = true;
+    this.socket?.close();
+  }
+
+  private send(fields: EventFields): number {
+    const seq = ++this.seq;
+    const socket = this.socket;
+    const message: Event = { seq, ...fields };
+    if (socket && socket.readyState === OPEN) socket.send(JSON.stringify(message));
+    else console.warn('WebSocket fermé, événement ignoré', message);
+    return seq;
+  }
+}

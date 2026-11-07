@@ -1,0 +1,47 @@
+# Rendu des contrôles
+
+Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses propriétés publiées. Ce qui est rendu, contrôle par contrôle : [support](../support.md#rendu). [Retour](../frontend.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `src/render.tsx` | `REGISTRY`, `CurrentScreen`, `ControlNode`, emprise des contrôles non rendus |
+| `src/controls.tsx` | vues : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView` |
+| `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle` |
+| `src/icons.ts` | `CLASSIC_ICONS` : valeur de `Classic/Icon` → icône Fluent |
+| `src/index.css` | repère sans marge, `box-sizing`, police héritée par les champs |
+
+## Arbre
+
+- `CurrentScreen` : racine de `screen.elements` (parent `null`).
+- `ControlNode` (`memo`) : un nœud par contrôle, avec l'arbre où chercher ses enfants (l'écran, ou la définition du composant englobant), l'instance et les lignes englobantes. Enfants indexés par parent une fois par arbre.
+- Abonné à sa cible (`useTarget`) : se re-rend quand un lot touche le contrôle. Un parent re-rendu ne re-rend pas ses enfants (props stables : mêmes éléments, `NO_ROWS`).
+- `Visible` faux : rien. Boîte : `position: absolute`, `X`, `Y`, `Width`, `Height`.
+- `CanvasComponent` : conteneur rogné ; enfants de la définition (`screen.components[composant]`, parent = nom du composant), instance préfixée (`cmpA`, imbriquée : `cmpA/cmpB`).
+- Type absent de `REGISTRY` ou `null` : emprise en pointillés, `nom · type`.
+
+## Vues
+
+Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (valeur d'une propriété du contrôle), `box` (position), `children` (enfants rendus).
+
+- Les classiques n'ont besoin ni de Fluent ni du catalogue : propriétés résolues par le moteur, appliquées en style inline.
+- Événements : `client.select(id)` au clic ; saisie : `client.input(clé de Text, valeur)` à chaque frappe, `client.change(id)` à la sortie et à Entrée.
+- Valeur locale d'un champ (`TextView`) : posée à la frappe, tombée quand l'`ack` reçu atteint le dernier `seq` envoyé par le champ ; d'ici là, la valeur publiée est ignorée.
+- `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
+
+## Style
+
+- `cssColor` : `#rrggbbaa` → `rgb()` / `rgba()`.
+- `textStyle` : `Color`, `Font`, `Size`, `FontWeight`, `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
+- `tone` : couleur d'une propriété, ou de sa variante `Disabled*` en `Disabled`.
+- `boxStyle` : fond, bordure, rayons (label, rectangle…).
+- `chromeStyle` : `boxStyle` + couleur, opacité en `View`, curseur en `Disabled` (contrôles interactifs) ; replis de fond et de couleur passés par la vue.
+- `displayMode` : `Edit` par défaut.
+
+## Étendre
+
+- **Contrôle classique** : une vue dans `controls.tsx` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
+- **Contrôle moderne** : même chemin, la vue rend un composant Fluent v9 câblé sur les propriétés publiées.
+- **Contrôle conteneur** : la vue rend `children` dans sa boîte.
+- **Icône** : une entrée dans `CLASSIC_ICONS`.

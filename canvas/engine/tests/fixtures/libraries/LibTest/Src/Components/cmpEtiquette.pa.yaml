@@ -23,3 +23,7 @@ ComponentDefinitions:
           Control: Label@2.5.1
           Properties:
             Text: ="★ " & cmpEtiquette.Libelle
+            X: =0
+            Y: =0
+            Width: =200
+            Height: =40

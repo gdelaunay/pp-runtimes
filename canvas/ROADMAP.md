@@ -23,17 +23,30 @@ app : Src/*.pa.yaml + *.msapr (+ tests/*.yaml)
      clic → WebSocket → Select(Button1)
 ```
 
-Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse au front, en un lot par action, les valeurs changées : « Excel qui recalcule une cellule ». Le chemin d'un clic est celui de `Select(...)` dans les tests. Les deux usages en découlent : une preview (runtime et front), et les tests (le même runtime, sans front, avec les étapes en entrée). Le plan du front : [frontend/README.md](frontend/README.md).
+Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse au front, en un lot par action, les valeurs changées : « Excel qui recalcule une cellule ». Le chemin d'un clic est celui de `Select(...)` dans les tests. Les deux usages en découlent : une preview (runtime et front), et les tests (le même runtime, sans front, avec les étapes en entrée).
 
 ## Étapes, dans l'ordre
 
 1. **Base locale** à la place de Dataverse : DataWorld, service à part compatible avec la Web API ([database](../database/docs/database.md)), visé par `--dataverse http://localhost:5555`, sans jeton en local. Fait, `pp data` compris.
 2. **Réactivité** : dépendances suivies par le runtime (`SetFormula` de `RecalcEngine` ne connaît que des noms de premier niveau, sans ligne de galerie ni instance de composant, ni l'état des contrôles) ; quand une UI écoute, `onUpdate` pour chaque valeur changée de l'écran courant après une action. Fait ([runtime](docs/engine/runtime.md#réactivité)).
-3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core, `pp-canvas dev <app>`), un WebSocket dans les deux sens vers l'UI ([protocole](frontend/protocol.md)). Dans l'ordre :
+3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core, `pp-canvas dev <app>`), un WebSocket dans les deux sens vers l'UI ([protocole](docs/protocol.md)). Dans l'ordre :
    1. *Moteur* : publication par lot en fin d'action (écran, lignes des galeries, sélection, propriétés) ; seulement les cellules invalidées, et les propriétés qui se rendent ; fenêtre des galeries ; en `Verify`, publication incrémentale comparée à un parcours complet ; saisie séparée de `OnChange` ; clic dans une ligne par son identité. Fait ([runtime](docs/engine/runtime.md#réactivité)).
    2. *Hôte* : `pp-canvas dev <app>`, WebSocket, file d'événements sérielle (le moteur n'est pas thread-safe ; frappes fusionnées par clé), valeurs en JSON, timers sur l'horloge réelle, état `busy` pendant une action lente. Fait ([hosting](docs/engine/hosting.md)).
-   3. *À relever dans Studio* ([fiche](docs/fiche-saisie.md)) : quand `Text` et `OnChange` suivent la frappe selon `TriggerOutput` (moderne) et `DelayOutput` (classique) ; entrée changée par l'app ; combien de lignes une galerie charge d'abord. Fait, sauf une liste SharePoint ([À combler](#à-combler)).
-4. **Frontend** : contrôles modernes sur Fluent d'abord, puis classiques réimplémentés d'après WinJS ([plan](frontend/README.md)).
+   3. *À relever dans Studio* : quand `Text` et `OnChange` suivent la frappe selon `TriggerOutput` (moderne) et `DelayOutput` (classique) ; entrée changée par l'app ; combien de lignes une galerie charge d'abord. Fait, sauf une liste SharePoint ([À combler](#à-combler)).
+4. **Frontend** ([frontend](docs/frontend.md), [rendu](docs/support.md#rendu)) : le moteur tient l'état, le front le projette (rien d'évalué, pas de catalogue, rien d'anticipé). Contrôles modernes : mapping quasi 1:1 vers Fluent v9, sur lequel Power Apps les a construits. Classiques : CSS brut, comportement d'après [WinJS](https://github.com/winjs/winjs) (MIT, archivé), look relevé contre le player. Hors périmètre : composants PCF. Chaque tranche est démontrable sur la fixture `engine/tests/fixtures/apps/Runtime`. Dans l'ordre :
+   1. *Squelette* : client WS, store, registre, position absolue, textes, couleurs, clic aller-retour ; Screen, Rectangle, Label, Classic/Button, Classic/TextInput, Classic/Icon. Fait.
+   2. *Layout de l'app* : sous-fenêtre redimensionnable, échelle en Fixe, `resize` en Réactif, dimensions publiées par le moteur. Fait ; restent `App.Size`, `Screen.Size`, `Screen.Orientation` (côté moteur) et la zone `ShowStatusBar`.
+   3. *Interaction complète* : saisie (`TriggerOutput`/`DelayOutput`, focus préservé), sélection de ligne de galerie, `viewport` au défilement, navigation, état `busy`. Après une reconnexion, un champ peut garder sa valeur locale jusqu'à la réponse suivante : à régler ici.
+   4. *Layouts composés* : GroupContainer (auto-layout horizontal/vertical/stack/grid), Gallery (hauteur variable), Form/DataCard (colonnes, FluidGrid), DataTable. Placement des enfants d'un conteneur : propriétés `autoLayoutInputs` et `gridLayoutInputs` du catalogue. Le plus difficile : relevés dans Studio au fur et à mesure.
+   5. *Contrôles modernes* : registre Fluent v9 ; thème de l'app ([À combler](#à-combler)).
+   6. *Look des classiques* : relevé par contrôle contre le player, CSS au plus près des mesures ; table complète des 180 icônes.
+   7. *Intégration* : le front servi par le runtime de dev (commande `preview`) ; puis, si la valeur est prouvée, la [v2 htmx](#plus-tard).
+
+   Classiques, liste indicative (`family: Classic` de `reference/controls.json`, 60 au total), à ajuster selon les apps visées :
+
+   - **À rendre** : Label, Classic/Button, Classic/TextInput, Classic/DropDown, Classic/CheckBox, Classic/Radio, Classic/Toggle, Classic/Slider, Classic/DatePicker, Classic/ComboBox, Classic/Icon, Image, Rectangle, Circle, Arrow, HtmlViewer, Timer, Rating, Gallery, Form/FormViewer (+ DataCard/TypedDataCard, FluidGrid), DataTable (+ DataTableColumn), DataGrid, ListBox, Lookup, GroupContainer, Attachments, AddMedia.
+   - **Écartés pour l'instant** : Camera, Barcode, BarcodeScanner, Microphone, Audio, Video, Classic/StreamVideo, PowerBI, PDFViewer, FormsPro, Export, Import, charts (BarChart, LineChart, PieChart, Legend), formes (Triangle, Pentagon, Hexagon, Octagon, Star, PartialCircle), PenInput, RichTextEditor, SpeechControl, SalesNavigatorAccount, SalesNavigatorLead, EntityForm.
+
 5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
 
 Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, sans les paquets Power Fx prévus pour : `Microsoft.PowerFx.Dataverse` (dernière version 1.3.2, mai 2025) est construit contre Power Fx 1.3.1 et ne se charge pas avec 1.8.1 (`DataverseDelegationParameters` : `TypeLoadException`), dépend des internes du moteur et passe par le SDK, pas par la Web API ; `Microsoft.PowerFx.Connectors` part de la description OpenAPI d'un connecteur, alors que l'app ne porte que sa WADL (celle de Studio). Power Fx 1.8.1 fournit l'abstraction de délégation (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture des formules en requêtes : elle est écrite dans le runtime (`Runtime.Delegation`), et servira aussi aux autres sources.
@@ -44,8 +57,9 @@ Manques de parité avec Power Apps, hors étapes, à prendre entre deux (liste c
 
 - **Relations N:N** : `ManyToManyRelationships` du `.msapr`, `Relate` / `Unrelate`, `ManyToMany` des données de test. Débloqué : DataWorld sert les associations N-N.
 - **Thème** : `App.Theme` et les thèmes modernes sont typés, avec des valeurs fixes (rampe de marque par défaut de Fluent UI, Segoe UI). Reste, avec le front : les valeurs du thème choisi (`ModernThemes.json`, palette générée), les thèmes classiques, et leur traduction en thème Fluent.
-- **Pagination sur SharePoint, et sur une recherche** : le runtime pagine toute galerie sur une table de l'app (100 lignes, puis 100 de plus quand la fenêtre approche de la fin) ; à relever dans Studio : une liste SharePoint, et si le chargement repart de 100 quand `Items` change (recherche, tri) — le runtime garde ses paquets ([fiche saisie](docs/fiche-saisie.md), cas 13).
+- **Pagination sur SharePoint, et sur une recherche** : le runtime pagine toute galerie sur une table de l'app (100 lignes, puis 100 de plus quand la fenêtre approche de la fin) ; à relever dans Studio : une liste SharePoint, et si le chargement repart de 100 quand `Items` change (recherche, tri) — le runtime garde ses paquets.
 - **Images de l'app** : les médias de l'app (`Image: =logo`) ne sont ni chargés ni servis ; à faire dans le runtime (chargement des médias des sources) et l'hôte (`/media/<nom>`, URL dans la valeur publiée). Une URL ou une data URI passe telle quelle.
+- **Tailles d'écran** : `App.Size`, `Screen.Size` (1 à 4) et `Screen.Orientation` sont typés mais publiés à `null`, comme `App.SizeBreakpoints` et `App.MinScreenWidth/Height` : leurs formules par défaut et les valeurs d'une app neuve sont à relever dans Studio. Le layout lui-même est fait : `DocumentLayout*` de `msapp/Properties.json` lus (`Model/AppLayout`, correspondance Studio : pp-toolkit `reference/app-settings.md`), publiés dans le champ `app` du message de démarrage, `App.Width/Height` et `Screen.Width/Height` calculés (taille rapportée par l'hôte en Réactif, message `resize`), l'écran remplissant l'app. Reste à rendre : la zone de notifications de l'appareil (`ShowStatusBar`, publiée seulement).
 - **Écritures à vérifier en direct** (`--env`, tests `Live`) : l'upsert Dataverse (`PATCH` sans `If-Match`, `DELETE …/$ref` d'un lookup vidé sur une ligne recréée) et `Patch` / `Remove` d'une ligne introuvable sur un connecteur tabulaire (pas d'upsert : l'erreur du service est rendue).
 
 ## Plus tard
@@ -57,6 +71,30 @@ Précédents : Copilot Studio exécute Power Fx C# en WASM ; démos et hôtes ti
 Risques de performance, à mesurer sur un prototype : premier rendu d'un écran chargé (galerie de centaines de lignes : ne pousser que l'écran courant, virtualiser), interpréteur sans AOT sur les formules lourdes (`Filter`, `Sort` en mémoire), démarrage (téléchargement du runtime .NET), saisie poussée à chaque frappe (respecter `DelayOutput`). La frontière JS ↔ WASM elle-même ne passe qu'un événement et un lot de valeurs par action.
 
 Repli si les mesures sont mauvaises : compiler l'IR en JS, comme Power Apps. Le typage reste en C# ; le coût est une seconde implémentation de la sémantique des valeurs (blank, erreurs, coercions) et de la bibliothèque, vérifiée par les mêmes suites de tests.
+
+**Front v2 — htmx + Fluent WC + _hyperscript**, si le low-tech a du sens une fois la valeur prouvée : second consommateur du même protocole, une page HTML avec des `<fluent-*>` (Web Components Fluent, agnostiques du framework, même rendu que v1) et un écouteur WebSocket.
+
+1. **htmx comme transport, pas comme renderer.** L'[extension WebSocket](https://htmx.org/extensions/ws/) d'htmx 2 (`hx-ext="ws"`, `ws-connect="/ws"`) déclenche `htmx:wsBeforeMessage` avec le message dans `event.detail.message` ; on l'annule : aucun swap.
+2. **_hyperscript applique l'état** : `on … set …` écrit une valeur dans un attribut, une propriété ou `@text`, sans composant ni build.
+3. **Remontée** : `ws-send` envoie les valeurs du formulaire ; `htmx:wsConfigSend` en remplace le corps (`event.detail.messageBody`) par `{seq, select: …}`.
+
+```html
+<body hx-ext="ws" ws-connect="/ws"
+      _="on htmx:wsBeforeMessage(event)
+           halt the event
+           set m to JSON.parse(event.detail.message)
+           for key in Object.keys(m.props or {})
+             …appliquer m.props[key] à l'élément et à la propriété de la clé
+           end
+         end">
+  <fluent-label id="Label1">…</fluent-label>
+  <fluent-button id="Button1" ws-send>…</fluent-button>
+</body>
+```
+
+L'`id` est la cible du contrôle (`Label1`, dans une galerie `lblNom#@3`, à échapper par `CSS.escape`), comme en v1. Risque : _hyperscript est peu répandu et se lit mal au-delà de quelques lignes.
+
+À vérifier avant de la promettre : les Web Components Fluent couvrent-ils tous les contrôles modernes que couvre React v9 ?
 
 Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 
@@ -72,6 +110,7 @@ Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 - **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort. La sémantique de chaque source (casse, accents, colonnes vides, tri) est relevée en direct, par `DataverseTests`, `SharePointTests` et `TabularTests`, à étendre avec chaque nouvelle fonction déléguée.
 - **Réponses simulées** : vérifiées d'après les types de la WADL, pas d'après le comportement du service (champs remplis, erreurs) : un test en direct (`--env`) reste la référence.
 - **Rendu des contrôles classiques** : sans Fluent, réimplémentés d'après WinJS ; la fidélité visuelle (styles, tailles, comportements du player) est à vérifier contrôle par contrôle contre Studio. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
+- **Échelle de la sous-fenêtre** : en Fixe, uniforme avec letterbox si le ratio est verrouillé, étirée sur chaque axe sinon, canvas centré ; délai de 150 ms avant `resize` en Réactif. Déduit du player, pas mesuré dans Studio.
 
 ## Et autour (prospectif)
 

@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import type { Batch } from './protocol';
+import { Store } from './store';
+
+const SCREEN = {
+  name: 'Accueil',
+  elements: [
+    { name: 'Accueil', control: 'Screen', parent: null, component: null },
+    { name: 'txtNom', control: 'Classic/TextInput', parent: 'Accueil', component: null },
+  ],
+  components: {},
+};
+
+const apply = (store: Store, batch: Batch) => store.apply(batch);
+
+describe('store miroir', () => {
+  it('applique un lot en une fois', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'Nouvelle' } });
+    const snap = store.getStatus();
+    expect(snap.screen?.name).toBe('Accueil');
+    expect(store.get('txtNom.Text')).toBe('Nouvelle');
+    expect(snap.ack).toBe(0);
+  });
+
+  it('fusionne les valeurs d un événement', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'Nouvelle', 'lbl.Text': 'a' } });
+    apply(store, { ack: 2, busy: false, props: { 'lbl.Text': 'b' } });
+    const snap = store.getStatus();
+    expect(store.get('lbl.Text')).toBe('b');
+    expect(store.get('txtNom.Text')).toBe('Nouvelle');
+    expect(snap.ack).toBe(2);
+  });
+
+  it('nouvel écran : les valeurs de l écran précédent ne comptent plus', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'Nouvelle' } });
+    apply(store, {
+      ack: 0,
+      busy: false,
+      rows: { galItems: ['@1'] },
+      selected: { galItems: ['@1'] },
+    });
+    apply(store, {
+      ack: 3,
+      busy: false,
+      screen: { ...SCREEN, name: 'Detail', elements: [{ ...SCREEN.elements[0] as (typeof SCREEN.elements)[0], name: 'Detail' }] },
+      props: { 'Detail.Fill': null },
+    });
+    const snap = store.getStatus();
+    expect(snap.screen?.name).toBe('Detail');
+    expect(store.get('txtNom.Text')).toBeUndefined();
+    expect(store.rowsOf('galItems')).toBeUndefined();
+    expect(store.selectedOf('galItems')).toBeUndefined();
+  });
+
+  it('ack null (timer) : on garde le dernier ack', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, screen: SCREEN, props: {} });
+    apply(store, { ack: 7, busy: false, props: { 'txtNom.Text': 'x' } });
+    apply(store, { ack: null, busy: false, props: { 'txtNom.Text': 'y' } });
+    expect(store.getStatus().ack).toBe(7);
+    expect(store.get('txtNom.Text')).toBe('y');
+  });
+
+  it('error et busy suivent le lot', () => {
+    const store = new Store();
+    apply(store, { ack: 1, busy: true, error: 'cible inconnue' });
+    expect(store.getStatus().busy).toBe(true);
+    expect(store.getStatus().error).toBe('cible inconnue');
+    apply(store, { ack: 2, busy: false });
+    expect(store.getStatus().busy).toBe(false);
+    expect(store.getStatus().error).toBeNull();
+  });
+
+  it('le layout de l app arrive au démarrage et reste', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false } });
+    expect(store.getStatus().layout).toMatchObject({ mode: 'Responsive', width: 800 });
+    apply(store, { ack: 1, busy: false, props: { 'txtNom.Text': 'a' } });
+    expect(store.getStatus().layout?.mode).toBe('Responsive');
+  });
+
+  it('numérote chaque cible au lot qui la touche', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'a', 'cmpA/lbl.Text#@1': 'b' }, rows: { galItems: ['@1'] } });
+    const txt = store.version('txtNom');
+    expect(txt).toBeGreaterThan(0);
+    expect(store.version('cmpA/lbl#@1')).toBe(txt);
+    expect(store.version('galItems')).toBe(txt);
+    apply(store, { ack: 1, busy: false, props: { 'cmpA/lbl.Text#@1': 'c' } });
+    expect(store.version('txtNom')).toBe(txt); // non touché : pas de re-rendu
+    expect(store.version('cmpA/lbl#@1')).toBeGreaterThan(txt);
+  });
+
+  it('notifie les abonnés une fois par lot', () => {
+    const store = new Store();
+    let calls = 0;
+    const unsubscribe = store.subscribe(() => calls++);
+    apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'a', 'lbl.Text': 'b' } });
+    expect(calls).toBe(1);
+    expect(store.get('txtNom.Text')).toBe('a');
+    unsubscribe();
+    apply(store, { ack: 1, busy: false, props: { 'txtNom.Text': 'c' } });
+    expect(calls).toBe(1);
+  });
+});
