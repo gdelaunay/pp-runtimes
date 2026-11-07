@@ -5,6 +5,46 @@ namespace PpCanvas.Tests;
 
 public class LoaderTests
 {
+    // Layout de l'app : les clés DocumentLayout* de msapp/Properties.json du .msapr ; une app sans ces clés prend les défauts
+    // d'une app neuve (Fixe, téléphone portrait)
+    [Fact]
+    public void Layout()
+    {
+        var runtime = Fixtures.Load("Runtime").Layout;
+        Assert.False(runtime.Responsive);
+        Assert.Equal(640d, runtime.Width);
+        Assert.Equal(1136d, runtime.Height);
+        Assert.True(runtime.MaintainAspectRatio);
+        Assert.False(runtime.ShowStatusBar);
+
+        // App de test en paysage, relevée de Studio
+        var sharepoint = Fixtures.Load("SharePoint").Layout;
+        Assert.False(sharepoint.Responsive);
+        Assert.Equal(1366d, sharepoint.Width);
+        Assert.Equal(768d, sharepoint.Height);
+    }
+
+    // Réactive : DocumentLayoutScaleToFit à false
+    [Fact]
+    public void LayoutResponsive()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "Src"));
+            File.WriteAllText(Path.Combine(dir, "Src", "Ecran.pa.yaml"), """
+                Screens:
+                  Ecran:
+                """);
+            Fixtures.WriteMsapr(dir, "App.msapr", """{"DocumentLayoutScaleToFit":false,"DocumentLayoutWidth":800,"DocumentLayoutHeight":600}""");
+            var layout = AppLoader.Load(dir).Layout;
+            Assert.True(layout.Responsive);
+            Assert.Equal(800d, layout.Width);
+            Assert.Equal(600d, layout.Height);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public void Elements()
     {

@@ -1,9 +1,10 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : frontend/README.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
-// {seq, pick, ids}, {seq, viewport, from, count}. Descendant : {ack, busy, error?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize, width, height}. Descendant : {ack, busy, error?, app?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using PpCanvas.Execution;
 using PpCanvas.Model;
@@ -85,11 +86,17 @@ sealed class DevSession
     {
         string? Text(string name) => message[name]?.GetValue<string>();
         int Number(string name) => message[name]?.GetValue<int>() ?? 0;
+        double Dim(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number ? node.GetValue<double>() : 0;
         if (Text("input") is { } input) return await _runtime.InputAsync(input, JsonValues.FromJson(message["value"]));
         if (Text("change") is { } change) return await _runtime.ChangeAsync(change);
         if (Text("select") is { } select) return await _runtime.SelectAsync(select);
         if (Text("pick") is { } pick)
             return await _runtime.PickAsync(pick, message["ids"] is JsonArray ids ? [.. ids.Select(id => id?.GetValue<string>() ?? "")] : []);
+        if (message["resize"] is { } size)
+        {
+            await _runtime.ResizeAsync(Dim(size["width"]), Dim(size["height"]));
+            return null;
+        }
         if (Text("viewport") is not { } viewport) return "message inconnu";
         await _runtime.ViewportAsync(viewport, Number("from"), Number("count"));
         return null;
@@ -105,6 +112,7 @@ sealed class DevSession
         if (batches.FindLastIndex(b => b.Screen != null) is var last and > 0) batches = batches[last..];
         if (ack == null && batches.Count == 0) return;
         var message = new JsonObject { ["ack"] = ack, ["busy"] = false };
+        if (ack == 0) message["app"] = Layout();
         if (error != null) message["error"] = error;
         if (batches.FirstOrDefault()?.Screen is { } screen) message["screen"] = Screen(screen);
         JsonObject Merge(Func<Publication, IEnumerable<(string Key, JsonNode? Value)>> part)
@@ -122,6 +130,17 @@ sealed class DevSession
         if (props.Count > 0) message["props"] = props;
         await SendAsync(message);
     }
+
+    // Réglages d'affichage de l'app, au démarrage : mode (Fixed : le canvas de conception est mis à l'échelle ; Responsive : ses
+    // dimensions suivent la sous-fenêtre de l'hôte, message resize), dimensions de conception, ratio et barre de statut
+    JsonObject Layout() => new()
+    {
+        ["mode"] = _app.Layout.Responsive ? "Responsive" : "Fixed",
+        ["width"] = _app.Layout.Width,
+        ["height"] = _app.Layout.Height,
+        ["maintainAspectRatio"] = _app.Layout.MaintainAspectRatio,
+        ["showStatusBar"] = _app.Layout.ShowStatusBar,
+    };
 
     // Arbre statique d'un écran : ses éléments (nom, type, parent, composant), et les définitions des composants qu'il utilise
     JsonObject Screen(string name)

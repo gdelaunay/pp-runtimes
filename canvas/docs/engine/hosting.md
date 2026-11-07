@@ -13,9 +13,10 @@ Serveur local qui sert l'état d'une app à une UI : `pp-canvas dev <app> [--por
 ## Session
 
 - Un `Runtime` par UI (chaque onglet a l'état de son app), données de `RunContext` comme pour `test` : données de test et réponses simulées, ou en direct.
-- Démarrage : `StartAsync`, puis un message avec tout l'écran (`ack` 0).
+- Démarrage : `StartAsync`, puis un message avec le layout de l'app (`app`) et tout l'écran (`ack` 0).
 - File : événements traités un à un (le moteur n'est pas thread-safe). Une saisie qui suit une saisie en attente de la même cible la remplace.
 - Un message par événement traité : lots publiés pendant l'action (`Runtime.OnUpdate`) fusionnés ; nouvel écran : seulement ce qui suit. `error` : erreur renvoyée par l'événement.
+- `resize` : la taille de la sous-fenêtre rapportée par l'hôte alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent (`Runtime.Layout`, atome `layout` ; dimensions de conception en Fixe, où le message est sans effet).
 - `{"busy": true}` quand une action dure plus de 150 ms.
 - Timers : `Runtime.Clock` = temps écoulé depuis le début de la session ; après chaque événement, `AdvanceTimersAsync` (démarrages, arrêts, échéances passées) ; réveil à `NextTimerEnd`, message avec `ack` `null` si quelque chose a changé.
 

@@ -66,6 +66,12 @@ sealed partial class Runtime
             return CurrentScreen != null && type is RecordType screen ? new ControlRecord(this, _elements[CurrentScreen], screen) : FormulaValue.NewBlank(type);
         }
         if (e.Kind == ElementKind.Screen && property == "Name") return FormulaValue.New(e.Name);
+        // Dimensions de l'app et de l'écran sans formule : le layout du .msapr, la taille rapportée par l'hôte en Réactif
+        if (Formula(e, property) == null && LayoutValue(e, property) is { } size)
+        {
+            Track("layout");
+            return FormulaValue.New(size);
+        }
         // Thème de l'app sans formule : le thème par défaut
         if (e.Kind == ElementKind.App && property == "Theme" && Formula(e, property) == null) return _types.ThemeValue("PowerAppsTheme");
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;

@@ -1,0 +1,36 @@
+// Layout de l'app (Model/AppLayout, lu du .msapr) : dimensions de l'app et de l'écran, taille rapportée par l'hôte en Réactif.
+// App.Size et Screen.Size (1 à 4 d'après App.SizeBreakpoints) restent sans valeur, comme App.MinScreenWidth/Height et
+// App.SizeBreakpoints : formules par défaut et valeurs d'une app neuve à relever dans Studio (ROADMAP, « À combler »)
+using Microsoft.PowerFx.Types;
+using PpCanvas.Model;
+
+namespace PpCanvas.Execution;
+
+sealed partial class Runtime
+{
+    readonly AppLayout _layout;
+    // Taille rapportée par l'hôte (ResizeAsync), seulement en Réactif
+    (double Width, double Height)? _host;
+
+    // L'app tient sa largeur de conception en Fixe, la taille de l'hôte en Réactif (à défaut de rapport, la conception)
+    (double Width, double Height) AppSize => _layout.Responsive && _host is { } host ? host : (_layout.Width, _layout.Height);
+
+    double? LayoutValue(Element e, string property) => (e.Kind, property) switch
+    {
+        (ElementKind.App, "DesignWidth") => _layout.Width,
+        (ElementKind.App, "DesignHeight") => _layout.Height,
+        (ElementKind.App, "Width") or (ElementKind.Screen, "Width") => AppSize.Width,
+        (ElementKind.App, "Height") or (ElementKind.Screen, "Height") => AppSize.Height,
+        _ => null,
+    };
+
+    // Taille de la sous-fenêtre de l'hôte : en Réactif, elle alimente App.Width/Height, dont Screen.Width/Height dérivent ;
+    // en Fixe rien ne change, l'hôte met le canvas de conception à l'échelle
+    public async Task ResizeAsync(double width, double height)
+    {
+        if (!_layout.Responsive) return;
+        _host = (Math.Max(0, width), Math.Max(0, height));
+        Invalidate("layout");
+        await SettleAsync();
+    }
+}

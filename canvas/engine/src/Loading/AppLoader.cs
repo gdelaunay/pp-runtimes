@@ -57,7 +57,9 @@ sealed class AppLoader
 
         var editorState = files.FirstOrDefault(f => f.File.EndsWith("_EditorState.pa.yaml", StringComparison.OrdinalIgnoreCase)).Root;
         var screens = loader._elements.Where(e => e.Kind == ElementKind.Screen).Select(e => e.Name).ToList();
-        return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), Msapr.Find(appDir)?.Data() ?? AppData.Empty, loader._catalog.Enums());
+        var msapr = Msapr.Find(appDir);
+        return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), msapr?.Data() ?? AppData.Empty, loader._catalog.Enums(),
+            msapr?.Layout() ?? AppLayout.Default);
     }
 
     // Racines des .pa.yaml des composants des bibliothèques dont l'app a des instances (ComponentLibraryUniqueName) ;

@@ -1,5 +1,5 @@
 // Archive .msapr d'une app (zip écrit par Studio) : sources de données (colonnes, contraintes, défauts ; listes : Loading/Cdp),
-// connecteurs (Loading/Wadl), choix Dataverse, thèmes modernes
+// connecteurs (Loading/Wadl), choix Dataverse, thèmes modernes, layout de l'app (AppLayout)
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -21,6 +21,24 @@ sealed class Msapr(string file)
         if (entry == null) return null;
         using var stream = entry.Open();
         try { return JsonNode.Parse(stream); } catch (JsonException) { return null; }
+    }
+
+    // Layout de l'app (msapp/Properties.json) : DocumentLayoutScaleToFit à true = Fixe ; dimensions de conception ; ratio et
+    // barre de statut. Une clé absente vaut son défaut d'app neuve.
+    public AppLayout Layout()
+    {
+        var p = Read("Properties.json");
+        bool Flag(string name, bool fallback) => p?[name]?.GetValueKind() switch
+        {
+            JsonValueKind.True => true, JsonValueKind.False => false, _ => fallback,
+        };
+        double Size(string name, double fallback) => Number(p?[name]) ?? fallback;
+        return new AppLayout(
+            Responsive: Flag("DocumentLayoutScaleToFit", true) == false,
+            Width: Size("DocumentLayoutWidth", AppLayout.Default.Width),
+            Height: Size("DocumentLayoutHeight", AppLayout.Default.Height),
+            MaintainAspectRatio: Flag("DocumentLayoutMaintainAspectRatio", true),
+            ShowStatusBar: Flag("ShowStatusBar", false));
     }
 
     // Sources de données (References/DataSources.json, au format écrit par Studio) et thèmes modernes

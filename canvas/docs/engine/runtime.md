@@ -9,7 +9,8 @@
 | `Execution/Runtime.cs` | état, évaluation, propriétés, `InvokeAsync` (fonctions canvas à effets) |
 | `Execution/Runtime.Recalc.cs` | réactivité : cellules, dépendances, invalidation, vérification |
 | `Execution/Runtime.Publish.cs` | UI à l'écoute : lot publié après chaque action |
-| `Execution/Runtime.Events.cs` | événements de l'UI : saisie, `OnChange`, clic |
+| `Execution/Runtime.Events.cs` | événements de l'UI : saisie, `OnChange`, clic, `resize` |
+| `Execution/Runtime.Layout.cs` | dimensions de l'app et de l'écran : layout du `.msapr`, taille rapportée par l'hôte en Réactif |
 | `Execution/Lines.cs` | lignes d'une galerie : identités et positions |
 | `Execution/Runtime.Functions.cs` | `InvokeMoreAsync` : autres fonctions canvas |
 | `Execution/ControlRecord.cs` | valeur d'un contrôle dans les formules |

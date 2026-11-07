@@ -18,6 +18,7 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 |---|---|---|
 | `ack` | toujours | `seq` de l'événement traité ; 0 : démarrage ; `null` : échéance d'un timer |
 | `busy` | toujours | `false` ; un message `{"busy": true}` seul est envoyé quand une action dure plus de 150 ms |
+| `app` | démarrage | réglages d'affichage de l'app : mode (`Fixed` : le canvas de conception est mis à l'échelle ; `Responsive` : il suit la sous-fenêtre), dimensions de conception, ratio verrouillé, barre de statut |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
 | `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
 | `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes chargées, dans l'ordre de `Items` ([paquets de 100](#ce-que-lui-doit-faire) pour une galerie sur une table) |
@@ -28,6 +29,7 @@ Démarrage (app de test `Runtime`, extrait) :
 
 ```json
 { "ack": 0, "busy": false,
+  "app": { "mode": "Fixed", "width": 640, "height": 1136, "maintainAspectRatio": true, "showStatusBar": false },
   "screen": { "name": "Accueil",
     "elements": [
       { "name": "Accueil", "control": "Screen", "parent": null, "component": null },
@@ -39,7 +41,7 @@ Démarrage (app de test `Runtime`, extrait) :
   "props": { "txtNom.Text": "Nouvelle", "txtNom.Width": 560, "txtNom.Height": 70, "txtNom.Fill": "#ffffffff",
     "txtNom.DisplayMode": "Edit", "btnAjouter.Text": "Ajouter", "btnAjouter.Size": 24,
     "lblTitre.Text": "Tâches (2) — Ana — 1", "lblTitre.Fill": "#00000000", "lblTitre.Visible": true,
-    "cmpA/lblValeur.Align": …, "Accueil.Fill": null, "App.Width": null } }
+    "cmpA/lblValeur.Align": …, "Accueil.Fill": null, "App.Width": 640, "Accueil.Width": 640 } }
 ```
 
 Puis, après `{"seq": 2, "select": "btnAjouter"}` :
@@ -81,7 +83,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | contrôle, écran | son nom |
 | record / table | objet / tableau (profondeur 3) |
 
-Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire, `App.Theme`), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null`, dont le layout de l'app, pas encore calculé ([ROADMAP, À combler](../ROADMAP.md#à-combler)).
+Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire, `App.Theme`), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null` (dont les tailles d'écran, voir [Limites actuelles](#limites-actuelles)).
 
 ## Messages de l'UI
 
@@ -93,6 +95,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 { "seq": 44, "select": "btnOk#@3" }
 { "seq": 45, "pick": "cmbTaches", "ids": ["@1", "@2"] }
 { "seq": 46, "viewport": "galItems", "from": 0, "count": 60 }
+{ "seq": 47, "resize": { "width": 800, "height": 600 } }
 ```
 
 | Message | Effet | Cible |
@@ -102,6 +105,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 | `select` | clic : `OnSelect` du contrôle, qui sélectionne sa ligne ; galerie (`galItems#@3`) : sélectionne la ligne, puis son `OnSelect` | contrôle et lignes |
 | `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé | clé de liste ; `ids` : identités de ses `rows` |
 | `viewport` | lignes visibles d'une galerie : `from` (0 = la première), `count` | clé de galerie |
+| `resize` | taille de la sous-fenêtre de l'app : alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent ; sans effet en `Fixed` | — |
 
 `value` : texte, nombre, booléen ou `null` ; une date en texte ISO, convertie au type de la propriété.
 
@@ -122,6 +126,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
   | moderne, `TriggerOutput.FocusOut` | à la sortie du champ (Entrée ne compte pas) | à la sortie du champ (Entrée ne compte pas) |
 
   Le runtime ne joue `OnChange` que si la sortie a changé depuis le dernier `OnChange` (ou depuis l'entrée) : `change` peut partir à chaque Entrée et chaque sortie. Une entrée (`Default`) changée par l'app remplace la saisie, sans `OnChange` ; la nouvelle valeur arrive dans `props`.
+- **Sous-fenêtre de l'app** : le viewport de l'app est une sous-fenêtre de la page, pas la fenêtre du navigateur. En `Fixed`, le canvas des dimensions de conception est mis à l'échelle dedans (uniforme et letterbox si `maintainAspectRatio`, étiré sinon). En `Responsive`, pas d'échelle : le canvas prend la taille de la sous-fenêtre et l'envoie en `resize` (à différer pendant un glisser, sinon l'hôte est noyé).
 - **Champ qui a le focus** : il garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un message dont l'`ack` est antérieur à son dernier `seq` (sinon le texte saute pendant la frappe).
 - **Pas d'affichage anticipé** : un clic n'a d'effet qu'à la réponse ; le moteur est la seule source de l'état.
 - `busy` : indicateur de chargement ; `error` : à journaliser (console).
@@ -136,4 +141,5 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 
 - Images : la valeur de la propriété telle quelle (URL ou texte), pas encore servie par le runtime.
 - Thème : valeurs fixes (rampe de marque par défaut de Fluent UI, police Segoe UI), pas celles du thème de l'app.
+- Tailles d'écran : `App.Size`, `Screen.Size` et `Screen.Orientation` arrivent à `null`, comme `App.SizeBreakpoints` et `App.MinScreenWidth/Height` — [ROADMAP, À combler](../ROADMAP.md#à-combler).
 - Sources lues au lancement du runtime : le relancer après une modification.
