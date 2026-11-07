@@ -46,6 +46,7 @@ Manques de parité avec Power Apps, hors étapes, à prendre entre deux (liste c
 - **Thème** : `App.Theme` et les thèmes modernes sont typés, avec des valeurs fixes (rampe de marque par défaut de Fluent UI, Segoe UI). Reste, avec le front : les valeurs du thème choisi (`ModernThemes.json`, palette générée), les thèmes classiques, et leur traduction en thème Fluent.
 - **Pagination sur SharePoint, et sur une recherche** : le runtime pagine toute galerie sur une table de l'app (100 lignes, puis 100 de plus quand la fenêtre approche de la fin) ; à relever dans Studio : une liste SharePoint, et si le chargement repart de 100 quand `Items` change (recherche, tri) — le runtime garde ses paquets ([fiche saisie](docs/fiche-saisie.md), cas 13).
 - **Images de l'app** : les médias de l'app (`Image: =logo`) ne sont ni chargés ni servis ; à faire dans le runtime (chargement des médias des sources) et l'hôte (`/media/<nom>`, URL dans la valeur publiée). Une URL ou une data URI passe telle quelle.
+- **Écritures à vérifier en direct** (`--env`, tests `Live`) : l'upsert Dataverse (`PATCH` sans `If-Match`, `DELETE …/$ref` d'un lookup vidé sur une ligne recréée) et `Patch` / `Remove` d'une ligne introuvable sur un connecteur tabulaire (pas d'upsert : l'erreur du service est rendue).
 
 ## Plus tard
 

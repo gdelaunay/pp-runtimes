@@ -89,6 +89,7 @@ Tables **Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1
 - Sur les tables en mémoire, seules sont vérifiées à l'écriture la longueur maximale et les colonnes requises et la clé d'un `Update` (pas `MinValue`, `MaxValue`). En direct, le serveur vérifie le reste, avec son message.
 - Propriétaire (`Owner`) des lignes simulées : l'utilisateur courant (`User()`).
 - Studio ne lit que les colonnes utilisées par l'app : une ligne y a des colonnes vides (propriétaire…) que le runtime remplit.
+- Non relevé dans Studio : les champs de l'enregistrement de base repris dans une ligne recréée (les changements d'abord, puis ses champs, vides sinon).
 - Composants de bibliothèque, contrôles hors catalogue, sources autres que celles ci-dessus : noms connus, non typés.
 
 ## Délégation
