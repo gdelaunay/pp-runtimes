@@ -1,0 +1,125 @@
+# Protocole UI ↔ runtime
+
+Contrat entre une UI et le runtime de dev ([hosting](../docs/engine/hosting.md)), le même pour tout front. Le moteur tient l'état de l'app ; l'UI affiche ce qu'il publie et renvoie les événements de l'utilisateur. [Plan du front](README.md)
+
+## Connexion
+
+```
+dotnet run --project engine/src -- dev <dossier de l'app> [--port 5180]
+```
+
+WebSocket sur `ws://localhost:5180/ws`, messages texte en JSON. Chaque connexion a son propre état de l'app (deux onglets : deux apps). À la connexion, le runtime démarre l'app (`App.OnStart`, écran de départ) et envoie tout l'écran.
+
+## Messages du runtime
+
+Un message par événement traité, avec ce qui a changé pendant l'action ; un message à l'échéance d'un timer si quelque chose a changé.
+
+| Champ | Présent | Sens |
+|---|---|---|
+| `ack` | toujours | `seq` de l'événement traité ; 0 : démarrage ; `null` : échéance d'un timer |
+| `busy` | toujours | `false` ; un message `{"busy": true}` seul est envoyé quand une action dure plus de 150 ms |
+| `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
+| `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
+| `rows` | lignes changées | clé de galerie → identités de **toutes** ses lignes, dans l'ordre de `Items` |
+| `selected` | sélection changée | clé de galerie → identité de la ligne sélectionnée (`null` : galerie vide) |
+| `props` | valeurs changées | clé de cellule → valeur |
+
+Démarrage (app de test `Runtime`, extrait) :
+
+```json
+{ "ack": 0, "busy": false,
+  "screen": { "name": "Accueil",
+    "elements": [
+      { "name": "Accueil", "control": "Screen", "parent": null, "component": null },
+      { "name": "txtNom", "control": "Classic/TextInput", "parent": "Accueil", "component": null },
+      { "name": "btnAjouter", "control": "Classic/Button", "parent": "Accueil", "component": null },
+      { "name": "lblTitre", "control": "Label", "parent": "Accueil", "component": null },
+      { "name": "cmpA", "control": "CanvasComponent", "parent": "Accueil", "component": "cmpCompteur" } ],
+    "components": { "cmpCompteur": [ { "name": "lblValeur", "control": "Label", "parent": "cmpCompteur", "component": null } ] } },
+  "props": { "txtNom.Text": "Nouvelle", "txtNom.Width": 560, "txtNom.Height": 70, "txtNom.Fill": "#ffffffff",
+    "txtNom.DisplayMode": "Edit", "btnAjouter.Text": "Ajouter", "btnAjouter.Size": 24,
+    "lblTitre.Text": "Tâches (2) — Ana — 1", "lblTitre.Fill": "#00000000", "lblTitre.Visible": true,
+    "cmpA/lblValeur.Align": …, "Accueil.Fill": …, "App.Theme": … } }
+```
+
+Puis, après `{"seq": 2, "select": "btnAjouter"}` :
+
+```json
+{ "ack": 2, "busy": false, "props": { "txtNom.Text": "Nouvelle", "lblTitre.Text": "Tâches (3) — Ana — 1" } }
+```
+
+### Arbre d'un écran
+
+- `elements` : l'écran, puis ses contrôles dans l'ordre des sources. `control` : type du catalogue ([reference/controls.json](../reference/controls.json), sans version) ; `CanvasComponent` pour une instance de composant, dont `component` nomme la définition ; `null` : type inconnu.
+- `components` : contrôles de chaque définition utilisée sur l'écran (leur `parent` remonte à la définition). Les valeurs d'une instance ont pour préfixe son nom : `cmpA/lblValeur.Text`.
+- Les enfants d'une galerie (`parent` = la galerie, et leurs descendants) forment son modèle, répété pour chaque ligne.
+
+### Clés
+
+| Clé | Forme | Exemples |
+|---|---|---|
+| cellule (`props`) | `[instance/]élément.Propriété[#ligne…]` | `lblTitre.Text`, `App.Theme`, `Accueil.Fill`, `cmpA/lblValeur.Text`, `lblNom.Text#@3`, `txtSous.Text#@1#@7` |
+| galerie (`rows`, `selected`) | `galerie[#ligne…]` : identités des lignes des galeries qui l'englobent | `galItems`, `galSous#@1` |
+| ligne | identité de l'enregistrement : `clé=valeur` (clé primaire d'une table), sinon `@n` | `@3`, `pptst_ppprojetid=6f1c…` |
+
+- Lignes de l'externe à l'interne : `txtSous.Text#@1#@7` est dans la ligne `@7` de `galSous`, elle-même dans la ligne `@1` de la galerie qui l'englobe.
+- Une identité est opaque et suit l'enregistrement ([fiche](../docs/fiche-galeries.md)) : un tri, un ajout ou une suppression ne renomme pas les autres lignes, ne renvoie pas leurs valeurs ; seul `rows` change.
+- Propriété d'une galerie : hors de ses lignes (`galItems.Height`), ou par ligne quand sa formule lit `ThisItem` (`galItems.TemplateFill#@3`).
+
+### Valeurs
+
+| Power Fx | JSON |
+|---|---|
+| vide | `null` |
+| erreur | `{"error": "message"}` |
+| texte, nombre, booléen | tels quels |
+| couleur | `"#rrggbbaa"` |
+| date / date-heure / heure | `"yyyy-MM-dd"` / ISO 8601 / `"hh:mm:ss"` |
+| enum, choix | sa valeur (`"Left"`, `"Edit"`) |
+| contrôle, écran | son nom |
+| record / table | objet / tableau (profondeur 3) |
+
+Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire), sauf `Items`, `Selected` et `SelectedItems` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…).
+
+## Messages de l'UI
+
+`seq` : numéro croissant, renvoyé dans `ack`.
+
+```json
+{ "seq": 42, "input": "txtNom.Text#@3", "value": "Alph" }
+{ "seq": 43, "change": "txtNom#@3" }
+{ "seq": 44, "select": "btnOk#@3" }
+{ "seq": 45, "viewport": "galItems", "from": 0, "count": 60 }
+```
+
+| Message | Effet | Cible |
+|---|---|---|
+| `input` + `value` | saisie seule, sans `OnChange` | clé de cellule de la sortie (`Text`, `Value`, `Checked`, `SelectedDate`…) |
+| `change` | `OnChange`, puis `OnCheck` / `OnUncheck` si la sortie est booléenne | contrôle et lignes, sans propriété |
+| `select` | clic : `OnSelect` du contrôle, qui sélectionne sa ligne ; galerie (`galItems#@3`) : sélectionne la ligne, puis son `OnSelect` | contrôle et lignes |
+| `viewport` | lignes visibles d'une galerie : `from` (0 = la première), `count` | clé de galerie |
+
+`value` : texte, nombre, booléen ou `null` ; une date en texte ISO, convertie au type de la propriété.
+
+## Ce que l'UI doit faire
+
+- **Appliquer un message en une fois** (une frame) : arbre, lignes, puis valeurs.
+- **Lignes** : `rows` fait foi. Une ligne absente de la liste disparaît, avec ses valeurs ; une ligne déplacée garde les siennes (mêmes clés).
+- **Fenêtre** : seules les lignes de la fenêtre ont des valeurs (les 50 premières par défaut). Au défilement, envoyer `viewport` : les valeurs des lignes entrées arrivent dans la réponse.
+- **Saisie** : envoyer `input` selon `TriggerOutput` (moderne) ou `DelayOutput` (classique), reçus comme les autres propriétés, et `change` quand la saisie est validée. Règles exactes : [fiche saisie](../docs/fiche-saisie.md), en cours de relevé.
+- **Champ qui a le focus** : il garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un message dont l'`ack` est antérieur à son dernier `seq` (sinon le texte saute pendant la frappe).
+- **Pas d'affichage anticipé** : un clic n'a d'effet qu'à la réponse ; le moteur est la seule source de l'état.
+- `busy` : indicateur de chargement ; `error` : à journaliser (console).
+
+## Côté runtime
+
+- Une action à la fois (le moteur n'est pas thread-safe) ; une saisie qui suit une saisie en attente de la même cible la remplace.
+- Une valeur n'est renvoyée que si elle change ; seules les valeurs dont une dépendance a changé sont relues ([réactivité](../docs/engine/runtime.md#réactivité)).
+- `Select` et `SetProperty` des tests prennent le même chemin dans le moteur que `select`, `input` + `change` : le protocole ne demande rien de plus que les tests.
+
+## Limites actuelles
+
+- Images : la valeur de la propriété telle quelle (URL ou texte), pas encore servie par le runtime.
+- `Font` des contrôles classiques : en erreur (défaut `App.Theme.Font`, thème non typé par le moteur).
+- Contrôle d'un composant placé dans une ligne de galerie : pas ciblable par un événement.
+- Sources lues au lancement du runtime : le relancer après une modification.

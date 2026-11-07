@@ -29,10 +29,10 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse au fro
 
 1. **Base locale** à la place de Dataverse : DataWorld, service à part compatible avec la Web API ([database](../database/docs/database.md)), visé par `--dataverse http://localhost:5555`, sans jeton en local. Fait, `pp data` compris.
 2. **Réactivité** : dépendances suivies par le runtime (`SetFormula` de `RecalcEngine` ne connaît que des noms de premier niveau, sans ligne de galerie ni instance de composant, ni l'état des contrôles) ; quand une UI écoute, `onUpdate` pour chaque valeur changée de l'écran courant après une action. Fait ([runtime](docs/engine/runtime.md#réactivité)).
-3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core, `pp-canvas dev <app>`), un WebSocket dans les deux sens vers l'UI ([protocole](frontend/README.md#le-protocole-commun-aux-deux-plans)). Dans l'ordre :
+3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core, `pp-canvas dev <app>`), un WebSocket dans les deux sens vers l'UI ([protocole](frontend/protocol.md)). Dans l'ordre :
    1. *Moteur* : publication par lot en fin d'action (écran, lignes des galeries, sélection, propriétés) ; seulement les cellules invalidées, et les propriétés qui se rendent ; fenêtre des galeries ; en `Verify`, publication incrémentale comparée à un parcours complet ; saisie séparée de `OnChange` ; clic dans une ligne par son identité. Fait ([runtime](docs/engine/runtime.md#réactivité)).
    2. *Hôte* : `pp-canvas dev <app>`, WebSocket, file d'événements sérielle (le moteur n'est pas thread-safe ; frappes fusionnées par clé), valeurs en JSON, timers sur l'horloge réelle, état `busy` pendant une action lente. Fait ([hosting](docs/engine/hosting.md)).
-   3. *À relever dans Studio* : quand `Text` et `OnChange` suivent la frappe selon `TriggerOutput` (moderne) et `DelayOutput` (classique) ; combien de lignes une galerie rend d'abord.
+   3. *À relever dans Studio* ([fiche](docs/fiche-saisie.md)) : quand `Text` et `OnChange` suivent la frappe selon `TriggerOutput` (moderne) et `DelayOutput` (classique) ; entrée changée par l'app ; combien de lignes une galerie charge d'abord.
 4. **Frontend** : contrôles modernes sur Fluent d'abord, puis classiques réimplémentés d'après WinJS ([plan](frontend/README.md)).
 5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
 
@@ -43,6 +43,8 @@ Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, s
 Manques de parité avec Power Apps, hors étapes, à prendre entre deux (liste complète des limites : [docs/support.md](docs/support.md)) :
 
 - **Relations N:N** : `ManyToManyRelationships` du `.msapr`, `Relate` / `Unrelate`, `ManyToMany` des données de test. Débloqué : DataWorld sert les associations N-N.
+- **Thème** : `App.Theme` n'est pas typé (thèmes modernes : noms connus seulement), les défauts du catalogue qui le lisent sont en erreur (`Font` des contrôles classiques : `App.Theme.Font`). Valeurs fixes en attendant ; le vrai thème (classique, moderne, et sa traduction en thème Fluent) avec le front.
+- **Images de l'app** : les médias de l'app (`Image: =logo`) ne sont ni chargés ni servis ; à faire dans le runtime (chargement des médias des sources) et l'hôte (`/media/<nom>`, URL dans la valeur publiée). Une URL ou une data URI passe telle quelle.
 
 ## Plus tard
 

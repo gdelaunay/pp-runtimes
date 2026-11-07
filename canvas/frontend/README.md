@@ -1,6 +1,17 @@
 # Frontend d'HyperpowerApps (plan — idée, rien de codé)
 
-> Note de conception, à lire comme une **exploration**. Aucun frontend n'existe. Elle prolonge la [roadmap](../ROADMAP.md) du moteur d'exécution et suppose ses acquis : le callback `onUpdate` du runtime comme source de vérité (`Runtime.OnUpdate`, fait : [réactivité](../docs/engine/runtime.md#réactivité)), les fonctions canvas à effets (en grande partie faites). Ce qui suit vise d'abord les contrôles modernes (Fluent) ; les classiques suivent, voir *Limites*.
+> Note de conception, à lire comme une **exploration**. Aucun frontend n'existe. Elle prolonge la [roadmap](../ROADMAP.md) (étape 4) et suppose ses acquis, faits : le runtime de dev qui sert l'état de l'app par WebSocket ([protocole](protocol.md)), la réactivité qui ne publie que ce qui change ([réactivité](../docs/engine/runtime.md#réactivité)), les fonctions canvas à effets. Ce qui suit vise d'abord les contrôles modernes (Fluent) ; les classiques suivent, voir *Limites*.
+
+## Démarrer
+
+| Besoin | Où |
+|---|---|
+| Lancer le runtime de dev | `dotnet run --project engine/src -- dev <dossier de l'app>` (SDK .NET 10), WebSocket sur `ws://localhost:5180/ws` ([hosting](../docs/engine/hosting.md)) |
+| Une app pour essayer | `engine/tests/fixtures/apps/Runtime` : saisie, galeries (imbriquées), formulaire, composant, timers, plusieurs écrans |
+| Messages échangés | [protocol.md](protocol.md) : champs, clés, valeurs JSON, ce que l'UI doit faire |
+| Propriétés de chaque contrôle | [reference/controls.json](../reference/controls.json) : types, défauts, enums ([format](../docs/engine/reference.md#format)) |
+| Comportements relevés dans Studio | [fiche galeries](../docs/fiche-galeries.md), [fiche saisie](../docs/fiche-saisie.md) |
+| Ce que le moteur reproduit | [support](../docs/support.md) |
 
 ## Le point qui rend le frontend bon marché (et les limites)
 
@@ -18,42 +29,25 @@ Deux faits, vérifiés en lisant l'écosystème Fluent, pas en le réinventant :
 
 ## Le protocole, commun aux deux plans
 
-Le contrat ne change pas selon le front : un WebSocket dans les deux sens (événements ordonnés, pas de requête HTTP par frappe). Le moteur envoie **un lot par action**, le front l'applique en une frame et renvoie des événements.
+Le contrat ne change pas selon le front : un WebSocket dans les deux sens (événements ordonnés, pas de requête HTTP par frappe). Le moteur envoie **un lot par action**, le front l'applique en une frame et renvoie des événements. Référence complète : [protocol.md](protocol.md) ; en bref :
 
-**Descendant** : ce qui a changé pendant l'action.
-
-```json
-{ "ack": 42, "busy": false,
-  "screen": { "name": "Liste", "elements": [ … ] },
-  "rows": { "galItems": ["@1", "@3", "@2"], "galSous#@1": ["@7"] },
-  "selected": { "galItems": "@3" },
-  "props": { "lblNom.Text#@3": "B", "Label1.Color": "#000000ff" } }
+```
+runtime  --{ack, screen?, rows?, selected?, props?}-->  UI   (un message par événement traité)
+UI       --{seq, input | change | select | viewport}--> runtime
 ```
 
-- `screen` : seulement en arrivant sur un écran ; arbre statique : `elements` (nom, type de contrôle, parent, définition pour une instance de composant, dans l'ordre des sources), `components` (contrôles de chaque définition utilisée ; ceux d'une instance ont pour clé `cmpA/…`).
-- `rows` : identités des lignes dans l'ordre de `Items`, par galerie et ligne englobante. Le moteur nomme une ligne par l'identité de son enregistrement (`@n`, ou `clé=valeur` pour une table), comme Power Apps la suit ([fiche](../docs/fiche-galeries.md)) : un tri ou une suppression n'envoie que cette liste.
-- `selected` : identité de la ligne sélectionnée.
-- `props` : clé de la cellule (`lblNom.Text#@3`) → valeur. Seulement les propriétés qui se rendent : ni comportement, ni `Items`, `Selected`, `AllItems`. Vide → `null`, erreur → `{"error": …}`, couleur → `#rrggbbaa`, date → ISO, enum → sa valeur, image → URL servie par l'hôte.
-- `ack` : événement traité (0 : démarrage ; `null` : échéance d'un timer) ; `error` : son erreur (cible inconnue, formule en échec) ; `busy` : `{"busy": true}` seul quand une action dure plus de 150 ms (Dataverse, connecteur), `false` dans le message qui la clôt.
+**Le point clé** : `Select`/`SetProperty` des tests ([docs/tests.md](../docs/tests.md)) prennent le même chemin dans le moteur que les événements montants. Le front n'est pas requis pour que le protocole serve aux tests.
 
-**Montant** :
+## Rendu
 
-```json
-{ "seq": 42, "input": "txtNom.Text#@3", "value": "Alph" }
-{ "seq": 43, "change": "txtNom#@3" }
-{ "seq": 44, "select": "btnOk#@3" }
-{ "seq": 45, "viewport": "galItems", "from": 0, "count": 60 }
-```
+À écrire au fil de l'étape 4, contrôle par contrôle. Ce qui est déjà acquis :
 
-- `input` : saisie seule ; `change` : `OnChange`. Le front les envoie selon `TriggerOutput` (moderne) ou `DelayOutput` (classique), reçus comme les autres propriétés.
-- `select` : `OnSelect`, ligne désignée par son identité.
-- `viewport` : lignes visibles d'une galerie. Toutes les identités sont envoyées, les valeurs seulement pour les lignes visibles (50 premières par défaut).
-
-**Côté front** : un champ qui a le focus garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un `ack` plus ancien (sinon le texte saute pendant la frappe).
-
-**Côté hôte** : une action à la fois (le moteur n'est pas thread-safe), frappes en attente fusionnées par clé.
-
-**Le point clé** : `Select`/`SetProperty` des tests (`docs/tests.md` (pp-toolkit)) prennent le même chemin dans le moteur que les événements montants. Le front n'est pas requis pour que le protocole serve aux tests.
+- **Arbre** : `screen.elements` (type, parent, ordre) ; un contrôle de type `null` est inconnu du catalogue, à ignorer ou à rendre comme une boîte vide.
+- **Propriétés** : toutes celles du catalogue qui se rendent arrivent dans `props`, défauts du catalogue compris ; le front n'évalue rien. `X`, `Y`, `Width`, `Height` : position et taille dans le parent ; `Visible` ; `DisplayMode` (`Edit`, `View`, `Disabled`) ; couleurs en `#rrggbbaa`.
+- **Galeries** : le modèle (enfants de la galerie) est répété pour chaque identité de `rows` ; valeurs par ligne sous `contrôle.Propriété#ligne` ; ligne sélectionnée : `selected`.
+- **Conteneurs à disposition automatique** : propriétés `autoLayoutInputs` et `gridLayoutInputs` du catalogue pour leurs enfants.
+- **Composants** : contrôles de `screen.components`, valeurs préfixées par l'instance.
+- Correspondance contrôle → composant Fluent, et pour les classiques le sous-ensemble WinJS : à lister ici.
 
 ## Plan v1 — React + Fluent UI v9
 
@@ -69,30 +63,30 @@ Idéal pour le MVP : on démontre `pp apps preview` et une démo parlante en que
 
 Objectif : **disparaître**. Le moteur est le state ; le front ne devrait pas être une app qui synchronise un state, juste une **projection** du state serveur. C'est le modèle htmx. Et sur ce cas précis, htmx est conceptuellement plus juste que React — pas pour la pureté, pour l'adéquation au problème : « le serveur recalcule, le client affiche ».
 
-**Mais htmx ne sert pas ici dans son mode par défaut.** Point important : htmx, tel qu'on le vend, *swap du HTML*. Ce qu'on veut, c'est des **données** (les `props` du lot) appliquées à des composants `<fluent-*>` **déjà en place**. Deux réponses, à combiner :
+**Mais htmx ne sert pas ici dans son mode par défaut.** Point important : htmx, tel qu'on le vend, *swap du HTML*. Ce qu'on veut, c'est des **données** (les `props` du lot) appliquées à des composants `<fluent-*>` **déjà en place**. Trois réponses, à combiner :
 
-1. **Abonner htmx au WebSocket, intercepter avant le swap.** L'extension WS d'htmx 2 (`hx-ws`) reçoit le message brut et déclenche `htmx:wsAfterMessage` **avec `event.detail` = texte brut**. On `stopDefault()` et on ne fait jamais de swap : htmx devient le transport, pas le renderer.
+1. **Abonner htmx au WebSocket, intercepter avant le swap.** L'[extension WebSocket](https://htmx.org/extensions/ws/) d'htmx 2 (`hx-ext="ws"`, `ws-connect="/ws"` ; l'attribut `hx-ws` d'htmx 1 n'existe plus) déclenche `htmx:wsBeforeMessage` avec le message brut dans `event.detail.message`. On annule cet événement : aucun swap, htmx devient le transport, pas le renderer. (`htmx:wsAfterMessage` arrive après le swap et ne s'annule pas.)
 2. **`_hyperscript` pour appliquer l'état sans écrire du framework.** La question que j'oubliais, et qui change le plan : c'est quoi une « couche qui applique » sans React ? **_hyperscript** — le DSL de Carson Gross (auteur d'htmx), quelques lignes par élément, orienté événements et effets DOM directs. `on … set …` applique une valeur à un attribut/propriété/`@text` sans composant, sans état, sans build.
+3. **Remonter les événements au format du protocole.** `ws-send` envoie les valeurs du formulaire en JSON avec un champ `HEADERS`, pas nos messages : `htmx:wsConfigSend` permet d'en remplacer le corps (`event.detail.messageBody`) par `{seq, select: …}`.
 
 ```html
-<!-- la balise racine écoute le flux d'état -->
-<body hx-ws="connect:/ws"
-      _="on htmx:wsAfterMessage(event)
-           let m = parse(event.detail)          <!-- m = {type:'prop', name, value} -->
-           if m.type == 'prop'
-             tell #{m.name}                      <!-- sélecteur = le nom de contrôle -->
-               set my.value to m.value
-             end
+<!-- la balise racine écoute le flux d'état, sans swap -->
+<body hx-ext="ws" ws-connect="/ws"
+      _="on htmx:wsBeforeMessage(event)
+           halt the event
+           set m to JSON.parse(event.detail.message)
+           for key in Object.keys(m.props or {})
+             …appliquer m.props[key] à l'élément et à la propriété de la clé (élément.Propriété[#ligne…])
            end
          end">
   <fluent-label id="Label1">…</fluent-label>
 
-  <!-- le clic repart par le WS sans une ligne de JS : hx-ws="send" -->
-  <fluent-button id="Button1" hx-ws="send">…</fluent-button>
+  <!-- le clic repart par le WS ; htmx:wsConfigSend remplace le corps par {seq, select: "Button1"} -->
+  <fluent-button id="Button1" ws-send>…</fluent-button>
 </body>
 ```
 
-Le `#id` **est** le nom de contrôle Power Apps : `Label1`, `Button1` deviennent les sélecteurs DOM. Pas de mapping composant, la structure HTML *est* la projection de l'arbre `msapp/Controls/*.json`, et l'état arrive par `onUpdate`. C'est plus court que le plan React, et ça n'a pas de cycle de build ni de bundle.
+Le `#id` **est** le nom de contrôle Power Apps : `Label1`, `Button1` deviennent les sélecteurs DOM (dans une galerie, l'id porte la ligne, `lblNom#@3` : `#` et `=` s'échappent dans un sélecteur, `CSS.escape`). Pas de mapping composant, la structure HTML *est* la projection de l'arbre de l'écran (`screen.elements` du protocole), et l'état arrive par les `props`. C'est plus court que le plan React, et ça n'a pas de cycle de build ni de bundle.
 
 **_hyperscript en détail** (ce que le plan retire vraiment, et ce qu'il rend) :
 - *Ce qu'il est* : un langage d'événement minimaliste, ~une dizaine de mots (`on`/`when`/`set`/`tell`/`post`/`trigger`/`halt`), exécuté à la volée dans l'attribut `_`.
@@ -110,7 +104,7 @@ Le protocole reste identique, donc seul le rendu change :
 |---|---|---|
 | composants | `@fluentui/react-components` v9 | `<fluent-*>` Web Components |
 | état | store externe + `useSyncExternalStore` | le DOM lui-même, `set`/`tell` |
-| remontée | `onClick` → WS | `hx-ws="send"` |
+| remontée | `onClick` → WS | `ws-send` + `htmx:wsConfigSend` |
 | bundle | build, node_modules, thème | une page, quelques attributs |
 | effort initial | faible (écosystème) | faible mais moins balisé |
 | parité rendu | — | **mêmes composants** via les WC |
@@ -118,7 +112,7 @@ Le protocole reste identique, donc seul le rendu change :
 ## Ordre logique (cohérent avec la roadmap)
 
 1. **Runner de tests headless** (fait) — l'interpréteur + les fonctions à effets, **sans aucun front**. Valide le dur.
-2. **Protocole** figé, et le runtime de dev qui le sert (étape 3 de la [roadmap](../ROADMAP.md)).
+2. **Protocole** figé, et le runtime de dev qui le sert (fait : étape 3 de la [roadmap](../ROADMAP.md), [protocol.md](protocol.md)).
 3. **v1 React/Fluent** sur le protocole — démontre `pp apps preview`.
 4. **v2 htmx** sur le même protocole — si le low-tech a du sens une fois la valeur prouvée.
 
@@ -129,4 +123,4 @@ Le protocole reste identique, donc seul le rendu change :
 - *`useSyncExternalStore`* : la voie la plus propre pour le plan React, mais à confirmer avec le thème Fluent (`FluentProvider`) en contexte de mises à jour externes.
 - *hype* : ne pas vendre « on clone Power Apps ». Vendre « un runtime Power Fx qui tourne où on veut, avec un front de ton choix ». Le frontend n'est pas l'argument — le moteur l'est.
 
-Code de référence : `../engine/src/` (le moteur), [ROADMAP.md](../ROADMAP.md) (le plan), `docs/tests.md` (pp-toolkit) (le contrat de tests, même chemin que les événements).
+Code de référence : `../engine/src/` (le moteur ; `Hosting/` : le runtime de dev), [ROADMAP.md](../ROADMAP.md) (le plan), [docs/tests.md](../docs/tests.md) (le contrat de tests, même chemin que les événements).
