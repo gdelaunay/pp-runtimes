@@ -9,3 +9,10 @@ body,
 * {
   box-sizing: border-box;
 }
+
+/* Les contrôles de formulaire prennent la police du contrôle (Font, Size), pas celle du navigateur. */
+button,
+input,
+textarea {
+  font: inherit;
+}

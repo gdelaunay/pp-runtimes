@@ -10,24 +10,31 @@ const OPEN = 1; // WebSocket.OPEN, sans dépendre du global (les environnements 
 export class Client {
   private socket: WebSocket | null = null;
   private seq = 0;
-  private retrying = false;
+  private closed = false;
 
   constructor(
     private store: Store,
     private url: string,
     private retryMs = 1000,
-    /** Le `WebSocket` du navigateur ; injecté pour les tests (celui de `node:worker_threads` survit aux globals patchés). */
+    /** Fabrique de socket, injectée par les tests. */
     private open: (url: string) => WebSocket = (url) => new WebSocket(url),
   ) {}
 
   start(): void {
-    this.retrying = false;
+    this.closed = false;
+    this.connect();
+  }
+
+  private connect(): void {
     const socket = this.open(this.url);
     this.socket = socket;
     socket.onopen = () => this.store.setConnected(true);
     socket.onclose = () => {
+      if (this.socket !== socket) return; // remplacé par un autre start()
       this.store.setConnected(false);
-      if (!this.retrying) setTimeout(() => this.start(), this.retryMs);
+      setTimeout(() => {
+        if (!this.closed && this.socket === socket) this.connect();
+      }, this.retryMs);
     };
     socket.onerror = () => socket.close();
     socket.onmessage = (e: MessageEvent<string>) => {
@@ -63,9 +70,8 @@ export class Client {
 
   /** Ferme sans se reconnecter (fin de vie du front, test). */
   close(): void {
-    this.retrying = true;
+    this.closed = true;
     this.socket?.close();
-    this.socket = null;
   }
 
   private send(fields: EventFields): number {

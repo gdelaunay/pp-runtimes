@@ -17,9 +17,9 @@ describe('store miroir', () => {
   it('applique un lot en une fois', () => {
     const store = new Store();
     apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'Nouvelle' } });
-    const snap = store.getSnapshot();
+    const snap = store.getStatus();
     expect(snap.screen?.name).toBe('Accueil');
-    expect(snap.props.get('txtNom.Text')).toBe('Nouvelle');
+    expect(store.get('txtNom.Text')).toBe('Nouvelle');
     expect(snap.ack).toBe(0);
   });
 
@@ -27,9 +27,9 @@ describe('store miroir', () => {
     const store = new Store();
     apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'Nouvelle', 'lbl.Text': 'a' } });
     apply(store, { ack: 2, busy: false, props: { 'lbl.Text': 'b' } });
-    const snap = store.getSnapshot();
-    expect(snap.props.get('lbl.Text')).toBe('b');
-    expect(snap.props.get('txtNom.Text')).toBe('Nouvelle');
+    const snap = store.getStatus();
+    expect(store.get('lbl.Text')).toBe('b');
+    expect(store.get('txtNom.Text')).toBe('Nouvelle');
     expect(snap.ack).toBe(2);
   });
 
@@ -48,11 +48,11 @@ describe('store miroir', () => {
       screen: { ...SCREEN, name: 'Detail', elements: [{ ...SCREEN.elements[0] as (typeof SCREEN.elements)[0], name: 'Detail' }] },
       props: { 'Detail.Fill': null },
     });
-    const snap = store.getSnapshot();
+    const snap = store.getStatus();
     expect(snap.screen?.name).toBe('Detail');
-    expect(snap.props.has('txtNom.Text')).toBe(false);
-    expect(snap.rows.size).toBe(0);
-    expect(snap.selected.size).toBe(0);
+    expect(store.get('txtNom.Text')).toBeUndefined();
+    expect(store.rowsOf('galItems')).toBeUndefined();
+    expect(store.selectedOf('galItems')).toBeUndefined();
   });
 
   it('ack null (timer) : on garde le dernier ack', () => {
@@ -60,18 +60,30 @@ describe('store miroir', () => {
     apply(store, { ack: 0, busy: false, screen: SCREEN, props: {} });
     apply(store, { ack: 7, busy: false, props: { 'txtNom.Text': 'x' } });
     apply(store, { ack: null, busy: false, props: { 'txtNom.Text': 'y' } });
-    expect(store.getSnapshot().ack).toBe(7);
-    expect(store.getSnapshot().props.get('txtNom.Text')).toBe('y');
+    expect(store.getStatus().ack).toBe(7);
+    expect(store.get('txtNom.Text')).toBe('y');
   });
 
   it('error et busy suivent le lot', () => {
     const store = new Store();
     apply(store, { ack: 1, busy: true, error: 'cible inconnue' });
-    expect(store.getSnapshot().busy).toBe(true);
-    expect(store.getSnapshot().error).toBe('cible inconnue');
+    expect(store.getStatus().busy).toBe(true);
+    expect(store.getStatus().error).toBe('cible inconnue');
     apply(store, { ack: 2, busy: false });
-    expect(store.getSnapshot().busy).toBe(false);
-    expect(store.getSnapshot().error).toBeNull();
+    expect(store.getStatus().busy).toBe(false);
+    expect(store.getStatus().error).toBeNull();
+  });
+
+  it('numérote chaque cible au lot qui la touche', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'a', 'cmpA/lbl.Text#@1': 'b' }, rows: { galItems: ['@1'] } });
+    const txt = store.version('txtNom');
+    expect(txt).toBeGreaterThan(0);
+    expect(store.version('cmpA/lbl#@1')).toBe(txt);
+    expect(store.version('galItems')).toBe(txt);
+    apply(store, { ack: 1, busy: false, props: { 'cmpA/lbl.Text#@1': 'c' } });
+    expect(store.version('txtNom')).toBe(txt); // non touché : pas de re-rendu
+    expect(store.version('cmpA/lbl#@1')).toBeGreaterThan(txt);
   });
 
   it('notifie les abonnés une fois par lot', () => {
@@ -80,7 +92,7 @@ describe('store miroir', () => {
     const unsubscribe = store.subscribe(() => calls++);
     apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'a', 'lbl.Text': 'b' } });
     expect(calls).toBe(1);
-    expect(store.getSnapshot().props.get('txtNom.Text')).toBe('a');
+    expect(store.get('txtNom.Text')).toBe('a');
     unsubscribe();
     apply(store, { ack: 1, busy: false, props: { 'txtNom.Text': 'c' } });
     expect(calls).toBe(1);

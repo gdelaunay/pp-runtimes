@@ -25,5 +25,5 @@ Vers l'UI : vide → `null`, erreur → `{"error": …}`, texte, nombre, boolée
 
 ## Limites
 
-- Le rendu est hors moteur : une UI se branche sur `/ws` ([frontend](../../frontend/README.md)) ; le front de référence en est à six contrôles.
+- Le rendu est hors moteur : une UI se branche sur `/ws` ([frontend](../../frontend/README.md)).
 - Sources lues au lancement : relancer après une modification.

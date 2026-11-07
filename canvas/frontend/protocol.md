@@ -81,7 +81,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | contrôle, écran | son nom |
 | record / table | objet / tableau (profondeur 3) |
 
-Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire, `App.Theme`), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Le front ne perd rien : il lit les valeurs déjà résolues des contrôles (`Font`, couleurs). Une propriété sans valeur arrive à `null` — c'est le cas de tout ce que le moteur ne calcule pas encore (`App.Width`, `App.Height`, `Screen.Fill`, les dimensions de conception : [ROADMAP, À combler](../ROADMAP.md#à-combler)).
+Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire, `App.Theme`), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null`, dont le layout de l'app, pas encore calculé ([ROADMAP, À combler](../ROADMAP.md#à-combler)).
 
 ## Messages de l'UI
 

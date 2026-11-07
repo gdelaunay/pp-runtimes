@@ -15,15 +15,11 @@ export function num(v: Value | undefined): number | undefined {
   return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 }
 
-export function text(v: Value | undefined): string | undefined {
-  return typeof v === 'string' ? v : undefined;
-}
-
 export function bool(v: Value | undefined): boolean | undefined {
   return typeof v === 'boolean' ? v : undefined;
 }
 
-/** Valeur d'un enum ou d'un choix, publiée telle quelle (`"Left"`, `"Edit"`). */
+/** Texte, ou valeur d'enum publiée telle quelle (`"Left"`, `"Edit"`). */
 export function word(v: Value | undefined): string | undefined {
   return typeof v === 'string' ? v : undefined;
 }
@@ -45,7 +41,7 @@ export function textStyle(read: Read): CSSProperties {
   ) as string[];
   return {
     color: cssColor(read('Color')),
-    fontFamily: text(read('Font')),
+    fontFamily: word(read('Font')),
     fontSize: num(read('Size')),
     fontWeight: WEIGHTS[word(read('FontWeight')) ?? ''] ?? '400',
     fontStyle: bool(read('Italic')) ? 'italic' : undefined,

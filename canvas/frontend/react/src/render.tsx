@@ -1,15 +1,11 @@
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { ButtonView, IconView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';
 import { cellKey, targetKey } from './keys';
 import type { ScreenElement } from './protocol';
-import { useSnapshot } from './runtime';
+import { useRuntime, useStatus, useTarget } from './runtime';
 import { bool, num, type Read } from './style';
 
-/**
- * Type de contrôle du catalogue → composant. Le registre se complète aux étapes 4 à 6 ; les
- * classiques (Label, Button, TextInput, Rectangle, Icon) se rendent avec les propriétés publiées,
- * qui portent déjà tout le style — les contrôles modernes iront chercher un composant Fluent.
- */
+/** Type de contrôle du catalogue → composant. Les contrôles modernes iront chercher un composant Fluent. */
 const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   Screen: ScreenView,
   Label: LabelView,
@@ -19,51 +15,74 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   Rectangle: RectangleView,
 };
 
-function lookup(control: string | null): ((props: ViewProps) => ReactElement | null) | undefined {
-  if (!control) return undefined;
-  const lower = control.toLowerCase();
-  return REGISTRY[lower] ?? Object.entries(REGISTRY).find(([name]) => name.toLowerCase() === lower)?.[1];
+const NO_ROWS: string[] = [];
+const NO_CHILDREN: ScreenElement[] = [];
+
+// Enfants par parent, calculés une fois par arbre (écran ou définition de composant).
+const childIndex = new WeakMap<ScreenElement[], Map<string, ScreenElement[]>>();
+
+function childrenOf(elements: ScreenElement[], parent: string): ScreenElement[] {
+  let index = childIndex.get(elements);
+  if (!index) {
+    index = new Map();
+    for (const el of elements) {
+      if (el.parent === null) continue;
+      const list = index.get(el.parent);
+      if (list) list.push(el);
+      else index.set(el.parent, [el]);
+    }
+    childIndex.set(elements, index);
+  }
+  return index.get(parent) ?? NO_CHILDREN;
 }
 
-export function ControlNode({ el, instance, rows }: { el: ScreenElement; instance: string | null; rows: string[] }): ReactNode {
-  const snapshot = useSnapshot();
-  const read: Read = (property) => snapshot.props.get(cellKey({ instance, control: el.name, property, rows }));
+interface NodeProps {
+  el: ScreenElement;
+  /** Arbre où chercher les enfants : l'écran, ou la définition du composant englobant. */
+  tree: ScreenElement[];
+  instance: string | null;
+  rows: string[];
+}
+
+export const ControlNode = memo(function ControlNode({ el, tree, instance, rows }: NodeProps): ReactNode {
+  const { store } = useRuntime();
+  const components = useStatus((s) => s.screen?.components);
+  const id = targetKey({ instance, control: el.name, rows });
+  useTarget(id);
+  const read: Read = (property) => store.get(cellKey({ instance, control: el.name, property, rows }));
 
   if (bool(read('Visible')) === false) return null;
 
-  const id = targetKey({ instance, control: el.name, rows });
   const box: CSSProperties = {
     position: 'absolute',
     left: num(read('X')) ?? 0,
     top: num(read('Y')) ?? 0,
     width: num(read('Width')),
     height: num(read('Height')),
-    boxSizing: 'border-box',
   };
 
   if (el.control === 'CanvasComponent') {
-    const definition = el.component ? (snapshot.screen?.components[el.component] ?? []) : [];
+    const definition = (el.component && components?.[el.component]) || NO_CHILDREN;
     const path = instance ? `${instance}/${el.name}` : el.name;
     return (
       <div id={id} style={{ ...box, overflow: 'hidden' }}>
-        {definition.filter((child) => child.parent === el.component).map((child) => (
-          <ControlNode key={child.name} el={child} instance={path} rows={rows} />
+        {childrenOf(definition, el.component ?? '').map((child) => (
+          <ControlNode key={child.name} el={child} tree={definition} instance={path} rows={rows} />
         ))}
       </div>
     );
   }
 
-  const View = lookup(el.control);
+  const View = el.control ? REGISTRY[el.control] : undefined;
   if (!View) return <NotRendered el={el} id={id} box={box} />;
 
-  const children = (snapshot.screen?.elements ?? [])
-    .filter((child) => child.parent === el.name)
-    .map((child) => <ControlNode key={child.name} el={child} instance={instance} rows={rows} />);
-
+  const children = childrenOf(tree, el.name).map((child) => (
+    <ControlNode key={child.name} el={child} tree={tree} instance={instance} rows={rows} />
+  ));
   return <View id={id} name={el.name} instance={instance} rows={rows} read={read} box={box} children={children} />;
-}
+});
 
-/** Le contrôle existe mais n'est pas encore rendu (galeries, formulaires : étapes 4 et 5). */
+/** Contrôle pas encore rendu, ou type inconnu : son emprise, annotée. */
 function NotRendered({ el, id, box }: { el: ScreenElement; id: string; box: CSSProperties }): ReactElement {
   return (
     <div
@@ -78,7 +97,6 @@ function NotRendered({ el, id, box }: { el: ScreenElement; id: string; box: CSSP
         padding: 2,
         overflow: 'hidden',
       }}
-      title={`${el.component ?? ''}`}
     >
       {el.name} · {el.control ?? 'type inconnu'}
     </div>
@@ -87,7 +105,7 @@ function NotRendered({ el, id, box }: { el: ScreenElement; id: string; box: CSSP
 
 /** Écran courant : racine de l'arbre publié par le runtime. */
 export function CurrentScreen(): ReactNode {
-  const screen = useSnapshot().screen;
-  const root = screen?.elements.find((el) => el.parent === null) ?? screen?.elements[0];
-  return root ? <ControlNode el={root} instance={null} rows={[]} /> : null;
+  const screen = useStatus((s) => s.screen);
+  const root = screen?.elements.find((el) => el.parent === null);
+  return screen && root ? <ControlNode el={root} tree={screen.elements} instance={null} rows={NO_ROWS} /> : null;
 }

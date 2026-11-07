@@ -1,84 +1,79 @@
+import { targetOfCellKey } from './keys';
 import type { Batch, ScreenTree, Value } from './protocol';
 
-/**
- * Miroir de l'état tenu par le runtime : le moteur est la seule source de l'état, ici on n'applique
- * que ce qu'il publie. Copie à chaque lot (une frame), lu par `useSyncExternalStore`.
- */
-export interface Snapshot {
+/** État global du runtime : ce qui ne dépend pas d'un contrôle. */
+export interface Status {
   connected: boolean;
   busy: boolean;
+  /** Dernier `seq` traité ; un `ack: null` (timer) ne le change pas. */
   ack: number;
   error: string | null;
   screen: ScreenTree | null;
-  props: ReadonlyMap<string, Value>;
-  rows: ReadonlyMap<string, string[]>;
-  selected: ReadonlyMap<string, string[]>;
 }
 
-const EMPTY = new Map<string, never>();
-
-const emptySnapshot = (connected = false): Snapshot => ({
-  connected,
-  busy: false,
-  ack: 0,
-  error: null,
-  screen: null,
-  props: EMPTY,
-  rows: EMPTY,
-  selected: EMPTY,
-});
-
+/**
+ * Miroir de l'état tenu par le runtime : le moteur est la seule source de l'état, ici on n'applique
+ * que ce qu'il publie. Chaque cible (contrôle, galerie) porte le numéro du dernier lot qui l'a
+ * touchée : un contrôle ne se re-rend que si ce numéro change.
+ */
 export class Store {
-  private snapshot: Snapshot = emptySnapshot();
+  private status: Status = { connected: false, busy: false, ack: 0, error: null, screen: null };
+  private props = new Map<string, Value>();
+  private rows = new Map<string, string[]>();
+  private selected = new Map<string, string[]>();
+  private versions = new Map<string, number>();
+  private batches = 0;
   private listeners = new Set<() => void>();
-  private batches = new Set<(batch: Batch) => void>();
 
   subscribe = (onChange: () => void): (() => void) => {
     this.listeners.add(onChange);
     return () => this.listeners.delete(onChange);
   };
 
-  /** Lot brut du runtime (journalisation, test d'un bout à l'autre). */
-  onBatch(onBatch: (batch: Batch) => void): () => void {
-    this.batches.add(onBatch);
-    return () => this.batches.delete(onBatch);
-  }
-
-  getSnapshot = (): Snapshot => this.snapshot;
+  getStatus = (): Status => this.status;
+  get = (key: string): Value | undefined => this.props.get(key);
+  rowsOf = (key: string): string[] | undefined => this.rows.get(key);
+  selectedOf = (key: string): string[] | undefined => this.selected.get(key);
+  version = (target: string): number => this.versions.get(target) ?? 0;
 
   setConnected(connected: boolean): void {
-    this.publish({ ...this.snapshot, connected });
+    this.status = { ...this.status, connected };
+    this.notify();
   }
 
   /** Applique un lot du runtime en une fois : arbre, lignes, puis valeurs. */
   apply(batch: Batch): void {
-    for (const onBatch of this.batches) onBatch(batch);
-    const previous = this.snapshot;
-    const fresh = batch.screen !== undefined; // nouvel écran : les valeurs de l'écran précédent ne comptent plus
-    const screen = batch.screen ?? previous.screen;
-    const props = fresh ? new Map<string, Value>() : new Map(previous.props);
-    const rows = fresh ? new Map<string, string[]>() : new Map(previous.rows);
-    const selected = fresh ? new Map<string, string[]>() : new Map(previous.selected);
-
-    if (batch.props) for (const [key, value] of Object.entries(batch.props)) props.set(key, value);
-    if (batch.rows) for (const [key, ids] of Object.entries(batch.rows)) rows.set(key, ids);
-    if (batch.selected) for (const [key, ids] of Object.entries(batch.selected)) selected.set(key, ids);
-
-    this.publish({
-      connected: previous.connected,
+    const n = ++this.batches;
+    if (batch.screen !== undefined) {
+      // Nouvel écran : les valeurs de l'écran précédent ne comptent plus.
+      this.props.clear();
+      this.rows.clear();
+      this.selected.clear();
+      this.versions.clear();
+    }
+    for (const [key, ids] of Object.entries(batch.rows ?? {})) {
+      this.rows.set(key, ids);
+      this.versions.set(key, n);
+    }
+    for (const [key, ids] of Object.entries(batch.selected ?? {})) {
+      this.selected.set(key, ids);
+      this.versions.set(key, n);
+    }
+    for (const [key, value] of Object.entries(batch.props ?? {})) {
+      this.props.set(key, value);
+      this.versions.set(targetOfCellKey(key) ?? key, n);
+    }
+    this.status = {
+      connected: this.status.connected,
       busy: batch.busy,
-      // `ack: null` = échéance d'un timer : rien ne répond d'un événement envoyé, on garde le dernier.
-      ack: typeof batch.ack === 'number' ? batch.ack : previous.ack,
+      ack: typeof batch.ack === 'number' ? batch.ack : this.status.ack,
       error: batch.error ?? null,
-      screen,
-      props,
-      rows,
-      selected,
-    });
+      screen: batch.screen ?? this.status.screen,
+    };
+    this.notify();
   }
 
-  private publish(snapshot: Snapshot): void {
-    this.snapshot = snapshot;
+  private notify(): void {
     for (const listener of this.listeners) listener();
   }
 }

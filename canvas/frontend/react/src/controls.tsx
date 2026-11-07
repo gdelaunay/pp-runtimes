@@ -1,19 +1,18 @@
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { cellKey, targetKey } from './keys';
+import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
 import { isError, type Value } from './protocol';
-import { useRuntime, useSnapshot } from './runtime';
+import { useRuntime, useStatus } from './runtime';
 import { bool, chromeStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, valignStyle, word, type Read } from './style';
 
 export interface ViewProps {
-  /** Identifiant DOM du contrôle : son nom Power Apps, avec ses lignes (`lblNom#@3`). C'est aussi
-   * la cible des événements ; le v2 htmx en fait déjà son `#id`. */
+  /** Cible du contrôle (`[instance/]nom[#ligne…]`) : identifiant DOM et cible des événements. */
   id: string;
-  /** Nom Power Apps du contrôle (cible des événements). */
   name: string;
-  /** Instance de composant englobante (`cmpA`), ou les lignes de galerie traversées. */
+  /** Instance de composant englobante (`cmpA`). */
   instance: string | null;
+  /** Lignes des galeries englobantes. */
   rows: string[];
   read: Read;
   box: CSSProperties;
@@ -48,7 +47,8 @@ export function ScreenView({ id, read, box, children }: ViewProps) {
   return <div id={id} style={style}>{children}</div>;
 }
 
-export function LabelView({ id, read, box }: ViewProps) {  const style: CSSProperties = {
+export function LabelView({ id, read, box }: ViewProps) {
+  const style: CSSProperties = {
     ...box,
     ...textStyle(read),
     ...paddingStyle(read),
@@ -62,7 +62,7 @@ export function LabelView({ id, read, box }: ViewProps) {  const style: CSSPrope
   return <div id={id} style={style}>{textOf(read('Text'))}</div>;
 }
 
-export function ButtonView({ id, name, instance, rows, read, box }: ViewProps) {
+export function ButtonView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
   const inert = isDisabled(read) || displayMode(read) === 'View';
   const style: CSSProperties = {
@@ -74,8 +74,6 @@ export function ButtonView({ id, name, instance, rows, read, box }: ViewProps) {
     display: 'flex',
     alignItems: 'center',
     overflow: 'hidden',
-    boxSizing: 'border-box',
-    font: 'inherit',
   };
   return (
     <button
@@ -84,7 +82,7 @@ export function ButtonView({ id, name, instance, rows, read, box }: ViewProps) {
       style={style}
       disabled={inert}
       title={textOf(read('Tooltip')) || undefined}
-      onClick={() => client.select(targetKey({ instance, control: name, rows }))}
+      onClick={() => client.select(id)}
     >
       {textOf(read('Text'))}
     </button>
@@ -93,10 +91,9 @@ export function ButtonView({ id, name, instance, rows, read, box }: ViewProps) {
 
 export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const target = targetKey({ instance, control: name, rows });
   const key = cellKey({ instance, control: name, property: 'Text', rows });
   const remote = textOf(read('Text'));
-  const hint = textOf(read('HintText')) ?? '';
+  const hint = textOf(read('HintText'));
   const multiline = word(read('Mode')) === 'MultiLine';
   const password = word(read('Format')) === 'Password';
   const maxLength = num(read('MaxLength')) ?? 0;
@@ -107,10 +104,10 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
   // `seq` envoyé — y compris après le `change`, et y compris si l'app change l'entrée (`Default`).
   const [draft, setDraft] = useState<string | null>(null);
   const sent = useRef(0);
-  const snapshot = useSnapshot();
+  const ack = useStatus((s) => s.ack);
   useEffect(() => {
-    if (snapshot.ack >= sent.current) setDraft(null);
-  }, [snapshot.ack]);
+    if (ack >= sent.current) setDraft(null);
+  }, [ack]);
 
   const value = draft ?? remote;
   const send = (next: string) => {
@@ -123,13 +120,11 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
     ...chromeStyle(read, { fill: '#ffffff', color: '#242424' }),
     ...textStyle(read),
     ...paddingStyle(read),
-    boxSizing: 'border-box',
-    font: 'inherit',
     resize: 'none',
   };
 
   const commit = () => {
-    sent.current = client.change(target);
+    sent.current = client.change(id);
   };
 
   const onBlur = () => commit();
@@ -170,7 +165,6 @@ export function RectangleView({ id, read, box }: ViewProps) {
   const style: CSSProperties = {
     ...box,
     ...chromeStyle(read, { fill: '#0f6cbd' }),
-    boxSizing: 'border-box',
   };
   return <div id={id} style={style} />;
 }
@@ -188,7 +182,6 @@ export function IconView({ id, read, box }: ViewProps) {
     color: cssColor(read('Color')),
     background: cssColor(read('Fill')),
     transform: rotation ? `rotate(${rotation}deg)` : undefined,
-    boxSizing: 'border-box',
     overflow: 'hidden',
   };
   // Sans correspondance dans `icons.ts`, le nom s'affiche : ce qui reste à cartographier est visible.

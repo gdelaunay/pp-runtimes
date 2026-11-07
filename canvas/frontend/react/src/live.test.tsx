@@ -35,7 +35,7 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
     const client = new Client(store, url as string);
     client.start();
 
-    await waitFor('écran publié', () => store.getSnapshot().screen !== null);
+    await waitFor('écran publié', () => store.getStatus().screen !== null);
     let html = project(store, client);
     expect(html).toContain('Tâches (2) — Ana — 1'); // lblTitre : formules nommées + contexte d'écran
     expect(html).toContain('value="Nouvelle"'); // txtNom.Default
@@ -45,9 +45,9 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
     expect(html).toContain('écran Accueil');
 
     // Un clic part par le même chemin que `Select(btnDetail)` dans les tests, et change d'écran.
-    const acked = store.getSnapshot().ack;
+    const acked = store.getStatus().ack;
     client.select('btnDetail');
-    await waitFor('navigation', () => store.getSnapshot().ack > acked && store.getSnapshot().screen?.name === 'Detail');
+    await waitFor('navigation', () => store.getStatus().ack > acked && store.getStatus().screen?.name === 'Detail');
     html = project(store, client);
     expect(html).toContain('écran Detail');
     expect(html).toContain('Écrire'); // lblTache = tache, le contexte passé par Navigate

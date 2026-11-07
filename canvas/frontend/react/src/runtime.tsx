@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import type { Client } from './client';
-import type { Store } from './store';
+import type { Status, Store } from './store';
 
 export interface Runtime {
   store: Store;
@@ -9,10 +9,7 @@ export interface Runtime {
 
 const RuntimeContext = createContext<Runtime | null>(null);
 
-/**
- * Le store et le client viennent du hors-circuit (fourni par `main.tsx`, ou un couple
- * store/client frais dans un test) : rien n'est singleton, un front peut montrer deux runtimes.
- */
+/** Store et client fournis par l'appelant (`main.tsx`, ou un couple frais dans un test) : rien n'est singleton. */
 export function RuntimeProvider({ runtime, children }: { runtime: Runtime; children: ReactNode }): ReactNode {
   return <RuntimeContext.Provider value={runtime}>{children}</RuntimeContext.Provider>;
 }
@@ -23,8 +20,16 @@ export function useRuntime(): Runtime {
   return runtime;
 }
 
-/** Miroir de l'état du runtime, resynchronisé à chaque lot publié. */
-export function useSnapshot() {
+/** Un champ de l'état global ; re-rend seulement quand ce champ change. */
+export function useStatus<T>(select: (status: Status) => T): T {
   const { store } = useRuntime();
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const get = () => select(store.getStatus());
+  return useSyncExternalStore(store.subscribe, get, get);
+}
+
+/** Re-rend quand un lot touche la cible (contrôle ou galerie, avec ses lignes). */
+export function useTarget(target: string): void {
+  const { store } = useRuntime();
+  const get = () => store.version(target);
+  useSyncExternalStore(store.subscribe, get, get);
 }
