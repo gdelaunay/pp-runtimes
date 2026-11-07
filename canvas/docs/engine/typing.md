@@ -41,7 +41,7 @@ Ce que Studio ajoute au moteur Power Fx, et l'inférence des types d'une app. Se
 
 **Portée d'une formule** (`Scope`) : paramètres (corps de fonction de composant), `Locals`, `ThisItem` (+ `IsSelected` pour une galerie), contexte de l'écran, globaux. `Self` / `Parent` : `StudioEngine.SelfType` / `ParentType`.
 
-**`Record(e)`** : record d'un élément = ses `Props` typées ; `Selected`, `LastSubmit`, `Updates` = ligne des `Items` (`Selected` d'une galerie : + contrôles du modèle, `TemplateControls`) ; `__Row` d'une galerie = ligne seule ; `SelectedItems`, `AllItems` = table ; `App.ActiveScreen` = record de l'écran + `Name`.
+**`Record(e)`** : record d'un élément = ses `Props` typées ; `Selected`, `LastSubmit`, `Updates` = ligne des `Items` (`Selected` d'une galerie : + contrôles du modèle, `TemplateControls`) ; `__Row` d'une galerie = ligne seule, `__Copy` = type de `Selected` ; `SelectedItems`, `AllItems` = table ; `App.ActiveScreen` = record de l'écran + `Name`.
 
 ## CanvasLibrary
 

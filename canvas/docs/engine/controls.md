@@ -29,7 +29,7 @@ Table `Selections` : contrôle → (entrée par défaut, `Pick`, première ligne
 État : `_rows` (ligne en cours d'évaluation, 1 = première), `_selected` (ligne choisie : identité et dernière position, clé = galerie + lignes des galeries englobantes : `SelectionKeyAsync`).
 
 - `RowId` : identité d'un enregistrement : `clé=valeur` s'il porte la clé primaire d'une table du `.msapr`, sinon `@n`, attribué à l'objet (`ConditionalWeakTable` : un enregistrement recréé, même identique, en reçoit une autre). `RowKeyAsync` : celle de la ligne en cours, pour les clés.
-- `Selected` (`SelectedRecord`) : colonnes de la ligne et contrôles du modèle (`ControlRecord` lié à la ligne : `PropertyInRowAsync`) ; `__Row` : colonnes seules (cible de la réécriture de `Patch` et `Collect`). Formulaire : `Item` réduit aux colonnes de sa source.
+- `Selected` (`SelectedRecord`) : colonnes de la ligne et contrôles du modèle (`ControlRecord` lié à la ligne : `PropertyInRowAsync`) ; `__Row` : colonnes seules ; `__Copy` : `Selected` avec les valeurs des contrôles copiées (`Copy`) ; cibles de la réécriture de `Patch` et `Collect`. Formulaire : `Item` réduit aux colonnes de sa source.
 - `RowAsync` : ligne en cours, sinon sélectionnée.
 - `SelectedRowAsync` : choisie (`Select`), là où est son enregistrement ; disparu : la ligne à sa dernière position, qui devient la sélection ; sinon `Default`, sinon la première ; 0 si vide. La position est mise à jour à chaque lecture.
 - `InRowAsync(galerie, ligne, action)` : évalue dans une ligne.

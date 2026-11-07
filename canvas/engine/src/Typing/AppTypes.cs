@@ -250,8 +250,9 @@ sealed class AppTypes
             try { record = record.Add(prop, t); } catch (ArgumentException) { }
         }
         if (e.Kind == ElementKind.App && !e.Props.ContainsKey("ActiveScreen")) record = record.Add("ActiveScreen", ScreenRecord());
-        // Ligne sélectionnée sans les contrôles du modèle : cible de la réécriture de Patch(T, Galerie.Selected, …)
-        if (e.Control == "Gallery" && items != null) record = record.Add("__Row", items.ToRecord());
+        // Réécritures de Patch et Collect avec Galerie.Selected : ligne seule ; ligne et valeurs des contrôles copiées
+        if (e.Control == "Gallery" && items != null)
+            record = record.Add("__Row", items.ToRecord()).Add("__Copy", SelectedRecord(e, items.ToRecord()));
         return _records[e.Name] = record;
     }
 

@@ -82,7 +82,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
         _engine.IRTransformList.Add(new Delegation(this));
         _elements = app.Elements.GroupBy(e => e.Name).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _names = new RewriteNames(n => _elements.TryGetValue(n, out var e) && e.Kind is ElementKind.Control or ElementKind.Screen,
-            _types.Tables.ContainsKey, n => _types.Globals.TryLookupSlot(n, out _), n => _elements.TryGetValue(n, out var e) && IsGallery(e));
+            _types.Tables.ContainsKey, n => _types.Globals.TryLookupSlot(n, out _), n => _elements.TryGetValue(n, out var e) && IsGallery(e),
+            (collection, gallery) => _types.Globals.TryLookupSlot(collection, out var slot) && _types.Globals.GetTypeFromSlot(slot) is TableType t
+                && _types.TemplateControls(_elements[gallery]).Any(c => t.ToRecord().FieldNames.Contains(c.Name)));
         _symbols = _elements.Values.GroupBy(e => e.Symbol).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _appElement = app.Elements.FirstOrDefault(e => e.Kind == ElementKind.App);
         DeclareNamedFormulas();

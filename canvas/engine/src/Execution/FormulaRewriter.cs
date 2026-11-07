@@ -7,7 +7,8 @@
 // - Patch, Collect, Update, UpdateIf sur une table Dataverse → __Track("T", "Patch", …) (erreurs pour Errors et la notification, avec le
 //   nom de fonction de Studio : Patch pour UpdateIf ; le Remove d'une ligne introuvable n'y figure pas, vérifié dans Power Apps) ;
 // - Patch(T, Galerie.Selected, …), Collect(T, Galerie.Selected…) → Galerie.__Row (Selected porte aussi les contrôles du
-//   modèle : Studio retrouve ou ajoute la ligne, le moteur refuse ces colonnes ; vérifié dans Power Apps) ;
+//   modèle : Studio retrouve ou ajoute la ligne, le moteur refuse ces colonnes ; vérifié dans Power Apps) ; Collect dans une
+//   collection qui a les colonnes des contrôles → Galerie.__Copy (valeurs des contrôles copiées) ;
 // - comparaison de contrôles ou d'écrans (App.ActiveScreen = Ecran1, acceptée par Studio) → comparaison de leurs noms.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Syntax;
@@ -16,7 +17,8 @@ using PpCanvas.Model;
 namespace PpCanvas.Execution;
 
 // Noms de l'app utiles aux réécritures : éléments (contrôles, écrans), tables Dataverse, variables globales
-sealed record RewriteNames(Func<string, bool> IsElement, Func<string, bool> IsTable, Func<string, bool> IsGlobal, Func<string, bool> IsGallery);
+sealed record RewriteNames(Func<string, bool> IsElement, Func<string, bool> IsTable, Func<string, bool> IsGlobal, Func<string, bool> IsGallery,
+    Func<string, string, bool> HoldsControls);
 
 static class FormulaRewriter
 {
@@ -56,8 +58,9 @@ static class FormulaRewriter
             edits.Add((new Span(span.Min, span.Min), $"__Track({Quote(source)}, {Quote(function)}, "));
             edits.Add((new Span(span.Lim, span.Lim), ")"));
         }
-        foreach (var selected in visitor.SelectedRows.Where(b => names.IsGallery(((FirstNameNode)b.Left).Ident.Name.Value)))
-            edits.Add((selected.Right.Token.Span, "__Row"));
+        foreach (var (selected, target) in visitor.SelectedRows)
+            if (((FirstNameNode)selected.Left).Ident.Name.Value is var gallery && names.IsGallery(gallery))
+                edits.Add((selected.Right.Token.Span, target != null && names.HoldsControls(target, gallery) ? "__Copy" : "__Row"));
         foreach (var column in visitor.ChoicesColumns)
         {
             var left = column.Left.GetCompleteSpan();
@@ -100,7 +103,7 @@ static class FormulaRewriter
         public readonly List<DottedNameNode> ChoicesColumns = [];
         public readonly List<(CallNode Call, string Source)> Writes = [];
         public readonly List<BinaryOpNode> Comparisons = [];
-        public readonly List<DottedNameNode> SelectedRows = [];
+        public readonly List<(DottedNameNode Selected, string? CollectTarget)> SelectedRows = [];
         public override void Visit(SelfNode node) => Self.Add(node);
         public override void Visit(ParentNode node) => Parent.Add(node);
 
@@ -120,9 +123,10 @@ static class FormulaRewriter
             if (name is "Patch" or "Collect" or "Update" or "UpdateIf" && root && args is [FirstNameNode source, ..])
                 Writes.Add((node, source.Ident.Name.Value));
             if (name == "Patch" && root && args is [_, DottedNameNode { Left: FirstNameNode, Right.Name.Value: "Selected" } patchBase, ..])
-                SelectedRows.Add(patchBase);
-            if (name == "Collect" && root)
-                SelectedRows.AddRange(args.Skip(1).OfType<DottedNameNode>().Where(a => a is { Left: FirstNameNode, Right.Name.Value: "Selected" }));
+                SelectedRows.Add((patchBase, null));
+            if (name == "Collect" && root && args is [FirstNameNode collection, ..])
+                SelectedRows.AddRange(args.Skip(1).OfType<DottedNameNode>().Where(a => a is { Left: FirstNameNode, Right.Name.Value: "Selected" })
+                    .Select(a => (a, (string?)collection.Ident.Name.Value)));
             if (name == "Choices" && args is [DottedNameNode choiceColumn, ..])
                 ChoicesColumns.Add(choiceColumn);
             if (name == "Set" && root && args is [FirstNameNode variable, _])

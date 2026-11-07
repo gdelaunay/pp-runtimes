@@ -69,8 +69,11 @@ Cases:
       - Select(galItems, 3)
       - Collect(colItems, galItems.Selected)
       - Assert(CountRows(colItems) = 6 && CountRows(Filter(colItems, Nom = "C")) = 2)
+      - SetProperty(txtSaisie.Text, "y")
       - Select(btnPanier)
-      - Assert(CountRows(colPanier) = 1 && First(colPanier).Nom = "C", First(colPanier).Nom)
+      - Assert(CountRows(colPanier) = 1 && First(colPanier).Nom = "C" && First(colPanier).txtSaisie.Text = "y", First(colPanier).txtSaisie.Text)
+      - SetProperty(txtSaisie.Text, "z")
+      - Assert(galItems.Selected.txtSaisie.Text = "z" && First(colPanier).txtSaisie.Text = "y", First(colPanier).txtSaisie.Text)
       - |-
         Assert(!IsError(Update(colItems, galItems.Selected, {Id: 3, Nom: "C2"})) && IsBlank(LookUp(colItems, Nom = "C2")))
   - Name: Formulaire en modification

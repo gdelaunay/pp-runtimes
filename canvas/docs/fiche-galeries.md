@@ -76,7 +76,7 @@ Même app, `btnHuit` puis sélectionner C avant chaque cas (C retiré : relancer
 
 ## Collect et Update avec Selected
 
-Reproduit par le runtime (cas « Collect et Update d'une collection avec Selected »), sauf les valeurs des colonnes de contrôles d'une collection remplie par `Collect` (vides).
+Reproduit par le runtime (cas « Collect et Update d'une collection avec Selected »), valeurs des contrôles copiées au moment du `Collect` comprises (9d).
 
 Même app, `btnHuit` puis sélectionner C avant chaque cas.
 
@@ -90,3 +90,9 @@ Même app, `btnHuit` puis sélectionner C avant chaque cas.
 | 9a | `btnCollectSel` | Avertissement (texte exact) ? Ligne ajoutée (C en double) ? Bannière ? | Aucun avertissement (aucun soulignement dans la formule). **C ajoutée en double** (A, B, C, C, D, E…), aucune bannière |
 | 9b | `btnPanier` | Avertissement ? Ligne ajoutée à `colPanier` (`galPanier` affiche C) ? Colonnes proposées par l'IntelliSense après `First(colPanier).` (Nom, Id seulement, ou aussi lblNom, txtSaisie…) ? | Aucun avertissement. **Ligne ajoutée** : `galPanier` affiche C, aucune bannière. IntelliSense après `First(colPanier).` : `btnSupprLigne`, `Id`, `lblNom`, `Nom`, `txtSaisie` (donc aussi les contrôles du modèle) |
 | 9c | `btnUpdateSel` | Avertissement ? C remplacé par C2 ? Bannière ? | Aucun avertissement. **Rien ne change** : C n'est pas remplacé par C2 (cliqué deux fois), aucune bannière |
+
+Valeurs des colonnes de contrôles dans `colPanier` : `lblPanierTxt` (hors galerie) : `First(colPanier).txtSaisie.Text` ; `btnViderPanier` : `Clear(colPanier)`.
+
+| # | Étapes | Question | Résultat (Play) |
+|---|---|---|---|
+| 9d | `btnViderPanier` ; sélectionner C, taper « y » dans son `txtSaisie`, `btnPanier` ; puis taper « z » dans le même `txtSaisie` | `lblPanierTxt` après `btnPanier` : « y » ? Après « z » : « z » (lien vers le contrôle) ou « y » (copie au moment du Collect) ? | Après `btnPanier` : **« y »**. Après « z » (saisie remplacée, `lblCtrl` passe à « z ») : **« y »**, copie au moment du `Collect` |

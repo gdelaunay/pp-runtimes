@@ -136,6 +136,10 @@ sealed partial class Runtime
                 var all = Rows(await ItemsAsync(g));
                 var selected = await SelectedRowAsync(g);
                 return selected > 0 ? Coerce(all[selected - 1], type) : FormulaValue.NewBlank(type);
+            case "__Copy":
+                var copied = Rows(await ItemsAsync(g));
+                var at = await SelectedRowAsync(g);
+                return at > 0 ? Copy(SelectedRecord(g, copied[at - 1], at, type)) : FormulaValue.NewBlank(type);
             case "AllItems":
                 return await ItemsAsync(g) is { } table ? Coerce(table, type) : FormulaValue.NewBlank(type);
             case "AllItemsCount":
@@ -156,6 +160,15 @@ sealed partial class Runtime
                 ? new ControlRecord(this, c, ct, (g.Name, index))
                 : columns.GetField(name))));
     }
+
+    // Selected copié : les contrôles du modèle remplacés par leurs valeurs du moment (Collect(T, Galerie.Selected) : vérifié
+    // dans Power Apps, la collection garde la valeur saisie au moment du Collect)
+    static FormulaValue Copy(FormulaValue value) => value is RecordValue record
+        ? FormulaValue.NewRecordFromFields(record.Type, record.Type.FieldNames.Select(name => new NamedValue(name,
+            record.GetField(name) is ControlRecord control
+                ? FormulaValue.NewRecordFromFields(control.Type, control.Type.FieldNames.Select(p => new NamedValue(p, control.GetField(p))))
+                : record.GetField(name))))
+        : value;
 
     // Propriété d'un contrôle de modèle lue dans une ligne donnée (Galerie.Selected.contrôle)
     internal Task<FormulaValue> PropertyInRowAsync(Element e, string property, FormulaType type, string gallery, int row) =>
