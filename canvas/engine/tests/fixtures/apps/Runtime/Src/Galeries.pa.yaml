@@ -1,0 +1,17 @@
+Screens:
+  Galeries:
+    Children:
+      - galItems:
+          Control: Gallery
+          Variant: Vertical
+          Properties:
+            Items: =SortByColumns(colItems, "Nom", If(varDesc, SortOrder.Descending, SortOrder.Ascending))
+          Children:
+            - lblItem:
+                Control: Label
+                Properties:
+                  Text: =ThisItem.Nom
+            - txtSaisie:
+                Control: Classic/TextInput
+                Properties:
+                  Default: =""

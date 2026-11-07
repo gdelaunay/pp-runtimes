@@ -1,5 +1,8 @@
 // Galeries : ligne courante (évaluée ou sélectionnée), ThisItem, Selected, AllItems, Select d'une ligne. Galerie imbriquée :
-// une sélection et des saisies par ligne de la galerie qui l'englobe
+// une sélection et des saisies par ligne de la galerie qui l'englobe. Sélection et saisies suivent l'enregistrement (RowId),
+// pas la position (vérifié dans Power Apps : tri, ajout, suppression, Refresh)
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 
@@ -8,9 +11,12 @@ namespace PpCanvas.Execution;
 sealed partial class Runtime
 {
     // Ligne en cours d'évaluation par galerie (1 = première) ; ligne sélectionnée (état d'une exécution), par galerie et lignes
-    // des galeries qui l'englobent (SelectionKeyAsync)
+    // des galeries qui l'englobent (SelectionKeyAsync) : son identité, et sa dernière position connue
     Dictionary<string, int> _rows = new(StringComparer.Ordinal);
-    readonly Dictionary<string, int> _selected = new(StringComparer.Ordinal);
+    readonly Dictionary<string, (string? Id, int Row)> _selected = new(StringComparer.Ordinal);
+    // Identité des enregistrements sans clé primaire
+    readonly ConditionalWeakTable<RecordValue, string> _recordIds = new();
+    int _lastRecordId;
 
     static bool IsGallery(Element e) => e.Control == "Gallery";
 
@@ -41,37 +47,66 @@ sealed partial class Runtime
         if (IsGallery(e))
         {
             var index = row ?? await RowAsync(e);
-            _selected[await SelectionKeyAsync(e)] = index;
-            Invalidate("s:" + e.Name);
+            await SelectRowAsync(e, index);
             return await InRowAsync(e.Name, index, () => RunAsync(child ?? e, "OnSelect"));
         }
-        if (GalleryOf(e) is { } g)
-        {
-            _selected[await SelectionKeyAsync(g)] = await RowAsync(g);
-            Invalidate("s:" + g.Name);
-        }
+        if (GalleryOf(e) is { } g) await SelectRowAsync(g, await RowAsync(g));
         return await RunAsync(e, "OnSelect");
+    }
+
+    async Task SelectRowAsync(Element g, int row)
+    {
+        _selected[await SelectionKeyAsync(g)] = (IdAt(Rows(await ItemsAsync(g)), row), row);
+        Invalidate("s:" + g.Name);
     }
 
     // Ligne de la galerie : celle en cours d'évaluation, sinon la ligne sélectionnée
     async Task<int> RowAsync(Element g) => _rows.TryGetValue(g.Name, out var row) ? row : await SelectedRowAsync(g);
 
-    // Ligne sélectionnée : choisie (Select), sinon Default, sinon la première ; 0 si la galerie est vide
+    // Ligne sélectionnée : choisie (Select), là où est son enregistrement ; enregistrement disparu (supprimé, recréé) : la ligne
+    // à sa dernière position, qui devient la sélection (vérifié dans Power Apps). Sinon Default, sinon la première ; 0 si vide.
+    // La position est relevée à la lecture : sans lecture entre deux suppressions, c'est celle d'avant la première
     async Task<int> SelectedRowAsync(Element g)
     {
         Track("s:" + g.Name);
         var rows = Rows(await ItemsAsync(g));
-        if (_selected.TryGetValue(await SelectionKeyAsync(g), out var index)) return Math.Min(index, rows.Count);
-        if (await FormulaCellAsync(g, "Default", rowScope: false) is RecordValue d && rows.FindIndex(r => Same(d, r)) is var found and >= 0)
-            return found + 1;
+        var key = await SelectionKeyAsync(g);
+        if (_selected.TryGetValue(key, out var selected))
+        {
+            var found = selected.Id == null ? -1 : rows.FindIndex(r => RowId(r) == selected.Id);
+            var row = found >= 0 ? found + 1 : Math.Min(selected.Row, rows.Count);
+            if (row > 0) _selected[key] = (IdAt(rows, row), row);
+            return row;
+        }
+        if (await FormulaCellAsync(g, "Default", rowScope: false) is RecordValue d && rows.FindIndex(r => Same(d, r)) is var index and >= 0)
+            return index + 1;
         return rows.Count > 0 ? 1 : 0;
     }
 
-    // Lignes en cours des galeries qui englobent la galerie (« #2#1 »)
+    // Identité d'un enregistrement : clé primaire d'une table du .msapr (ligne relue, copiée dans une collection), sinon
+    // l'enregistrement lui-même (collection : recréé, même identique, c'est une autre ligne ; vérifié dans Power Apps)
+    string RowId(RecordValue row)
+    {
+        foreach (var source in _app.Data.Sources)
+            if (source.PrimaryKey is { } key && KeyOf(row, key) is { } id)
+                return $"{key}={Convert.ToString(id, CultureInfo.InvariantCulture)}";
+        return _recordIds.GetValue(row, _ => "@" + ++_lastRecordId);
+    }
+
+    string? IdAt(List<RecordValue> rows, int row) => row >= 1 && row <= rows.Count ? RowId(rows[row - 1]) : null;
+
+    // Identité de la ligne en cours de la galerie, pour les clés (KeyAsync) ; galerie vide : 0
+    async Task<string> RowKeyAsync(Element g)
+    {
+        var row = await RowAsync(g);
+        return IdAt(Rows(await ItemsAsync(g)), row) ?? row.ToString(CultureInfo.InvariantCulture);
+    }
+
+    // Lignes en cours des galeries qui englobent la galerie (« #<id>#<id> »)
     async Task<string> OuterRowsAsync(Element g)
     {
         var rows = "";
-        for (var outer = OuterGallery(g); outer != null; outer = OuterGallery(outer)) rows = $"#{await RowAsync(outer)}{rows}";
+        for (var outer = OuterGallery(g); outer != null; outer = OuterGallery(outer)) rows = $"#{await RowKeyAsync(outer)}{rows}";
         return rows;
     }
 

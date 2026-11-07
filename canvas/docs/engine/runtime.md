@@ -71,7 +71,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 
 `Runtime.Recalc.cs`. Chaque propriété lue est une **cellule** : sa valeur est gardée avec ce qu'elle a lu ; une écriture invalide les cellules qui en dépendent, de proche en proche, et elles sont recalculées à leur prochaine lecture.
 
-- **Clé d'une cellule** : celle d'une saisie (`KeyAsync` : `lblNom.Text#2`, `cmpA/lblValeur.Text`), c'est-à-dire son contexte d'évaluation. Une cellule n'est calculée qu'avec les lignes des galeries qui l'englobent (`ScopedRows`) : un contrôle d'une autre galerie y vaut celui de sa ligne sélectionnée. Formule évaluée sans conversion (`Items`, `Item`, `Default`, `DefaultMode`) : `FormulaCellAsync`, clé préfixée de `=`.
+- **Clé d'une cellule** : celle d'une saisie (`KeyAsync` : `lblNom.Text#@2`, `cmpA/lblValeur.Text` ; ligne de galerie = identité de son enregistrement, qui garde son nom quand sa position change), c'est-à-dire son contexte d'évaluation. Une cellule n'est calculée qu'avec les lignes des galeries qui l'englobent (`ScopedRows`) : un contrôle d'une autre galerie y vaut celui de sa ligne sélectionnée. Formule évaluée sans conversion (`Items`, `Item`, `Default`, `DefaultMode`) : `FormulaCellAsync`, clé préfixée de `=`.
 - **Atomes** (ce qu'une cellule peut lire, `Track` à la lecture, `Invalidate` à l'écriture) :
 
 | Atome | Lu par | Écrit par |

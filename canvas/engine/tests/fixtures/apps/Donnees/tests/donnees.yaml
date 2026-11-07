@@ -22,6 +22,16 @@ Cases:
       - SetProperty(txtNom.Text, "Beta 2")
       - SubmitForm(frmProjet)
       - Assert(CountRows('Projets pp') = 2 && LookUp('Projets pp', 'Code (maker)' = "P2").Nom = "Beta 2")
+  - Name: Sélection d'une galerie par la clé primaire
+    Steps:
+      - Select(galProjets, 2)
+      - |-
+        Patch('Projets pp', galProjets.Selected, {Nom: "Beta 2"})
+      - Assert(galProjets.Selected.Nom = "Beta 2", galProjets.Selected.Nom)
+      - Refresh('Projets pp')
+      - Assert(galProjets.Selected.Nom = "Beta 2", galProjets.Selected.Nom)
+      - Remove('Projets pp', First('Projets pp'))
+      - Assert(galProjets.Selected.Nom = "Beta 2", galProjets.Selected.Nom)
   - Name: Formulaire en création
     Steps:
       - NewForm(frmProjet)

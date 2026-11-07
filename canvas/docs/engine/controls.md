@@ -18,7 +18,7 @@ Table `Inputs` : contrôle (type catalogue) → (sortie, entrée qui l'initialis
 
 `SetPropertyAsync("Ctrl.Prop", v)` : range la valeur saisie, puis joue `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). `ResetControl` : efface les saisies du contrôle ; galerie : sélection par défaut ; timer : arrêt, `Value` à 0.
 
-**Clé d'une saisie** (`KeyAsync`, aussi clé d'une cellule : [runtime](runtime.md#réactivité)) : `Contrôle.Propriété`, suffixée des lignes des galeries qui l'englobent (`#2#1` en galeries imbriquées ; propriété d'une galerie hors de ses lignes : celles des galeries externes seulement), préfixée de l'instance pour un contrôle interne d'un composant.
+**Clé d'une saisie** (`KeyAsync`, aussi clé d'une cellule : [runtime](runtime.md#réactivité)) : `Contrôle.Propriété`, suffixée de l'identité des lignes des galeries qui l'englobent (`RowId` : `#@3`, `#pptst_ppprojetid=<guid>`, `#@3#@1` en galeries imbriquées ; une saisie suit son enregistrement ; propriété d'une galerie hors de ses lignes : celles des galeries externes seulement), préfixée de l'instance pour un contrôle interne d'un composant.
 
 ## Listes de choix
 
@@ -26,10 +26,11 @@ Table `Selections` : contrôle → (entrée par défaut, `Pick`, première ligne
 
 ## Galeries
 
-État : `_rows` (ligne en cours d'évaluation, 1 = première), `_selected` (ligne choisie, clé = galerie + lignes des galeries englobantes : `SelectionKeyAsync`).
+État : `_rows` (ligne en cours d'évaluation, 1 = première), `_selected` (ligne choisie : identité et dernière position, clé = galerie + lignes des galeries englobantes : `SelectionKeyAsync`).
 
+- `RowId` : identité d'un enregistrement : `clé=valeur` s'il porte la clé primaire d'une table du `.msapr`, sinon `@n`, attribué à l'objet (`ConditionalWeakTable` : un enregistrement recréé, même identique, en reçoit une autre). `RowKeyAsync` : celle de la ligne en cours, pour les clés.
 - `RowAsync` : ligne en cours, sinon sélectionnée.
-- `SelectedRowAsync` : choisie (`Select`), sinon `Default`, sinon la première ; 0 si vide.
+- `SelectedRowAsync` : choisie (`Select`), là où est son enregistrement ; disparu : la ligne à sa dernière position, qui devient la sélection ; sinon `Default`, sinon la première ; 0 si vide. La position est mise à jour à chaque lecture.
 - `InRowAsync(galerie, ligne, action)` : évalue dans une ligne.
 - `ThisItemAsync(scope, isSelected)` : ligne de la galerie (avec `IsSelected` si la formule s'en sert, pour garder la ligne de la table dans `Patch(T, ThisItem, …)`), ou enregistrement du formulaire.
 - `GalleryPropertyAsync` : `Selected`, `AllItems`, `AllItemsCount`.

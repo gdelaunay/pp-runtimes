@@ -49,6 +49,10 @@ public class RecalcTests
             await Updates(runtime, () => Step(runtime, "Select(btnAjouter)")));
     }
 
+    // Valeurs d'une propriété de contrôle de galerie, ligne par ligne (clé : propriété, puis identité des lignes)
+    static string[] InRows(Dictionary<string, string> updates, string property) =>
+        [.. updates.Where(u => u.Key.StartsWith(property + "#", StringComparison.Ordinal)).Select(u => u.Value)];
+
     // Nouvel écran : tout est envoyé, contrôles de galerie ligne par ligne ; puis la sélection d'une ligne
     [Fact]
     public async Task GalleryRows()
@@ -56,15 +60,23 @@ public class RecalcTests
         var runtime = await Started();
         var screen = await Updates(runtime, () => Step(runtime, "Navigate(Liste)"));
         Assert.Equal("Liste", screen["App.ActiveScreen"]);
-        Assert.Equal("Écrire *", screen["lblNom.Text#1"]);
-        Assert.Equal("Relire", screen["lblNom.Text#2"]);
-        Assert.Equal("P2 : 1", screen["lblCompte.Text#2"]);
-        Assert.Equal("c", screen["txtSous.Text#2#1"]);
+        Assert.Equal(["Écrire *", "Relire"], InRows(screen, "lblNom.Text"));
+        Assert.Equal(["P1 : 2", "P2 : 1"], InRows(screen, "lblCompte.Text"));
+        Assert.Equal(["a", "b", "c"], InRows(screen, "txtSous.Text"));
 
         var selected = await Updates(runtime, () => Step(runtime, "Select(galTaches, 2)"));
-        Assert.Equal("Écrire", selected["lblNom.Text#1"]);
-        Assert.Equal("Relire *", selected["lblNom.Text#2"]);
+        Assert.Equal(["Écrire", "Relire *"], InRows(selected, "lblNom.Text"));
         Assert.Equal("Relire", selected["txtCarteNom.Text"]);
+    }
+
+    // Une ligne garde son nom quand sa position change : une suppression avant elle ne renvoie pas ses valeurs
+    [Fact]
+    public async Task GalleryRowKeepsItsName()
+    {
+        var runtime = await Started();
+        await Step(runtime, "Navigate(Galeries)");
+        var removed = await Updates(runtime, () => Step(runtime, "Remove(colItems, First(colItems))"));
+        Assert.Empty(InRows(removed, "lblItem.Text"));
     }
 
     // Coût en évaluations de formules : un écran affiché la première fois, puis revisité (valeurs en cache), une saisie (seulement

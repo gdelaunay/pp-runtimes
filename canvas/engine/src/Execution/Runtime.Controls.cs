@@ -71,12 +71,12 @@ sealed partial class Runtime
         return FormulaValue.NewBlank(type);
     }
 
-    // Clé d'une valeur saisie, et d'une cellule : contrôle et propriété, lignes en cours des galeries qui l'englobent (« #2#1 »
-    // dans une galerie imbriquée), instance pour un contrôle de composant
+    // Clé d'une valeur saisie, et d'une cellule : contrôle et propriété, identité des lignes en cours des galeries qui l'englobent
+    // (« #<id>#<id> » dans une galerie imbriquée : une saisie suit son enregistrement), instance pour un contrôle de composant
     async Task<string> KeyAsync(Element e, string property)
     {
         var rows = "";
-        foreach (var g in Enclosing(e, property)) rows = $"#{await RowAsync(g)}{rows}";
+        foreach (var g in Enclosing(e, property)) rows = $"#{await RowKeyAsync(g)}{rows}";
         var key = $"{e.Name}.{property}{rows}";
         return CurrentInstance(e) is { } instance ? $"{instance.Name}/{key}" : key;
     }
@@ -104,8 +104,8 @@ sealed partial class Runtime
     void InputChanged(string key)
     {
         Invalidate("i:" + key);
-        var control = key[(key.IndexOf('/') + 1)..];
-        Invalidate("i:" + control[..control.IndexOf('.')]);
+        var head = key[..key.IndexOf('.')];
+        Invalidate("i:" + head[(head.LastIndexOf('/') + 1)..]);
     }
 
     // Reset : valeurs saisies effacées ; galerie : sélection par défaut ; timer : arrêté, Value à 0

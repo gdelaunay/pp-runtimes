@@ -9,6 +9,47 @@ Cases:
       - Assert(lblNom.Text = "Relire *", lblNom.Text)
       - Select(galTaches, 1, btnFait)
       - Assert(First(Taches).Fait && galTaches.Selected.Nom = "Écrire")
+  - Name: Sélection d'une galerie après un tri
+    Steps:
+      - Select(galItems, 4)
+      - Set(varDesc, true)
+      - Assert(galItems.Selected.Nom = "D", galItems.Selected.Nom)
+  - Name: Sélection d'une galerie après un ajout ou une suppression avant elle
+    Steps:
+      - Select(galItems, 4)
+      - Remove(colItems, First(colItems))
+      - Assert(galItems.Selected.Nom = "D", galItems.Selected.Nom)
+      - |-
+        Collect(colItems, {Id: 0, Nom: "0"})
+      - Assert(galItems.Selected.Nom = "D", galItems.Selected.Nom)
+  - Name: Sélection d'une galerie après la suppression de sa ligne
+    Steps:
+      - |-
+        ClearCollect(colItems, {Id: 1, Nom: "A"}, {Id: 2, Nom: "B"}, {Id: 3, Nom: "C"}, {Id: 4, Nom: "D"}, {Id: 5, Nom: "E"}, {Id: 6, Nom: "F"}, {Id: 7, Nom: "G"}, {Id: 8, Nom: "H"})
+      - Select(galItems, 5)
+      - Remove(colItems, LookUp(colItems, Nom = "C"))
+      - Assert(galItems.Selected.Nom = "E", galItems.Selected.Nom)
+      - Remove(colItems, LookUp(colItems, Nom = "E"))
+      - Assert(galItems.Selected.Nom = "F", galItems.Selected.Nom)
+  - Name: Sélection d'une galerie après un ClearCollect
+    Steps:
+      - Select(galItems, 4)
+      - |-
+        ClearCollect(colItems, {Id: 1, Nom: "A"}, {Id: 2, Nom: "B"}, {Id: 3, Nom: "C"}, {Id: 9, Nom: "C2"}, {Id: 4, Nom: "D"}, {Id: 5, Nom: "E"})
+      - Assert(galItems.Selected.Nom = "C2", galItems.Selected.Nom)
+  - Name: Saisie dans une ligne de galerie après un tri ou une suppression
+    Steps:
+      - Select(galItems, 2)
+      - SetProperty(txtSaisie.Text, "x")
+      - Set(varDesc, true)
+      - Select(galItems, 4)
+      - Assert(galItems.Selected.Nom = "B" && txtSaisie.Text = "x", txtSaisie.Text)
+      - Select(galItems, 2)
+      - Assert(txtSaisie.Text = "", txtSaisie.Text)
+      - Set(varDesc, false)
+      - Remove(colItems, First(colItems))
+      - Select(galItems, 1)
+      - Assert(galItems.Selected.Nom = "B" && txtSaisie.Text = "x", txtSaisie.Text)
   - Name: Formulaire en modification
     Steps:
       - Select(galTaches, 2)

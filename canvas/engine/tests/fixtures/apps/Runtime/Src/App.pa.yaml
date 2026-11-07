@@ -12,4 +12,6 @@ App:
       Set(v, {Nom: "y", Ville: "Brest"});
       ClearCollect(Taches, {Nom: "Écrire", Fait: false}, {Nom: "Relire", Fait: true});
       ClearCollect(Projets, {Nom: "P1"}, {Nom: "P2"});
-      ClearCollect(SousTaches, {Projet: "P1", Titre: "a"}, {Projet: "P1", Titre: "b"}, {Projet: "P2", Titre: "c"})
+      ClearCollect(SousTaches, {Projet: "P1", Titre: "a"}, {Projet: "P1", Titre: "b"}, {Projet: "P2", Titre: "c"});
+      ClearCollect(colItems, {Id: 1, Nom: "A"}, {Id: 2, Nom: "B"}, {Id: 3, Nom: "C"}, {Id: 4, Nom: "D"}, {Id: 5, Nom: "E"});
+      Set(varDesc, false)

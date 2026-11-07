@@ -13,6 +13,7 @@ Deux faits, vérifiés en lisant l'écosystème Fluent, pas en le réinventant :
 
 **Limites à poser franchement :**
 - *Périmètre* : contrôles modernes uniquement. Une app en contrôles classiques ou avec des composants PCF custom ne se rendra pas fidèlement. C'est une frontière de scope, pas un bug.
+- *Contrôles classiques, plus tard* : dans le player, ils sont écrits en [WinJS](https://github.com/winjs/winjs) (MIT, archivé), propriétés réactives (`getValue`/`setValue`, un `onChangeX` par propriété ; voir [références](../docs/references.md#player-power-apps-observé)). WinJS sert de référence de comportement, pas de dépendance : réimplémenter le petit sous-ensemble utilisé (rectangle, label, bouton, saisie, galerie, icône, image…), propriétés tirées du catalogue de `reference/`.
 - *Ce qui n'est PAS offert* : la **sémantique runtime** — focus, sélection de ligne de galerie, état d'un contrôle après `Reset`, navigation d'écran, délégation sur les vraies données. Ces comportements ne viennent pas de Fluent, ils viennent du moteur et de l'orchestration. Le rendu cache la difficulté, il ne la supprime pas.
 
 ## Le protocole, commun aux deux plans
@@ -24,7 +25,7 @@ moteur  --(onUpdate: {name, value})-->  WebSocket  -->  front (appliquer)
 front   --(événement: {event, value})-->  POST /event  -->  moteur (Eval)
 ```
 
-Packets descendants — ce que `Runtime.OnUpdate` produit naturellement (une dépendance bouge, la valeur recalculée sort ; nom = clé de la cellule, `lblNom.Text#2` dans une ligne de galerie) :
+Packets descendants — ce que `Runtime.OnUpdate` produit naturellement (une dépendance bouge, la valeur recalculée sort ; nom = clé de la cellule, `lblNom.Text#@2` dans une ligne de galerie, suffixe = identité de l'enregistrement : `@n`, ou `clé=valeur` pour une ligne de table) :
 
 ```json
 { "type": "prop", "name": "Label1.Text", "value": "Bonjour Bob" }
@@ -43,6 +44,8 @@ Packets montants — le clic, la saisie, la sélection, déclenchent l'événeme
 **Le point clé** : `Assert`/`Select` des tests (`docs/tests.md` (pp-toolkit)) passe par **exactement le même chemin montant** (`/event` avec `Select(btnX)` → `Button1.OnSelect`). Le front n'est pas requis pour que le protocole serve aux tests — d'où le runner d'abord, la preview ensuite, sans travail jeté.
 
 Le plan est de figer ce protocole **avant** le premier composant : il est le vrai dénominateur commun des deux fronts, et il est petit.
+
+**Lignes de galerie** : le moteur nomme une ligne par l'identité de son enregistrement, comme Power Apps la suit ([fiche](../docs/fiche-galeries.md)) ; un tri ou une suppression ne renomme pas les autres lignes. Reste à porter dans le protocole : l'ordre des lignes (les identités de la galerie, dans l'ordre de `Items`), et un événement montant qui désigne la ligne par son identité plutôt que par `"index"`.
 
 ## Plan v1 — React + Fluent UI v9
 

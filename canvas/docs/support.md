@@ -21,6 +21,7 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 - `ThisItem` (avec `IsSelected` si la formule s'en sert), `Selected` (ligne choisie, sinon `Default`, sinon la première), `AllItems`, `AllItemsCount`.
 - `Select(galerie, ligne, contrôle?)` sélectionne la ligne et joue le `OnSelect` du contrôle dans cette ligne.
 - Un contrôle lu hors de sa ligne (ailleurs dans l'écran, ou dans une ligne d'une autre galerie) vaut celui de la ligne sélectionnée.
+- Sélection et saisies suivent l'enregistrement (tri, ajout, suppression, `Patch`, `Refresh`) : clé primaire d'une table, enregistrement lui-même dans une collection. Enregistrement disparu (supprimé, recréé par `ClearCollect`) : la ligne à sa position. Vérifié dans Studio ([fiche](fiche-galeries.md)). Limite : la position est relevée à la lecture de la sélection ; deux suppressions sans lecture entre elles partent de la position d'avant la première.
 - Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure ; sélection et saisies de l'intérieure propres à chaque ligne extérieure.
 
 ## Formulaires

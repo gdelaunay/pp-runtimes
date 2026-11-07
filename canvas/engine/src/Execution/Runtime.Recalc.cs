@@ -29,7 +29,7 @@ sealed partial class Runtime
     // Évaluation sans cache (Verify) ; imbrication trop profonde pendant un calcul : rien n'est gardé ; action terminée en cours
     bool _fresh, _overflow, _settling;
 
-    // UI à l'écoute : valeurs changées de l'écran courant après chaque action (nom : clé de la cellule, Label1.Text, lblNom.Text#2)
+    // UI à l'écoute : valeurs changées de l'écran courant après chaque action (nom : clé de la cellule, Label1.Text, lblNom.Text#@2)
     public Action<string, FormulaValue>? OnUpdate { get; set; }
     // Évaluations de formules depuis le début (coût d'une action)
     public int Evaluations { get; private set; }
