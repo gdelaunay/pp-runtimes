@@ -7,7 +7,7 @@ Options de requête traduites en SQL. [Retour](database.md)
 | Fichier | Rôle |
 |---|---|
 | `OData/Filter.cs` | `$filter` → arbre (`Comparison`, `Call`, `And`, `Or`, `Not`, `Literal`) |
-| `OData/Query.cs` | lecture d'une table ou d'une ligne, agrégats |
+| `OData/Query.cs` | lecture d'une table, d'une ligne ou des lignes liées à une ligne, `$expand`, valeurs mises en forme, agrégats |
 
 ## Filtre
 
@@ -36,7 +36,10 @@ SQL : `coalesce(col <op> $p, 0)` (`1` pour `ne`), collation `DATAVERSE` sur un t
 - `$select` : colonnes demandées, clé primaire toujours renvoyée ; sans `$select` : toutes.
 - `$orderby` : `col [asc|desc]`, plusieurs séparées par des virgules ; textes par la collation `DATAVERSE` ; puis clé primaire (ordre stable entre les pages).
 - `$top` : nombre de lignes, sans page suivante.
-- Pages : 5000 lignes au plus (`Prefer: odata.maxpagesize=<n>` pour moins) ; `@odata.nextLink` (`$skiptoken` : position) tant qu'il en reste.
+- Pages : 5000 lignes au plus (`Prefer: odata.maxpagesize=<n>` pour moins) ; `@odata.nextLink` (`$skiptoken` : position) tant qu'il en reste, relatif à la racine du service.
+- `$expand` : lookups seulement, `<navigation>[($select=…)]` : ligne visée (ou `null`), table visée connue ; autre navigation : 400.
+- `Prefer: odata.include-annotations="OData.Community.Display.V1.FormattedValue"` (ou `*`) : `<propriété>@OData.Community.Display.V1.FormattedValue` pour un choix (libellé), un choix multiple (libellés séparés par `; `), un booléen (libellé), un lookup (nom principal de la ligne visée). Dates et nombres : non mis en forme.
+- Lignes liées (`<set>(<id>)/<navigation>`) : 1-N, lignes dont le lookup vise la ligne ; N-N, lignes associées par la table d'intersection. Mêmes options.
 - Ligne : `@odata.etag` (`W/"<versionnumber>"`), puis les colonnes ; vide : `null`.
 
 ## Agrégats

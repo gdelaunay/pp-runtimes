@@ -14,6 +14,7 @@ Base SQLite et conversions de valeurs. [Retour](database.md)
 - Fichier SQLite (`--db`, créé s'il n'existe pas) ou `:memory:`.
 - `_dataworld_tables (logical_name, metadata)` : `EntityMetadata` de chaque table, JSON tel que reçu (fusionné entre apps). Le schéma est relu au démarrage.
 - Une table SQLite par table Dataverse : nom logique, une colonne par colonne stockée, clé primaire en `PRIMARY KEY`.
+- Une table d'intersection par relation N-N entre deux tables connues : nom et colonnes de Dataverse (`IntersectEntityName`, GUID de chaque côté), clé primaire sur le couple.
 - Une requête HTTP à la fois (`Locked`) ; transactions par `BEGIN` / `COMMIT` (suppression en cascade, données initiales, import).
 
 ## Valeurs

@@ -18,7 +18,8 @@ sealed class Database : IDisposable
 
     readonly SqliteConnection _db;
     readonly SemaphoreSlim _gate = new(1, 1);
-    Dictionary<string, Table> _tables = [];
+    readonly Dictionary<string, Table> _tables = new(StringComparer.Ordinal);
+    readonly Dictionary<string, JsonObject> _metadata = new(StringComparer.Ordinal);
 
     Database(SqliteConnection db) => _db = db;
 
@@ -27,6 +28,17 @@ sealed class Database : IDisposable
     public Table? Table(string logicalName) => _tables.GetValueOrDefault(logicalName);
 
     public Table? TableBySet(string entitySet) => _tables.Values.FirstOrDefault(t => t.EntitySet == entitySet);
+
+    // EntityMetadata d'une table, tel que gardé (EntityDefinitions)
+    public JsonObject? Metadata(string logicalName) => _metadata.GetValueOrDefault(logicalName);
+
+    // Relations N-N entre deux tables connues, déclarées par l'une ou l'autre
+    public IEnumerable<ManyToMany> ManyToMany => _tables.Values.SelectMany(t => t.ManyToMany)
+        .Where(r => _tables.ContainsKey(r.Entity1) && _tables.ContainsKey(r.Entity2)).DistinctBy(r => r.SchemaName);
+
+    // Relation N-N vue d'une table, par sa propriété de navigation
+    public ManyToManySide? ManyToManyBy(Table table, string navigation) =>
+        ManyToMany.Select(r => r.Side(table.LogicalName, navigation)).FirstOrDefault(s => s != null);
 
     // Fichier SQLite (créé s'il n'existe pas), ou :memory:
     public static Database Open(string path)
@@ -45,25 +57,24 @@ sealed class Database : IDisposable
 
     void Load()
     {
-        var tables = new Dictionary<string, Table>(StringComparer.Ordinal);
         using var command = Command("SELECT metadata FROM _dataworld_tables");
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            var table = Metadata.Parse((JsonObject)JsonNode.Parse(reader.GetString(0))!);
-            tables[table.LogicalName] = table;
+            var meta = (JsonObject)JsonNode.Parse(reader.GetString(0))!;
+            var table = Schema.Metadata.Parse(meta);
+            _tables[table.LogicalName] = table;
+            _metadata[table.LogicalName] = meta;
         }
-        _tables = tables;
     }
 
     // Métadonnées d'une table (EntityMetadata) : ajoutées, ou fusionnées avec celles déjà connues (Schema/Metadata.Merge) ;
-    // table SQLite créée ou complétée des colonnes nouvelles
+    // table SQLite créée ou complétée des colonnes nouvelles ; tables d'intersection des relations N-N désormais complètes
     public void Import(JsonObject meta)
     {
-        var logical = Metadata.Str(meta["LogicalName"]) ?? throw new InvalidDataException("EntityMetadata sans LogicalName");
-        using var select = Command("SELECT metadata FROM _dataworld_tables WHERE logical_name = $name", ("$name", logical));
-        var merged = select.ExecuteScalar() is string known ? Metadata.Merge((JsonObject)JsonNode.Parse(known)!, meta) : meta;
-        var table = Metadata.Parse(merged);
+        var logical = Schema.Metadata.Str(meta["LogicalName"]) ?? throw new InvalidDataException("EntityMetadata sans LogicalName");
+        var merged = _metadata.TryGetValue(logical, out var known) ? Schema.Metadata.Merge(known, meta) : meta;
+        var table = Schema.Metadata.Parse(merged);
         Transaction(() =>
         {
             Execute("INSERT OR REPLACE INTO _dataworld_tables (logical_name, metadata) VALUES ($name, $meta)", ("$name", logical), ("$meta", merged.ToJsonString()));
@@ -76,6 +87,10 @@ sealed class Database : IDisposable
                     Execute($"ALTER TABLE {Quote(logical)} ADD COLUMN {Quote(a.LogicalName)} {Type(a.Kind)}");
         });
         _tables[logical] = table;
+        _metadata[logical] = merged;
+        foreach (var r in ManyToMany)
+            Execute($"CREATE TABLE IF NOT EXISTS {Quote(r.Intersect)} ({Quote(r.Attribute1)} BLOB NOT NULL, {Quote(r.Attribute2)} BLOB NOT NULL, "
+                + $"PRIMARY KEY ({Quote(r.Attribute1)}, {Quote(r.Attribute2)}))");
     }
 
     HashSet<string> Columns(string table)

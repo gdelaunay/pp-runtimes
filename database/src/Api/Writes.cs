@@ -45,9 +45,11 @@ sealed partial class Writes(Database db, Guid user)
         return id;
     }
 
-    // Modification ; sans If-Match, ligne absente créée (upsert). Renvoie vrai si la ligne a été créée
-    public bool Update(Table table, Guid id, JsonObject body, string? ifMatch)
+    // Modification ; sans If-Match, ligne absente créée (upsert) ; If-None-Match: * : création seulement. Renvoie vrai si la
+    // ligne a été créée
+    public bool Update(Table table, Guid id, JsonObject body, string? ifMatch, string? ifNoneMatch = null)
     {
+        if (ifNoneMatch == "*" && Exists(table, id)) throw new ODataException(412, "0x80040237", "A record with matching key values already exists.");
         if (!Exists(table, id))
         {
             if (ifMatch != null) throw ODataException.NotFound(table.LogicalName, id);
@@ -105,6 +107,10 @@ sealed partial class Writes(Database db, Guid user)
                             $"The object you tried to delete is associated with another object ({child.LogicalName}) and cannot be deleted.");
                 }
             }
+        foreach (var r in db.ManyToMany)
+            foreach (var (entity, attribute) in new[] { (r.Entity1, r.Attribute1), (r.Entity2, r.Attribute2) })
+                if (entity == table.LogicalName)
+                    db.Execute($"DELETE FROM {Quote(r.Intersect)} WHERE {Quote(attribute)} = $id", ("$id", Values.Guid(id)));
         db.Execute($"DELETE FROM {Quote(table.LogicalName)} WHERE {Quote(table.PrimaryId)} = $id", ("$id", Values.Guid(id)));
     }
 
@@ -123,6 +129,25 @@ sealed partial class Writes(Database db, Guid user)
         var lookup = Lookup(table, navigation);
         if (!Exists(table, id)) throw ODataException.NotFound(table.LogicalName, id);
         Set(table, id, new() { [lookup.Attribute] = reference == null ? null : Values.Guid(Target(lookup, reference)) });
+    }
+
+    // Association N-N (POST …/<navigation>/$ref, { "@odata.id": … }) ; déjà présente : refusée, comme par Dataverse
+    public void Associate(Table table, Guid id, ManyToManySide side, string reference)
+    {
+        if (!Exists(table, id)) throw ODataException.NotFound(table.LogicalName, id);
+        var other = Referenced(db.Table(side.Other)!, reference, side.Relationship.SchemaName);
+        var (intersect, a, b) = (Quote(side.Relationship.Intersect), Quote(side.Attribute), Quote(side.OtherAttribute));
+        using (var command = db.Command($"SELECT EXISTS (SELECT 1 FROM {intersect} WHERE {a} = $a AND {b} = $b)", ("$a", Values.Guid(id)), ("$b", Values.Guid(other))))
+            if ((long)command.ExecuteScalar()! == 1) throw new ODataException(412, "0x80040237", "Cannot insert duplicate key.");
+        db.Execute($"INSERT INTO {intersect} ({a}, {b}) VALUES ($a, $b)", ("$a", Values.Guid(id)), ("$b", Values.Guid(other)));
+    }
+
+    // Association N-N retirée (DELETE …/<navigation>(<id>)/$ref) ; absente : rien à faire
+    public void Dissociate(Table table, Guid id, ManyToManySide side, Guid other)
+    {
+        if (!Exists(table, id)) throw ODataException.NotFound(table.LogicalName, id);
+        db.Execute($"DELETE FROM {Quote(side.Relationship.Intersect)} WHERE {Quote(side.Attribute)} = $a AND {Quote(side.OtherAttribute)} = $b",
+            ("$a", Values.Guid(id)), ("$b", Values.Guid(other)));
     }
 
     public bool Exists(Table table, Guid id)
@@ -159,16 +184,22 @@ sealed partial class Writes(Database db, Guid user)
         ?? throw ODataException.BadRequest($"An undeclared property '{navigation}' which only has property annotations in the payload but no property value was found in the payload.");
 
     // Ligne visée par une référence (/<jeu d'entités>(<id>), ou URL complète) ; vérifiée si sa table est connue
-    Guid Target(Relationship lookup, string reference)
+    Guid Target(Relationship lookup, string reference) =>
+        db.Table(lookup.Target) is { } target ? Referenced(target, reference, lookup.Navigation) : Id(reference, lookup.Navigation).Id;
+
+    Guid Referenced(Table target, string reference, string relation)
     {
-        var match = Reference().Match(reference);
-        if (!match.Success) throw ODataException.BadRequest($"Invalid reference '{reference}' for '{lookup.Navigation}'.");
-        var id = Guid.Parse(match.Groups["id"].Value);
-        if (db.Table(lookup.Target) is not { } target) return id;
-        if (target.EntitySet != match.Groups["set"].Value)
-            throw ODataException.BadRequest($"'{match.Groups["set"].Value}' is not a valid entity set for '{lookup.Navigation}' ({target.EntitySet} expected).");
+        var (set, id) = Id(reference, relation);
+        if (target.EntitySet != set) throw ODataException.BadRequest($"'{set}' is not a valid entity set for '{relation}' ({target.EntitySet} expected).");
         if (!Exists(target, id)) throw ODataException.NotFound(target.LogicalName, id);
         return id;
+    }
+
+    static (string Set, Guid Id) Id(string reference, string relation)
+    {
+        var match = Reference().Match(reference);
+        if (!match.Success) throw ODataException.BadRequest($"Invalid reference '{reference}' for '{relation}'.");
+        return (match.Groups["set"].Value, Guid.Parse(match.Groups["id"].Value));
     }
 
     // statuscode posé : statecode de son état ; statecode seul (ou création sans statut) : statut par défaut de l'état

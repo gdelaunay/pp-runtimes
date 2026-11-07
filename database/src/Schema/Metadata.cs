@@ -16,11 +16,18 @@ static class Metadata
         var lookups = Array(meta["ManyToOneRelationships"]).OfType<JsonObject>()
             .Where(r => Str(r["ReferencingEntity"]) == logical && attributes.Any(a => a.LogicalName == Str(r["ReferencingAttribute"]) && a.Kind == Kind.Lookup))
             .Select(r => new Relationship(Str(r["SchemaName"])!, Str(r["ReferencingAttribute"])!, Str(r["ReferencedEntity"])!,
-                Str(r["ReferencingEntityNavigationPropertyName"])!, Str(r["CascadeConfiguration"]?["Delete"]) ?? "NoCascade"))
+                Str(r["ReferencingEntityNavigationPropertyName"])!, Str(r["CascadeConfiguration"]?["Delete"]) ?? "NoCascade",
+                Str(r["ReferencedEntityNavigationPropertyName"])))
+            .ToList();
+        var manyToMany = Array(meta["ManyToManyRelationships"]).OfType<JsonObject>()
+            .Where(r => Str(r["IntersectEntityName"]) != null && Str(r["Entity1IntersectAttribute"]) != null && Str(r["Entity2IntersectAttribute"]) != null)
+            .Select(r => new ManyToMany(Str(r["SchemaName"])!, Str(r["IntersectEntityName"])!,
+                Str(r["Entity1LogicalName"])!, Str(r["Entity1IntersectAttribute"])!, Str(r["Entity1NavigationPropertyName"]),
+                Str(r["Entity2LogicalName"])!, Str(r["Entity2IntersectAttribute"])!, Str(r["Entity2NavigationPropertyName"])))
             .ToList();
         return new Table(logical, Str(meta["SchemaName"]) ?? logical, Str(meta["EntitySetName"]) ?? throw new InvalidDataException($"{logical} : EntitySetName absent"),
             Str(meta["PrimaryIdAttribute"]) ?? throw new InvalidDataException($"{logical} : PrimaryIdAttribute absent"),
-            Str(meta["PrimaryNameAttribute"]), Label(meta["DisplayName"]), attributes, lookups);
+            Str(meta["PrimaryNameAttribute"]), Label(meta["DisplayName"]), attributes, lookups, manyToMany);
     }
 
     // Colonne stockée ; null : colonne technique (xxxname, xxx_base…), image, fichier ou type sans stockage
@@ -64,12 +71,14 @@ static class Metadata
             new Option((int)Number(x["Value"])!, Label(x["Label"]) ?? Number(x["Value"])!.ToString()!, (int?)Number(x["State"]), (int?)Number(x["DefaultStatus"])))];
     }
 
-    // Métadonnées d'une table déjà connue, complétées par celles d'une autre app : colonnes, options et relations ajoutées ;
-    // colonne d'un autre type refusée
+    // Métadonnées d'une table déjà connue, complétées par celles d'une autre app : propriétés absentes, colonnes, options et
+    // relations ajoutées ; colonne d'un autre type refusée
     public static JsonObject Merge(JsonObject known, JsonObject incoming)
     {
         var merged = (JsonObject)known.DeepClone();
         var table = Str(known["LogicalName"]);
+        foreach (var (name, value) in incoming)
+            if (!merged.ContainsKey(name)) merged[name] = value?.DeepClone();
         var attributes = (JsonArray)(merged["Attributes"] ??= new JsonArray());
         foreach (var a in Array(incoming["Attributes"]).OfType<JsonObject>())
         {

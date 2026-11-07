@@ -3,7 +3,8 @@
 // sinon nom du fichier (nom logique, nom de schéma avec ou sans préfixe, jeu d'entités, nom d'affichage). Colonne : nom
 // logique, nom de schéma ou d'affichage, avec ou sans préfixe d'éditeur ; colonnes non modifiables d'un export (createdon…)
 // ignorées. Valeurs : choix par libellé ou valeur, booléen true / false ou libellé, lookup par GUID, nom principal de la ligne
-// visée ou { colonne: valeur }, parmi les données lues. Id (YAML) ou colonne <table>id (CSV) : clé primaire. ManyToMany ignoré.
+// visée ou { colonne: valeur }, parmi les données lues. Id (YAML) ou colonne <table>id (CSV) : clé primaire. ManyToMany (YAML) :
+// associations N-N, par relation (nom de schéma, ou table de l'autre côté), lignes désignées comme un lookup.
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -18,10 +19,11 @@ namespace DataWorld;
 static class Seed
 {
     // Enregistrement lu : Id, valeurs brutes (texte, null, liste, { colonne: valeur }), emplacement pour les erreurs
-    sealed record RawRecord(string? Id, List<(string Key, object? Value)> Values, string Where);
+    sealed record RawRecord(string? Id, List<(string Key, object? Value)> Values, string Where, Dictionary<string, object?>? ManyToMany = null);
 
-    // Ligne à écrire : valeurs au format du stockage, textes bruts (lookups vers elle), lookups à résoudre
-    sealed record Row(Table Table, Dictionary<string, object?> Values, Dictionary<string, string> Texts, List<(Relationship Lookup, object Ref, string Where)> Lookups);
+    // Ligne à écrire : valeurs au format du stockage, textes bruts (lookups vers elle), lookups et associations N-N à résoudre
+    sealed record Row(Table Table, Dictionary<string, object?> Values, Dictionary<string, string> Texts,
+        List<(Relationship Lookup, object Ref, string Where)> Lookups, List<(ManyToManySide Side, object Ref, string Where)> Associations);
 
     static bool Same(string? a, string? b) => a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
@@ -47,15 +49,14 @@ static class Seed
                 errors.Add($"{at} : {e.Message}");
                 continue;
             }
-            var table = db.Tables.FirstOrDefault(t => Same(t.LogicalName, name) || Same(t.SchemaName, name) || Same(Unprefixed(t.SchemaName), name)
-                || Same(t.EntitySet, name) || Same(t.Display, name));
+            var table = FindTable(db, name);
             if (table == null)
             {
                 errors.Add($"{at} : table {name} inconnue (tables : {string.Join(", ", db.Tables.Select(t => t.LogicalName))})");
                 continue;
             }
             foreach (var record in records)
-                rows.Add(Read(table, record, errors));
+                rows.Add(Read(db, table, record, errors));
         }
 
         // Lookups : résolus une fois toutes les lignes lues (cible dans un autre fichier ou plus loin dans le même)
@@ -75,19 +76,46 @@ static class Seed
                 }
                 row.Values[lookup.Attribute] = targets[0].Values[targets[0].Table.PrimaryId];
             }
+        var associations = new HashSet<(string Intersect, string A, string B, Guid Id, Guid Other)>();
+        foreach (var row in rows)
+            foreach (var (side, reference, where) in row.Associations)
+            {
+                var targets = rows.Where(r => r.Table.LogicalName == side.Other && Matches(r, reference)).ToList();
+                if (targets.Count != 1)
+                    errors.Add($"{where} : {(targets.Count > 0 ? "plusieurs lignes" : "aucune ligne")} de {side.Other} pour {Describe(reference)}");
+                else
+                    associations.Add((side.Relationship.Intersect, side.Attribute, side.OtherAttribute,
+                        new Guid((byte[])row.Values[row.Table.PrimaryId]!), new Guid((byte[])targets[0].Values[targets[0].Table.PrimaryId]!)));
+            }
 
         if (errors.Count > 0) throw new InvalidDataException($"Données initiales invalides :\n{string.Join("\n", errors.Select(e => $"  {e}"))}");
-        var writes = new Writes(db, WebApi.User);
+        var writes = new Writes(db, Platform.User);
         db.Transaction(() =>
         {
             foreach (var row in rows) writes.Insert(row.Table, row.Values);
+            foreach (var (intersect, a, b, id, other) in associations)
+                db.Execute($"INSERT OR IGNORE INTO {Database.Quote(intersect)} ({Database.Quote(a)}, {Database.Quote(b)}) VALUES ($a, $b)",
+                    ("$a", Values.Guid(id)), ("$b", Values.Guid(other)));
         });
         return rows.Count;
     }
 
-    static Row Read(Table table, RawRecord record, List<string> errors)
+    static Table? FindTable(Database db, string name) => db.Tables.FirstOrDefault(t => Same(t.LogicalName, name) || Same(t.SchemaName, name)
+        || Same(Unprefixed(t.SchemaName), name) || Same(t.EntitySet, name) || Same(t.Display, name));
+
+    static Row Read(Database db, Table table, RawRecord record, List<string> errors)
     {
-        var row = new Row(table, new(StringComparer.Ordinal), new(StringComparer.Ordinal), []);
+        var row = new Row(table, new(StringComparer.Ordinal), new(StringComparer.Ordinal), [], []);
+        foreach (var (name, list) in record.ManyToMany ?? [])
+        {
+            if (ManyToManySide(db, table, name, out var error) is not { } side)
+            {
+                errors.Add($"{record.Where} : ManyToMany : {name} : {error}");
+                continue;
+            }
+            foreach (var reference in list as List<object?> ?? [list])
+                if (reference != null) row.Associations.Add((side, reference, $"{record.Where} : ManyToMany : {name}"));
+        }
         var id = record.Id;
         foreach (var (key, raw) in record.Values)
         {
@@ -110,6 +138,19 @@ static class Seed
         else if (Guid.TryParse(id, out var guid)) row.Values[table.PrimaryId] = Values.Guid(guid);
         else errors.Add($"{record.Where} : {table.PrimaryId} : GUID attendu ({id})");
         return row;
+    }
+
+    // Relation N-N désignée par son nom de schéma (avec ou sans préfixe) ou par la table de l'autre côté (seule relation vers elle)
+    static ManyToManySide? ManyToManySide(Database db, Table table, string name, out string error)
+    {
+        var sides = db.ManyToMany.Select(r => r.Side(table.LogicalName, null)).OfType<ManyToManySide>().ToList();
+        var bySchema = sides.FirstOrDefault(s => Same(s.Relationship.SchemaName, name) || Same(Unprefixed(s.Relationship.SchemaName), name));
+        if (bySchema != null) { error = ""; return bySchema; }
+        var other = FindTable(db, name);
+        var byTable = sides.Where(s => s.Other == other?.LogicalName).ToList();
+        error = byTable.Count > 1 ? $"plusieurs relations N-N vers {other!.LogicalName} ({string.Join(", ", byTable.Select(s => s.Relationship.SchemaName))}) : donner son nom de schéma"
+            : $"aucune relation N-N de {table.LogicalName} ({(sides.Count > 0 ? string.Join(", ", sides.Select(s => s.Relationship.SchemaName)) : "aucune")})";
+        return byTable.Count == 1 ? byTable[0] : null;
     }
 
     static Schema.Attribute? Column(Table table, string key) =>
@@ -186,14 +227,16 @@ static class Seed
             var where = $"{at}:{item.Start.Line}";
             if (item is not YamlMappingNode map) throw new InvalidDataException($"ligne {item.Start.Line} : enregistrement attendu (colonne: valeur)");
             string? id = null;
+            Dictionary<string, object?>? manyToMany = null;
             var values = new List<(string, object?)>();
             foreach (var (k, v) in map.Children)
             {
                 var key = ((YamlScalarNode)k).Value ?? "";
                 if (key == "Id") id = Value(v) as string;
-                else if (key != "ManyToMany") values.Add((key, Value(v)));
+                else if (key == "ManyToMany") manyToMany = Value(v) as Dictionary<string, object?> ?? throw new InvalidDataException($"ligne {v.Start.Line} : ManyToMany : {{ relation: [lignes] }} attendu");
+                else values.Add((key, Value(v)));
             }
-            records.Add(new RawRecord(id, values, where));
+            records.Add(new RawRecord(id, values, where, manyToMany));
         }
         return (table, records);
     }

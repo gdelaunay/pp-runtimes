@@ -1,6 +1,7 @@
 // Tables Dataverse d'une app (.msapr écrit par Studio) : pour chaque source NativeCDSDataSourceInfo de References/DataSources.json,
 // l'EntityMetadata de la Web API (toutes les colonnes et relations de la table), avec les options de ses choix (TableDefinition :
-// PicklistOptionSetAttribute… ) rangées dans OptionSet de chaque colonne
+// PicklistOptionSetAttribute… ) rangées dans OptionSet de chaque colonne. Studio n'enregistre qu'une partie des propriétés de la
+// table (ni SchemaName ni Keys, par exemple)
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -40,6 +41,10 @@ static class Msapr
                     if (attributes.TryGetValue(Str(a["LogicalName"]) ?? "", out var attribute) && a["OptionSet"] is { } set)
                         attribute["OptionSet"] = set.DeepClone();
             meta["EntitySetName"] ??= Str(source["EntitySetName"]);
+            // SchemaName absent des métadonnées enregistrées par Studio : celui de la clé primaire, sans « Id » (pptst_PpProjetId)
+            if (Str(meta["SchemaName"]) == null && attributes.GetValueOrDefault(Str(meta["PrimaryIdAttribute"]) ?? "") is { } key
+                && Str(key["SchemaName"]) is { } keySchema && keySchema.EndsWith("Id", StringComparison.Ordinal))
+                meta["SchemaName"] = keySchema[..^2];
             tables.Add(meta);
         }
         return tables;

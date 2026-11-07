@@ -14,6 +14,10 @@ dotnet run --project database/src -- serve chemin/app.msapr --data chemin/data
 
 # jouer les tests de l'app contre DataWorld (runtime canvas)
 dotnet run --project canvas/engine/src -- test chemin/app --dataverse http://localhost:5555
+
+# gérer les données avec pp-toolkit (environnement http://localhost:5555 dans pp.config.json)
+pp data push
+pp data pull <table>
 ```
 
 ```
@@ -32,7 +36,7 @@ curl "http://localhost:5555/api/data/v9.2/pptst_ppprojets?\$select=pptst_nom&\$f
 ```
 app.msapr ──┬──> pp-canvas (typage, formules) ──HTTP Web API──┐
             └──> dataworld (schéma, SQLite) <─────────────────┘
-data/*.yaml|csv ──> dataworld (si base vide)  ·  pp-toolkit ──HTTP──> dataworld (à venir)
+data/*.yaml|csv ──> dataworld (si base vide)  ·  pp-toolkit (pp data) ──HTTP──> dataworld
 ```
 
 - **Un service, pas une bibliothèque** : comme dans Power Platform, la base existe indépendamment des apps. Le runtime canvas l'appelle par son client Dataverse habituel ; aucune référence de code entre les deux, seulement le protocole.
@@ -44,14 +48,15 @@ data/*.yaml|csv ──> dataworld (si base vide)  ·  pp-toolkit ──HTTP─�
 | `Schema/` | lecture du `.msapr`, métadonnées → schéma, fusion entre apps |
 | `Storage/` | base SQLite, conversions de valeurs |
 | `OData/` | `$filter`, lectures, agrégats → SQL |
-| `Api/` | routes de la Web API, écritures, erreurs |
+| `Api/` | routes de la Web API, écritures, métadonnées (`EntityDefinitions`), solutions et langues, erreurs |
 | `Seed.cs` | données initiales |
 
 ## Limites
 
 - **Tables Dataverse seulement** : listes SharePoint, SQL Server, Excel et connecteurs restent simulés par le runtime.
-- **Pas encore pour `pp data`** : `EntityDefinitions` et relations N-N à venir.
-- Non pris en charge : `$expand`, `$count`, clés alternatives, vues, actions et API personnalisées, colonnes calculées (lues vides), images et fichiers.
+- **Schéma figé par les `.msapr`** : métadonnées en lecture seule (pas de `pp tables push`) ; tables visées par un lookup mais absentes des apps (`account`, `systemuser`…) inconnues : leurs GUID sont gardés tels quels, et `pp data pull` d'une table qui les vise demande `--columns`.
+- **pp-toolkit** demande un jeton `az` même pour une adresse locale : à éviter de son côté, comme le fait le runtime.
+- Non pris en charge : `$count`, `$expand` hors lookups, clés alternatives, vues, actions et API personnalisées, colonnes calculées (lues vides), images et fichiers.
 - Aucune authentification, aucune sécurité par ligne ni rôle : un utilisateur fixe, propriétaire de tout.
 - Aucune logique côté serveur (plug-ins, workflows, règles métier) : une app qui en dépend se comporte autrement.
 - Une requête à la fois : pensé pour un poste ou une CI, pas pour la charge.

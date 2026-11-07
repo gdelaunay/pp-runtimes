@@ -26,15 +26,17 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 
 ## Étapes, dans l'ordre
 
-1. **Base locale** à la place de Dataverse : DataWorld, service à part compatible avec la Web API ([database](../database/docs/database.md)), visé par `--dataverse http://localhost:5555`, sans jeton en local. Fait, sauf ce qu'attend `pp data` (`EntityDefinitions`, relations N-N).
-2. **Réactivité** : passer à `RecalcEngine` (`SetFormula` pour chaque propriété, callback `onUpdate`), ou suivre les dépendances soi-même, en gardant la config Studio d'`AppTypes`.
-3. **Serveur** : un processus qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket.
+1. **Base locale** à la place de Dataverse : DataWorld, service à part compatible avec la Web API ([database](../database/docs/database.md)), visé par `--dataverse http://localhost:5555`, sans jeton en local. Fait, `pp data` compris.
+2. **Réactivité** : dépendances suivies par le runtime (`SetFormula` de `RecalcEngine` ne connaît que des noms de premier niveau, sans ligne de galerie ni instance de composant, ni l'état des contrôles) ; quand une UI écoute, `onUpdate` pour chaque valeur changée de l'écran courant après une action.
+3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket vers l'UI.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
 5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
 
 Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, sans les paquets Power Fx prévus pour : `Microsoft.PowerFx.Dataverse` (dernière version 1.3.2, mai 2025) est construit contre Power Fx 1.3.1 et ne se charge pas avec 1.8.1 (`DataverseDelegationParameters` : `TypeLoadException`), dépend des internes du moteur et passe par le SDK, pas par la Web API ; `Microsoft.PowerFx.Connectors` part de la description OpenAPI d'un connecteur, alors que l'app ne porte que sa WADL (celle de Studio). Power Fx 1.8.1 fournit l'abstraction de délégation (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture des formules en requêtes : elle est écrite dans le runtime (`Runtime.Delegation`), et servira aussi aux autres sources.
 
 ## Plus tard
+
+**Runtime de prod en WebAssembly** : comme le player de Power Apps, le runtime tourne dans le client (navigateur), l'état de l'app y vit, l'UI reçoit `onUpdate` dans le même processus. Le runtime de dev et celui de prod partagent le même moteur ; seul l'hôte change (transport, authentification). D'où, dès maintenant : un moteur sans hypothèse d'hôte (ni réseau vers l'UI, ni fichiers, ni processus), entrées et sorties par interfaces. À vérifier le moment venu : Power Fx 1.8.1 sous WASM (taille, interpréteur ou AOT), authentification par MSAL.js à la place d'`Azure.Identity`, CORS de Dataverse et des connecteurs.
 
 Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 

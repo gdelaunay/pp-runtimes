@@ -8,11 +8,13 @@ Tables Dataverse lues dans le `.msapr` des apps, gardées au format de la Web AP
 |---|---|
 | `Schema/Msapr.cs` | `.msapr` → `EntityMetadata` de chaque table |
 | `Schema/Metadata.cs` | `EntityMetadata` → `Table` ; fusion entre apps |
-| `Schema/Table.cs` | modèle : `Table`, `Attribute`, `Relationship`, `Option`, `Kind` |
+| `Schema/Table.cs` | modèle : `Table`, `Attribute`, `Relationship`, `ManyToMany`, `Option`, `Kind` |
 
 ## Lecture du `.msapr`
 
 `References/DataSources.json`, sources `NativeCDSDataSourceInfo` : `TableDefinition.EntityMetadata` (JSON encodé dans une chaîne) est la réponse de la Web API pour la table, avec **toutes** ses colonnes et relations, pas seulement celles de l'app. Les options des choix sont à part, dans `TableDefinition` (`PicklistOptionSetAttribute`, `MultiSelectPicklistOptionSetAttribute`, `BooleanOptionSetAttribute`, `StateOptionSetAttribute`, `StatusOptionSetAttribute`) : rangées dans `OptionSet` de chaque colonne, comme les renvoie `EntityDefinitions` avec les attributs typés.
+
+Studio n'enregistre qu'une partie des propriétés de la table : `SchemaName` est déduit de celui de la clé primaire, sans `Id` (`pptst_PpProjetId` → `pptst_PpProjet`) ; `Keys` est absent (aucune clé alternative).
 
 Un dossier donné à `serve` : tous ses `.msapr`.
 
@@ -37,6 +39,12 @@ Gardé par colonne : `IsValidForCreate`, `IsValidForUpdate` ; `Computed` (`Sourc
 
 Nom dans la Web API : nom logique, `_<nom>_value` pour un lookup.
 
+## Relations
+
+- **N-1 (lookups)** : `ManyToOneRelationships` de la table, détaillé ci-dessous.
+- **1-N** : propriété de navigation de la table visée (`ReferencedEntityNavigationPropertyName`), pour lire les lignes liées.
+- **N-N** : `ManyToManyRelationships` de l'une ou l'autre table, retenue quand les deux tables sont connues ; table d'intersection (`IntersectEntityName`, colonnes `Entity1IntersectAttribute` et `Entity2IntersectAttribute`) ; propriétés de navigation de chaque côté (`Entity1NavigationPropertyName`, `Entity2NavigationPropertyName`).
+
 ## Lookups
 
 `ManyToOneRelationships` de la table : colonne (`ReferencingAttribute`), table visée (`ReferencedEntity`), propriété de navigation (`ReferencingEntityNavigationPropertyName`, pour `@odata.bind` et `$ref`), comportement à la suppression de la ligne visée (`CascadeConfiguration.Delete`). Un lookup polymorphe (client, propriétaire) a une relation par table visée.
@@ -46,7 +54,7 @@ Nom dans la Web API : nom logique, `_<nom>_value` pour un lookup.
 Chaque `.msapr` ajoute à la base (`Storage/Database.Import`) :
 
 - table inconnue : ajoutée ;
-- table connue : colonnes nouvelles ajoutées (`ALTER TABLE … ADD COLUMN`), options nouvelles d'un choix ajoutées, relations nouvelles ajoutées (par `SchemaName`) ;
+- table connue : propriétés absentes ajoutées, colonnes nouvelles ajoutées (`ALTER TABLE … ADD COLUMN`), options nouvelles d'un choix ajoutées, relations nouvelles ajoutées (par `SchemaName`) ;
 - colonne connue avec un autre `AttributeType` : refusée (erreur au démarrage), jamais écrasée.
 
 Rien n'est retiré : une colonne absente d'une app reste dans la base.

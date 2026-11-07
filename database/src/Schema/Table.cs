@@ -18,11 +18,26 @@ sealed record Attribute(string LogicalName, string SchemaName, string? Display, 
 }
 
 // Lookup (relation N-1) : propriété de navigation (@odata.bind), table visée, comportement à la suppression de la ligne visée
-// (Cascade, RemoveLink, Restrict, NoCascade)
-sealed record Relationship(string SchemaName, string Attribute, string Target, string Navigation, string Delete);
+// (Cascade, RemoveLink, Restrict, NoCascade) ; ReferencedNavigation : propriété de la table visée vers ses lignes liées (1-N)
+sealed record Relationship(string SchemaName, string Attribute, string Target, string Navigation, string Delete, string? ReferencedNavigation = null);
+
+// Relation N-N : table d'intersection (Intersect) et, pour chaque table, sa colonne dans l'intersection et sa propriété de
+// navigation vers les lignes de l'autre
+sealed record ManyToMany(string SchemaName, string Intersect, string Entity1, string Attribute1, string? Navigation1,
+    string Entity2, string Attribute2, string? Navigation2)
+{
+    // Côté de la table par sa propriété de navigation (null : pas ce côté) ; sans navigation, le premier côté de la table
+    public ManyToManySide? Side(string table, string? navigation) =>
+        Entity1 == table && (navigation == null || Navigation1 == navigation) ? new ManyToManySide(this, Attribute1, Entity2, Attribute2)
+        : Entity2 == table && (navigation == null || Navigation2 == navigation) ? new ManyToManySide(this, Attribute2, Entity1, Attribute1)
+        : null;
+}
+
+// Côté d'une relation N-N vu d'une table : sa colonne dans l'intersection, table et colonne de l'autre côté
+sealed record ManyToManySide(ManyToMany Relationship, string Attribute, string Other, string OtherAttribute);
 
 sealed record Table(string LogicalName, string SchemaName, string EntitySet, string PrimaryId, string? PrimaryName, string? Display,
-    IReadOnlyList<Attribute> Attributes, IReadOnlyList<Relationship> Lookups)
+    IReadOnlyList<Attribute> Attributes, IReadOnlyList<Relationship> Lookups, IReadOnlyList<ManyToMany> ManyToMany)
 {
     public Attribute? Attribute(string logicalName) => Attributes.FirstOrDefault(a => a.LogicalName == logicalName);
 

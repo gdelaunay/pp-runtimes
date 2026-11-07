@@ -1,6 +1,8 @@
-// Web API Dataverse (/api/data/v9.2/), sans authentification : jeu d'entités (GET avec $select, $filter, $orderby, $top, $apply ;
-// POST), ligne <set>(<id>) (GET, PATCH, DELETE), lookup <set>(<id>)/<navigation>/$ref (PUT, DELETE), WhoAmI,
-// RetrieveCurrentOrganization. Erreurs : { "error": { "code", "message" } }, comme Dataverse.
+// Web API Dataverse (/api/data/v9.2/), sans authentification : jeu d'entités (GET avec $select, $filter, $orderby, $top, $expand,
+// $apply ; POST), ligne <set>(<id>) (GET, PATCH, DELETE), lignes liées <set>(<id>)/<navigation> (GET : 1-N, N-N), lookup
+// <set>(<id>)/<navigation>/$ref (PUT, DELETE), association N-N (POST …/<navigation>/$ref, DELETE …/<navigation>(<id>)/$ref),
+// métadonnées (Api/Definitions), WhoAmI, RetrieveCurrentOrganization, solutions, organisation et langues (Api/Platform).
+// Erreurs : { "error": { "code", "message" } }, comme Dataverse.
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -14,17 +16,12 @@ static partial class WebApi
 {
     public const string Root = "/api/data/v9.2/";
 
-    // Identité du service : utilisateur (propriétaire des lignes), organisation, environnement
-    public static readonly Guid User = new("d0d0d0d0-0000-4000-8000-000000000001");
-    static readonly Guid Organization = new("d0d0d0d0-0000-4000-8000-000000000002");
-    static readonly Guid BusinessUnit = new("d0d0d0d0-0000-4000-8000-000000000003");
-
-    [GeneratedRegex(@"^(?<set>[A-Za-z_]\w*)(?:\((?<key>[^)]*)\))?(?:/(?<nav>[A-Za-z_]\w*)/\$ref)?$")]
+    [GeneratedRegex(@"^(?<set>[A-Za-z_]\w*)(?:\((?<key>[^)]*)\))?(?:/(?<nav>[A-Za-z_]\w*)(?:\((?<related>[^)]*)\))?(?<ref>/\$ref)?)?$")]
     private static partial Regex Resource();
 
     public static void Map(WebApplication app, Database db)
     {
-        var writes = new Writes(db, User);
+        var writes = new Writes(db, Platform.User);
         app.Map(Root + "{**path}", async (HttpContext http, string? path) =>
         {
             JsonObject? body = null;
@@ -80,78 +77,96 @@ static partial class WebApi
                 ["@odata.context"] = $"{url}$metadata",
                 ["value"] = new JsonArray([.. db.Tables.Select(t => new JsonObject { ["name"] = t.EntitySet, ["kind"] = "EntitySet", ["url"] = t.EntitySet })]),
             });
-        if (path is "WhoAmI" or "WhoAmI()" && method == "GET")
-            return Response.Ok(new JsonObject
-            {
-                ["@odata.context"] = $"{url}$metadata#Microsoft.Dynamics.CRM.WhoAmIResponse",
-                ["BusinessUnitId"] = BusinessUnit.ToString(), ["UserId"] = User.ToString(), ["OrganizationId"] = Organization.ToString(),
-            });
-        if (path.StartsWith("RetrieveCurrentOrganization", StringComparison.Ordinal) && method == "GET")
-            return Response.Ok(new JsonObject
-            {
-                ["Detail"] = new JsonObject
-                {
-                    ["OrganizationId"] = Organization.ToString(), ["FriendlyName"] = "DataWorld", ["UniqueName"] = "dataworld", ["UrlName"] = "dataworld",
-                    ["EnvironmentId"] = Organization.ToString(), ["OrganizationVersion"] = "9.2", ["State"] = "Enabled",
-                },
-            });
+        if (method == "GET" && Platform.Get(db, path, request.Query, url) is { } platform) return Response.Ok(platform);
+
+        if (Definitions.Matches(path))
+            return method == "GET" ? Response.Ok(Definitions.Get(db, path, request.Query, url))
+                : throw new ODataException(405, "0x80060888", "DataWorld metadata is read-only: the schema comes from the .msapr of the apps.");
 
         var match = Resource().Match(path);
         if (!match.Success) throw new ODataException(404, "0x80060888", $"Resource not found for the segment '{path.Split('/')[0]}'.");
         var table = db.TableBySet(match.Groups["set"].Value)
             ?? throw new ODataException(404, "0x80060888", $"Resource not found for the segment '{match.Groups["set"].Value}'.");
-        Guid? id = null;
-        if (match.Groups["key"].Success)
-        {
-            if (!Guid.TryParse(match.Groups["key"].Value, out var key))
-                throw ODataException.BadRequest($"Alternate keys are not supported by DataWorld ({match.Groups["key"].Value}).");
-            id = key;
-        }
+        var id = Key(match.Groups["key"]);
         var query = request.Query;
-        foreach (var option in query.Keys.Where(k => k.StartsWith('$') && k is not ("$select" or "$filter" or "$orderby" or "$top" or "$skiptoken" or "$apply")))
+        foreach (var option in query.Keys.Where(k => k.StartsWith('$') && k is not ("$select" or "$filter" or "$orderby" or "$top" or "$skiptoken" or "$apply" or "$expand")))
             throw ODataException.BadRequest($"The query option '{option}' is not supported by DataWorld.");
         var prefer = request.Headers["Prefer"].SelectMany(p => (p ?? "").Split(',', StringSplitOptions.TrimEntries)).ToList();
         var representation = prefer.Contains("return=representation");
-        string? select = query["$select"];
+        var formatted = prefer.Any(p => p.StartsWith("odata.include-annotations=", StringComparison.Ordinal) && (p.Contains("FormattedValue") || p.Contains('*')));
+        var top = query["$top"].Count > 0 ? int.TryParse(query["$top"], out var t) && t >= 0 ? t : throw ODataException.BadRequest("$top: integer expected.") : (int?)null;
+        var read = new Query.Read(query["$select"], query["$filter"], query["$orderby"], top, query["$expand"], formatted);
+
+        // Page de lignes ; page suivante : même requête, position dans $skiptoken (lien relatif à la racine du service)
+        Response Page(Table rows, Query.Scope? scope = null)
+        {
+            var skip = int.TryParse(query["$skiptoken"], out var s) ? s : 0;
+            var pageSize = prefer.Select(p => p.StartsWith("odata.maxpagesize=", StringComparison.Ordinal) && int.TryParse(p["odata.maxpagesize=".Length..], out var n) ? n : 0)
+                .FirstOrDefault(n => n > 0, Query.PageSize);
+            var (list, next) = Query.Rows(db, rows, read, skip, Math.Min(pageSize, Query.PageSize), scope);
+            var result = new JsonObject { ["@odata.context"] = $"{url}$metadata#{rows.EntitySet}", ["value"] = new JsonArray([.. list]) };
+            if (next != null)
+                result["@odata.nextLink"] = $"{path}{QueryString.Create(query.Where(q => q.Key != "$skiptoken").Append(new("$skiptoken", next.ToString())))}";
+            return Response.Ok(result);
+        }
 
         if (match.Groups["nav"].Success)
-            switch (method)
+        {
+            var navigation = match.Groups["nav"].Value;
+            var key = id ?? throw ODataException.BadRequest("Key expected before a navigation property.");
+            var related = Key(match.Groups["related"]);
+            var many = db.ManyToManyBy(table, navigation);
+            if (match.Groups["ref"].Success)
             {
-                case "DELETE":
-                    writes.Link(table, id ?? throw ODataException.BadRequest("Key expected."), match.Groups["nav"].Value, null);
-                    return Response.NoContent;
-                case "PUT":
-                    var reference = Metadata.Str(body?["@odata.id"]) ?? throw ODataException.BadRequest("@odata.id expected.");
-                    writes.Link(table, id ?? throw ODataException.BadRequest("Key expected."), match.Groups["nav"].Value, reference);
-                    return Response.NoContent;
-                default:
-                    throw new ODataException(405, "0x80060888", $"{method} is not supported on $ref.");
+                switch (method)
+                {
+                    case "DELETE" when many != null:
+                        writes.Dissociate(table, key, many, related ?? throw ODataException.BadRequest($"{navigation}: key of the associated row expected."));
+                        return Response.NoContent;
+                    case "DELETE" when related == null:
+                        writes.Link(table, key, navigation, null);
+                        return Response.NoContent;
+                    case "POST" when many != null && related == null:
+                        writes.Associate(table, key, many, Reference(body));
+                        return Response.NoContent;
+                    case "PUT" when many == null && related == null:
+                        writes.Link(table, key, navigation, Reference(body));
+                        return Response.NoContent;
+                }
+                throw new ODataException(405, "0x80060888", $"{method} is not supported on '{path}'.");
             }
+            if (method != "GET" || related != null) throw new ODataException(405, "0x80060888", $"{method} is not supported on '{path}'.");
+            if (!writes.Exists(table, key)) throw ODataException.NotFound(table.LogicalName, key);
+            // N-N : lignes de l'autre table associées ; 1-N : lignes dont le lookup vise celle-ci
+            if (many != null)
+            {
+                var other = db.Table(many.Other)!;
+                return Page(other, new Query.Scope($"{Database.Quote(other.PrimaryId)} IN (SELECT {Database.Quote(many.OtherAttribute)} "
+                    + $"FROM {Database.Quote(many.Relationship.Intersect)} WHERE {Database.Quote(many.Attribute)} = $scope)", key));
+            }
+            foreach (var child in db.Tables)
+                if (child.Lookups.FirstOrDefault(l => l.Target == table.LogicalName && l.ReferencedNavigation == navigation) is { } lookup)
+                    return Page(child, new Query.Scope($"{Database.Quote(lookup.Attribute)} = $scope", key));
+            throw ODataException.BadRequest($"'{navigation}' is not a collection-valued navigation property of '{table.ODataType}' supported by DataWorld.");
+        }
 
         switch (method, id)
         {
             case ("GET", null) when query["$apply"].Count > 0:
                 return Response.Ok(Query.Aggregate(db, table, query["$apply"]!));
             case ("GET", null):
-                var top = query["$top"].Count > 0 ? int.TryParse(query["$top"], out var t) && t >= 0 ? t : throw ODataException.BadRequest("$top: integer expected.") : (int?)null;
-                var skip = int.TryParse(query["$skiptoken"], out var s) ? s : 0;
-                var pageSize = prefer.Select(p => p.StartsWith("odata.maxpagesize=", StringComparison.Ordinal) && int.TryParse(p["odata.maxpagesize=".Length..], out var n) ? n : 0)
-                    .FirstOrDefault(n => n > 0, Query.PageSize);
-                var (rows, next) = Query.Rows(db, table, select, query["$filter"], query["$orderby"], top, skip, Math.Min(pageSize, Query.PageSize));
-                var list = new JsonObject { ["@odata.context"] = $"{url}$metadata#{table.EntitySet}", ["value"] = new JsonArray([.. rows]) };
-                if (next != null)
-                    list["@odata.nextLink"] = $"{url}{table.EntitySet}{QueryString.Create(query.Where(q => q.Key != "$skiptoken").Append(new("$skiptoken", next.ToString())))}";
-                return Response.Ok(list);
+                return Page(table);
             case ("GET", Guid key):
-                var row = Query.Row(db, table, key, select) ?? throw ODataException.NotFound(table.LogicalName, key);
+                var row = Query.Row(db, table, key, read) ?? throw ODataException.NotFound(table.LogicalName, key);
                 row.Insert(0, "@odata.context", $"{url}$metadata#{table.EntitySet}/$entity");
                 return Response.Ok(row);
             case ("POST", null):
                 var created = writes.Create(table, body ?? throw ODataException.BadRequest("Request body expected."));
-                return Written(table, created, url, select, representation, 201, db);
+                return Written(table, created, url, read, representation, 201, db);
             case ("PATCH", Guid key):
-                writes.Update(table, key, body ?? throw ODataException.BadRequest("Request body expected."), request.Headers.IfMatch.FirstOrDefault());
-                return Written(table, key, url, select, representation, 200, db);
+                writes.Update(table, key, body ?? throw ODataException.BadRequest("Request body expected."),
+                    request.Headers.IfMatch.FirstOrDefault(), request.Headers.IfNoneMatch.FirstOrDefault());
+                return Written(table, key, url, read, representation, 200, db);
             case ("DELETE", Guid key):
                 writes.Delete(table, key);
                 return Response.NoContent;
@@ -159,13 +174,22 @@ static partial class WebApi
         throw new ODataException(405, "0x80060888", $"{method} is not supported on '{path}'.");
     }
 
+    // Clé entre parenthèses : GUID (clé alternative refusée) ; null sans clé
+    static Guid? Key(Group group)
+    {
+        if (!group.Success) return null;
+        return Guid.TryParse(group.Value, out var key) ? key : throw ODataException.BadRequest($"Alternate keys are not supported by DataWorld ({group.Value}).");
+    }
+
+    static string Reference(JsonObject? body) => Metadata.Str(body?["@odata.id"]) ?? throw ODataException.BadRequest("@odata.id expected.");
+
     // Réponse d'une écriture : ligne enregistrée (Prefer: return=representation), sinon 204 et son adresse (OData-EntityId)
-    static Response Written(Table table, Guid id, string url, string? select, bool representation, int status, Database db)
+    static Response Written(Table table, Guid id, string url, Query.Read read, bool representation, int status, Database db)
     {
         var headers = new Dictionary<string, string> { ["OData-EntityId"] = $"{url}{table.EntitySet}({id})" };
         if (!representation) return new Response(204, null, headers);
         headers["Preference-Applied"] = "return=representation";
-        var row = Query.Row(db, table, id, select)!;
+        var row = Query.Row(db, table, id, read)!;
         row.Insert(0, "@odata.context", $"{url}$metadata#{table.EntitySet}/$entity");
         return new Response(status, row, headers);
     }

@@ -18,10 +18,23 @@ public sealed class WebApiTests : IAsyncLifetime
     WebApplication _app = null!;
     HttpClient _http = null!;
 
+    // Relation N-N ajoutée au schéma de l'app (projets ↔ contacts)
+    const string Contacts = "pptst_ppprojet_contact";
+
     public async Task InitializeAsync()
     {
         _db = Database.Open(":memory:");
-        foreach (var table in Msapr.Tables(Path.Combine(Fixtures, "Donnees.msapr"))) _db.Import(table);
+        foreach (var table in Msapr.Tables(Path.Combine(Fixtures, "Donnees.msapr")))
+        {
+            if ((string?)table["LogicalName"] == "pptst_ppprojet")
+                ((JsonArray)table["ManyToManyRelationships"]!).Add(new JsonObject
+                {
+                    ["SchemaName"] = Contacts, ["IntersectEntityName"] = Contacts,
+                    ["Entity1LogicalName"] = "pptst_ppprojet", ["Entity1IntersectAttribute"] = "pptst_ppprojetid", ["Entity1NavigationPropertyName"] = Contacts,
+                    ["Entity2LogicalName"] = "contact", ["Entity2IntersectAttribute"] = "contactid", ["Entity2NavigationPropertyName"] = Contacts,
+                });
+            _db.Import(table);
+        }
         Seed.Load(_db, Path.Combine(Fixtures, "data"));
         _app = Server.Create(_db, web => web.UseTestServer());
         await _app.StartAsync();
@@ -61,6 +74,7 @@ public sealed class WebApiTests : IAsyncLifetime
     {
         var projet = _db.Table("pptst_ppprojet")!;
         Assert.Equal("pptst_ppprojets", projet.EntitySet);
+        Assert.Equal("pptst_PpProjet", projet.SchemaName);
         Assert.Equal(Kind.Date, projet.Attribute("pptst_datedebut")!.Kind);
         Assert.Equal(Kind.Choices, projet.Attribute("pptst_tags")!.Kind);
         Assert.True(projet.Attribute("pptst_fxtexte")!.Computed);
@@ -209,6 +223,128 @@ public sealed class WebApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await _http.SendAsync(update)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await _http.PatchAsJsonAsync($"pptst_ppprojets({absent})", new { pptst_nom = "U" })).StatusCode);
         Assert.Equal("U", (string?)(await Get($"pptst_ppprojets({absent})"))["pptst_nom"]);
+    }
+
+    // Requêtes de pp data (pp-toolkit, core/data.mjs : readTable, tableCache)
+    [Fact]
+    public async Task EntityDefinitions()
+    {
+        var table = await Get("EntityDefinitions(LogicalName='pptst_pptache')?$select=LogicalName,SchemaName,EntitySetName,PrimaryIdAttribute,PrimaryNameAttribute"
+            + "&$expand=Attributes($select=LogicalName,SchemaName,AttributeTypeName,IsValidForCreate,IsValidForUpdate,IsCustomAttribute,AttributeOf)"
+            + ",Keys($select=KeyAttributes,EntityKeyIndexStatus)"
+            + ",ManyToOneRelationships($select=ReferencingAttribute,ReferencedEntity,ReferencingEntityNavigationPropertyName)"
+            + ",ManyToManyRelationships($select=SchemaName,Entity1LogicalName,Entity2LogicalName,Entity1NavigationPropertyName,Entity2NavigationPropertyName)");
+        Assert.Equal("pptst_pptaches", (string?)table["EntitySetName"]);
+        Assert.Null(table["Description"]);
+        var titre = ((JsonArray)table["Attributes"]!).Single(a => (string?)a!["LogicalName"] == "pptst_titre")!;
+        Assert.Equal("StringType", (string?)titre["AttributeTypeName"]!["Value"]);
+        Assert.Null(titre["MaxLength"]);
+        Assert.Empty((JsonArray)table["Keys"]!);
+        Assert.Contains((JsonArray)table["ManyToOneRelationships"]!, r => (string?)r!["ReferencingEntityNavigationPropertyName"] == "pptst_Projet");
+
+        var picklists = (JsonArray)(await Get("EntityDefinitions(LogicalName='pptst_ppprojet')/Attributes/Microsoft.Dynamics.CRM.PicklistAttributeMetadata?$select=LogicalName&$expand=OptionSet"))["value"]!;
+        var statut = picklists.Single(a => (string?)a!["LogicalName"] == "pptst_statut")!;
+        Assert.Contains((JsonArray)statut["OptionSet"]!["Options"]!, o => (int)o!["Value"]! == 144950001);
+        var booleans = (JsonArray)(await Get("EntityDefinitions(LogicalName='pptst_ppprojet')/Attributes/Microsoft.Dynamics.CRM.BooleanAttributeMetadata?$select=LogicalName&$expand=OptionSet"))["value"]!;
+        Assert.NotNull(booleans.Single(a => (string?)a!["LogicalName"] == "pptst_actif")!["OptionSet"]!["TrueOption"]);
+
+        var bySet = (JsonArray)(await Get("EntityDefinitions?$select=LogicalName&$filter=EntitySetName eq 'pptst_ppprojets'"))["value"]!;
+        Assert.Equal("pptst_ppprojet", (string?)bySet.Single()!["LogicalName"]);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("EntityDefinitions(LogicalName='inconnue')")).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _http.PostAsJsonAsync("EntityDefinitions", new { })).StatusCode);
+    }
+
+    // Contexte de solution de pp-toolkit (core/tables.mjs : solutionContext), déduit du schéma
+    [Fact]
+    public async Task Platform()
+    {
+        var solution = (await Get("solutions?$filter=uniquename%20eq%20'pptst'&$select=uniquename&$expand=publisherid($select=customizationprefix,customizationoptionvalueprefix)"))["value"]![0]!;
+        Assert.Equal("pptst", (string?)solution["uniquename"]);
+        Assert.Equal("pptst", (string?)solution["publisherid"]!["customizationprefix"]);
+        Assert.Equal(14495, (int)solution["publisherid"]!["customizationoptionvalueprefix"]!);
+        Assert.Equal(1033, (int)(await Get("organizations?$select=languagecode"))["value"]![0]!["languagecode"]!);
+        Assert.Contains(1033, ((JsonArray)(await Get("RetrieveProvisionedLanguages()"))["RetrieveProvisionedLanguages"]!).Select(l => (int)l!));
+    }
+
+    // Lecture de pp data pull : lookup développé, valeurs mises en forme
+    [Fact]
+    public async Task ExpandAndFormatted()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "pptst_pptaches?$select=pptst_titre,_pptst_projet_value&$expand=pptst_Projet($select=pptst_code)&$filter=pptst_titre eq 'Publier'");
+        request.Headers.Add("Prefer", "odata.include-annotations=\"OData.Community.Display.V1.FormattedValue\"");
+        using var response = await _http.SendAsync(request);
+        var tache = JsonNode.Parse(await response.Content.ReadAsStringAsync())!["value"]![0]!;
+        Assert.Equal("P1", (string?)tache["pptst_Projet"]!["pptst_code"]);
+        Assert.Equal("Alpha", (string?)tache["_pptst_projet_value@OData.Community.Display.V1.FormattedValue"]);
+
+        request = new HttpRequestMessage(HttpMethod.Get, "pptst_ppprojets?$select=pptst_statut,pptst_tags,pptst_actif&$filter=pptst_code eq 'DATA-001'");
+        request.Headers.Add("Prefer", "odata.include-annotations=*");
+        using var formatted = await _http.SendAsync(request);
+        var projet = JsonNode.Parse(await formatted.Content.ReadAsStringAsync())!["value"]![0]!;
+        Assert.Equal("Actif", (string?)projet["pptst_statut@OData.Community.Display.V1.FormattedValue"]);
+        Assert.Equal("A; B", (string?)projet["pptst_tags@OData.Community.Display.V1.FormattedValue"]);
+    }
+
+    // pp data push : If-None-Match (création seulement), If-Match (modification seulement)
+    [Fact]
+    public async Task CreateOnly()
+    {
+        var id = Guid.NewGuid();
+        var create = new HttpRequestMessage(HttpMethod.Patch, $"pptst_ppprojets({id})") { Content = JsonContent.Create(new { pptst_nom = "N" }) };
+        create.Headers.IfNoneMatch.ParseAdd("*");
+        Assert.Equal(HttpStatusCode.NoContent, (await _http.SendAsync(create)).StatusCode);
+        var again = new HttpRequestMessage(HttpMethod.Patch, $"pptst_ppprojets({id})") { Content = JsonContent.Create(new { pptst_nom = "N" }) };
+        again.Headers.IfNoneMatch.ParseAdd("*");
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await _http.SendAsync(again)).StatusCode);
+    }
+
+    // Lignes liées : 1-N par la propriété de navigation de la table visée
+    [Fact]
+    public async Task OneToMany()
+    {
+        var projet = (string)(await Get("pptst_ppprojets?$filter=pptst_code eq 'DATA-001'"))["value"]![0]!["pptst_ppprojetid"]!;
+        var taches = (JsonArray)(await Get($"pptst_ppprojets({projet})/pptst_pptache_projet_ppprojet?$select=pptst_titre&$orderby=pptst_titre"))["value"]!;
+        Assert.Equal(["Écrire", "Relire, corriger"], taches.Select(t => (string?)t!["pptst_titre"]));
+    }
+
+    // Relation N-N : association, lignes associées, doublon refusé, retrait, associations supprimées avec la ligne
+    [Fact]
+    public async Task ManyToMany()
+    {
+        var projet = await Create("pptst_ppprojets", new { pptst_nom = "N-N" });
+        var anne = await Create("contacts", new { lastname = "Anne", emailaddress1 = "anne@contoso.fr" });
+        async Task<HttpResponseMessage> Associate(Guid contact) => await _http.PostAsync($"pptst_ppprojets({projet})/{Contacts}/$ref",
+            JsonContent.Create(new Dictionary<string, string> { ["@odata.id"] = $"http://localhost/api/data/v9.2/contacts({contact})" }));
+        Assert.Equal(HttpStatusCode.NoContent, (await Associate(anne)).StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Associate(anne)).StatusCode);
+        var associated = (JsonArray)(await Get($"pptst_ppprojets({projet})/{Contacts}?$select=contactid,lastname"))["value"]!;
+        Assert.Equal("Anne", (string?)associated.Single()!["lastname"]);
+        Assert.Single((JsonArray)(await Get($"contacts({anne})/{Contacts}?$select=pptst_nom"))["value"]!);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _http.DeleteAsync($"pptst_ppprojets({projet})/{Contacts}({anne})/$ref")).StatusCode);
+        Assert.Empty((JsonArray)(await Get($"pptst_ppprojets({projet})/{Contacts}"))["value"]!);
+
+        await Associate(anne);
+        await _http.DeleteAsync($"contacts({anne})");
+        Assert.Empty((JsonArray)(await Get($"pptst_ppprojets({projet})/{Contacts}"))["value"]!);
+    }
+
+    [Fact]
+    public void SeedManyToMany()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir.FullName, "contact.yaml"), "Records:\n  - lastname: Anne\n    emailaddress1: anne@contoso.fr\n");
+            File.WriteAllText(Path.Combine(dir.FullName, "pptst_ppprojet.yaml"),
+                "Records:\n  - Nom: Gamma\n    ManyToMany:\n      contact: [{ emailaddress1: anne@contoso.fr }]\n");
+            Seed.Load(_db, dir.FullName);
+            using var command = _db.Command($"SELECT COUNT(*) FROM {Contacts}");
+            Assert.Equal(1L, command.ExecuteScalar());
+            File.WriteAllText(Path.Combine(dir.FullName, "pptst_ppprojet.yaml"), "Records:\n  - Nom: Delta\n    ManyToMany:\n      pptst_pptache: [T]\n");
+            Assert.Contains("aucune relation N-N de pptst_ppprojet", Assert.Throws<InvalidDataException>(() => Seed.Load(_db, dir.FullName)).Message);
+        }
+        finally { dir.Delete(true); }
     }
 
     // Lookup posé par @odata.bind, vidé par $ref ; suppression en cascade des lignes liées
