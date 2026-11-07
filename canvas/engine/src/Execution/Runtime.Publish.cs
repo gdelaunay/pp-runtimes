@@ -2,6 +2,7 @@
 // (Spot) garde la cellule dont elle vient : seules celles dont la cellule a été invalidée sont relues, pas tout l'écran. Lignes
 // de galerie par identité d'enregistrement ; seules celles de la fenêtre de la galerie (ViewportAsync) sont publiées. Nouvel
 // écran : tout est envoyé. Verify : la publication incrémentale est comparée à celle de tout l'écran
+using Microsoft.PowerFx.Syntax;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 
@@ -40,6 +41,9 @@ sealed partial class Runtime
         public Cell? Cell { get; set; }
         public string Text { get; set; } = "";
         public string[] Visible { get; set; } = [];
+        // Défaut constant : publié une fois, jamais relu ; valeur d'un modèle de galerie, indépendante de la ligne
+        public bool Fixed { get; init; }
+        public bool Template { get; init; }
     }
 
     readonly Dictionary<(Part, string), Spot> _published = [];
@@ -89,7 +93,7 @@ sealed partial class Runtime
     }
 
     // Cellule de la valeur toujours en cache : rien n'a changé. Sans cellule (sélection, valeur non gardée) : toujours relue
-    bool Clean(Spot spot) => spot.Cell != null && _cells.TryGetValue(spot.CellKey, out var cell) && ReferenceEquals(cell, spot.Cell);
+    bool Clean(Spot spot) => spot.Fixed || spot.Cell != null && _cells.TryGetValue(spot.CellKey, out var cell) && ReferenceEquals(cell, spot.Cell);
 
     // ---- Parcours ----
 
@@ -181,12 +185,110 @@ sealed partial class Runtime
             if (inRows == (!IsGallery(e) || OutsideRows(e, property))) continue;
             var fieldType = type.GetFieldType(property);
             if (!Rendered(e, property, fieldType)) continue;
+            if (IsFixed(e, property))
+            {
+                // Clé sans ligne : la même valeur pour toutes les lignes, publiée à la première
+                var fixedKey = $"{Prefix(e)}{e.Name}.{property}";
+                if (into.ContainsKey((Part.Prop, fixedKey))) continue;
+                var constant = e.Defaults.TryGetValue(property, out var text) ? await ConstantAsync(e, text, fieldType) : FormulaValue.NewBlank(fieldType);
+                Add(into, new Spot(Part.Prop, e, property, fieldType, [], [], fixedKey, fixedKey) { Fixed = true }).Text = Canonical(constant);
+                batch?.Props[fixedKey] = constant;
+                continue;
+            }
+            if (_walk.Count > 0 && RowIndependent(e, property))
+            {
+                // Contrôle de modèle, valeur indépendante de la ligne : une cellule pour le modèle, publiée à la première ligne
+                var templateKey = $"{Prefix(e)}{e.Name}.{property}";
+                if (into.ContainsKey((Part.Prop, templateKey))) continue;
+                var shared = await TemplateValueAsync(e, property, fieldType);
+                var template = Add(into, new Spot(Part.Prop, e, property, fieldType, [], [.. _instances], templateKey, TemplateCell(e, property)) { Template = true });
+                template.Cell = _cells.GetValueOrDefault(template.CellKey);
+                template.Text = Canonical(shared);
+                batch?.Props[templateKey] = shared;
+                continue;
+            }
             var key = await KeyAsync(e, property);
             var value = await PropertyAsync(e, property, fieldType);
             var spot = Add(into, new Spot(Part.Prop, e, property, fieldType, [.. _walk], [.. _instances], key, key));
             spot.Cell = _cells.GetValueOrDefault(key);
             spot.Text = Canonical(value);
             batch?.Props[key] = value;
+        }
+    }
+
+    // Propriété dont la valeur ne vient que de sa formule (ou de son défaut) : pas l'état d'un contrôle (galerie, formulaire,
+    // carte, liste, timer, instance de composant), ni la sortie d'un contrôle de saisie. Les autres propriétés ne se saisissent
+    // pas depuis l'UI (InputAsync)
+    bool FormulaOnly(Element e, string property) =>
+        e.Kind == ElementKind.Control && e.Control is { } control && control != "Timer" && !IsGallery(e) && !IsForm(e) && !IsCard(e)
+        && !IsList(e) && Definition(e) == null && !(Inputs.TryGetValue(control, out var io) && io.Output == property);
+
+    // Sans formule de l'app, défaut constant du catalogue (Runtime.Recalc : IsConstant) ou aucun (vide) : la même valeur partout
+    // et toujours
+    bool IsFixed(Element e, string property) =>
+        FormulaOnly(e, property) && !e.Formulas.ContainsKey(property) && (!e.Defaults.TryGetValue(property, out var text) || IsConstant(text));
+
+    // Propriété d'un contrôle de modèle de galerie dont la valeur ne dépend pas de la ligne : sa formule ne lit ni ThisItem, ni
+    // Parent, ni un contrôle des lignes des galeries qui l'englobent, ni une fonction volatile ; Self.X seulement si X n'en dépend
+    // pas non plus. Contrôle d'un composant : ni le composant (ses entrées peuvent dépendre de la ligne de l'instance), ni ses
+    // autres contrôles
+    readonly Dictionary<string, bool> _rowIndependent = new(StringComparer.Ordinal);
+
+    bool RowIndependent(Element e, string property, HashSet<string>? seen = null)
+    {
+        var memo = $"{e.Name}.{property}";
+        if (_rowIndependent.TryGetValue(memo, out var known)) return known;
+        if (!FormulaOnly(e, property) || Formula(e, property) is not { } text) return _rowIndependent[memo] = false;
+        seen ??= new(StringComparer.Ordinal);
+        if (!seen.Add(property)) return false;
+        var scan = new RowScan();
+        _engine.Parse(text, Options(false)).Root.Accept(scan);
+        var galleries = Enclosing(e, property).ToHashSet();
+        var independent = !scan.Parent && !scan.Volatile && !scan.BareSelf && !scan.Names.Contains("ThisItem")
+            && !(InDefinition(e) && scan.Names.Any(n => n == e.Screen || _elements.TryGetValue(n, out var c) && c.Screen == e.Screen))
+            && !scan.Names.Any(n => _elements.TryGetValue(n, out var x) && InRowsOf(x, galleries))
+            && scan.SelfProperties.All(p => IsFixed(e, p) || RowIndependent(e, p, seen));
+        return _rowIndependent[memo] = independent;
+    }
+
+    // Élément répété dans les lignes d'une des galeries
+    bool InRowsOf(Element x, HashSet<Element> galleries)
+    {
+        for (var g = IsGallery(x) ? OuterGallery(x) : GalleryOf(x); g != null; g = OuterGallery(g))
+            if (galleries.Contains(g)) return true;
+        return false;
+    }
+
+    // Préfixe de l'instance en cours pour un contrôle de composant
+    string Prefix(Element e) => CurrentInstance(e) is { } instance ? instance.Name + "/" : "";
+
+    string TemplateCell(Element e, string property) => $"≡{Prefix(e)}{e.Name}.{property}";
+
+    // Valeur pour le modèle : la formule évaluée hors de toute ligne, gardée comme une cellule (réactive)
+    Task<FormulaValue> TemplateValueAsync(Element e, string property, FormulaType type) =>
+        CellAsync(TemplateCell(e, property), type, [], async () => Coerce(await EvalAsync(e, Formula(e, property)!, false, type), type));
+
+    // Noms lus par une formule ; Self.X, Self seul, Parent, fonction volatile
+    sealed class RowScan : IdentityTexlVisitor
+    {
+        public bool Parent, Volatile, BareSelf;
+        public readonly HashSet<string> Names = new(StringComparer.Ordinal);
+        public readonly HashSet<string> SelfProperties = new(StringComparer.Ordinal);
+        public override void Visit(ParentNode node) => Parent = true;
+        public override void Visit(SelfNode node) => BareSelf = true;
+        public override void Visit(FirstNameNode node) => Names.Add(node.Ident.Name.Value);
+
+        public override bool PreVisit(DottedNameNode node)
+        {
+            if (node.Left is not SelfNode) return true;
+            SelfProperties.Add(node.Right.Name.Value);
+            return false;
+        }
+
+        public override bool PreVisit(CallNode node)
+        {
+            Volatile |= Runtime.Volatile.Contains(node.Head.Name.Value);
+            return true;
         }
     }
 
@@ -240,7 +342,7 @@ sealed partial class Runtime
                 batch.Selected[spot.Key] = ids;
                 return;
             }
-            var value = await PropertyAsync(spot.Element, spot.Property, spot.Type!);
+            var value = spot.Template ? await TemplateValueAsync(spot.Element, spot.Property, spot.Type!) : await PropertyAsync(spot.Element, spot.Property, spot.Type!);
             spot.Cell = _cells.GetValueOrDefault(spot.CellKey);
             var text = Canonical(value);
             if (text == spot.Text) return;
@@ -294,7 +396,8 @@ sealed partial class Runtime
         foreach (var (key, spot) in full)
             if (!_published.TryGetValue(key, out var published) || published.Text != spot.Text)
                 Inconsistencies.Add($"publication {key.Item1} {key.Item2} : {(published == null ? "absente" : published.Text)} publiée, {spot.Text} attendue");
-        foreach (var key in _published.Keys.Where(k => !full.ContainsKey(k)))
+        // Valeur d'un modèle de galerie publiée avant que ses lignes ne disparaissent : elle reste (constante, ou relue avec sa cellule)
+        foreach (var key in _published.Where(p => !p.Value.Fixed && !p.Value.Template && !full.ContainsKey(p.Key)).Select(p => p.Key))
             Inconsistencies.Add($"publication {key.Item1} {key.Item2} : publiée en trop");
     }
 }

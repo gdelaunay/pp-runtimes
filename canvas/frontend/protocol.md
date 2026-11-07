@@ -66,6 +66,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 - Lignes de l'externe à l'interne : `txtSous.Text#@1#@7` est dans la ligne `@7` de `galSous`, elle-même dans la ligne `@1` de la galerie qui l'englobe. Contrôle d'un composant : les lignes des galeries qui englobent l'instance, puis celles des galeries du composant (`cmpLigne/lblValeur.Text#@2` : instance `cmpLigne` dans la ligne `@2`).
 - Une identité est opaque et suit l'enregistrement ([fiche](../docs/fiche-galeries.md)) : un tri, un ajout ou une suppression ne renomme pas les autres lignes, ne renvoie pas leurs valeurs ; seul `rows` change.
 - Propriété d'une galerie : hors de ses lignes (`galItems.Height`), ou par ligne quand sa formule lit `ThisItem` (`galItems.TemplateFill#@3`).
+- Contrôle du modèle d'une galerie : une propriété dont la valeur ne dépend pas de la ligne (défaut constant, thème, formule sans `ThisItem`) n'a qu'une clé, sans ligne (`lblNom.Color`), qui vaut pour toutes les lignes ; les autres ont une clé par ligne (`lblNom.Text#@3`). Une propriété est toujours de l'une ou l'autre sorte.
 
 ### Valeurs
 
@@ -96,7 +97,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 
 | Message | Effet | Cible |
 |---|---|---|
-| `input` + `value` | saisie seule, sans `OnChange` | clé de cellule de la sortie (`Text`, `Value`, `Checked`, `SelectedDate`…) |
+| `input` + `value` | saisie seule, sans `OnChange` | clé de cellule de la sortie d'un contrôle de saisie (`Text`, `Value`, `Checked`, `SelectedDate`…), seule propriété saisissable |
 | `change` | `OnChange`, puis `OnCheck` / `OnUncheck` si la sortie est booléenne | contrôle et lignes, sans propriété |
 | `select` | clic : `OnSelect` du contrôle, qui sélectionne sa ligne ; galerie (`galItems#@3`) : sélectionne la ligne, puis son `OnSelect` | contrôle et lignes |
 | `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé | clé de liste ; `ids` : identités de ses `rows` |

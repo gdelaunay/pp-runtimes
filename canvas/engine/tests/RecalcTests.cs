@@ -127,6 +127,22 @@ public class RecalcTests
         Assert.Equal(1d, await Changes());
     }
 
+    // Contrôle de modèle de galerie : une valeur indépendante de la ligne (défaut constant, formule sans ThisItem) est publiée une
+    // fois, sans ligne, et republiée une fois quand elle change ; les autres, ligne par ligne
+    [Fact]
+    public async Task TemplateValuesOnce()
+    {
+        var runtime = await Started();
+        var screen = Assert.Single(await Batches(runtime, () => Step(runtime, "Navigate(Galeries)")));
+        Assert.Contains("lblItem.Align", screen.Props.Keys);
+        Assert.Equal("#000000ff", Hosting.JsonValues.ToJson(screen.Props["lblItem.Color"])!.GetValue<string>());
+        Assert.DoesNotContain(screen.Props.Keys, k => k.StartsWith("lblItem.Color#", StringComparison.Ordinal) || k.StartsWith("lblItem.Align#", StringComparison.Ordinal));
+        Assert.Equal(5, screen.Props.Keys.Count(k => k.StartsWith("lblItem.Text#", StringComparison.Ordinal)));
+        var sorted = Assert.Single(await Batches(runtime, () => Step(runtime, "Set(varDesc, true)")));
+        Assert.Equal("#ff0000ff", Hosting.JsonValues.ToJson(sorted.Props["lblItem.Color"])!.GetValue<string>());
+        Assert.DoesNotContain(sorted.Props.Keys, k => k.StartsWith("lblItem.", StringComparison.Ordinal) && k.Contains('#'));
+    }
+
     // Composant dans une ligne de galerie : ses contrôles internes ligne par ligne (clé : instance, contrôle, ligne), et
     // ciblables par un événement
     [Fact]

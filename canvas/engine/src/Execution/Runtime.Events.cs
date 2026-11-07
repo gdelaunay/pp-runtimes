@@ -12,10 +12,11 @@ sealed partial class Runtime
     // Action de l'UI en cours : une seule fin d'action, après elle
     bool _acting;
 
-    // Saisie seule, sans OnChange (frappe dans un champ)
+    // Saisie seule, sans OnChange (frappe dans un champ) : sortie d'un contrôle de saisie (Text, Value, Checked, SelectedDate…)
     public Task<string?> InputAsync(string target, FormulaValue value) => ActAsync(target, true, async (e, property) =>
     {
-        if (PropertyType(e, property) is not { } type) return Error($"{target} : propriété inconnue", null);
+        if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || io.Output != property || PropertyType(e, property) is not { } type)
+            return Error($"{target} : pas la sortie d'un contrôle de saisie", null);
         await SetInputAsync(e, property, await KeyAsync(e, property), Coerce(FromInput(value, type), type));
         return FormulaValue.New(true);
     });

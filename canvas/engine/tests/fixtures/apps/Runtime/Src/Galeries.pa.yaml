@@ -11,6 +11,7 @@ Screens:
                 Control: Label
                 Properties:
                   Text: =ThisItem.Nom
+                  Color: =If(varDesc, RGBA(255, 0, 0, 1), RGBA(0, 0, 0, 1))
             - txtSaisie:
                 Control: Classic/TextInput
                 Properties:
