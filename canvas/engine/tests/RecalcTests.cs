@@ -107,6 +107,26 @@ public class RecalcTests
         Assert.NotNull(await runtime.SelectAsync("lblItem#@999"));
     }
 
+    // OnChange venu de l'UI : seulement si la sortie a changé depuis le dernier, ou depuis l'entrée ; l'entrée changée par l'app
+    // remplace la saisie, sans OnChange (relevé dans Studio : fiche-saisie.md)
+    [Fact]
+    public async Task ChangeOnlyWhenChanged()
+    {
+        var runtime = await Started();
+        await Step(runtime, "Navigate(Galeries)");
+        async Task<object?> Changes() => (await runtime.EvalAsync(null, "nChange", false, null)).ToObject();
+        Assert.Null(await runtime.ChangeAsync("txtDefaut"));
+        Assert.Equal(0d, await Changes());
+        await runtime.InputAsync("txtDefaut.Text", FormulaValue.New("x"));
+        await runtime.ChangeAsync("txtDefaut");
+        await runtime.ChangeAsync("txtDefaut");
+        Assert.Equal(1d, await Changes());
+        var replaced = await Updates(runtime, () => Step(runtime, "Set(varDefaut, \"ab\")"));
+        Assert.Equal("ab", replaced["txtDefaut.Text"]);
+        await runtime.ChangeAsync("txtDefaut");
+        Assert.Equal(1d, await Changes());
+    }
+
     // Lignes d'une galerie par identité : clic dans une ligne (sa suppression), sélection d'une ligne, saisie dans une galerie
     // imbriquée ; seules les lignes et la valeur changée sont envoyées
     [Fact]

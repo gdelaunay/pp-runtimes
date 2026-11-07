@@ -10,7 +10,7 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 
 ## Saisie
 
-`SetProperty`, puis `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). La sortie d'un contrôle de saisie (`TextInput.Text`, `Toggle.Value`, `Checkbox.Checked`, `DatePicker.SelectedDate`…, classiques et modernes) vaut la valeur saisie, sinon son entrée (`Default`, `DefaultDate`). `Reset` efface la saisie. Dans une galerie, la saisie est propre à chaque ligne.
+`SetProperty`, puis `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). La sortie d'un contrôle de saisie (`TextInput.Text`, `Toggle.Value`, `Checkbox.Checked`, `DatePicker.SelectedDate`…, classiques et modernes) vaut la valeur saisie, sinon son entrée (`Default`, `DefaultDate`). Une entrée qui change (variable, enregistrement) remplace la saisie, sans `OnChange`. `Reset` efface la saisie. Depuis une UI : saisie et `OnChange` séparés ; `OnChange` seulement si la sortie a changé depuis le dernier ([fiche](fiche-saisie.md)). Dans une galerie, la saisie est propre à chaque ligne.
 
 ## Listes de choix
 

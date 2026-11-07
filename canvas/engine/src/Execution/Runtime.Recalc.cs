@@ -225,6 +225,7 @@ sealed partial class Runtime
         _settling = true;
         try
         {
+            await SettleInputsAsync();
             if (Verify) await VerifyAsync();
             if (OnUpdate != null || Verify) await PublishAsync();
         }

@@ -29,12 +29,20 @@ sealed partial class Runtime
         ["ModernRadio"] = ("Default", Pick.Record, false), ["ModernTabList"] = ("Default", Pick.Record, true),
     };
 
+    // Entrée d'un contrôle de saisie au moment de la saisie (forme textuelle), par clé de la saisie : l'entrée qui change ensuite
+    // remplace la saisie, sans OnChange (vérifié dans Power Apps : Default changé par l'app)
+    readonly Dictionary<string, string> _entries = new(StringComparer.Ordinal);
+    // Sortie au dernier OnChange venu de l'UI, par clé : OnChange seulement si elle a changé depuis (vérifié dans Power Apps)
+    readonly Dictionary<string, string> _committed = new(StringComparer.Ordinal);
+
     // État des contrôles d'une exécution
     void ResetControls()
     {
         _rows.Clear();
         _selected.Clear();
         _forms.Clear();
+        _entries.Clear();
+        _committed.Clear();
         ResetTimers();
     }
 
@@ -62,12 +70,11 @@ sealed partial class Runtime
         if (property == "Valid" && IsCard(e)) return FormulaValue.New(await CardValidAsync(e));
         if (e.Control != null && Selections.ContainsKey(e.Control) && property is "Selected" or "SelectedItems" or "SelectedText")
             return await SelectionPropertyAsync(e, property, type);
-        if (TryInput(key, out var value)) return Coerce(value, type);
+        if (TryInput(key, out var value)) return Coerce(await InputOrNewEntryAsync(e, property, key, value), type);
         if (Formula(e, property) is { } text)
             return !e.Formulas.ContainsKey(property) && IsConstant(text) ? await ConstantAsync(e, text, type)
                 : Coerce(await EvalAsync(e, text, false, type, rowScope: property != e.Items), type);
-        if (e.Control != null && Inputs.TryGetValue(e.Control, out var io) && io.Output == property && Formula(e, io.Input) is { } initial)
-            return Coerce(await EvalAsync(e, initial, false, null), type);
+        if (await EntryAsync(e, property) is { } entry) return Coerce(entry, type);
         return FormulaValue.NewBlank(type);
     }
 
@@ -86,10 +93,43 @@ sealed partial class Runtime
     {
         var dot = target.IndexOf('.');
         if (dot < 0 || !_elements.TryGetValue(target[..dot], out var e)) return Error($"SetProperty : {target} inconnu", null);
-        var key = await KeyAsync(e, target[(dot + 1)..]);
-        _overrides[key] = value;
-        InputChanged(key);
+        var property = target[(dot + 1)..];
+        await SetInputAsync(e, property, await KeyAsync(e, property), value);
         return await ChangeAsync(e, value);
+    }
+
+    // Valeur de l'entrée qui initialise la sortie d'un contrôle de saisie (Text ← Default), lue dans sa cellule ; null pour une
+    // autre propriété
+    async Task<FormulaValue?> EntryAsync(Element e, string property)
+    {
+        if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || io.Output != property || Formula(e, io.Input) is not { } text) return null;
+        return PropertyType(e, io.Input) is { } type ? await PropertyAsync(e, io.Input, type) : await EvalAsync(e, text, false, null);
+    }
+
+    // Valeur saisie, avec l'entrée du moment
+    async Task SetInputAsync(Element e, string property, string key, FormulaValue value)
+    {
+        _overrides[key] = value;
+        if (await EntryAsync(e, property) is { } entry) _entries[key] = Canonical(entry);
+        else _entries.Remove(key);
+        InputChanged(key);
+    }
+
+    // Valeur saisie, sauf si l'entrée a changé depuis la saisie : l'entrée, et la saisie est effacée
+    async Task<FormulaValue> InputOrNewEntryAsync(Element e, string property, string key, FormulaValue input)
+    {
+        if (!_entries.TryGetValue(key, out var then) || await EntryAsync(e, property) is not { } now) return input;
+        if (Canonical(now) == then) return input;
+        if (!_fresh) RemoveInput(key);
+        return now;
+    }
+
+    // Fin d'une action : saisies dont l'entrée a changé remplacées, même si rien ne les lit
+    async Task SettleInputsAsync()
+    {
+        foreach (var key in _entries.Keys.ToList())
+            if (Target(key, withProperty: true) is { } t && PropertyType(t.Element, t.Property) is { } type)
+                await InRowsAsync(t.Rows, t.Instances, () => PropertyAsync(t.Element, t.Property, type));
     }
 
     // OnChange, puis OnCheck / OnUncheck pour une valeur booléenne
@@ -126,11 +166,15 @@ sealed partial class Runtime
     // Saisies retirées (clé « instance/contrôle.propriété… »)
     void RemoveInputs(Func<string, bool> match)
     {
-        foreach (var key in _overrides.Keys.Where(match).ToList())
-        {
-            _overrides.Remove(key);
-            InputChanged(key);
-        }
+        foreach (var key in _overrides.Keys.Where(match).ToList()) RemoveInput(key);
+    }
+
+    void RemoveInput(string key)
+    {
+        _overrides.Remove(key);
+        _entries.Remove(key);
+        _committed.Remove(key);
+        InputChanged(key);
     }
 
     // ---- Listes de choix ----

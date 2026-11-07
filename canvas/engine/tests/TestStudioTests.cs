@@ -34,6 +34,7 @@ public class TestStudioTests
         { "Runtime", "Contrôles du modèle dans Selected", "Passed" },
         { "Runtime", "Remove et Patch d'une collection avec Selected", "Passed" },
         { "Runtime", "Collect et Update d'une collection avec Selected", "Passed" },
+        { "Runtime", "Entrée changée après une saisie", "Passed" },
         { "Runtime", "Entrées, sortie et InputFunction par instance", "Passed" },
         { "Runtime", "OutputFunction", "Passed" },
         { "Runtime", "Action et Event", "Passed" },

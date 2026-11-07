@@ -16,7 +16,7 @@ Comportement des contrôles : saisie, listes de choix, galeries, formulaires, co
 
 Table `Inputs` : contrôle (type catalogue) → (sortie, entrée qui l'initialise). Ex. `ModernTextInput` : `Text` ← `Default` ; `ModernDatePicker` : `SelectedDate` ← `DefaultDate`. La sortie vaut la valeur saisie (`_overrides`), sinon la formule de l'entrée.
 
-`SetPropertyAsync("Ctrl.Prop", v)` : range la valeur saisie, puis joue `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). `ResetControl` : efface les saisies du contrôle ; galerie : sélection par défaut ; timer : arrêt, `Value` à 0.
+`SetPropertyAsync("Ctrl.Prop", v)` : range la valeur saisie (`SetInputAsync`), puis joue `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). Une saisie garde l'entrée du moment (`_entries`) : si l'entrée a changé, la sortie vaut l'entrée et la saisie est effacée (`InputOrNewEntryAsync`, à la lecture, et en fin d'action pour toutes les saisies : `SettleInputsAsync`). `OnChange` venu de l'UI (`ChangeAsync`) : seulement si la sortie diffère de celle du dernier `OnChange` (`_committed`), sinon de l'entrée. `ResetControl` : efface les saisies du contrôle ; galerie : sélection par défaut ; timer : arrêt, `Value` à 0.
 
 **Clé d'une saisie** (`KeyAsync`, aussi clé d'une cellule : [runtime](runtime.md#réactivité)) : `Contrôle.Propriété`, suffixée de l'identité des lignes des galeries qui l'englobent (`RowId` : `#@3`, `#pptst_ppprojetid=<guid>`, `#@3#@1` en galeries imbriquées ; une saisie suit son enregistrement ; propriété d'une galerie hors de ses lignes : celles des galeries externes seulement), préfixée de l'instance pour un contrôle interne d'un composant.
 

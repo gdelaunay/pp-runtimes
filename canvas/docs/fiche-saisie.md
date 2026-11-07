@@ -45,4 +45,6 @@ Environnement **Développement** (`https://dev-gd.crm12.dynamics.com`, profil PA
 | 10 | Ouvrir l'écran de la galerie, sans défiler | `lblCompteG` : 500, 100, autre ? | **500 / 500** dès l'ouverture (collection locale) |
 | 11 | Défiler `galGrand` jusqu'en bas, lentement | Les lignes arrivent par paquets (indicateur de chargement) ? `lblCompteG` à la fin ? | Défilement fluide jusqu'à la ligne 500, **pas de paquets ni d'indicateur** ; `lblCompteG` **500 / 500 du début à la fin**. Table Dataverse > 100 lignes : non testé (la table n'a que 3 lignes) |
 
+Reproduit par le runtime : cas « Entrée changée après une saisie » de l'app de test Runtime (cas 7 à 9) et `RecalcTests.ChangeOnlyWhenChanged` (cas 2). Cas 1 à 6 : règles d'envoi du front ([protocole](../frontend/protocol.md#ce-que-lui-doit-faire)). Cas 10 et 11 : la fenêtre des galeries n'est qu'un affichage, l'app voit toutes les lignes.
+
 Cas 10 et 11 avec une collection ; si une table Dataverse de plus de 100 lignes est à portée, refaire avec elle (`Items` : la table) : Power Apps pagine les sources déléguées.

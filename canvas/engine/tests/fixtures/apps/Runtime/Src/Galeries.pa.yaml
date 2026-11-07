@@ -19,6 +19,11 @@ Screens:
                 Control: Classic/Button
                 Properties:
                   OnSelect: =Remove(colItems, ThisItem)
+      - txtDefaut:
+          Control: Classic/TextInput
+          Properties:
+            Default: =varDefaut
+            OnChange: =Set(nChange, nChange + 1)
       - btnPanier:
           Control: Classic/Button
           Properties:

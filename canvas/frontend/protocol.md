@@ -105,8 +105,18 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 
 - **Appliquer un message en une fois** (une frame) : arbre, lignes, puis valeurs.
 - **Lignes** : `rows` fait foi. Une ligne absente de la liste disparaît, avec ses valeurs ; une ligne déplacée garde les siennes (mêmes clés).
-- **Fenêtre** : seules les lignes de la fenêtre ont des valeurs (les 50 premières par défaut). Au défilement, envoyer `viewport` : les valeurs des lignes entrées arrivent dans la réponse.
-- **Saisie** : envoyer `input` selon `TriggerOutput` (moderne) ou `DelayOutput` (classique), reçus comme les autres propriétés, et `change` quand la saisie est validée. Règles exactes : [fiche saisie](../docs/fiche-saisie.md), en cours de relevé.
+- **Fenêtre** : seules les lignes de la fenêtre ont des valeurs (les 50 premières par défaut). Au défilement, envoyer `viewport` : les valeurs des lignes entrées arrivent dans la réponse. La fenêtre ne concerne que l'affichage : pour l'app, toutes les lignes sont chargées (`AllItemsCount` : 500 pour une collection de 500 lignes, relevé dans Studio), le défilement doit rester fluide, sans indicateur de chargement.
+- **Saisie** (relevé dans Studio : [fiche saisie](../docs/fiche-saisie.md)) : `TriggerOutput` (moderne) et `DelayOutput` (classique) arrivent comme les autres propriétés.
+
+  | Contrôle | `input` | `change` |
+  |---|---|---|
+  | classique, `DelayOutput` faux | à chaque frappe | à Entrée et à la sortie du champ |
+  | classique, `DelayOutput` vrai | après une pause de frappe (~0,5 s) | à Entrée et à la sortie du champ |
+  | moderne, `TriggerOutput.Keypress` | à chaque frappe | à la sortie du champ |
+  | moderne, `TriggerOutput.Delayed` | après une pause de frappe (~1 s) | à la sortie du champ |
+  | moderne, `TriggerOutput.FocusOut` | à la sortie du champ (Entrée ne compte pas) | à la sortie du champ |
+
+  Le runtime ne joue `OnChange` que si la sortie a changé depuis le dernier `OnChange` (ou depuis l'entrée) : `change` peut partir à chaque Entrée et chaque sortie. Une entrée (`Default`) changée par l'app remplace la saisie, sans `OnChange` ; la nouvelle valeur arrive dans `props`.
 - **Champ qui a le focus** : il garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un message dont l'`ack` est antérieur à son dernier `seq` (sinon le texte saute pendant la frappe).
 - **Pas d'affichage anticipé** : un clic n'a d'effet qu'à la réponse ; le moteur est la seule source de l'état.
 - `busy` : indicateur de chargement ; `error` : à journaliser (console).

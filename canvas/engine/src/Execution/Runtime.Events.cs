@@ -15,22 +15,31 @@ sealed partial class Runtime
     // Saisie seule, sans OnChange (frappe dans un champ)
     public Task<string?> InputAsync(string target, FormulaValue value) => ActAsync(target, true, async (e, property) =>
     {
-        if (!_types.Globals.TryLookupSlot(e.Symbol, out var slot) || _types.Globals.GetTypeFromSlot(slot) is not RecordType type
-            || !type.FieldNames.Contains(property)) return Error($"{target} : propriété inconnue", null);
-        var key = await KeyAsync(e, property);
-        _overrides[key] = Coerce(FromInput(value, type.GetFieldType(property)), type.GetFieldType(property));
-        InputChanged(key);
+        if (PropertyType(e, property) is not { } type) return Error($"{target} : propriété inconnue", null);
+        await SetInputAsync(e, property, await KeyAsync(e, property), Coerce(FromInput(value, type), type));
         return FormulaValue.New(true);
     });
 
-    // Saisie validée : OnChange (OnCheck / OnUncheck pour une sortie booléenne)
+    // Saisie validée (Entrée, sortie du champ) : OnChange (OnCheck / OnUncheck pour une sortie booléenne), seulement si la sortie
+    // a changé depuis le dernier OnChange, ou depuis l'entrée (vérifié dans Power Apps)
     public Task<string?> ChangeAsync(string target) => ActAsync(target, false, async (e, _) =>
     {
-        var value = e.Control != null && Inputs.TryGetValue(e.Control, out var io) && _types.Globals.TryLookupSlot(e.Symbol, out var slot)
-            && _types.Globals.GetTypeFromSlot(slot) is RecordType type && type.FieldNames.Contains(io.Output)
-            ? await PropertyAsync(e, io.Output, type.GetFieldType(io.Output)) : FormulaValue.NewBlank();
+        if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || PropertyType(e, io.Output) is not { } type)
+            return await ChangeAsync(e, FormulaValue.NewBlank());
+        var key = await KeyAsync(e, io.Output);
+        var value = await PropertyAsync(e, io.Output, type);
+        var text = Canonical(value);
+        var last = _committed.TryGetValue(key, out var committed) ? committed
+            : await EntryAsync(e, io.Output) is { } entry ? Canonical(Coerce(entry, type)) : null;
+        if (text == last) return FormulaValue.New(true);
+        _committed[key] = text;
         return await ChangeAsync(e, value);
     });
+
+    // Type d'une propriété lisible de l'élément ; null si elle n'existe pas
+    FormulaType? PropertyType(Element e, string property) =>
+        _types.Globals.TryLookupSlot(e.Symbol, out var slot) && _types.Globals.GetTypeFromSlot(slot) is RecordType type && type.FieldNames.Contains(property)
+            ? type.GetFieldType(property) : null;
 
     // Clic : OnSelect du contrôle, qui sélectionne sa ligne ; galerie : sélectionne la ligne, puis son OnSelect
     public Task<string?> SelectAsync(string target) => ActAsync(target, false, (e, _) => SelectAsync(e, null, null));

@@ -76,6 +76,17 @@ Cases:
       - Assert(galItems.Selected.txtSaisie.Text = "z" && First(colPanier).txtSaisie.Text = "y", First(colPanier).txtSaisie.Text)
       - |-
         Assert(!IsError(Update(colItems, galItems.Selected, {Id: 3, Nom: "C2"})) && IsBlank(LookUp(colItems, Nom = "C2")))
+  - Name: Entrée changée après une saisie
+    Steps:
+      - SetProperty(txtDefaut.Text, "x")
+      - Set(varDefaut, "ab")
+      - Assert(txtDefaut.Text = "ab", txtDefaut.Text)
+      - Set(varDefaut, "a")
+      - Assert(txtDefaut.Text = "a", txtDefaut.Text)
+      - SetProperty(txtDefaut.Text, "y")
+      - Set(varDefaut, "b")
+      - Set(varDefaut, "a")
+      - Assert(txtDefaut.Text = "a", txtDefaut.Text)
   - Name: Formulaire en modification
     Steps:
       - Select(galTaches, 2)
