@@ -1,6 +1,6 @@
 # Frontend d'HyperpowerApps (plan — idée, rien de codé)
 
-> Note de conception, à lire comme une **exploration**. Aucun frontend n'existe. Elle prolonge la [roadmap](../ROADMAP.md) du moteur d'exécution et suppose ses acquis : le callback `onUpdate` du runtime comme source de vérité (`Runtime.OnUpdate`, fait : [réactivité](../docs/engine/runtime.md#réactivité)), les fonctions canvas à effets (en grande partie faites). Ce qui suit **ne vaut que pour une MVP moderne** ; les contrôles *classiques* de Power Apps ne sont pas Fluent et sortent du cadre assumé ici.
+> Note de conception, à lire comme une **exploration**. Aucun frontend n'existe. Elle prolonge la [roadmap](../ROADMAP.md) du moteur d'exécution et suppose ses acquis : le callback `onUpdate` du runtime comme source de vérité (`Runtime.OnUpdate`, fait : [réactivité](../docs/engine/runtime.md#réactivité)), les fonctions canvas à effets (en grande partie faites). Ce qui suit vise d'abord les contrôles modernes (Fluent) ; les classiques suivent, voir *Limites*.
 
 ## Le point qui rend le frontend bon marché (et les limites)
 
@@ -12,7 +12,7 @@ Deux faits, vérifiés en lisant l'écosystème Fluent, pas en le réinventant :
 **Le frontend est le morceau le moins risqué du projet.** La difficulté reste la pile d'exécution (réactivité, fonctions à effets, délégation : voir la [roadmap](../ROADMAP.md)). Le « joli » est presque gratuit — d'où la stratégie : valider le dur d'abord (le test runner sans rendu, fait), et le frontend quand le modèle d'état est prouvé.
 
 **Limites à poser franchement :**
-- *Périmètre* : contrôles modernes uniquement. Une app en contrôles classiques ou avec des composants PCF custom ne se rendra pas fidèlement. C'est une frontière de scope, pas un bug.
+- *Périmètre* : les composants PCF custom ne se rendront pas fidèlement. C'est une frontière de scope, pas un bug.
 - *Contrôles classiques, plus tard* : dans le player, ils sont écrits en [WinJS](https://github.com/winjs/winjs) (MIT, archivé), propriétés réactives (`getValue`/`setValue`, un `onChangeX` par propriété ; voir [références](../docs/references.md#player-power-apps-observé)). WinJS sert de référence de comportement, pas de dépendance : réimplémenter le petit sous-ensemble utilisé (rectangle, label, bouton, saisie, galerie, icône, image…), propriétés tirées du catalogue de `reference/`.
 - *Ce qui n'est PAS offert* : la **sémantique runtime** — focus, sélection de ligne de galerie, état d'un contrôle après `Reset`, navigation d'écran, délégation sur les vraies données. Ces comportements ne viennent pas de Fluent, ils viennent du moteur et de l'orchestration. Le rendu cache la difficulté, il ne la supprime pas.
 

@@ -30,7 +30,7 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 1. **Base locale** à la place de Dataverse : DataWorld, service à part compatible avec la Web API ([database](../database/docs/database.md)), visé par `--dataverse http://localhost:5555`, sans jeton en local. Fait, `pp data` compris.
 2. **Réactivité** : dépendances suivies par le runtime (`SetFormula` de `RecalcEngine` ne connaît que des noms de premier niveau, sans ligne de galerie ni instance de composant, ni l'état des contrôles) ; quand une UI écoute, `onUpdate` pour chaque valeur changée de l'écran courant après une action. Fait ([runtime](docs/engine/runtime.md#réactivité)).
 3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket vers l'UI.
-4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
+4. **Frontend** : contrôles modernes sur Fluent d'abord, puis classiques réimplémentés d'après WinJS ([plan](frontend/README.md)).
 5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
 
 Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, sans les paquets Power Fx prévus pour : `Microsoft.PowerFx.Dataverse` (dernière version 1.3.2, mai 2025) est construit contre Power Fx 1.3.1 et ne se charge pas avec 1.8.1 (`DataverseDelegationParameters` : `TypeLoadException`), dépend des internes du moteur et passe par le SDK, pas par la Web API ; `Microsoft.PowerFx.Connectors` part de la description OpenAPI d'un connecteur, alors que l'app ne porte que sa WADL (celle de Studio). Power Fx 1.8.1 fournit l'abstraction de délégation (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture des formules en requêtes : elle est écrite dans le runtime (`Runtime.Delegation`), et servira aussi aux autres sources.
@@ -64,7 +64,7 @@ Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 
 - **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort. La sémantique de chaque source (casse, accents, colonnes vides, tri) est relevée en direct, par `DataverseTests`, `SharePointTests` et `TabularTests`, à étendre avec chaque nouvelle fonction déléguée.
 - **Réponses simulées** : vérifiées d'après les types de la WADL, pas d'après le comportement du service (champs remplis, erreurs) : un test en direct (`--env`) reste la référence.
-- **Rendu limité aux contrôles modernes** : les contrôles classiques ne sont pas Fluent, et une app qui en utilise se rendra mal. C'est une limite de périmètre assumée, qui borne la parité avec Power Apps. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
+- **Rendu des contrôles classiques** : sans Fluent, réimplémentés d'après WinJS ; la fidélité visuelle (styles, tailles, comportements du player) est à vérifier contrôle par contrôle contre Studio. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
 
 ## Et autour (prospectif)
 
