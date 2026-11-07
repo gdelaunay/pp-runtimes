@@ -1,0 +1,77 @@
+# Tables
+
+Tables typées (Dataverse, connecteurs tabulaires) et collections : valeurs, cache, écritures, contraintes, lookups et relations, erreurs d'écriture. Parties de `Runtime` (`partial`). Les lignes viennent d'un [store](stores.md) ; les lectures déléguées : [delegation](delegation.md). [Retour](../engine.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `Execution/Runtime.Data.cs` | table typée : `SourceTable`, lookups, relations, conversions, contraintes, `Validate`, `Defaults`, `Relate` |
+| `Execution/Runtime.Tables.cs` | `Remove`, `RemoveIf`, `UpdateIf`, `Update`, `GroupBy`, `Ungroup`, `Collection` |
+| `Execution/Runtime.Functions.cs` | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` |
+
+## Création
+
+`DataTable(nom, type)` (au `Reset`) : source avec clé primaire → `store = RunContext.Store(source)` ou `MemoryStore` sur les données de test (propriétaire : `EntraObjectId` de `User()`), puis `SourceTable` sur `store.Read()`. Sans clé : `SourceTable` sans store (cache seul).
+
+Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoire.
+
+## SourceTable
+
+`TableValue` qui garde ses lignes (`Current`) en cache, comme Power Apps entre deux `Refresh`.
+
+- **Écriture** : dans le store, puis dans le cache. `PatchCoreAsync`, `AppendAsync`, `RemoveAsync`. Le moteur copie la table avant chaque modification et range la copie dans sa variable : la copie garde le store. `Detach()` (`Stored`, utilisé par `Set` / `UpdateContext`) : copie sans store.
+- **Ligne retrouvée** (`IndexOf`) : par clé primaire, sinon par ses champs de valeur simple (la comparaison du moteur échoue sur les colonnes image, fichier, relations).
+- **Patch** : record de base sans clé (`Patch(T, Defaults(T), …)`) : ajout. Clé jamais modifiée. Ligne hors cache (requête déléguée) : écrite par sa clé.
+- **`Refresh`** : relit le store. **`Clear`, `ClearCollect`** : refusés.
+- **Lecture déléguée** : `QueryAsync(TableQuery)`, `AggregateAsync(...)` : lignes lues dans le store hors du cache. Aucune valeur : vide, ou division par zéro pour une moyenne.
+- Écriture refusée par le store (`RejectedException`) : `ErrorValue` `ErrorKind.Sync` (`Write`).
+
+## Conversions
+
+- `Row(source, ligne, type)` : ligne du store → record du type de la table. `Field` : relation 1-N = lignes de la table liée dont un lookup vise la ligne (`RelatedTable`) ; lookup = `LinkedRecord`.
+- `Value(column, valeur, type)` : valeur du store → valeur Power Fx. Lookup vers une table absente ou plusieurs (propriétaire) : renseigné, sans champs lus.
+- `Raw(source, record)` : record → ligne du store ; colonnes stockées présentes, vide en `null`, nom ou nom d'affichage du champ. Lookup multi-tables : jamais écrit. Record / table (choix, personne) : champs renseignés.
+- `LinkedRecord` : ligne visée relue à chaque accès ; sa clé seule si supprimée. `RelatedTable` : lignes de la table liée (`Source`, `Target`, `Lookup`). `Lazy` / `RecordView` : conversion au type à la lecture de chaque champ (profondeur bornée par `Types.LinkDepth`, une conversion immédiate suivrait les relations sans fin).
+
+## Contraintes
+
+| Contrôle | Quand | Erreur |
+|---|---|---|
+| texte > `MaxLength` | écriture | `ConstraintViolated`, `Column` renseignée |
+| colonne requise vide | ajout dans une table de connecteur tabulaire (même avec valeur par défaut SQL Server) | `MissingRequired` |
+| colonne requise vide, clé | `Update` d'une table Dataverse | `MissingRequired` ; clé renseignée : `GeneratedValue` |
+
+`Validate(T, "colonne", valeur)` et `Validate(T, ligne, changements)` : `Violation` vérifie dans l'ordre `Required` (vide ; `""` est renseigné), `MaxLength`, `MinValue`, `MaxValue`, avec les messages de Studio. Forme record : chaque colonne des changements, dans l'ordre des noms logiques. Collection : toujours vide.
+
+`Defaults(T)` : record de la forme de `T`, valeurs par défaut du `.msapr`, vide sinon.
+
+## Relations
+
+`Relate(relation, ligne)` / `Unrelate` : sur une `RelatedTable`, le lookup (`ReferencingAttribute`) de la ligne visée dans la table liée est mis à la ligne de la relation, ou vidé (`Unrelate`, seulement s'il vise cette ligne). Introuvable ou hors relation : `NotFound`, rien de changé. N-N non pris en charge.
+
+## Modifications
+
+`Runtime.Tables` : conditions et changements évalués sur toutes les lignes avant la première écriture ; les écritures passent par la table.
+
+- `Remove(T, lignes…)`, `Remove(T, table)`, `RemoveFlags.All` (toutes les copies, collections). Ligne introuvable : `NotFound`, les précédentes restent retirées. Remplace celui du moteur.
+- `RemoveIf(T, c…)` : lignes dont toutes les conditions sont vraies.
+- `UpdateIf(T, c, changements, …)` : changements de la première condition vraie, évalués dans la ligne ; chaque ligne écrite même après un échec ; erreurs de toutes les lignes.
+- `Update(T, ancienne, nouvelle, RemoveFlags.All?)` : ligne remplacée en entier, colonnes absentes vides.
+- `GroupBy(T, c…, g)` : une ligne par valeur distincte (comparées par `Same`), ordre de première apparition ; `Ungroup(T, g)` : une ligne par ligne de `g`, colonnes de `T` prioritaires.
+- `Collection` : ligne visée retrouvée par `Same` (colonnes table ignorées : le moteur échoue dessus) ; `Remove` retire la première copie, toutes avec `All`.
+- `InRow(argument, ligne)` : évalue un argument `L` ([typing](typing.md#canvaslibrary)) dans la ligne.
+
+## Erreurs d'écriture
+
+- `__Track("T", "Patch", expr)` (réécriture de `Patch`, `Collect`, `Update`, `UpdateIf` sur une table) reçoit l'erreur de l'écriture au lieu de la propager, et la note.
+- `Rejection(Column, Record)` attachée à chaque erreur (`_rejections`) ; `Rejected(...)` fabrique l'`ErrorValue`.
+- `_sourceErrors[table]` : erreurs gardées par ligne. Un échec remplace celles de sa ligne et ajoute les siennes (une par colonne ou ligne rejetée) ; une écriture réussie efface celles de sa ligne. Collections : aucune erreur de source.
+- `Errors(T, record?)` : table `Record`, `Column` (nom Web API), `Message`, `Error`. `Revert` les efface. Le `Remove` d'une ligne introuvable n'y figure pas.
+- `DataSourceInfo(T, info, colonne)` : `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies ; collections : tout permis. `RecordInfo` : vrai sur une ligne Dataverse, faux sur un record vide, erreur ailleurs.
+
+## Étendre
+
+- Nouvelle contrainte vérifiée à l'écriture : `Runtime.Data` (près de `TooLong`), et `Violation` pour `Validate`.
+- Nouveau type de colonne : `Row` / `Value` / `Raw`, et les [stores](stores.md).
+- Nouvelle fonction de modification : `Runtime.Tables`, signature dans `CanvasLibrary` (argument `M`), réécriture `__Track` si les erreurs doivent être notées.

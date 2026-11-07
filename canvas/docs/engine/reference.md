@@ -1,0 +1,65 @@
+# Catalogue des contrôles
+
+Types et valeurs par défaut des propriétés de chaque contrôle canvas : ce que `Loading` ([loading](loading.md#catalog)) utilise pour typer une app. [Retour](../engine.md)
+
+## Fichiers
+
+| Fichier | Contenu | Origine |
+|---|---|---|
+| `reference/controls.json` | 113 contrôles (60 Classic, 28 React = modernes, 9 FluentV9, 16 MixedReality) | généré par pp-toolkit depuis Studio |
+| `reference/app-screen.json` | `App` et `Screen` | écrit à la main (pp-toolkit) |
+
+Les deux sont embarqués dans l'assembly (`EmbeddedResource`, nom logique `reference/<fichier>`) et lus par `Catalog`. Ce sont des **copies** de `pp-toolkit/reference/controls/` (`controls.json`, `app-screen.json`) : le runtime ne les génère pas.
+
+## Origine
+
+- **`controls.json`** : sorties de `describe_control` du serveur MCP `canvas-authoring` de Studio (une par contrôle, `raw/*.md` dans pp-toolkit), parsées par `scripts/controls-parse.mjs`. Version : la dernière proposée par Studio à l'extraction. Descriptions dans la langue de Studio (français).
+- **`app-screen.json`** : le MCP ne décrit ni `App` ni `Screen`. Noms des propriétés vérifiés par `compile_canvas` (toute autre propriété : « Unknown property ») ; types, enums et descriptions de la doc officielle (`object-app.md`, `control-screen.md`) ; propriété sans type : non documentée. La clé `_source` du fichier le rappelle.
+- Dans le dépôt, un instantané de pp-toolkit se trouve dans `_upstream/pp-toolkit/` ; ses `reference/controls/README.md` et `scripts/controls-*.mjs` font foi pour la génération.
+
+## Format
+
+`controls.json` : objet `nom du contrôle → définition`.
+
+| Clé | Sens | Lue par le runtime |
+|---|---|---|
+| `name` | nom du contrôle (`Button`, `Classic/TextInput`, `ModernTextInput`…) | oui |
+| `nesting.replicates` | le contrôle réplique ses enfants (galerie, formulaire) : ouvre une portée `ThisItem` | oui |
+| `inputs` | propriétés d'entrée | oui |
+| `outputs` | propriétés de sortie | oui |
+| `variantInputs.<variante>` | entrées propres à une variante | oui |
+| `autoLayoutInputs`, `gridLayoutInputs` | entrées d'un enfant de `GroupContainer` (disposition automatique, grille) | oui |
+| `family`, `variant`, `layout`, `nesting.supports` / `yamlChildren` / `componentDescendants` | | non |
+
+Une propriété : `type` (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Date`, `Image`, `Enum`, `Behavior`, `Formulas`, `Record`, `Table`…), `default` (formule), `enum` (nom) et `values`. Autres clés (`required`, `description`) : ignorées.
+
+`app-screen.json` : mêmes définitions sous les clés `App` et `Screen` (`inputs`, `outputs`), plus `_source`.
+
+## Usage par le moteur
+
+- `Catalog.Controls` : par nom, insensible à la casse. `AppLoader` y cherche le type d'un contrôle (`Control` sans `@version`).
+- Types des propriétés lisibles (`Props`), formules par défaut (`Defaults`), enums (`Catalog.Enums()` → `AppTypes`).
+- Un contrôle absent du catalogue : `Control = null`, élément opaque.
+- Comportements spécifiques à un contrôle (saisie, listes de choix) : tables `Inputs` et `Selections` de `Runtime.Controls` ([controls](controls.md)), pas le catalogue.
+
+## Limites du catalogue
+
+- `variant.filtered` (pp-toolkit) : liste de variantes réduite par Microsoft à celles « attendues pour les agents » ; d'autres existent. Exception : la galerie, complétée avec les 14 variantes `BrowseLayout_…_ver5.0` relevées dans Studio.
+- Composants (`Component`, `CodeComponent`) : non décrits.
+
+## Mettre à jour
+
+La génération se fait dans pp-toolkit (prérequis : SDK .NET 10 via `dnx`, une app ouverte dans Studio avec la coédition activée) :
+
+```
+node scripts/controls-dump.mjs <environment_id> <app_id> [login_hint]   # ~5 min, écrit raw/
+node scripts/controls-parse.mjs                                         # raw/ → controls.json
+```
+
+Puis copier `controls.json` (et `app-screen.json` s'il a changé) dans `canvas/reference/`. Vérifier avec `dotnet test engine` : les tests de chargement et de typage dépendent du catalogue.
+
+## Étendre
+
+- Propriété manquante ou mal typée sur un contrôle : corriger à la source (pp-toolkit), pas dans la copie.
+- Propriété de `App` ou `Screen` : `app-screen.json` (pp-toolkit).
+- Contrôle absent : le régénérer ; sinon il reste opaque.

@@ -1,0 +1,163 @@
+# Ce que le runtime prend en charge
+
+Comportements reproduits, par thème, avec leurs limites. Chaque comportement a été relevé dans la doc Microsoft ou vérifié dans Power Apps. Implémentation : [engine](engine.md). [Retour](README.md)
+
+Hors de ces thèmes : une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur ; une fonction canvas non listée donne « non pris en charge par le runtime ».
+
+## Sommaire
+
+[Saisie](#saisie) · [Listes de choix](#listes-de-choix) · [Galeries](#galeries) · [Formulaires](#formulaires) · [Composants](#composants) · [Timers](#timers) · [Navigation et app](#navigation-et-app) · [Tables](#tables) · [Délégation](#délégation) · [Connecteurs tabulaires](#connecteurs-tabulaires) · [Connecteurs](#connecteurs) · [Fonctions](#fonctions) · [Test Studio](#test-studio) · [Moteur Power Fx](#moteur-power-fx)
+
+## Saisie
+
+`SetProperty`, puis `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). La sortie d'un contrôle de saisie (`TextInput.Text`, `Toggle.Value`, `Checkbox.Checked`, `DatePicker.SelectedDate`…, classiques et modernes) vaut la valeur saisie, sinon son entrée (`Default`, `DefaultDate`). `Reset` efface la saisie. Dans une galerie, la saisie est propre à chaque ligne.
+
+## Listes de choix
+
+`DropDown`, `ComboBox`, `Radio`, `ListBox`, classiques et modernes, `TabList` : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`), première ligne pour une liste déroulante. `SetProperty(dd.Selected, {…})`.
+
+## Galeries
+
+- `ThisItem` (avec `IsSelected` si la formule s'en sert), `Selected` (ligne choisie, sinon `Default`, sinon la première), `AllItems`, `AllItemsCount`.
+- `Select(galerie, ligne, contrôle?)` sélectionne la ligne et joue le `OnSelect` du contrôle dans cette ligne.
+- Un contrôle lu hors de sa ligne vaut celui de la ligne sélectionnée.
+- Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure ; sélection et saisies de l'intérieure propres à chaque ligne extérieure.
+
+## Formulaires
+
+`ThisItem` des cartes (`Item`, vide en mode New), `Mode`, `DisplayMode`, `Updates` (`Update` de chaque carte, par `DataField`), `Unsaved`, `LastSubmit`, `Error`, `ErrorKind`.
+
+- **Validation** : une carte est invalide si elle est `Required` et que son `Update` est vide. Les contraintes de la colonne ne la rendent pas invalide (dans Studio, le champ de saisie tronque). `Valid` du formulaire : toutes ses cartes.
+- **`SubmitForm`** : formulaire invalide : rien d'écrit, `Error` et `ErrorKind.Validation`, puis `OnFailure`. Sinon `Patch` (mode Edit) ou `Collect` (mode New), puis `OnSuccess` ou `OnFailure` (`ErrorKind.Sync`). Le formulaire passe en Edit sur l'enregistrement soumis. Sans effet en mode View.
+- `NewForm`, `EditForm`, `ViewForm`, `ResetForm`.
+
+## Composants
+
+Composants **locaux** : une formule de la définition s'évalue pour l'instance en cours (`cmpX.Prop` la désigne).
+
+- Entrée : formule de l'instance, sinon `Default` de la définition.
+- `OutputFunction`, `Action` : corps dans la définition. `InputFunction`, `Event` : corps sur l'instance, sinon `Default`.
+- Paramètres en portée ; saisies des contrôles internes propres à chaque instance. `Reset(instance)` efface ces saisies et joue `OnReset`.
+
+**Limite** : composants de bibliothèque non pris en charge (instance opaque).
+
+## Timers
+
+Horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jusqu'à la prochaine échéance des timers de l'écran courant (ceux des autres écrans sont en pause).
+
+- Démarrage (`OnTimerStart`) : l'écran s'affiche avec `AutoStart` ou `Start` vrai, ou `Start` passe à vrai.
+- Échéance (démarrage + `Duration`) : `OnTimerEnd`, puis redémarrage si `Repeat`.
+- `Value` : temps écoulé, relevé à chaque avancée, gardé en fin de cycle et vu par `OnTimerStart` au redémarrage.
+- `Start` à faux fige `Value`, le démarrage suivant reprend ; `Reset` arrête le timer et remet `Value` à 0.
+
+## Navigation et app
+
+`App.OnStart`, écran de départ (`App.StartScreen`, sinon le premier), `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `App.ActiveScreen` (`Name` : son nom), formules nommées de `App.Formulas`, `Self`, `Parent`, `User()` et `Param(nom)` d'après `tests/_runtime.yaml`.
+
+## Tables
+
+Tables **Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1-N).
+
+- Lignes lues dans leur source et gardées en cache, comme Power Apps entre deux `Refresh` (500 lignes au plus, le plafond par défaut). Une écriture est faite dans la source, puis dans le cache.
+- Lookups et relations lus dans l'état courant de la table liée (un `Patch` de la ligne visée s'y voit).
+- Une ligne est retrouvée par sa clé primaire (`Patch`, `Remove`, `SubmitForm`), sinon par ses champs de valeur simple ; clé générée à l'ajout, jamais modifiée ensuite.
+- `Refresh` relit la source. `Set` et `UpdateContext` d'une table : copie détachée. `Clear` et `ClearCollect` refusés (collections seulement).
+- `Patch(T, Defaults(T), {…})` ajoute la ligne.
+- **Contraintes à l'écriture** : texte plus long que la longueur maximale rejeté (`ErrorKind.ConstraintViolated`) ; `Update` sans colonne requise rejeté (voir `Update`).
+
+**Collections** : les lignes visées par `Patch`, `Remove`, `Update`… sont retrouvées par leurs valeurs, colonnes table ignorées (choix multiple, relation).
+
+**Limites**
+- Relations N:N non prises en charge : `ManyToManyRelationships` du `.msapr` ignorés (comme la clé `ManyToMany` des données de test) ; `Relate` / `Unrelate` ne visent que les relations 1-N. Piste : table d'intersection, `database/docs/database.md`.
+- Sur les tables en mémoire, seules sont vérifiées à l'écriture la longueur maximale et les colonnes requises et la clé d'un `Update` (pas `MinValue`, `MaxValue`). En direct, le serveur vérifie le reste, avec son message.
+- Propriétaire (`Owner`) des lignes simulées : l'utilisateur courant (`User()`).
+- Studio ne lit que les colonnes utilisées par l'app : une ligne y a des colonnes vides (propriétaire…) que le runtime remplit.
+- Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite de Power Fx 1.8.1.
+- Composants de bibliothèque, contrôles hors catalogue, sources autres que celles ci-dessus : noms connus, non typés.
+
+## Délégation
+
+Comme Power Apps : ce qui se traduit est exécuté par la source sur toutes ses lignes ; le reste est évalué sur les lignes en cache (500 au plus).
+
+**Dataverse** : `Filter`, `LookUp`, `Search`, `Sort`, `SortByColumns`, `FirstN`, `First`, `CountRows`, `CountIf`, et `Sum`, `Average`, `Min`, `Max` d'une colonne nombre.
+
+- Composition de l'intérieur vers l'extérieur : `FirstN(Sort(Filter(T, …), …), n)` = une requête (`$filter`, `$orderby`, `$top` en direct) ; `Sum(Filter(T, …), Colonne)` = un agrégat (`$apply`).
+- Rien ne se compose après un nombre de lignes fixé (`Filter(FirstN(T, 3), …)`, `Sum(FirstN(T, 3), …)` : sur ces 3 lignes).
+- **Conditions traduisibles** : comparaison d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un lookup : `Projet.'Projet pp' = …`) à une valeur qui ne dépend pas de la ligne, `IsBlank`, `StartsWith`, `in` (texte contenu, liste de valeurs), `And`, `Or`, `Not`. Tri sur une colonne texte, nombre, booléen, date ou guid.
+- **Sémantique de Dataverse** (relevée en direct, reproduite en mémoire) : textes comparés et triés sans tenir compte de la casse ni des accents (`Nom = "elan"` trouve « Élan ») ; colonne vide différente de toute valeur (`<>`), ni inférieure ni supérieure, triée avant les valeurs (après en ordre décroissant).
+- **Comptages et agrégats** : 50 000 lignes au plus, au-delà erreur `ErrorKind.Sync` ; colonne vide ignorée ; sans aucune valeur, 0 ; moyenne d'une colonne entière tronquée.
+- Une ligne obtenue par délégation, hors du cache, s'écrit et se supprime par sa clé.
+
+**Connecteurs tabulaires** : `Filter`, `LookUp`, `Search`, `Sort`, `SortByColumns`, `FirstN`, `First`, et `Sum`, `Average`, `Min`, `Max`, avec les fonctions de filtre (`eq`, `startswith`, `contains`, `and`…), les agrégats (`sum`, `average`… : SQL Server, `$apply`) et les tris que Studio a enregistrés pour la table et chaque colonne.
+- Une source sans `and` (Excel) n'accepte qu'une condition par requête.
+- `IsBlank`, `CountRows`, `CountIf` évalués sur les 500 premières lignes ; la comparaison à `Blank()` est déléguée (`eq null`).
+- **Sémantique de SharePoint, SQL Server, Excel** : textes comparés sans tenir compte de la casse mais **avec** les accents (`cr96f_marque = "Elan"` ne trouve pas « Élan »), triés sans tenir compte ni de l'une ni des autres ; colonnes vides comme Dataverse ; agrégat sans valeur : 0.
+
+**Limites** : `CountRows` d'une table entière de plus de 50 000 lignes en erreur (Power Apps lit un nombre approché mis en cache par Dataverse) ; agrégat d'un calcul (`Sum(T, Prix * Quantité)`) ou d'une date, `ShowColumns` / `AddColumns` sur une requête déléguée, tri sur un choix ou un lookup, `in` sur un choix multiple : évalués sur les 500 lignes en cache.
+
+## Connecteurs tabulaires
+
+Listes SharePoint, tables SQL Server, tableaux Excel. Schéma, noms d'affichage, capacités de délégation et adresse sont ceux que Studio enregistre dans le `.msapr` (OData v3 pour SharePoint, v4 pour SQL Server et Excel).
+
+- **Types** : texte, nombre, date, date-heure (SQL Server : sans fuseau, relue telle quelle), booléen. Choix, personne, image et recherche de SharePoint en records (`ThisItem.cr96f_moteur.Value`) ; choix et personnes multiples en tables (`Concat(ThisItem.Test_x002d_choix, Value, ", ")`). Un tableau Excel est tout en texte, comme le connecteur le lit.
+- **Clé** : générée par la source (`ID` de SharePoint, identité SQL Server, `__PowerAppsId__` d'Excel), ou colonne choisie d'un tableau Excel (`PkColumnName`, requise à l'ajout). Colonnes système en lecture seule.
+- **Écriture** : ajout rejeté si une colonne requise est vide (`ErrorKind.MissingRequired`), même avec une valeur par défaut SQL Server (`NOT NULL DEFAULT`), comme Studio ; texte trop long : « La valeur ne peut pas compter plus de 100 caractères ».
+- Même sémantique de table que Dataverse (cache, `Refresh`, écritures), sans lookups ni relations.
+
+**Limites**
+- SharePoint : pièces jointes non typées ; `Choices` d'une colonne de liste vide (ses valeurs ne sont pas dans le `.msapr`) ; personne et image écrites telles quelles, sans vérification.
+- Excel en direct : le connecteur relit ses lignes d'un cache quelques secondes après une écriture (une ligne juste ajoutée n'est pas encore lue par une requête déléguée, comme dans Studio) ; un filtre sur une colonne dont le nom contient un espace est refusé par le service (pas en mémoire) ; une colonne du classeur absente du schéma de Studio aussi (« Impossible de faire correspondre les colonnes ») ; date illisible (cellule d'un autre format) lue vide, en erreur dans Studio.
+
+## Connecteurs
+
+Office 365 Users, Outlook…, connecteurs personnalisés, d'après leur description WADL enregistrée dans le `.msapr`. Chaque opération est une fonction de l'espace de noms du connecteur : `'Utilisateursd’Office365'.UserProfileV2(id, {'$select': "mail"})`.
+
+- Paramètres obligatoires en arguments (champs du corps compris : `CreatePost("titre", 1)`), optionnels dans un dernier record (champ inconnu ou de mauvais type refusé au typage), connexion remplie par le runtime.
+- Résultat typé d'après la réponse : record, table, tableau de valeurs en table à une colonne `Value`, objet non typé. Opération sans réponse : `true` (Studio : un booléen « vide », vrai pour `If`, mais `false` en texte, que le moteur ne sait pas représenter).
+- Une opération qui écrit (méthode autre que GET) est réservée aux formules d'action.
+- Appel refusé (réponse simulée `Error`, appel non simulé, erreur du service en direct) : erreur `ErrorKind.Network` avec son message.
+- Réponse lue d'après le type de l'opération : champs absents vides, champs en trop ignorés ; image en data URI.
+
+**Limites**
+- Opérations à corps binaire (envoi d'une photo…) absentes.
+- En direct, la connexion d'un connecteur d'action est la première active de l'environnement pour l'API, parmi celles accessibles au compte. En CI, un utilisateur d'application n'a pas de connexion OAuth.
+
+## Fonctions
+
+Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx](#moteur-power-fx)).
+
+| Fonction | Comportement |
+|---|---|
+| `Set`, `UpdateContext`, `Collect`, `ClearCollect`, `Patch`, `Filter` (plusieurs conditions) | état de l'app |
+| `Select`, `Reset`, `SetProperty`, `SubmitForm`, `NewForm`, `EditForm`, `ViewForm`, `ResetForm` | contrôles |
+| `Navigate`, `Back` | navigation |
+| `Notify` | notification. Une écriture en échec non gérée dans une action est aussi notifiée, avec sa première erreur (« Erreur réseau lors de l'utilisation de la fonction Patch : [Projets pp] … ») ; les autres erreurs ne le sont pas |
+| `Trace`, `Assert` | traces, assertions du cas |
+| `Launch` | noté dans le rapport du cas (`Launches`) |
+| `SaveData`, `LoadData`, `ClearData` | stockage en mémoire, vidé à chaque cas ; `LoadData` ajoute les lignes à la collection, erreur si rien n'est enregistré sous ce nom (sauf 3e argument vrai) |
+| `GroupBy(T, c1…, g)` | une ligne par valeur distincte de `c1…`, ordre de première apparition ; `g` : table des autres colonnes. Colonnes en identifiants, noms d'affichage compris. Une colonne de `g` déjà dans `T` garde la valeur de `T` |
+| `Ungroup(T, g)` | une ligne par ligne de `g` (groupe vide : aucune ligne) |
+| `Remove`, `RemoveIf` | `Remove(T, ligne…)`, `Remove(T, table)`, `RemoveFlags.All` (toutes les copies, collections) ; `RemoveIf(T, conditions…)` |
+| `UpdateIf(T, condition, changements, …)` | changements de la première condition vraie, évalués dans la ligne ; chaque ligne écrite, même après un échec ; erreurs de toutes les lignes |
+| `Update(T, ancienne, nouvelle, RemoveFlags.All?)` | ligne remplacée en entier, colonnes absentes vides. Sur une table Dataverse, toujours rejetée comme dans Studio : colonne requise vide (propriétaire compris, `MissingRequired`) ; clé vide : requise, renseignée : `GeneratedValue` |
+| `Errors(T, record?)` | erreurs des écritures en échec (`Patch`, `Collect`, `Update`, `UpdateIf`, `SubmitForm`) d'une table, gardées par ligne : un échec remplace les erreurs de sa ligne et ajoute les siennes (une par colonne ou ligne rejetée) ; une écriture réussie efface celles de sa ligne. Colonnes : `Record`, `Column` (nom Web API : `pptst_nom`, `_ownerid_value`), `Message`, `Error`. Toujours vide sur une collection. `Remove` d'une ligne introuvable : absent. `Revert` les efface |
+| `Choices(T.Col)` | valeurs du choix |
+| `Defaults(T)` | record de la forme de `T`, valeurs par défaut du `.msapr` (booléen, choix), vide sinon |
+| `DataSourceInfo(T, info, Col)` | `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies. `Required` : colonne exigée (`ApplicationRequired` ou `SystemRequired`, comme la clé et le propriétaire), sauf celles qu'on ne renseigne pas à la création (état) |
+| `Validate(T, "colonne", valeur)`, `Validate(T, ligne, changements)` | vide si valide, sinon le message de Studio pour la première contrainte enfreinte : `Required` (« Le champ « pptst_nom » est obligatoire. » ; `""` est renseigné), `MaxLength`, `MinValue`, `MaxValue`. 2e forme : chaque colonne des changements. Colonne en texte et changements aux noms logiques ; colonne en identifiant et noms d'affichage refusés au typage. Toujours vide sur une collection |
+| `Relate`, `Unrelate` | sur une relation 1-N (`ligne.'Tâches pp'`) : le lookup de la ligne visée est mis à cette ligne, ou vidé (`Unrelate`, seulement s'il vise aujourd'hui la ligne de la relation). Introuvable ou hors relation : `NotFound`, rien de changé |
+| `RecordInfo(ligne, info)` | toujours vrai sur une ligne Dataverse (aussi copiée dans une collection), faux sur un record vide, erreur hors Dataverse |
+| `HashTags` | `#` suivi de lettres, chiffres, `_` ou symboles monétaires, dont au moins une lettre ou un chiffre |
+| `Calendar.*`, `Clock.*` | dans la langue de l'évaluation, celle de `Text` et `Language` : en-US (défaut du moteur, quel que soit le système). `Clock.AmPm` et `AmPmShort` vides avec une horloge sur 24 heures |
+| `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Enable`, `Disable` | sans effet (signaux aux valeurs fixes) |
+| `Concurrent` | arguments évalués dans l'ordre |
+
+**Limites** : `Validate` en forme record : contraintes vérifiées dans l'ordre des noms logiques des changements (Studio : ordre écrit, que le moteur ne garde pas) ; sur une ligne existante, Studio répond toujours « Le champ « Id » est obligatoire. » (colonne interne `{Attachments}`), pas le runtime.
+
+## Test Studio
+
+`OnTestCaseStart`, `OnTestCaseComplete` (son erreur fait échouer le cas), `OnTestSuiteComplete` (son erreur est signalée sur la suite) ; un cas sans étape est ignoré, comme dans Studio. Format des fichiers : [tests](tests.md).
+
+## Moteur Power Fx
+
+Fonctions et sémantique du moteur open source (`Microsoft.PowerFx` 1.8.1), sans réimplémentation : `IsMatch`, `Match`, `MatchAll`, `JSON`, `ParseJSON`, `Distinct`, formules, texte, dates, tables, `Patch` et `Collect` sur collections, etc. Les fonctions que le moteur n'implémente pas sont les fonctions canvas ci-dessus (effets sur l'environnement) ; le rendu des contrôles est le [frontend](../frontend/README.md).

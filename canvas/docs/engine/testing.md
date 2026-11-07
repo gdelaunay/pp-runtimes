@@ -1,0 +1,111 @@
+# Tests et CLI
+
+Lecture de `tests/` d'une app, exécution des suites Test Studio, rapport, CLI. Puis les tests du moteur lui-même. [Retour](../engine.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `Program.cs` | CLI `pp-canvas test` |
+| `Testing/TestLoader.cs` | `tests/*.yaml`, `_app.yaml`, `_runtime.yaml` → `AppTests` |
+| `Testing/TestData.cs` | `tests/data/*` → lignes par table |
+| `Testing/ConnectorData.cs` | `tests/connectors/*.yaml` → `SimulatedConnectors` |
+| `Testing/TestRunner.cs` | exécution des suites et des cas |
+| `Testing/JUnitReport.cs` | rapport JUnit |
+
+## CLI (`Program.cs`)
+
+`pp-canvas test <dossier> [--junit <fichier>] [--env <url> | --dataverse <url>]`. `--env` et `--dataverse` : exclusifs (code 2).
+
+1. `AppLoader.Load`, `TestLoader.Load`.
+2. `--dataverse` : `Dataverse` seul. `RunContext.Store` rend la table Dataverse, `null` pour une source `Tabular` (reste en mémoire) ; connecteurs simulés. Adresse locale : sans jeton (DataWorld, `database/`).
+3. `--env` : `DefaultAzureCredential`, `Dataverse`, puis `Connections` si l'app a des connecteurs ou des tables tabulaires. `RunContext.Store` : `TabularStore` pour une source `Tabular`, sinon `dataverse.Store` ; `RunContext.Connectors` : `ConnectorClient`.
+4. `TestRunner.RunAsync`, `JUnitReport.Write` si `--junit`.
+5. Sortie console : une ligne par cas (✓, ✗ avec étape et message, `-` ignoré), puis totaux.
+
+Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 2 usage, chargement (`IOException`, `InvalidDataException`, accès, HTTP, authentification).
+
+## AppTests
+
+`AppTests(Properties, Suites, Context)` : `Properties` = `_app.yaml` (`OnTestCaseStart`, `OnTestCaseComplete`, `OnTestSuiteComplete`) ; `Suites` : `TestSuite(Id, Name, Description, Cases)` ; `TestCase(Id, Name, Description, Steps)` ; `TestStep(Description, Formula)` ; `Context` : `RunContext` ([runtime](runtime.md#runcontext)).
+
+`TestLoader.Load` : sans dossier `tests/` : suites vides. Une suite par `*.yaml` (hors `_app` et `_runtime`), clé `Suite` obligatoire ; `Id` à défaut le nom. Étape : formule seule, ou `{ Description, Formula }`. `_runtime.yaml` : clés `User` (`FullName`, `Email`, `Image`, `EntraObjectId`) et `Params`, valeurs simples ; clé inconnue : erreur. Données : `TestData.Load` et `ConnectorData.Load`.
+
+## Données de test
+
+`TestData.Load(appDir, data)` : `tests/data/*.yaml|yml|csv` (fichiers `_…` ignorés), un fichier par table.
+
+- **Table** : clé `Table` du YAML, sinon nom du fichier ; nom, nom logique ou jeu d'entités, sans tenir compte de la casse.
+- **Colonne** : nom dans les formules, nom logique, nom d'affichage, ou nom logique sans préfixe d'éditeur (`Code` → `pptst_code`) (`FindColumn`).
+- **YAML** : `Table` (facultatif), `Records` ; `Id` fixe la clé (GUID Dataverse, nombre pour une liste) ; `ManyToMany` ignoré.
+- **CSV** : séparateur `,` ou `;` (détecté sur l'en-tête), guillemets, UTF-8 avec ou sans BOM ; cellule vide : colonne absente ; `null` : vide.
+- **Conversion** (`Convert`, `Option`, `Fields`) selon `Column.Type` : choix par libellé ou valeur (Oui/Non : aussi `true` / `false`), choix multiple en liste (CSV : `A;C`), date-heure sans fuseau telle quelle, colonne record par `Value` seule ou `{ champ: valeur }`, colonne table en liste de records.
+- **Lookups** : résolus une fois toutes les lignes lues : GUID, valeur du nom principal, ou `{ colonne: valeur }` ; la cible doit être dans les données (une seule ligne).
+- **Clé** : générée si absente (GUID ; liste : numéro suivant le plus grand, dans l'ordre des fichiers).
+- Toutes les erreurs sont levées ensemble : `Données de test invalides :` + une ligne par erreur (fichier, ligne, colonne).
+
+## Réponses simulées
+
+`ConnectorData.Load(appDir, data)` : `tests/connectors/*.yaml` (fichiers `_…` ignorés), un fichier par connecteur : `Connector` (nom dans l'app ou de l'API, défaut : nom du fichier), `Operations` : une opération = un cas ou une liste de cas `{ Args?, Response?, Error? }`. Vérifié d'après la WADL de l'app : opération, paramètres de `Args`, `Response` converti (`Json`) vers le type de la réponse (texte, nombre, booléen, date, record, table ; objet non typé : valeurs devinées). Erreurs levées ensemble.
+
+## TestRunner
+
+`new TestRunner(app, tests)` : `Runtime(app, scripts, context)` où `scripts` = formules des étapes + propriétés de `_app.yaml` (elles participent à l'inférence : `Set` dans une étape). `Locals` : `OnTestCaseComplete` voit `TestCaseResult`, `OnTestSuiteComplete` voit `TestSuiteResult` (champs de la doc Microsoft).
+
+**`RunCaseAsync`** :
+
+1. `Runtime.Reset()`.
+2. Cas sans étape : `Skipped`.
+3. `StartAsync` (échec : `démarrage de l'app : …`), `OnTestCaseStart`, puis chaque étape ; après chacune, `AdvanceTimersAsync`. Arrêt à la première erreur ou au premier `Assert` faux (`Failure`) ; `failedStep` = numéro (1-based).
+4. `OnTestCaseComplete` avec `TestCaseResult` ; son erreur fait échouer un cas qui avait réussi.
+5. `CaseReport(Id, Name, Status, Step, Message, Duration, Traces, Notifications, Launches)`.
+
+**`RunAsync`** : suites dans l'ordre, puis `OnTestSuiteComplete` (erreur : `SuiteReport.Error`).
+
+## JUnitReport
+
+`Write(suites, chemin)` (dossier créé) / `Build`. Une `<testsuite>` par suite, un `<testcase>` par cas (`classname` = suite), `<failure>` (étape et message), `<skipped>`, `<system-out>` (`Trace :`, `Notify :`, `Launch :`). Échec de `OnTestSuiteComplete` : cas `OnTestSuiteComplete` en `<error>`. Caractères interdits en XML 1.0 retirés.
+
+## Tests du moteur
+
+`engine/tests/` (xUnit, `PpCanvas.Tests`). Apps de test : `fixtures/apps/` (`Fixtures.Load`, `Fixtures.Dir`).
+
+| App | Origine / contenu |
+|---|---|
+| `Runtime` | écrite pour le moteur : saisie, collections, navigation, contexte, galeries, formulaires, listes de choix, composants, timers, fonctions canvas |
+| `Donnees` | tables Dataverse et données de test, écritures, `Errors`, `Defaults`, `DataSourceInfo`, `Validate` |
+| `TestStudio` | suites multiples, `_app.yaml` |
+| `Dataverse` | tables et choix, composant de bibliothèque |
+| `Connecteurs` | Office 365 Users, réponses simulées |
+| `ConnecteurPerso` | connecteur personnalisé, réponses simulées |
+| `SharePoint` | liste SharePoint, données de test |
+| `Tabulaire` | SQL Server, Excel, liste SharePoint (choix et personnes multiples, recherche) |
+
+| Fichier de tests | Couvre |
+|---|---|
+| `TestStudioTests` | statut attendu de chaque cas des apps |
+| `LoaderTests` | éléments, tables, choix, erreurs de chargement |
+| `TypingTests` | formules refusées au typage |
+| `TestDataTests` | données de test, erreurs |
+| `ConnectorTests` | connecteurs simulés ; `Live*` en direct (lecture seule) |
+| `DataverseTests` | tables en direct : lecture, écritures, refus, mêmes requêtes que la mémoire |
+| `SharePointTests` | liste ; `DelegationMatchesMemory` en direct |
+| `TabularTests` | SQL Server, Excel, colonnes tableau en direct |
+| `DelegationTests` | 600 lignes en mémoire : filtre, recherche, tri, comptage, agrégats délégués, reste plafonné |
+| `NotificationTests` | notification d'une écriture en échec |
+| `JUnitReportTests` | rapport |
+
+**Tests en direct** : attribut `LiveFact(variable)`, ignorés si la variable est absente.
+
+| Variable | Environnement requis |
+|---|---|
+| `PP_CANVAS_ENV` | tables de `Donnees` (solution `pptst_`) et ligne `DATA-001` |
+| `PP_CANVAS_CONNECTORS_ENV` | connexions actives Office 365 Users et PP Runtime Test API (solution `PPRuntimeTests`) ; liste `test_transformation_Voitures` (SharePoint) ; connexions de l'app `Tabulaire` (SQL Server, Excel) |
+
+Les tests en direct comparent les lignes et agrégats de la source réelle à ceux du `MemoryStore` : ils garantissent que la sémantique en mémoire reste celle de la source.
+
+## Étendre
+
+- Nouveau fichier ou clé dans `tests/` : `TestLoader` (suites, `_runtime`), `TestData` (données), `ConnectorData` (réponses).
+- Nouveau champ de rapport : `CaseReport`, `Program` (console), `JUnitReport`.
+- Nouveau comportement testé : un cas Test Studio dans une app de `fixtures/apps` + son statut attendu dans `TestStudioTests` ; nouvelle app = nouveau dossier + ligne ci-dessus.

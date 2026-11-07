@@ -1,143 +1,105 @@
 # Runtime canvas
 
-Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interpréteur Power Fx open source (MIT, `Microsoft.PowerFx.Core`, `Interpreter` et `Json` 1.8.1). Aujourd'hui : chargement d'une app, typage de ses formules, exécution de ses tests Test Studio, sans rendu. La suite : [ROADMAP.md](ROADMAP.md).
+Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interpréteur Power Fx open source (MIT).
 
-| Dossier | Rôle |
-|---|---|
-| `engine/` | moteur C# (.NET 10) et CLI `pp-canvas` |
-| `reference/` | catalogue des contrôles (types et défauts des propriétés), extrait de la doc Microsoft par pp-toolkit, embarqué dans le moteur |
-| `frontend/` | rendu des contrôles modernes (Fluent), à venir : [plan](frontend/README.md) |
+Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formules comme Studio, et joue ses **tests Test Studio** dans un terminal ou une CI, avec des données de test en mémoire ou celles d'un environnement réel. Pas de rendu pour l'instant : [frontend](frontend/README.md) et suite : [ROADMAP](ROADMAP.md).
 
-## Utilisation
+## Ce que ça fait
+
+- Saisie, listes de choix, galeries (imbriquées), formulaires, composants locaux, timers, navigation, formules nommées.
+- Tables Dataverse et connecteurs tabulaires (SharePoint, SQL Server, Excel) : cache, écritures, contraintes, lookups, relations, délégation.
+- Connecteurs d'action (Office 365, personnalisés), simulés ou en direct.
+- Fonctions canvas à effets (`Patch`, `Collect`, `SubmitForm`, `Navigate`, `Errors`, `Validate`…).
+- Rapport JUnit pour la CI.
+
+Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : [détail et limites](docs/support.md).
+
+## Quickstart
 
 Prérequis : SDK .NET 10.
 
 ```
-dotnet run --project engine/src -- test <dossier de l'app>                    # joue les tests Test Studio de l'app
-dotnet run --project engine/src -- test <dossier de l'app> --junit <fichier>  # et écrit leur rapport JUnit
-dotnet run --project engine/src -- test <dossier de l'app> --env <url>        # tables, listes et connecteurs en direct
-dotnet test engine                                                            # tests du moteur lui-même
+dotnet run --project engine/src -- test <dossier de l'app>
 ```
 
-Une app est un dossier `Src/*.pa.yaml` (sources de Studio), avec en option son `*.msapr` (sources de données) et ses tests (format : `docs/tests.md` de pp-toolkit) :
+Une app est un dossier avec ses sources et ses tests :
 
-| Fichier | Contenu |
-|---|---|
-| `tests/*.yaml` | une suite par fichier |
-| `tests/_app.yaml` | propriétés globales : `OnTestCaseStart`, `OnTestCaseComplete`, `OnTestSuiteComplete` |
-| `tests/_runtime.yaml` | exécution locale : `User` (`FullName`, `Email`, `Image`, `EntraObjectId`) et `Params` (valeurs de `Param(nom)`) |
-| `tests/data/*.yaml`, `*.csv` | lignes des tables Dataverse et des tables des connecteurs tabulaires (SharePoint, SQL Server, Excel) au début de chaque cas, au format de `pp data` (`docs/data.md` de pp-toolkit) ; sans fichier, tables vides |
-| `tests/connectors/*.yaml` | réponses simulées des connecteurs ; sans fichier, tout appel est en erreur |
-
-Données de test : un fichier par table (nom du fichier ou clé `Table` : nom dans l'app, nom logique ou jeu d'entités). Colonnes par nom d'affichage, nom logique ou nom logique sans préfixe (`Code` → `pptst_code`) ; choix par libellé ou valeur (Oui/Non : aussi `true` / `false`), choix multiple en liste (CSV : `A;C`) ; lookup par GUID, nom principal ou `{ colonne: valeur }` de la ligne visée, qui doit être dans les données ; clé primaire par `Id` (YAML) ou colonne `<table>id`, générée sinon. Liste SharePoint : colonnes par nom interne (`field_2`) ou d'affichage, clé `ID` (nombre ; à défaut, numéro suivant le plus grand), colonne record (choix, personne) par sa valeur (`cr96f_moteur: Diesel`, champ `Value`) ou `{ champ: valeur }`. Colonnes image, fichier et non typées : non prises en charge.
-
-Réponses simulées : un fichier par connecteur, vérifié d'après la description du connecteur dans le `.msapr` (opérations, paramètres, types des réponses). Chaque opération a un cas, ou une liste de cas : le premier dont `Args` correspond aux arguments passés (sans `Args` : tout appel) donne sa réponse (`Response`, absente : réponse vide) ou une erreur (`Error`). Un appel sans cas est en erreur, avec ses arguments.
+```
+MonApp/
+  Src/*.pa.yaml            sources de Studio
+  MonApp.msapr             (option) sources de données, connecteurs
+  tests/
+    projets.yaml           une suite par fichier
+    data/projets.yaml      lignes de test
+    connectors/*.yaml      réponses simulées
+```
 
 ```yaml
-# tests/connectors/Office365Users.yaml
-Connector: office365users          # nom dans l'app, ou de l'API ; défaut : nom du fichier
-Operations:
-  MyProfileV2:
-    Response: { displayName: Alice Martin, mail: alice@contoso.com }
-  UserProfileV2:
-    - Args: { id: bob@contoso.com }
-      Response: { displayName: Bob Durand }
-    - Error: Utilisateur introuvable
+# tests/projets.yaml
+Suite: Projets
+Cases:
+  - Name: Création
+    Steps:
+      - SetProperty(txtNom.Text, "Alpha")
+      - Select(btnCreer)
+      - Assert(CountRows(Projets) = 1)
 ```
 
-Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 si l'app ou ses tests ne se chargent pas (YAML invalide, données de test ou réponses simulées qui ne correspondent pas à l'app : fichier et ligne ou opération indiqués), ou si le rapport JUnit ne s'écrit pas.
+```
+Projets
+  ✓ Création
 
-En direct (`--env https://<org>.crm.dynamics.com`) : les tables Dataverse de l'app sont lues dans cet environnement (Web API), et les tables de ses connecteurs tabulaires (listes SharePoint, tables SQL Server, tableaux Excel) par le service de connecteurs, avec la connexion de l'app (référence de son `.msapr`) si elle est active dans l'environnement, sinon la première active de l'API, au lieu des données de test, à chaque cas (500 lignes au plus sans délégation), et les écritures y sont faites (`Patch`, `Collect`, `Remove`, `Relate`…). Les données ne sont pas remises à zéro entre les cas : des tests en direct créent leurs propres lignes et les suppriment. Écriture refusée par le serveur : erreur `ErrorKind.Sync` avec son message, dans `Errors`. Les connecteurs y sont appelés au lieu des réponses simulées, avec une connexion active de l'environnement, comme Power Apps. Authentification : session `az` en dev, utilisateur d'application en CI (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, comme `DefaultAzureCredential`).
+1 réussi(s), 0 échoué(s)
+```
 
-Rapport JUnit (`--junit`), pour la CI : une suite Test Studio par `<testsuite>`, un cas par `<testcase>` (`classname` : la suite, `time` : durée du cas), `<failure>` pour un cas en échec (étape et message, comme à la console), `<skipped>` pour un cas ignoré ; traces (`Trace`), notifications (`Notify`) et `Launch` du cas dans `<system-out>`. Un échec de `OnTestSuiteComplete` y figure comme un cas `OnTestSuiteComplete` en `<error>`. Dossier du fichier créé au besoin ; pas de rapport si l'app ne se charge pas.
+| Commande | Effet |
+|---|---|
+| `… -- test <app> --junit rapport.xml` | + rapport JUnit |
+| `… -- test <app> --env https://<org>.crm.dynamics.com` | tables, listes et connecteurs en direct |
+| `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
+| `dotnet test engine` | tests du moteur |
+
+Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/tests.md](docs/tests.md).
 
 ## Architecture
 
-Une couche par dossier de `engine/src/` :
+```
+Src/*.pa.yaml + *.msapr ──Loading──▶ CanvasApp (Model)
+tests/                  ──Testing──▶ suites, données, réponses simulées
+CanvasApp               ──Typing───▶ types inférés comme Studio
+Runtime                 : évalue les formules, état, fonctions canvas
+                          ◀── Data : lignes (mémoire, Dataverse, connecteurs), appels de connecteurs
+TestRunner              ──▶ console / rapport JUnit
+```
 
 | Dossier | Rôle |
 |---|---|
-| `Model/` | app chargée : éléments (App, écrans, composants, contrôles) et leurs formules, sources de données (colonnes, contraintes, défauts), tables d'un connecteur tabulaire (`Tabular` : jeu de données, table, adresse, connexion de l'app, capacités de délégation), connecteurs (`Connector` : opérations, paramètres, types), enums |
-| `Loading/` | lecture de l'app : `Src/*.pa.yaml` (YamlDotNet), `.msapr` (tables Dataverse, choix, thèmes ; tables des connecteurs tabulaires : `Cdp` ; connecteurs : `Wadl`), catalogue des contrôles |
-| `Typing/` | ce que Studio ajoute au moteur : fonctions canvas (`CanvasLibrary`), Self/Parent, `Filter` multi-conditions et `Distinct` (`StudioEngine`), types du catalogue et de Dataverse (`Types`), opérations des connecteurs (`ConnectorFunction`), inférence des types (`AppTypes`) |
-| `Execution/` | `Runtime` : état, évaluation des formules, fonctions canvas à effets ; contrôles (`Runtime.Controls` : saisie et listes de choix, `Runtime.Galleries`, `Runtime.Forms`, `Runtime.Components`, `Runtime.Timers`) ; tables Dataverse (`Runtime.Data`) et délégation (`Runtime.Delegation`) ; connecteurs (`Runtime.Connectors`) ; modifications de tables (`Runtime.Tables`) ; autres fonctions canvas (`Runtime.Functions`) ; réécritures pour le moteur standard (`FormulaRewriter`) |
-| `Data/` | sources des lignes des tables : interface (`ITableStore`, refus d'une écriture : `RejectedException`, requête déléguée : `TableQuery`), en mémoire (`MemoryStore`, sémantique de Dataverse ou des connecteurs tabulaires), Dataverse en direct (`Dataverse` : connexion, `DataverseStore` : une table, lecture et écritures), table d'un connecteur tabulaire en direct (`TabularStore`) ; appels des connecteurs (`IConnectorService` : simulés, `ConnectorClient` : en direct) ; connexions du service de connecteurs (`Connections`) ; jetons (`TokenHandler`) |
-| `Testing/` | lecture de `tests/` (`TestLoader`, données de test : `TestData`, réponses simulées : `ConnectorData`), exécution des suites et des cas, rapport JUnit (`JUnitReport`) |
-| `Program.cs` | CLI |
+| `engine/` | moteur C# (.NET 10) et CLI `pp-canvas` : `Model`, `Loading`, `Typing`, `Execution`, `Data`, `Testing` |
+| `reference/` | catalogue des contrôles (types et défauts des propriétés), extrait de Studio par pp-toolkit, embarqué dans le moteur ([origine](docs/engine/reference.md)) |
+| `frontend/` | rendu des contrôles modernes (Fluent), à venir |
+| `docs/` | documentation |
 
-**Typage.** Studio ne déclare aucun type : `AppTypes` les déduit de toutes les formules de l'app et des tests, par passes successives, avec `StudioEngine` : variables globales (`Set`), de contexte (`UpdateContext`, `Navigate`), collections (`Collect`), formules nommées, lignes des galeries et formulaires, fonctions des composants et de l'utilisateur. La validation des formules à l'écriture (fonctions de test hors des tests, `Reset` d'un contrôle non réinitialisable…) relève de Studio et de pp-toolkit, pas du runtime : une formule invalide donne une erreur à son exécution.
+Principes : `RecalcEngine` sans recalcul (chaque propriété évaluée à la lecture), types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/engine.md](docs/engine.md).
 
-**Exécution.** Sur `RecalcEngine` sans recalcul (pas de `SetFormula` : il sert parce qu'il n'expose que les fonctions implémentées), avec les symboles d'`AppTypes`. Chaque contrôle, écran et l'App est un `RecordValue` dont les propriétés sont évaluées à chaque lecture : pas de graphe de dépendances ni de notification de changement, ce qui suffit sans rendu. Résolution d'une propriété : calculée (composant, timer, galerie, formulaire, carte, liste de choix), sinon valeur saisie, formule, entrée qui l'initialise, défaut du catalogue, vide ; valeur convertie vers le type de la propriété, comme Studio (`Text: =unNombre` → texte). Une formule est compilée une fois (par écran, élément, type attendu, enregistrements locaux et texte), avec ses enregistrements locaux : `ThisItem`, `TestCaseResult`, `TestSuiteResult`, paramètres d'une fonction de composant. Les formules nommées de `App.Formulas` sont recalculées avant chaque évaluation de premier niveau. Les fonctions canvas (`Navigate`, `Notify`…) sont déclarées par `CanvasLibrary` et exécutées par le runtime (`ICanvasHost`). Chaque cas de test part d'une app neuve : variables et collections vides, tables avec les données de test, aucune saisie, sélection, état de formulaire ni timer, horloge à 0.
+## Documentation
 
-**Réécritures** (`FormulaRewriter`), avant la liaison, pour ce que Studio accepte et pas le moteur : `Self` et `Parent` → nom du contrôle ; cible de `SetProperty(Ctrl.Prop, v)` → texte ; `Set(v, x)` → `__Set("v", x)` (record complété aux champs du type de la variable, union de ses `Set` comme dans Studio) ; `Filter(T, c1, c2)` → `Filter(T, (c1) && (c2))` ; `Choices(T.Col)` → `Choices(ShowColumns(T, Col))` ; `Patch`, `Collect`, `Update` et `UpdateIf` sur une table Dataverse → `__Track("T", "Patch", …)` (fonction non stricte : reçoit l'erreur et la note pour `Errors` et la notification) ; comparaison de contrôles ou d'écrans (`App.ActiveScreen = Ecran1`) → comparaison de leurs noms. `__Set` et `__Track` n'existent qu'à l'exécution (`CanvasLibrary.AddRuntimeFunctions`).
-
-**Pris en charge.**
-
-- **Saisie** : `SetProperty`, puis `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). La sortie d'un contrôle de saisie (`TextInput.Text`, `Toggle.Value`, `Checkbox.Checked`, `DatePicker.SelectedDate`…, classiques et modernes) vaut la valeur saisie, sinon son entrée (`Default`, `DefaultDate`). `Reset` efface la saisie. Dans une galerie, la saisie est propre à chaque ligne.
-- **Listes de choix** (`DropDown`, `ComboBox`, `Radio`, `ListBox`, classiques et modernes, `TabList`) : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`), première ligne pour une liste déroulante ; `SetProperty(dd.Selected, {…})`.
-- **Galeries** : `ThisItem` (avec `IsSelected` si la formule s'en sert), `Selected` (ligne choisie, sinon `Default`, sinon la première), `AllItems`, `AllItemsCount`. `Select(galerie, ligne, contrôle?)` sélectionne la ligne et joue le `OnSelect` du contrôle dans cette ligne. Un contrôle lu hors de sa ligne vaut celui de la ligne sélectionnée. Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure, sélection et saisies de l'intérieure sont propres à chaque ligne extérieure.
-- **Formulaires** : `ThisItem` des cartes (`Item`, vide en mode New), `Mode`, `DisplayMode`, `Updates` (`Update` de chaque carte, par `DataField`), `Unsaved`, `LastSubmit`, `Error`, `ErrorKind`. Validation : une carte est invalide si elle est `Required` et que son `Update` est vide (les contraintes de la colonne ne la rendent pas invalide : dans Studio, le champ de saisie tronque) ; `Valid` du formulaire si toutes ses cartes le sont. `SubmitForm` : formulaire invalide, rien n'est écrit, `Error` et `ErrorKind.Validation`, puis `OnFailure` ; sinon `Patch` en mode Edit, `Collect` en mode New, puis `OnSuccess` ou `OnFailure` (`ErrorKind.Sync`) ; le formulaire passe en Edit sur l'enregistrement soumis. Sans effet en mode View. `NewForm`, `EditForm`, `ViewForm`, `ResetForm`.
-- **Composants locaux** : une formule de la définition s'évalue pour l'instance en cours, que le nom de la définition (`cmpX.Prop`) désigne. Entrée : formule de l'instance, sinon `Default` de la définition. Sortie, `OutputFunction` et `Action` : corps dans la définition ; `InputFunction` et `Event` : corps sur l'instance, sinon `Default`. Paramètres en portée, saisies des contrôles internes propres à chaque instance. `Reset(instance)` efface ces saisies et joue `OnReset`.
-- **Timers**, sur une horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jusqu'à la prochaine échéance des timers de l'écran courant (ceux des autres écrans sont en pause). Un timer démarre (`OnTimerStart`) quand son écran s'affiche avec `AutoStart` ou `Start` vrai, ou quand `Start` passe à vrai ; à l'échéance (démarrage plus `Duration`) : `OnTimerEnd`, puis redémarrage s'il est en `Repeat`. `Value` : temps écoulé, relevé à chaque avancée, gardé en fin de cycle et vu par `OnTimerStart` au redémarrage. `Start` à faux fige `Value`, le démarrage suivant reprend là où le timer s'était arrêté ; `Reset` l'arrête et remet `Value` à 0 (comportements relevés dans Power Apps).
-- **`App.ActiveScreen`** : écran courant (`Name` : son nom).
-- **Connecteurs tabulaires** : listes SharePoint, tables SQL Server, tableaux Excel (`.msapr` : schéma, noms d'affichage, capacités de délégation et adresse enregistrés par Studio, au protocole des connecteurs tabulaires : `/datasets/…/tables/…/items`, OData v3 pour SharePoint, v4 pour SQL Server et Excel). Typées comme dans Studio : texte, nombre, date, date-heure (sans fuseau pour SQL Server : relue telle quelle), booléen ; choix, personne, image et recherche de SharePoint en records (`ThisItem.cr96f_moteur.Value`), choix et personnes multiples en tables (`Concat(ThisItem.Test_x002d_choix, Value, ", ")`) ; un tableau Excel est tout en texte, comme le connecteur le lit. Clé générée par la source (`ID` de SharePoint, identité SQL Server, `__PowerAppsId__` d'Excel) ou colonne choisie d'un tableau Excel (`PkColumnName`, requise à l'ajout). Colonnes système en lecture seule. Ajout rejeté si une colonne requise est vide (`ErrorKind.MissingRequired`), même avec une valeur par défaut côté SQL Server (`NOT NULL DEFAULT`), comme Studio ; texte trop long : « La valeur ne peut pas compter plus de 100 caractères ». Même sémantique de table que Dataverse ci-dessous (cache, `Refresh`, écritures), sans lookups ni relations.
-- **Tables Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1-N). Lignes lues dans leur source (`Data/ITableStore`, en mémoire avec les données de test) et gardées en cache, comme Power Apps entre deux `Refresh` ; une écriture est faite dans la source, puis dans le cache. Lookups et relations lus dans l'état courant de la table liée (un `Patch` de la ligne visée s'y voit). Une ligne est retrouvée par sa clé primaire (`Patch`, `Remove`, `SubmitForm`), sinon par ses champs de valeur simple ; clé générée à l'ajout, jamais modifiée ensuite. `Refresh` : lignes relues dans la source. `Set` et `UpdateContext` d'une table : copie détachée de la source. `Clear` et `ClearCollect` refusés (collections seulement, doc Microsoft). `Patch` d'un enregistrement sans clé (`Patch(T, Defaults(T), {…})`) : ajout de la ligne. Écriture d'un texte plus long que la longueur maximale de la colonne rejetée, comme par Dataverse (`ErrorKind.ConstraintViolated`). Composants de bibliothèque, contrôles hors catalogue, sources autres que Dataverse (Excel…) : noms connus, non typés.
-- **Délégation**, comme dans Power Apps : sur une table Dataverse, `Filter`, `LookUp`, `Search`, `Sort`, `SortByColumns`, `FirstN`, `First`, `CountRows`, `CountIf`, et `Sum`, `Average`, `Min`, `Max` d'une colonne nombre, composés de l'intérieur vers l'extérieur (`FirstN(Sort(Filter(T, …), …), n)` : une seule requête, `$filter`, `$orderby` et `$top` en direct ; `Sum(Filter(T, …), Colonne)` : un agrégat, `$apply` en direct), sont exécutés par la source sur toutes ses lignes ; ce qui ne se traduit pas est évalué par le moteur sur les lignes en cache : les 500 premières (plafond de Power Apps par défaut). Rien ne se compose après un nombre de lignes fixé (`Filter(FirstN(T, 3), …)`, `Sum(FirstN(T, 3), …)` : sur ces 3 lignes). Conditions traduisibles : comparaison d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un lookup : `Projet.'Projet pp' = …`) à une valeur qui ne dépend pas de la ligne, `IsBlank`, `StartsWith`, `in` (texte contenu, liste de valeurs), `And`, `Or`, `Not` ; tri sur une colonne texte, nombre, booléen, date ou guid. Sémantique de Dataverse, relevée en direct et reproduite par les tables en mémoire : textes comparés et triés sans tenir compte de la casse ni des accents (`Nom = "elan"` trouve « Élan »), colonne vide différente de toute valeur (`<>`), ni inférieure ni supérieure, triée avant les valeurs (après en ordre décroissant). Comptages et agrégats : 50 000 lignes au plus, au-delà erreur `ErrorKind.Sync` (limite des agrégats de Dataverse, reproduite en mémoire) ; colonne vide ignorée ; comme Dataverse et Studio : sans aucune valeur, 0, et moyenne d'une colonne entière tronquée. Une ligne obtenue par délégation, hors du cache, s'écrit et se supprime par sa clé. Sur un connecteur tabulaire : `Filter`, `LookUp`, `Search`, `Sort`, `SortByColumns`, `FirstN`, `First`, et `Sum`, `Average`, `Min`, `Max`, avec les fonctions de filtre (`eq`, `startswith`, `contains`, `and`…), les agrégats (`sum`, `average`… : SQL Server, `$apply`) et les tris que Studio a enregistrés pour la table et chacune de ses colonnes ; une source sans `and` (Excel) n'accepte qu'une condition par requête. `IsBlank`, `CountRows` et `CountIf` sont évalués sur les 500 premières lignes, mais la comparaison à `Blank()` est déléguée (`eq null`), comme dans Studio (vérifié dans Power Apps). Sémantique de SharePoint, SQL Server et Excel, relevée en direct et reproduite en mémoire : textes comparés sans tenir compte de la casse, mais **avec** les accents (`cr96f_marque = "Elan"` ne trouve pas « Élan »), triés sans tenir compte ni de l'une ni des autres, colonnes vides comme Dataverse ; agrégat sans aucune valeur : 0.
-- **Connecteurs** (Office 365 Users, Outlook…, et connecteurs personnalisés), d'après leur description WADL, que Studio enregistre dans le `.msapr` : chaque opération est une fonction de l'espace de noms du connecteur (`'Utilisateursd’Office365'.UserProfileV2(id, {'$select': "mail"})`), comme dans Studio : paramètres obligatoires en arguments (champs du corps compris : `CreatePost("titre", 1)`), optionnels dans un dernier record (champ inconnu ou de mauvais type refusé au typage), connexion remplie par le runtime ; résultat typé d'après la réponse (record, table, tableau de valeurs en table à une colonne `Value`, objet non typé), `true` pour une opération sans réponse (Studio : un booléen « vide », vrai pour `If`, mais `false` en texte, que le moteur ne sait pas représenter). Une opération qui écrit (méthode autre que GET) est réservée aux formules d'action. Appel refusé (réponse simulée `Error`, appel non simulé, erreur du service en direct) : erreur `ErrorKind.Network` avec son message (vérifié dans Power Apps). Réponse lue d'après le type de l'opération : champs absents vides, champs en trop ignorés ; image en data URI (Studio la range dans son lecteur, `appres://blobmanager/…`).
-- **Fonctions** : `App.OnStart`, écran de départ, `Set`, `UpdateContext`, `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `Select`, `Reset`, `Notify` (et notification d'une écriture en échec non gérée dans une action, avec sa première erreur : « Erreur réseau lors de l'utilisation de la fonction Patch : [Projets pp] … », comme Studio ; les autres erreurs ne sont pas notifiées), `Trace`, `Assert`, `SetProperty`, `Collect`, `ClearCollect`, `Patch`, `Filter` à plusieurs conditions ; `Self`, `Parent`, formules nommées ; `IsMatch`, `Match`, `MatchAll`, `JSON`, `ParseJSON`, `Distinct` (fonctions du moteur). Et :
-  - `GroupBy(T, c1…, g)` : une ligne par valeur distincte des colonnes `c1…`, dans l'ordre de première apparition, `g` : table des autres colonnes du groupe ; `Ungroup(T, g)` : une ligne par ligne de `g` (groupe vide : aucune ligne). Colonnes en identifiants, noms d'affichage compris, type du résultat d'après la table. Une colonne de `g` déjà présente dans `T` garde la valeur de `T` (vérifié dans Power Apps) ;
-  - `Calendar.*` et `Clock.*` : dans la langue de l'évaluation, celle de `Text` et `Language` : en-US (défaut du moteur, quel que soit le système). `Clock.AmPm` et `Clock.AmPmShort` sont vides avec une horloge sur 24 heures ;
-  - `HashTags` : `#` suivi de lettres, chiffres, `_` ou symboles monétaires, dont au moins une lettre ou un chiffre ;
-  - `RecordInfo(ligne, info)` : toujours vrai sur une ligne Dataverse (aussi copiée dans une collection), faux sur un record vide, erreur hors Dataverse ;
-  - `Remove(T, ligne…)`, `Remove(T, table)`, avec `RemoveFlags.All` (toutes les copies d'une ligne d'une collection) ; `RemoveIf(T, conditions…)` ; `UpdateIf(T, condition, changements, …)` (changements de la première condition vraie, évalués dans la ligne ; chaque ligne écrite, même après un échec, erreurs de toutes les lignes) ; `Update(T, ancienne, nouvelle, RemoveFlags.All?)` (ligne remplacée en entier, colonnes absentes vides ; sur une table Dataverse, toujours rejetée comme dans Studio : colonne requise vide, propriétaire compris, `ErrorKind.MissingRequired` ; clé vide, requise, renseignée, `ErrorKind.GeneratedValue`). Conditions et changements évalués sur toutes les lignes avant la première écriture ; renvoient la table modifiée. Un record écrit avec les noms d'affichage d'une table Dataverse est ramené à ses noms logiques. Dans une collection (`Patch`, `Remove`, `Update`…), la ligne visée est retrouvée par ses valeurs, colonnes table ignorées (choix multiple, relation) ;
-  - `User()` et `Param(nom)` : d'après `tests/_runtime.yaml`, utilisateur fictif par défaut ;
-  - `Launch` : noté dans le rapport du cas (`Launches`) ;
-  - `SaveData`, `LoadData` (lignes ajoutées à la collection ; erreur si rien n'est enregistré sous ce nom, sauf 3e argument vrai), `ClearData` : stockage en mémoire, vidé à chaque cas ;
-  - `Errors(T, record?)` : erreurs des écritures en échec sur une table Dataverse (`Patch`, `Collect`, `Update`, `UpdateIf`, `SubmitForm`), gardées par ligne comme Studio : un échec remplace les erreurs de sa ligne et ajoute les siennes à la fin, une par colonne ou ligne rejetée ; une écriture réussie efface celles de sa ligne. `Record` (ligne écrite, vide pour un ajout), `Column` (colonne rejetée, nom de la Web API : `pptst_nom`, `_ownerid_value`), `Message`, `Error`. Toujours vide sur une collection. Le `Remove` d'une ligne introuvable n'y figure pas (son erreur revient à l'appelant). `Revert` les efface ;
-  - `Choices(T.Col)` : valeurs du choix ;
-  - `Defaults(T)` : record de la forme de `T`, valeurs par défaut des colonnes d'après le `.msapr` (booléen, choix), vide sinon ;
-  - `DataSourceInfo(T, info, Col)` (colonne en identifiant) : `DisplayName`, `Required`, `MaxLength`, `MinValue`, `MaxValue` d'après le `.msapr` ; permissions toujours vraies. `Required` : colonne exigée (`ApplicationRequired` ou `SystemRequired`, comme la clé et le propriétaire), sauf celles qu'on ne renseigne pas à la création (état) ;
-  - `Validate(T, "colonne", valeur)` et `Validate(T, ligne, changements)` : vide si la valeur est valide, sinon le message de Studio pour la première contrainte enfreinte : `Required` (valeur vide, `""` est renseigné : « Le champ « pptst_nom » est obligatoire. »), `MaxLength` (« La longueur doit être comprise entre 0 et 200 »), `MinValue` et `MaxValue` (« La valeur doit être de 0 à 20 ») ; dans la 2e forme, chaque colonne des changements seulement. Comme Studio, colonne en texte et changements aux noms logiques, colonne en identifiant et noms d'affichage refusés au typage (« La colonne spécifiée 'Nom' n'existe pas. »). Toujours vide sur une collection ;
-  - `Relate` / `Unrelate` : sur une relation 1-N d'une ligne (`ligne.'Tâches pp'` ; lookup visé : `ReferencingAttribute` de la relation dans le `.msapr`), le lookup de la ligne visée dans la table liée est mis à cette ligne, ou vidé (`Unrelate`, seulement s'il vise aujourd'hui la ligne de la relation). Ligne introuvable ou hors de la relation : erreur `NotFound`, rien n'est changé.
-
-  Sans effet : `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Enable` et `Disable` (signaux aux valeurs fixes). `Concurrent` : arguments évalués dans l'ordre. Les autres fonctions canvas donnent une erreur « non pris en charge ».
-- **Test Studio** : `OnTestCaseStart`, `OnTestCaseComplete` (son erreur fait échouer le cas), `OnTestSuiteComplete` (son erreur est signalée sur la suite) ; un cas sans étape est ignoré, comme dans Studio.
-
-**Limites.**
-
-- Composants de bibliothèque.
-- Connecteurs : opérations à corps binaire (envoi d'une photo…) absentes . En direct, la connexion d'un connecteur d'action est la première active de l'environnement pour l'API, parmi celles accessibles au compte (celle d'un connecteur tabulaire : la connexion de l'app si elle est active) : en CI, un utilisateur d'application n'a pas de connexion OAuth.
-- Excel en direct : le connecteur relit ses lignes d'un cache quelques secondes après une écriture (une ligne juste ajoutée n'est pas encore lue par une requête déléguée, comme dans Studio) ; un filtre sur une colonne dont le nom contient un espace est refusé par le service (une colonne du classeur absente du schéma de Studio aussi : « Impossible de faire correspondre les colonnes »), pas en mémoire ; date illisible d'un classeur (cellule d'un autre format) lue vide, en erreur dans Studio.
-- Délégation : `CountRows` d'une table entière de plus de 50 000 lignes en erreur (Power Apps lit le nombre de lignes mis en cache par Dataverse, approché) ; agrégat d'un calcul (`Sum(T, Prix * Quantité)`), d'une date, `ShowColumns` / `AddColumns` sur une requête déléguée, tri sur un choix ou un lookup, `in` sur un choix multiple : évalués sur les 500 lignes en cache.
-- Listes SharePoint : pièces jointes non typées (colonne interne du schéma) ; `Choices` d'une colonne de liste vide (ses valeurs ne sont pas dans le `.msapr`) ; personne et image écrites telles quelles, sans vérification.
-- Relations N:N non prises en charge : `ManyToManyRelationships` du `.msapr` ignorés (comme la clé `ManyToMany` des données de test), `Relate` / `Unrelate` ne visent que les relations 1-N (piste : table d'intersection, `database/docs/database.md`).
-- Contraintes de Dataverse sur les tables en mémoire : seules la longueur maximale d'un texte (`Patch`, `Collect`…) et les colonnes requises et la clé d'un `Update` sont vérifiées à l'écriture (pas `MinValue`, `MaxValue`), avec le message de Studio. Propriétaire (`Owner`) des lignes simulées : l'utilisateur courant (`User()`). En direct, le serveur vérifie le reste, avec son message ; la longueur maximale est vérifiée avant l'envoi.
-- `Validate` en forme record : contraintes vérifiées dans l'ordre des noms logiques des changements (Studio : ordre écrit, que le moteur ne garde pas) ; sur une ligne existante, Studio répond toujours « Le champ « Id » est obligatoire. » (colonne interne `{Attachments}`), pas le runtime.
-- Studio ne lit que les colonnes utilisées par l'app : une ligne lue y a des colonnes vides (propriétaire…) que le runtime remplit.
-- Un `Patch` sur une ligne introuvable réussit sans rien écrire (Studio : erreur) : limite du moteur Power Fx 1.8.1.
-- Une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur.
-
-## Tests du moteur
-
-`engine/tests/` (xUnit) : statut attendu de chaque cas Test Studio de huit apps (`fixtures/apps`), lecture des éléments, des tables Dataverse, des listes SharePoint, des connecteurs, des données de test et des réponses simulées, erreurs de chargement, formules refusées au typage, notification des écritures en échec, rapport JUnit. Délégation sur 600 lignes en mémoire (`DelegationTests` : filtre, recherche, tri, nombre de lignes, comptage et agrégats délégués sur toutes les lignes, le reste plafonné ; `SharePointTests.Delegation` : de même sur une liste, avec ses règles). Tables de `Donnees` en direct (`DataverseTests` : lecture, écritures relues par `Refresh` sur des lignes créées puis supprimées par le test, refus du serveur, mêmes requêtes déléguées à Dataverse et à la table en mémoire, qui doivent donner les mêmes lignes dans le même ordre et les mêmes agrégats) : seulement si `PP_CANVAS_ENV` donne l'URL d'un environnement qui contient ses tables (solution `pptst_`) et la ligne `DATA-001`, ignorés sinon. Connecteurs en direct (`ConnectorTests.Live*` : profil du compte, utilisateur inconnu, connecteur personnalisé, en lecture seule) : seulement si `PP_CANVAS_CONNECTORS_ENV` donne l'URL d'un environnement avec des connexions actives Office 365 Users et PP Runtime Test API (solution `PPRuntimeTests`). Liste SharePoint en direct (`SharePointTests.DelegationMatchesMemory` : mêmes requêtes déléguées à SharePoint et à la liste en mémoire, écritures relues par `Refresh`, sur des lignes créées puis supprimées par le test) : même variable, avec une connexion SharePoint active et la liste `test_transformation_Voitures`. Connecteurs tabulaires de `Tabulaire` en direct (`TabularTests` : SQL Server et Excel, mêmes requêtes à la source et à la table en mémoire, écritures, refus ; colonnes tableau de SharePoint) : même variable, avec les connexions de l'app (base SQL Server, classeur Excel).
-
-| App | Contenu |
+| Page | Contenu |
 |---|---|
-| `Runtime` | écrite pour le moteur (reprise de pp-toolkit) : saisie, collections et leurs modifications, navigation, contexte, formules nommées, galeries (imbriquées), formulaires (validation), listes de choix, composants locaux, timers, fonctions canvas, `_runtime.yaml` |
-| `Donnees` | reprise de pp-toolkit : tables Dataverse avec données de test (YAML et CSV), lookups et relations, écritures relues par `Refresh`, `Errors`, `Defaults`, `DataSourceInfo`, `Validate` |
-| `TestStudio` | copie de pp-toolkit (`pptst_pptestsstudio`) : plusieurs suites, `_app.yaml` |
-| `Dataverse` | copie de pp-toolkit (`pptst_testcomposants`) : tables Dataverse et choix, composant de bibliothèque |
-| `Connecteurs` | export de `pptst_pptestsstudio` réduit à un écran : connecteur Office 365 Users, réponses simulées |
-| `ConnecteurPerso` | export de `pprt_ppruntimeconnecteurperso` : connecteur personnalisé (jsonplaceholder), réponses simulées |
-| `SharePoint` | export de `pprt_ppruntimesharepoint` : liste SharePoint (galerie, formulaire), données de test |
-| `Tabulaire` | export de « PP Runtime - SQL & Excel » (`PPRuntimeTests`) : tables SQL Server, tableaux Excel, liste SharePoint (choix et personnes multiples, recherche), données de test |
+| [docs/tests.md](docs/tests.md) | écrire les tests d'une app, lancer, mode direct, JUnit |
+| [docs/support.md](docs/support.md) | ce qui est reproduit, limites par thème |
+| [docs/engine.md](docs/engine.md) | architecture du moteur, un fichier par module |
+| [ROADMAP.md](ROADMAP.md) | suite du projet |
 
-## Ce que fournit Power Fx open source
+## Limites principales
 
-- **`Engine` / `RecalcEngine`** (`Microsoft.PowerFx.Interpreter`) : parseur, typage, évaluation ; `RecalcEngine` recalcule en plus les formules quand leurs dépendances changent (`SetFormula(name, expr, onUpdate)`, `UpdateVariable`).
-- **Fonctions de données** : `Set`, `Collect`, `ClearCollect`, `Patch`, `Clear` sont implémentées par le moteur (son `Remove` refuse une table et `RemoveFlags.All` : le runtime le remplace). Regex (`EnableRegExFunctions`) et JSON (paquet `Microsoft.PowerFx.Json`) sont à activer dans la config.
-- **Valeurs** (`RecordValue`, `TableValue`…) : de simples conteneurs, sans réseau ; une table Dataverse peut être un `TableValue` en mémoire.
+- Pas de rendu : un contrôle n'a pas d'état visuel, seulement ses propriétés.
+- Composants de bibliothèque et opérations de connecteur à corps binaire : non pris en charge.
+- Relations N:N : non prises en charge.
+- Le moteur Power Fx 1.8.1 diffère de Studio sur quelques cas (ex. `Patch` d'une ligne introuvable réussit sans rien écrire).
+- En direct, les données ne sont pas remises à zéro entre les cas ; en CI, un utilisateur d'application n'a pas de connexion OAuth pour les connecteurs d'action.
 
-Ce qu'il ne fournit pas : les fonctions canvas, qui sont des effets sur l'environnement (`Navigate`, `Notify`, `Reset`, `SubmitForm`…), et le rendu des contrôles. `Microsoft.PowerFx.Connectors` est un client OData / HTTP vers de vrais services, sans mode local, et n'est pas nécessaire : une source locale se branche par `TableValue`.
+Liste complète, par thème : [docs/support.md](docs/support.md).
+
+## Origine
 
 Le code du moteur vient du runtime de tests de pp-toolkit (jusqu'au commit `8534f58`, novembre 2026) ; les deux projets évoluent séparément.

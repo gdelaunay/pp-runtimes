@@ -1,0 +1,91 @@
+# Chargement
+
+Lit un dossier d'app en `CanvasApp` ([modèle](model.md)). [Retour](../engine.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `Loading/AppLoader.cs` | `Src/*.pa.yaml` → éléments |
+| `Loading/Catalog.cs` | catalogue des contrôles (`reference/controls.json`, `app-screen.json`, embarqués) |
+| `Loading/Msapr.cs` | archive `.msapr` → `AppData` |
+| `Loading/Cdp.cs` | table d'un connecteur tabulaire → `DataSource` |
+| `Loading/Wadl.cs` | description WADL → `Connector` |
+
+## AppLoader
+
+`AppLoader.Load(appDir)` :
+
+1. `Src/` absent : `DirectoryNotFoundException`. YAML invalide : `InvalidDataException` (fichier, ligne).
+2. Tous les `*.pa.yaml` (ordre ordinal), en deux passes : `ComponentDefinitions` (toutes les définitions), puis `AddFile` (App, écrans, composants, contrôles).
+3. Ordre des écrans : `_EditorState.pa.yaml` → `ScreensOrder`, puis les écrans qu'il ne cite pas.
+4. `AppData` : `Msapr.Find(appDir)` (premier `*.msapr`), sinon `AppData.Empty`.
+
+**Contrôle** : type = `Control` sans `@version`. Instance de composant local si `CanvasComponent` et `ComponentName` connu ; type absent du catalogue : `Control = null`. Entrées = celles du contrôle, de sa variante (`Variant`) et de son conteneur (`GroupContainer` en `AutoLayout` ou `GridLayout`).
+
+**Portées** : un contrôle qui réplique (`Nesting.Replicates`) ouvre une portée `ThisItem` pour ses descendants ; une galerie l'a aussi pour ses propres formules sauf `Items` (portée de l'englobant : `OuterScope`). `Items` est la propriété `Items` ou `DataSource`.
+
+**`Readable`** : propriétés lisibles = entrées + sorties du catalogue, hors type `Behavior` / `Formulas` et hors `On…`. `Enum:<nom>` d'après le catalogue, `OutputEnums` pour `Mode` (`FormMode`) et `ErrorKind`.
+
+**Formules** : propriété dont la valeur commence par `=`. `Behavior` si le type catalogue est `Behavior` ou si le nom est `On…`. `Defaults` : défauts du catalogue des propriétés sans formule.
+
+**Composants** (`ComponentDefinitions`, `DefinitionType: CanvasComponent`) : propriétés de base (`X`, `Y`, `Width`, `Height`, `Visible`, `Fill`) + `CustomProperties` selon `PropertyKind` :
+
+| `PropertyKind` | Propriété lisible | Fonction | Corps |
+|---|---|---|---|
+| `Input` | oui | non | instance (`Default` à défaut) |
+| `Output` | oui | non | définition |
+| `OutputFunction` | non | `All` | définition |
+| `Action` | non | `Instance`, comportement | définition |
+| `InputFunction` | non | `Definition` | instance |
+| `Event` | non | `Definition`, comportement | instance |
+
+`DataType` → type catalogue : `Text`, `Number`, `Currency`→`Number`, `Boolean`, `DateAndTime`→`DateTime`, `Color`, `Image` ; autre : `Untyped`.
+
+## Catalog
+
+Contenu, origine et mise à jour du catalogue : [reference](reference.md). `Catalog.Instance` (singleton) : `Controls` (par nom, insensible à la casse), `App`, `Screen`, `Enums()` (valeurs de chaque enum, unies). `ControlDef` : `Inputs`, `Outputs`, `VariantInputs`, `AutoLayoutInputs`, `GridLayoutInputs`, `Nesting`. `PropertyDef` : `Type`, `Default`, `Enum`, `Values`, `Params`.
+
+## Msapr
+
+`Msapr.Data()` lit, dans l'archive (entrée dont le chemin se termine par le suffixe) :
+
+| Entrée | Contenu | Produit |
+|---|---|---|
+| `References/ModernThemes.json` | thèmes | sources opaques |
+| `Properties.json` → `LocalConnectionReferences` | connexion par source | `Tabular.Connection` |
+| `References/DataSources.json` | sources, selon `Type` | voir ci-dessous |
+
+Selon `Type` : `OptionSetInfo` → `OptionSets`, `OptionValues`, `BooleanOptionSets` (indexés par `Table|colonne`) ; `ViewInfo` ignoré ; `ServiceInfo` avec `WadlXml` → `Wadl.Read` ; `ConnectedDataSourceInfo` → `Cdp.Read` ; `NativeCDSDataSourceInfo` → table Dataverse ; sans métadonnées → source opaque.
+
+**Table Dataverse** (`TableDefinition.EntityMetadata`) : colonnes d'après `Attributes`, noms d'affichage de `NativeCDSDataSourceInfoNameMapping`. Écartées : `IsValidForRead` faux, colonnes techniques (`AttributeOf`, sauf image).
+
+| `AttributeType` | `Column.Type` |
+|---|---|
+| `String`, `Memo`, `EntityName` | `Text` |
+| `Integer`, `BigInt`, `Decimal`, `Double`, `Money` | `Number` |
+| `Boolean` | `Boolean` |
+| `DateTime` | `Date` (`Format = DateOnly`) ou `DateTime` |
+| `Uniqueidentifier` | `Guid` |
+| `Lookup`, `Customer`, `Owner` | `Lookup` |
+| `Picklist`, `State`, `Status` | `Choice` |
+| multi-sélection / image / fichier (`AttributeTypeName`) | `Choices` / `Image` / `File` |
+
+Lookup : nom de la propriété de navigation (`ManyToOneRelationships`) quand elle a un nom d'affichage. Choix sans `OptionSetInfo` : `Untyped`. `Required` : `ApplicationRequired` ou `SystemRequired` si `IsValidForCreate`. Relations 1-N (`OneToManyRelationships`) : colonnes `Relation`. N-N ignorées.
+
+## Cdp
+
+Table d'un connecteur tabulaire (`ConnectedDataSourceInfo`) : schéma JSON de `DataEntityMetadataJson`, noms d'affichage (`ConnectedDataSourceInfoNameMapping`), clé (`x-ms-keyType: primary`, ou `PkColumnName` d'Excel, requise si non générée), capacités (`x-ms-capabilities` : `filterFunctionSupport`, `filterRestrictions`, `sortRestrictions`, `filterFunctions` par colonne), adresse (`CdpRevision.BaseUrl`, `EncodeDataset`).
+
+Types : `string` + `date-time` / `date-no-tz` → `DateTime` (`Unzoned` pour `date-no-tz`), `date` → `Date`, `string` → `Text`, `number` / `integer` → `Number`, `boolean`, objet → `Record`, tableau d'objets → `Table`. Colonnes `x-ms-visibility: internal` et `@…` ignorées ; `x-ms-permission: read-only` → `ReadOnly`.
+
+## Wadl
+
+`Wadl.Read` : `grammars/jsonTypes` → `Types` ; `resources` → `Operation` (méthode, chemin, paramètres, réponse). Paramètres `fixed` de `template/modifyParams` (ex. `connectionId`) masqués. Opération à corps non JSON : ignorée. Réponse : `image`, type nommé (`element`) ou `untypedObject`. Style → `ParamLocation` : `template` → `Path`, `header`, `plain` → `Body`, autre → `Query`.
+
+## Étendre
+
+- Nouvelle propriété de contrôle : `reference/controls.json`, rien dans le code.
+- Nouveau type de source dans le `.msapr` : branche de `Msapr.Data`.
+- Nouveau type d'attribut Dataverse : `Msapr.ColumnType`.
+- Nouveau type de colonne d'un connecteur tabulaire : `Cdp.Column`.

@@ -1,0 +1,84 @@
+# Sources de lignes
+
+Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoire, Dataverse, connecteur tabulaire. `Data/` ne dépend que de [model](model.md) ; la sémantique de table (cache, clé, contraintes) est dans le runtime ([tables](tables.md)). [Retour](../engine.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `Data/ITableStore.cs` | contrat, `RejectedException` |
+| `Data/TableQuery.cs` | requête déléguée : `TableQuery`, `Condition`, `Order`, `Aggregate`, `Op` |
+| `Data/MemoryStore.cs` | lignes en mémoire (données de test) |
+| `Data/Dataverse.cs`, `DataverseStore.cs` | Dataverse, Web API v9.2 |
+| `Data/TabularStore.cs` | liste SharePoint, table SQL Server, tableau Excel |
+| `Data/Connections.cs` | connexions du service de connecteurs |
+| `Data/TokenHandler.cs` | jeton d'accès par requête |
+
+## Contrat `ITableStore`
+
+| Membre | Rôle |
+|---|---|
+| `Read()` | `MaxRows` (500) premières lignes, lecture non déléguée |
+| `QueryAsync(TableQuery)` | lignes de la requête, triées |
+| `AggregateAsync(query, aggregate, colonne?)` | `Count`, `Sum`, `Average`, `Min`, `Max` ; aucune valeur : 0 ; colonne vide ignorée ; moyenne d'une colonne entière tronquée ; `MaxAggregateRows` (50 000) |
+| `InsertAsync(valeurs)` | ligne telle que la source l'a enregistrée (clé générée) |
+| `UpdateAsync(clé, changements)` | `null` vide la colonne |
+| `DeleteAsync(clé)` | |
+
+**Format des lignes** (aussi celui des données de test) : colonne (`Column.Name`) → `string`, `double`, `bool`, `DateTime`, `Guid`, liste de libellés (choix multiple), dictionnaire des champs (colonne record), liste de dictionnaires (colonne table). Choix en libellé, lookup en `Guid` de la ligne visée, colonne absente : vide. Clé : `Guid` (Dataverse), `double` (SharePoint), texte (Excel).
+
+`RejectedException` : écriture ou lecture refusée par la source ; le runtime la rend en erreur Power Fx.
+
+`Condition` : `Comparison(colonne, Op, valeur)` (`Eq`/`Ne` nul : vide ou non), `StartsWith`, `Contains`, `All`, `Any` (vide : aucune ligne), `Not`. `TableQuery(Where, OrderBy, Top)`.
+
+## MemoryStore
+
+Copie des lignes de test. Reproduit la sémantique mesurée en direct :
+
+- lecture plafonnée à `MaxRows`, agrégat refusé au-delà de `MaxAggregateRows` (`AggregateQueryRecordLimit exceeded`) ;
+- textes comparés sans tenir compte de la casse ; Dataverse : ni des accents (`IgnoreNonSpace`) ; connecteurs tabulaires : accents significatifs ;
+- colonne vide : différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs (après en décroissant) ;
+- clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; ligne introuvable : `RejectedException` ;
+- propriétaire (`ownerid`, table Dataverse qui l'a) : l'utilisateur courant, pour les lignes qui n'en ont pas et à l'ajout.
+
+## Dataverse
+
+`Dataverse(url, data, credential?)` : `HttpClient` sur `<org>/api/data/v9.2/`, jeton `<org>/.default` (adresse locale : aucun jeton, service compatible de `database/`). `Store(source)` → `DataverseStore`. `EnvironmentIdAsync()` : identifiant de l'environnement Power Platform (`RetrieveCurrentOrganization`).
+
+`DataverseStore` : colonnes lues = types `Text`, `Number`, `Boolean`, `Guid`, `Date`, `DateTime`, `Choice`, `Choices`, `Lookup` (attribut `_x_value` pour un lookup).
+
+| Opération | Web API |
+|---|---|
+| lecture | `$select` + `$top` |
+| requête | `$filter`, `$orderby`, `$top` |
+| agrégat | `$apply=filter(…)/aggregate(… , $count as n)` ; moyenne = somme / nombre (tronquée si entière) ; colonne vide écartée par un filtre |
+| ajout | `POST`, `Prefer: return=representation` |
+| modification | `PATCH`, `If-Match: *` (jamais de création) ; lookup : `@odata.bind` ; lookup vidé : `DELETE …/$ref` |
+| suppression | `DELETE` |
+
+Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur booléenne). Date : `yyyy-MM-dd` ; date-heure : UTC ISO. Erreur serveur : `RejectedException` (message du serveur).
+
+## TabularStore
+
+`TabularStore(connections, source)` : protocole des connecteurs tabulaires, `<connexion><BaseUrl>/datasets/<jeu>/tables/<table>/items[/<clé>]` (`Tabular.Encode` : jeu encodé deux fois ; `KeyQuery` : colonne clé d'Excel). Connexion : `Connections.UrlAsync(api, Tabular.Connection)`.
+
+- Lecture : `$top`, `$filter`, `$orderby`, pages suivantes par `@odata.nextLink`. Colonnes lues : typées, hors `{…}` (système) ; colonnes écrites : hors `ReadOnly`.
+- Agrégat : `$apply=filter(…)/aggregate(col with fonction as v)` ; aucune valeur : 0.
+- OData v3 (SharePoint, `BaseUrl` = `/`) : `substringof`, `datetime'…'`. OData v4 (SQL Server, Excel, `/v2`) : `contains`, littéral ISO ; date-heure sans fuseau (`Unzoned`) : telle quelle.
+- Record (choix, personne) en objet, table en tableau (lecture et écriture) ; date illisible : vide.
+- Écritures : `POST`, `PATCH`, `DELETE` de la ligne. Corps de taille connue (le service refuse un flux).
+- Réponse en erreur : `RejectedException` (`<table> : <message du service>`).
+
+## Connections
+
+`Connections(environnement, credential)` : `Http` (jeton `apihub.azure.com`) pour appeler les connecteurs ; `UrlAsync(api, connexion?)` : adresse de l'API (`primaryRuntimeUrl` de l'API Power Apps, jeton `service.powerapps.com`) + connexion : celle de l'app si elle est `Connected` dans l'environnement, sinon la première `Connected`. Aucune : `RejectedException`. Résolution mise en cache. `Message(texte)` : message d'une réponse en erreur (`error.message`, `message`, `Message`).
+
+## TokenHandler
+
+`DelegatingHandler` : ajoute `Authorization: Bearer` à chaque requête, jeton gardé jusqu'à 5 minutes avant son expiration. Credential : `DefaultAzureCredential` (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` en CI, session `az` en dev).
+
+## Étendre
+
+- Nouvelle source : classe `ITableStore` dans `Data/`, branchée dans `Program` (`RunContext.Store`).
+- Nouvelle condition : `Condition` + traduction dans `MemoryStore.Matches`, `DataverseStore.Filter`, `TabularStore.Filter` (les trois restent équivalentes : tests `…Matches…` en direct, voir [testing](testing.md#tests-du-moteur)).
+- Nouveau type de colonne : conversion lecture / écriture dans chaque store.

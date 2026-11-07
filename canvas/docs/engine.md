@@ -1,0 +1,87 @@
+# Moteur canvas
+
+Exécute une canvas app sans Power Apps : charge ses sources, type ses formules, les évalue sur l'interpréteur Power Fx, avec des données en mémoire ou en direct. Assembly `pp-canvas` (.NET 10, espace de noms `PpCanvas`), `engine/src/`.
+
+Dépendances : `Microsoft.PowerFx.Core`, `Interpreter`, `Json` 1.8.1 (internes publicisés par Krafs.Publicizer : types `DType`, `TexlFunction`, liaison, IR), `YamlDotNet`, `Azure.Identity`. Le catalogue `reference/*.json` est embarqué. `InternalsVisibleTo PpCanvas.Tests`.
+
+## Flux
+
+```
+Src/*.pa.yaml + *.msapr ──Loading──▶ CanvasApp (Model)
+tests/                  ──Testing──▶ AppTests : suites, RunContext (données, connecteurs, utilisateur)
+CanvasApp + scripts     ──Typing (AppTypes)──▶ Config, Globals, Contexts, Tables
+Runtime(app, scripts, RunContext)  : évalue chaque formule (Execution)
+                                     ◀── Data : ITableStore, IConnectorService
+TestRunner ──▶ SuiteReport ──▶ console (Program) / JUnitReport
+```
+
+## Modules
+
+| Module | Dossier / fichiers | Doc |
+|---|---|---|
+| Modèle | `Model/` | [model](engine/model.md) |
+| Chargement | `Loading/` | [loading](engine/loading.md) |
+| Catalogue des contrôles | `reference/` | [reference](engine/reference.md) |
+| Typage | `Typing/` | [typing](engine/typing.md) |
+| Runtime (noyau) | `Execution/Runtime.cs`, `ControlRecord`, `FormulaRewriter`, `Runtime.Functions` | [runtime](engine/runtime.md) |
+| Contrôles | `Execution/Runtime.{Controls,Galleries,Forms,Components,Timers}` | [controls](engine/controls.md) |
+| Tables | `Execution/Runtime.{Data,Tables}` | [tables](engine/tables.md) |
+| Délégation | `Execution/Runtime.Delegation` | [delegation](engine/delegation.md) |
+| Connecteurs | `Loading/Wadl`, `Typing/ConnectorFunction`, `Execution/Runtime.Connectors`, `Data/{IConnectorService,ConnectorClient}` | [connectors](engine/connectors.md) |
+| Sources de lignes | `Data/` | [stores](engine/stores.md) |
+| Tests et CLI | `Testing/`, `Program.cs` | [testing](engine/testing.md) |
+
+Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](engine/testing.md#tests-du-moteur).
+
+## Power Fx open source
+
+- **Fourni** : `Engine` / `RecalcEngine` (parseur, typage, évaluation ; `RecalcEngine` recalcule aussi les formules quand leurs dépendances changent, non utilisé ici), fonctions de données (`Set`, `Collect`, `ClearCollect`, `Patch`, `Clear` ; son `Remove` refuse une table et `RemoveFlags.All` : le runtime le remplace), regex et JSON (à activer dans la config), valeurs (`RecordValue`, `TableValue`… : de simples conteneurs sans réseau, une table Dataverse est un `TableValue` en mémoire).
+- **Non fourni** : fonctions canvas (effets sur l'environnement : `Navigate`, `Notify`, `Reset`, `SubmitForm`…), rendu des contrôles. `Microsoft.PowerFx.Connectors` (client OData / HTTP vers de vrais services, sans mode local) n'est pas utilisé : une source locale se branche par `TableValue`.
+
+## Dépendances entre couches
+
+- `Model` : aucune dépendance. Produit par `Loading`, lu par tous.
+- `Data` : dépend de `Model` seulement.
+- `Typing` : dépend de `Model`. Déclare `ICanvasHost` et `IConnectorHost`, que `Runtime` implémente.
+- `Execution` : dépend de `Model`, `Typing`, `Data`.
+- `Testing` : dépend de tout ; `Program` assemble.
+
+## Points d'extension entre couches
+
+| Interface | Déclarée dans | Implémentée par |
+|---|---|---|
+| `ICanvasHost` | `Typing/CanvasLibrary` | `Runtime` : exécute les fonctions canvas |
+| `IConnectorHost` | `Typing/ConnectorFunction` | `Runtime.Connectors` |
+| `ITableStore` | `Data/ITableStore` | `MemoryStore`, `DataverseStore`, `TabularStore` |
+| `IConnectorService` | `Data/IConnectorService` | `SimulatedConnectors`, `ConnectorClient` |
+| `RunContext.Store`, `.Connectors` | `Execution/Runtime` | fournis par `Program` (`--env`) ou `Testing` |
+| `ITracer` | Power Fx | `Runtime` (`Trace`) |
+
+## Conventions
+
+- Modèle en `record` immuables ; noms logiques partout, noms d'affichage résolus au typage.
+- Formules en syntaxe en-US (sources `pa.yaml`) ; messages d'erreur du moteur en fr-FR.
+- Fonctions du runtime seulement : préfixe `__` (`__Set`, `__Track`, `__Query`, `__Aggregate`).
+- Erreur d'une source (écriture refusée, appel de connecteur) : `RejectedException`, rendue en erreur Power Fx par le runtime ; toute autre exception est une panne.
+- Chargement : toutes les erreurs de données de test levées ensemble, avec fichier et ligne (`InvalidDataException`).
+
+## Où toucher pour…
+
+| Besoin | Endroit |
+|---|---|
+| Fonction canvas | `Typing/CanvasLibrary.Functions` (signature), `Runtime.InvokeAsync` / `InvokeMoreAsync` (effet) |
+| Propriété d'un contrôle | `reference/controls.json` (type, défaut), `Runtime.PropertyAsync` (valeur calculée) |
+| Comportement d'un contrôle de saisie ou de liste | tables `Inputs` et `Selections` de `Runtime.Controls` |
+| Formule acceptée par Studio, refusée par le moteur | `FormulaRewriter` (exécution), `StudioEngine` (typage) |
+| Type de colonne | `Model.Column`, `Msapr.ColumnType` / `Cdp.Column`, `Types.Record`, `Runtime.Data` (`Value`, `Raw`), `TestData.Convert`, stores |
+| Fonction déléguée | `Runtime.Delegation` : `Rewriter.Visit`, `Builder` |
+| Nouvelle source de lignes | `ITableStore` + classe dans `Data/`, branchée par `RunContext.Store` |
+| Option de la CLI | `Program.cs` |
+| Format de `tests/` | `TestLoader`, `TestData`, `ConnectorData` |
+
+## Tenir la doc à jour
+
+- Un fichier par module ; chaque fichier suit le même plan : **Fichiers**, **Rôle**, **Fonctionnement**, **Étendre**.
+- Changement dans un module : mettre à jour son fichier, et la ligne « Où toucher pour… » si le point d'entrée change.
+- Nouveau module : un fichier dans `docs/engine/`, une ligne dans *Modules*.
+- La doc décrit l'état courant, pas l'historique.

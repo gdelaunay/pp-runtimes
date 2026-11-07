@@ -1,0 +1,77 @@
+# Contrôles
+
+Comportement des contrôles : saisie, listes de choix, galeries, formulaires, composants locaux, timers. Parties de `Runtime` (`partial`), appelées par `PropertyAsync` ([runtime](runtime.md)). [Retour](../engine.md)
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `Runtime.Controls.cs` | saisie, listes de choix, `SetProperty`, `Reset` |
+| `Runtime.Galleries.cs` | ligne courante, `ThisItem`, `Selected`, `Select` |
+| `Runtime.Forms.cs` | mode, cartes, validation, `SubmitForm` |
+| `Runtime.Components.cs` | composants locaux |
+| `Runtime.Timers.cs` | horloge virtuelle, timers |
+
+## Saisie
+
+Table `Inputs` : contrôle (type catalogue) → (sortie, entrée qui l'initialise). Ex. `ModernTextInput` : `Text` ← `Default` ; `ModernDatePicker` : `SelectedDate` ← `DefaultDate`. La sortie vaut la valeur saisie (`_overrides`), sinon la formule de l'entrée.
+
+`SetPropertyAsync("Ctrl.Prop", v)` : range la valeur saisie, puis joue `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). `ResetControl` : efface les saisies du contrôle ; galerie : sélection par défaut ; timer : arrêt, `Value` à 0.
+
+**Clé d'une saisie** (`KeyAsync`) : `Contrôle.Propriété`, suffixée des lignes pour un contrôle de galerie (`#2#1` en galeries imbriquées), préfixée de l'instance pour un contrôle interne d'un composant.
+
+## Listes de choix
+
+Table `Selections` : contrôle → (entrée par défaut, `Pick`, première ligne si défaut absent). `Pick` : `Text` (valeur de la colonne `Value` ou de la première), `Record`, `Table`. `SelectionPropertyAsync` calcule `Selected`, `SelectedItems`, `SelectedText` d'après `Items`, les saisies (`SetProperty` sur `Selected`) puis l'entrée par défaut. Les lignes sont comparées champ à champ (`Same`), colonnes table ignorées.
+
+## Galeries
+
+État : `_rows` (ligne en cours d'évaluation, 1 = première), `_selected` (ligne choisie, clé = galerie + lignes des galeries englobantes : `SelectionKeyAsync`).
+
+- `RowAsync` : ligne en cours, sinon sélectionnée.
+- `SelectedRowAsync` : choisie (`Select`), sinon `Default`, sinon la première ; 0 si vide.
+- `InRowAsync(galerie, ligne, action)` : évalue dans une ligne.
+- `ThisItemAsync(scope, isSelected)` : ligne de la galerie (avec `IsSelected` si la formule s'en sert, pour garder la ligne de la table dans `Patch(T, ThisItem, …)`), ou enregistrement du formulaire.
+- `GalleryPropertyAsync` : `Selected`, `AllItems`, `AllItemsCount`.
+- `SelectAsync(e, ligne?, enfant?)` : `Select(contrôle)` joue son `OnSelect` ; `Select(galerie, ligne, contrôle?)` sélectionne la ligne puis joue l'`OnSelect` du contrôle (ou de la galerie) dans cette ligne ; un contrôle de galerie sélectionne aussi sa ligne.
+- Un contrôle lu hors de sa ligne vaut celui de la ligne sélectionnée.
+- Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure ; sélection et saisies propres à chaque ligne extérieure.
+
+## Formulaires
+
+`FormState` par formulaire (`_forms`) : `Mode`, `Record` (soumis), `LastSubmit`, `Error`, `ErrorKind`. `IsForm` : `Form`, `FormViewer`. Carte (`IsCard`) : enfant direct d'un formulaire avec `DataField`.
+
+- Enregistrement affiché (`FormRecordAsync`) : vide en mode New, sinon le dernier soumis, sinon `Item`.
+- Mode initial : `FormViewer` : View ; sinon `DefaultMode`, à défaut Edit.
+- `FormPropertyAsync` : `Mode`, `DisplayMode` (sans formule : View en mode View, sinon Edit), `Updates`, `Unsaved` (une saisie dans le formulaire), `LastSubmit`, `Error`, `ErrorKind`, `Valid`. `ThisItem` des cartes : `FormRecordAsync`.
+- `CardValidAsync` : invalide si `Required` et `Update` vide. Les contraintes de la colonne ne rejettent rien (le champ de saisie tronque). `Valid` du formulaire : toutes les cartes.
+- `UpdatesAsync` : `DataField` de chaque carte → valeur de son `Update` ; `null` si une carte est en erreur.
+- `SubmitAsync` : mode View : sans effet. Formulaire invalide : rien d'écrit, `Error`, `ErrorKind.Validation`, `OnFailure`. Sinon `Patch` (Edit) ou `Collect` (New) dans `DataSource`, puis `OnSuccess` (le formulaire passe en Edit sur l'enregistrement soumis) ou `OnFailure` (`ErrorKind.Sync`, erreur notée pour `Errors`).
+- `FormActionAsync` : `NewForm`, `EditForm`, `ViewForm`, `ResetForm` (`ResetFormControls` efface les saisies des cartes), `SubmitForm`.
+
+## Composants
+
+Définition (`Element` de kind `Component`) : un écran dont les propriétés personnalisées sont celles de l'élément. Pile `_instances` : instance en cours.
+
+- `InInstanceAsync(instance, action)` : évalue pour une instance ; dans une formule de la définition, `cmpX` désigne l'instance en cours.
+- `ComponentPropertyAsync` : propriété de la définition lue dans une instance, ou propriété d'instance sans formule propre : celle de la définition, évaluée pour l'instance. Entrée : formule de l'instance, sinon `Default` de la définition.
+- `CallComponentAsync(composant, fonction, args)` : corps dans la définition (`OutputFunction`, `Action`) ou sur l'instance (`InputFunction`, `Event`, sinon `Default`). Paramètres en portée (locals). Corps de l'instance évalué dans la portée de l'app. Sans corps : `true` (comportement) ou vide.
+- `ResetComponentAsync` : efface les saisies préfixées `instance/`, puis `OnReset` de la définition.
+- Composants de bibliothèque : définition absente des sources, instance opaque.
+
+## Timers
+
+Horloge virtuelle en ms. Le temps n'avance qu'à la fin d'une étape de test (`AdvanceTimersAsync`, appelée par `TestRunner`) : jusqu'à la prochaine échéance des timers de l'écran courant ; ceux des autres écrans sont en pause.
+
+- État : `_running` (démarrage, échéance), `_starts` (`Start` à la dernière observation), `_values` (`Value` affichée), `_paused` (temps écoulé d'un timer arrêté).
+- `ShowTimersAsync(écran)` : démarre les timers en `AutoStart` ou `Start` vrai.
+- Fin d'étape : `Start` passé à vrai : démarrage (`OnTimerStart`) ; à faux : arrêt (la `Value` est figée, le démarrage suivant reprend).
+- Échéance (démarrage + `Duration`) : `OnTimerEnd`, redémarrage si `Repeat`.
+- `Value` : temps écoulé, relevé à chaque avancée seulement ; `OnTimerStart` voit la valeur précédente.
+- `ResetTimer` : arrêt, `Value` à 0.
+
+## Étendre
+
+- Contrôle de saisie : une ligne dans `Inputs`.
+- Liste de choix : une ligne dans `Selections`.
+- Nouveau contrôle à état propre : méthode `XxxPropertyAsync` dans un nouveau `Runtime.Xxx.cs`, branchée dans `PropertyAsync` ; état remis à zéro dans `ResetControls`.
