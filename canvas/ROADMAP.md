@@ -44,6 +44,7 @@ Manques de parité avec Power Apps, hors étapes, à prendre entre deux (liste c
 
 - **Relations N:N** : `ManyToManyRelationships` du `.msapr`, `Relate` / `Unrelate`, `ManyToMany` des données de test. Débloqué : DataWorld sert les associations N-N.
 - **Thème** : `App.Theme` et les thèmes modernes sont typés, avec des valeurs fixes (rampe de marque par défaut de Fluent UI, Segoe UI). Reste, avec le front : les valeurs du thème choisi (`ModernThemes.json`, palette générée), les thèmes classiques, et leur traduction en thème Fluent.
+- **Pagination des galeries sur une source déléguée** : une galerie sur une table Dataverse ne charge que 100 lignes (`AllItems`, `AllItemsCount`), puis la suite par paquet de 100 quand le défilement approche de la fin (relevé dans Studio : [fiche saisie](docs/fiche-saisie.md), cas 13) ; le runtime donne toutes les lignes d'un coup (jusqu'à 500). À brancher sur la fenêtre des galeries (`ViewportAsync`) ; à vérifier sur SharePoint.
 - **Images de l'app** : les médias de l'app (`Image: =logo`) ne sont ni chargés ni servis ; à faire dans le runtime (chargement des médias des sources) et l'hôte (`/media/<nom>`, URL dans la valeur publiée). Une URL ou une data URI passe telle quelle.
 
 ## Plus tard
