@@ -1,19 +1,20 @@
 # Runtime (noyau)
 
-Évalue les formules d'une app sur `RecalcEngine`, porte l'état d'une exécution, exécute les fonctions canvas. `Runtime` est une classe `partial` : le noyau est ici, le reste dans [controls](controls.md), [tables](tables.md), [delegation](delegation.md), [connectors](connectors.md). [Retour](../engine.md)
+Évalue les formules d'une app sur `RecalcEngine`, porte l'état d'une exécution, garde les valeurs des propriétés en cache avec leurs dépendances, exécute les fonctions canvas. `Runtime` est une classe `partial` : le noyau est ici, le reste dans [controls](controls.md), [tables](tables.md), [delegation](delegation.md), [connectors](connectors.md). [Retour](../engine.md)
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
 | `Execution/Runtime.cs` | état, évaluation, propriétés, `InvokeAsync` (fonctions canvas à effets) |
+| `Execution/Runtime.Recalc.cs` | réactivité : cellules, dépendances, invalidation, UI à l'écoute, vérification |
 | `Execution/Runtime.Functions.cs` | `InvokeMoreAsync` : autres fonctions canvas |
 | `Execution/ControlRecord.cs` | valeur d'un contrôle dans les formules |
 | `Execution/FormulaRewriter.cs` | réécritures avant exécution |
 
 ## Modèle d'exécution
 
-- `RecalcEngine` **sans recalcul** (pas de `SetFormula`) : il n'expose que les fonctions implémentées. Pas de graphe de dépendances ni de notification : chaque propriété est évaluée à chaque lecture.
+- `RecalcEngine` **sans son recalcul** (pas de `SetFormula` : il ne connaît que des noms de premier niveau, sans ligne de galerie, instance de composant ni état des contrôles) : il n'expose que les fonctions implémentées. Les dépendances sont suivies par le runtime ([réactivité](#réactivité)).
 - Chaque contrôle, écran et l'App est un `ControlRecord` (`RecordValue`) : `TryGetField` appelle `Runtime.PropertyAsync`.
 - Types : ceux d'`AppTypes` ([typing](typing.md)). `Runtime` complète la config par `CanvasLibrary.AddRuntimeFunctions` et ajoute la transformation d'IR `Delegation`.
 - `Runtime` implémente `ICanvasHost`, `IConnectorHost`, `ITracer`.
@@ -32,7 +33,7 @@ Réglages d'une exécution, fournis par [testing](testing.md) ou `Program` :
 
 ## État
 
-Réinitialisé par `Reset()` (à chaque cas de test) : `_globalValues` (variables, collections, tables), `_contextValues` (par écran), `_overrides` (valeurs saisies), historique de navigation, `CurrentScreen`, `Traces`, `Notifications`, `Launches`, `AssertFailures`, stockage `SaveData`, erreurs de sources, état des contrôles (`ResetControls`). Variables et collections vides, tables rechargées depuis leur source, horloge à 0.
+Réinitialisé par `Reset()` (à chaque cas de test) : valeurs en cache, `_globalValues` (variables, collections, tables), `_contextValues` (par écran), `_overrides` (valeurs saisies), historique de navigation, `CurrentScreen`, `Traces`, `Notifications`, `Launches`, `AssertFailures`, stockage `SaveData`, erreurs de sources, état des contrôles (`ResetControls`). Variables et collections vides, tables rechargées depuis leur source, horloge à 0.
 
 `StartAsync()` : `App.OnStart`, écran de départ (`App.StartScreen`, sinon le premier), `OnVisible`. Renvoie le texte de l'erreur.
 
@@ -41,17 +42,18 @@ Réinitialisé par `Reset()` (à chaque cas de test) : `_globalValues` (variable
 `EvalAsync(owner, text, behavior, expected, locals?, rowScope = true)` :
 
 1. Profondeur > `MaxDepth` (64) : erreur.
-2. `locals` : à défaut, `ThisItem` de la galerie / du formulaire de `owner` (`ItemScope`, ou `OuterScope` si `rowScope` est faux).
-3. Compilation mise en cache, clé = écran, élément, comportement, type attendu, type des locals, texte (`Compile`) : `FormulaRewriter.Rewrite` → `CheckResult` (erreurs en fr-FR) → évaluateur. Formule invalide : erreur `formule invalide : …`.
+2. `locals` : à défaut, si la formule lit `ThisItem`, celui de la galerie / du formulaire de `owner` (`ItemScope`, ou `OuterScope` si `rowScope` est faux).
+3. Compilation mise en cache, clé = écran, élément, comportement, type attendu, type des locals, texte (`Compile`) : `FormulaRewriter.Rewrite` → `CheckResult` (erreurs en fr-FR) → évaluateur, et atomes lus ([réactivité](#réactivité)). Formule invalide : erreur `formule invalide : …`.
 4. `RuntimeConfig` : valeurs composées (locals, contexte de l'écran, globaux) ; services `ICanvasHost`, `IConnectorHost`, `ITracer`.
-5. Au premier niveau : `RefreshNamedFormulasAsync` (formules nommées de `App.Formulas`, dans l'ordre).
+5. Formules nommées lues par la formule : recalculées avant, si elles ont été invalidées.
 6. Écriture en échec non gérée dans une action de premier niveau : notification (`_notices`, première erreur seulement).
+7. Fin d'une évaluation de premier niveau (une action) : `SettleAsync` ([réactivité](#réactivité)).
 
 `owner = null` : script, sur l'écran courant.
 
 ## Propriétés d'un contrôle
 
-`PropertyAsync(e, property, type)`, premier cas qui s'applique :
+`PropertyAsync(e, property, type)` : une cellule ([réactivité](#réactivité)), calculée par `ComputePropertyAsync`, premier cas qui s'applique :
 
 1. propriété de composant (`ComponentPropertyAsync`)
 2. timer (`TimerProperty`)
@@ -64,6 +66,35 @@ Réinitialisé par `Reset()` (à chaque cas de test) : `_globalValues` (variable
 9. vide
 
 Le résultat passe par `Coerce` : valeur simple → texte, record et table ramenés aux colonnes du type (`Conform` : nom, sinon nom d'affichage ; champs absents vides).
+
+## Réactivité
+
+`Runtime.Recalc.cs`. Chaque propriété lue est une **cellule** : sa valeur est gardée avec ce qu'elle a lu ; une écriture invalide les cellules qui en dépendent, de proche en proche, et elles sont recalculées à leur prochaine lecture.
+
+- **Clé d'une cellule** : celle d'une saisie (`KeyAsync` : `lblNom.Text#2`, `cmpA/lblValeur.Text`), c'est-à-dire son contexte d'évaluation. Une cellule n'est calculée qu'avec les lignes des galeries qui l'englobent (`ScopedRows`) : un contrôle d'une autre galerie y vaut celui de sa ligne sélectionnée. Formule évaluée sans conversion (`Items`, `Item`, `Default`, `DefaultMode`) : `FormulaCellAsync`, clé préfixée de `=`.
+- **Atomes** (ce qu'une cellule peut lire, `Track` à la lecture, `Invalidate` à l'écriture) :
+
+| Atome | Lu par | Écrit par |
+|---|---|---|
+| clé d'une cellule | `PropertyAsync`, `FormulaCellAsync` | invalidation de ce qu'elle a lu |
+| `v:<nom>` | formule qui cite la variable, la collection, la table, la formule nommée (relevé à la compilation, corps des fonctions utilisateur compris) ; lookups et relations (`CurrentRows`) | `__Set`, écritures de `Collection` et `SourceTable` (`Refresh` compris), formule nommée recalculée |
+| `c:<écran>.<nom>` | formule qui cite la variable de contexte | `UpdateContext`, `Navigate` |
+| `i:<clé>`, `i:<contrôle>` | valeur saisie ; `Unsaved` d'un formulaire | `SetProperty`, `Reset` |
+| `s:<galerie>` | ligne sélectionnée | `Select`, `Reset` |
+| `f:<formulaire>` | mode, enregistrement, erreur | `SubmitForm`, `NewForm`… |
+| `t:<timer>` | `Value` | avancée des timers, `Reset` |
+| `e:<table>` | `Errors` | écriture en échec ou réussie, `Revert` |
+| `screen` | `App.ActiveScreen`, formules de l'App | `Navigate`, `Back` |
+
+- **Formules nommées** : cellules `v:<nom>`, dont la valeur est rangée dans la variable que lit le moteur ; recalculées avant toute formule qui les cite, si elles sont invalidées.
+- **Variable** (`Set`, `UpdateContext`) : une table y est une copie qui porte l'atome de la variable (`Stored`).
+- Une valeur ne dépend que de ses lectures : `Now()`, `Rand()` et les appels de connecteur sont recalculés quand une lecture change, comme dans Power Apps.
+
+**Fin d'une action** (`SettleAsync`) : après une évaluation de premier niveau, `StartAsync` et `AdvanceTimersAsync`.
+
+- `OnUpdate(nom, valeur)` (UI à l'écoute) : valeurs changées de l'App et de l'écran courant, nom = clé de la cellule. Contrôles de galerie ligne par ligne ; propriétés d'une galerie hors de ses lignes (`OutsideRows` : `Items`, `Default`, formule sans `ThisItem`) ou par ligne ; contrôles d'un composant par instance. Nouvel écran, ou UI branchée en cours : tout est envoyé. Valeur comparée à la dernière envoyée par sa forme textuelle (`Canonical`), seulement si la cellule a été recalculée.
+- `Verify` : chaque cellule en cache est recalculée sans cache dans son contexte et comparée ; un écart (dépendance oubliée) va dans `Inconsistencies`.
+- `Evaluations` : nombre de formules évaluées (coût d'une action).
 
 ## Fonctions canvas
 
@@ -125,3 +156,4 @@ Réécrit le texte avant la liaison, par éditions sur les spans de l'arbre :
 - Réécriture : edit dans `FormulaRewriter.Rewrite` + collecte dans `Collector`.
 - Réglage d'exécution : champ de `RunContext`, rempli par `TestLoader` ou `Program`.
 - État par cas : à vider dans `Reset()`.
+- État lu par une propriété : un atome, `Track` à la lecture, `Invalidate` à chaque écriture ; `CacheMatchesFullEvaluation` signale un oubli.

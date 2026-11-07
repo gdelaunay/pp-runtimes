@@ -1,8 +1,8 @@
 // Exécution d'une canvas app sur l'interpréteur Power Fx : état (variables, collections, sources en mémoire, contexte des
-// écrans, valeurs saisies), propriétés des contrôles évaluées à la lecture, fonctions canvas à effets (ICanvasHost).
-// Types : ceux inférés par AppTypes. Contrôles : Runtime.Controls (saisie, listes), Runtime.Galleries, Runtime.Forms,
-// Runtime.Components, Runtime.Timers ; tables Dataverse : Runtime.Data ; connecteurs : Runtime.Connectors ; autres fonctions
-// canvas : Runtime.Functions.
+// écrans, valeurs saisies), propriétés des contrôles gardées en cache avec leurs dépendances (Runtime.Recalc), fonctions canvas
+// à effets (ICanvasHost). Types : ceux inférés par AppTypes. Contrôles : Runtime.Controls (saisie, listes), Runtime.Galleries,
+// Runtime.Forms, Runtime.Components, Runtime.Timers ; tables Dataverse : Runtime.Data ; connecteurs : Runtime.Connectors ;
+// autres fonctions canvas : Runtime.Functions.
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
@@ -44,15 +44,16 @@ sealed partial class Runtime : ICanvasHost, ITracer
     readonly RunContext _context;
     readonly AppTypes _types;
     readonly RewriteNames _names;
-    // RecalcEngine sans recalcul (pas de SetFormula) : il n'expose que les fonctions implémentées, dont celles de la config
-    // (ParseJSON) ; le Filter de StudioEngine ne sert qu'au typage
+    // RecalcEngine sans son recalcul (pas de SetFormula : dépendances suivies par Runtime.Recalc) : il n'expose que les fonctions
+    // implémentées, dont celles de la config (ParseJSON) ; le Filter de StudioEngine ne sert qu'au typage
     readonly RecalcEngine _engine;
     readonly Element? _appElement;
     readonly Dictionary<string, Element> _elements;
     // Élément de chaque symbole (App pour l'élément App)
     readonly Dictionary<string, Element> _symbols;
-    // Formules compilées, avec la table des enregistrements locaux à laquelle leurs valeurs doivent se lier ; Error : formule invalide
-    readonly Dictionary<string, (IExpressionEvaluator? Evaluator, ReadOnlySymbolTable? Locals, string? Error)> _compiled = new(StringComparer.Ordinal);
+    // Formules compilées, avec la table des enregistrements locaux à laquelle leurs valeurs doivent se lier et les atomes qu'elles
+    // lisent (Runtime.Recalc) ; Error : formule invalide
+    readonly Dictionary<string, (IExpressionEvaluator? Evaluator, ReadOnlySymbolTable? Locals, string[] Reads, string? Error)> _compiled = new(StringComparer.Ordinal);
 
     // État d'une exécution (Reset)
     SymbolValues _globalValues = null!;
@@ -84,12 +85,14 @@ sealed partial class Runtime : ICanvasHost, ITracer
             _types.Tables.ContainsKey, n => _types.Globals.TryLookupSlot(n, out _));
         _symbols = _elements.Values.GroupBy(e => e.Symbol).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _appElement = app.Elements.FirstOrDefault(e => e.Kind == ElementKind.App);
+        DeclareNamedFormulas();
         Reset();
     }
 
-    // État initial : variables et collections vides, tables Dataverse avec les données de test, aucune saisie
+    // État initial : variables et collections vides, tables Dataverse avec les données de test, aucune saisie, aucune valeur en cache
     public void Reset()
     {
+        ResetCells();
         var globals = _types.Globals;
         _globalValues = new SymbolValues(globals);
         foreach (var name in globals.SymbolNames.Select(n => n.Name.Value))
@@ -97,7 +100,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             if (!globals.TryLookupSlot(name, out var slot)) continue;
             var type = globals.GetTypeFromSlot(slot);
             _globalValues.Set(slot, _symbols.TryGetValue(name, out var e) ? new ControlRecord(this, e, (RecordType)type)
-                : type is TableType table ? _types.Tables.ContainsKey(name) ? DataTable(name, table) : new Collection(table.ToRecord(), [])
+                : type is TableType table ? _types.Tables.ContainsKey(name) ? DataTable(name, table) : new Collection(this, "v:" + name, table.ToRecord(), [])
                 : FormulaValue.NewBlank(type));
         }
         _contextValues = _types.Contexts.ToDictionary(c => c.Key, c => Blank(c.Value), StringComparer.Ordinal);
@@ -129,12 +132,15 @@ sealed partial class Runtime : ICanvasHost, ITracer
         var start = _appElement?.Formulas.GetValueOrDefault("StartScreen") is { } formula
             && await EvalAsync(_appElement, formula.Text, false, null) is ControlRecord { Element.Kind: ElementKind.Screen } s ? s.Element.Name
             : _app.Screens.FirstOrDefault();
-        return start == null ? null : await ShowAsync(start) is ErrorValue e ? Errors(e) : null;
+        var shown = start == null ? null : await ShowAsync(start) is ErrorValue e ? Errors(e) : null;
+        await SettleAsync();
+        return shown;
     }
 
     async Task<FormulaValue> ShowAsync(string screen)
     {
         CurrentScreen = screen;
+        Invalidate("screen");
         return await RunAsync(_elements[screen], "OnVisible") is ErrorValue error ? error : await ShowTimersAsync(screen);
     }
 
@@ -154,8 +160,14 @@ sealed partial class Runtime : ICanvasHost, ITracer
     // galerie qui l'englobe)
     public async Task<FormulaValue> EvalAsync(Element? owner, string text, bool behavior, FormulaType? expected, RecordValue? locals = null, bool rowScope = true)
     {
-        if (_depth >= MaxDepth) return Error("référence circulaire ou imbrication trop profonde", expected);
-        if (locals == null && (rowScope ? owner?.ItemScope : owner?.OuterScope) is { } scope && await ThisItemAsync(scope, text.Contains("IsSelected")) is { } row)
+        if (_depth >= MaxDepth)
+        {
+            _overflow = true;
+            return Error("référence circulaire ou imbrication trop profonde", expected);
+        }
+        // ThisItem : seulement pour une formule qui le lit (Studio n'expose pas les colonnes de la ligne sans ThisItem.)
+        if (locals == null && text.Contains("ThisItem") && (rowScope ? owner?.ItemScope : owner?.OuterScope) is { } scope
+            && await ThisItemAsync(scope, text.Contains("IsSelected")) is { } row)
             locals = FormulaValue.NewRecordFromFields(new NamedValue("ThisItem", row));
         var screen = owner?.Screen ?? CurrentScreen;
         var key = $"{screen}\u0001{owner?.Name}\u0001{behavior}\u0001{expected?._type}\u0001{locals?.Type._type}\u0001{text}";
@@ -171,11 +183,19 @@ sealed partial class Runtime : ICanvasHost, ITracer
         config.AddService<IConnectorHost>(this);
         config.AddService<ITracer>(this);
 
+        if (_depth == 0) _overflow = false;
         _depth++;
         _screens.Push(screen);
+        Evaluations++;
         try
         {
-            if (_depth == 1) await RefreshNamedFormulasAsync();
+            // Lectures : formules nommées à jour avant l'évaluation ; l'App et les scripts voient le contexte de l'écran courant
+            foreach (var atom in compiled.Reads)
+            {
+                if (!_fresh && _named.ContainsKey(atom) && !_cells.ContainsKey(atom)) await NamedFormulaAsync(atom);
+                Track(atom);
+            }
+            if (owner?.Screen == null) Track("screen");
             var result = await evaluator.EvalAsync(CancellationToken.None, config);
             // Écriture en échec non gérée dans une action (clic, étape de test) : notifiée comme dans Studio, une fois, avec sa
             // première erreur ; pas les autres erreurs (Set(x, 1/0) : aucune notification, vérifié dans Power Apps)
@@ -191,10 +211,12 @@ sealed partial class Runtime : ICanvasHost, ITracer
         {
             _screens.Pop();
             _depth--;
+            // Fin d'une action : cache vérifié, UI à l'écoute mise à jour
+            if (_depth == 0) await SettleAsync();
         }
     }
 
-    (IExpressionEvaluator? Evaluator, ReadOnlySymbolTable? Locals, string? Error) Compile(Element? owner, string text, bool behavior,
+    (IExpressionEvaluator? Evaluator, ReadOnlySymbolTable? Locals, string[] Reads, string? Error) Compile(Element? owner, string text, bool behavior,
         FormulaType? expected, RecordType? localsType, string? screen)
     {
         var locals = localsType == null ? null : ReadOnlySymbolTable.NewFromRecord(localsType, "locals");
@@ -206,8 +228,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
         if (expected != null) check.SetExpectedReturnValue(expected, allowCoerceTo: true);
         check.ApplyErrors();
         return check.IsSuccess
-            ? (check.GetEvaluator(), locals, null)
-            : (null, locals, string.Join(" ; ", check.Errors.Where(e => !e.IsWarning).Select(e => e.Message)));
+            ? (check.GetEvaluator(), locals, Reads(check.Parse.Root, screen), null)
+            : (null, locals, [], string.Join(" ; ", check.Errors.Where(e => !e.IsWarning).Select(e => e.Message)));
     }
 
     ReadOnlySymbolTable Symbols(ReadOnlySymbolTable? locals, string? screen)
@@ -223,17 +245,6 @@ sealed partial class Runtime : ICanvasHost, ITracer
 
     static FormulaValue Error(string message, FormulaType? type) =>
         FormulaValue.NewError(new ExpressionError { Message = message, Kind = ErrorKind.Custom }, type ?? FormulaType.Blank);
-
-    // Formules nommées (App.Formulas) recalculées avant chaque évaluation de premier niveau, dans l'ordre de déclaration
-    async Task RefreshNamedFormulasAsync()
-    {
-        foreach (var (name, text) in _types.NamedFormulas)
-        {
-            if (!_types.Globals.TryLookupSlot(name, out var slot)) continue;
-            var value = await EvalAsync(null, text, false, _types.Globals.GetTypeFromSlot(slot));
-            if (value is not ErrorValue) _globalValues.Set(slot, value);
-        }
-    }
 
     // ---- Propriétés des contrôles ----
 
@@ -280,7 +291,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
             case "__Set" when args is [StringValue variable, var value]:
                 if (!_types.Globals.TryLookupSlot(variable.Value, out var slot)) return Error($"Set : {variable.Value} inconnu", returnType);
                 if (value is ErrorValue setValueError) return setValueError;
-                _globalValues.Set(slot, Stored(Coerce(value, _types.Globals.GetTypeFromSlot(slot))));
+                _globalValues.Set(slot, Stored(Coerce(value, _types.Globals.GetTypeFromSlot(slot)), "v:" + variable.Value));
+                Invalidate("v:" + variable.Value);
                 return ok;
             case "SetProperty" when args is [StringValue target, var value]:
                 return await SetPropertyAsync(target.Value, value) is ErrorValue setError ? setError : ok;
@@ -334,7 +346,12 @@ sealed partial class Runtime : ICanvasHost, ITracer
     {
         if (!_types.Contexts.TryGetValue(screen, out var table)) return;
         await foreach (var field in record.GetFieldsAsync(CancellationToken.None))
-            if (table.TryLookupSlot(field.Name, out var slot)) _contextValues[screen].Set(slot, Stored(field.Value));
+        {
+            if (!table.TryLookupSlot(field.Name, out var slot)) continue;
+            var atom = $"c:{screen}.{field.Name}";
+            _contextValues[screen].Set(slot, Stored(field.Value, atom));
+            Invalidate(atom);
+        }
     }
 
     static string Text(FormulaValue value) => value switch

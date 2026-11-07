@@ -82,7 +82,7 @@ sealed partial class Runtime
                 return Defaults(table, defaults);
             // Sans serveur, Revert vide seulement les erreurs de la table
             case "Revert" when args.Count > 0:
-                if (SourceName(args[0]) is { } source) _sourceErrors.Remove(source);
+                if (SourceName(args[0]) is { } source && _sourceErrors.Remove(source)) Invalidate("e:" + source);
                 return ok;
             case "Choices" when returnType is TableType choices && choices.ToRecord().GetFieldType("Value") is OptionSetValueType os:
                 return FormulaValue.NewTable(choices.ToRecord(), os.LogicalNames
@@ -136,10 +136,12 @@ sealed partial class Runtime
         return null;
     }
 
-    IEnumerable<(string Message, string Kind, RecordValue? Record, string? Column)> SourceErrors(FormulaValue table, RecordValue? record) =>
-        SourceName(table) is { } source && _sourceErrors.TryGetValue(source, out var list)
-            ? list.Where(e => record == null || e.Record != null && Same(record, e.Record))
-            : [];
+    IEnumerable<(string Message, string Kind, RecordValue? Record, string? Column)> SourceErrors(FormulaValue table, RecordValue? record)
+    {
+        if (SourceName(table) is not { } source) return [];
+        Track("e:" + source);
+        return _sourceErrors.TryGetValue(source, out var list) ? list.Where(e => record == null || e.Record != null && Same(record, e.Record)) : [];
+    }
 
     static FormulaValue ErrorKindValue(string kind, FormulaType type) =>
         type is OptionSetValueType os && os.TryGetValue(kind, out var value) ? value : FormulaValue.NewBlank(type);
@@ -152,6 +154,7 @@ sealed partial class Runtime
         if (source == null || !_types.Tables.ContainsKey(source)) return;
         var kept = _sourceErrors.GetValueOrDefault(source)?.Where(old => !errors.Any(e => SameRow(source, old.Record, e.Record))) ?? [];
         _sourceErrors[source] = [.. kept, .. errors];
+        Invalidate("e:" + source);
     }
 
     void ClearSourceErrors(string? source, RecordValue? written)
@@ -159,6 +162,7 @@ sealed partial class Runtime
         if (source == null || !_sourceErrors.TryGetValue(source, out var list)) return;
         if (written == null) _sourceErrors.Remove(source);
         else list.RemoveAll(e => SameRow(source, e.Record, written));
+        Invalidate("e:" + source);
     }
 
     // Même ligne : même clé primaire, sinon mêmes valeurs (ligne sans clé : ajout)

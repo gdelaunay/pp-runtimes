@@ -97,20 +97,24 @@ public class TestStudioTests
         { "Tabulaire", "SharePoint, colonnes tableau", "Passed" },
     };
 
-    static readonly Dictionary<string, Task<List<SuiteReport>>> Reports = [];
+    // Cache des valeurs vérifié après chaque action : une dépendance oubliée y laisse une valeur périmée (Inconsistencies)
+    static readonly Dictionary<string, Task<(List<SuiteReport> Suites, IReadOnlyList<string> Inconsistencies)>> Runs = [];
 
-    static Task<List<SuiteReport>> Report(string app)
+    static Task<(List<SuiteReport> Suites, IReadOnlyList<string> Inconsistencies)> Run(string app)
     {
-        lock (Reports)
+        lock (Runs)
         {
-            if (!Reports.TryGetValue(app, out var report))
+            if (!Runs.TryGetValue(app, out var run))
             {
                 var loaded = Fixtures.Load(app);
-                Reports[app] = report = new TestRunner(loaded, TestLoader.Load(Fixtures.Dir(app), loaded)).RunAsync();
+                var runner = new TestRunner(loaded, TestLoader.Load(Fixtures.Dir(app), loaded), verify: true);
+                Runs[app] = run = runner.RunAsync().ContinueWith(t => (t.Result, runner.Inconsistencies));
             }
-            return report;
+            return run;
         }
     }
+
+    static async Task<List<SuiteReport>> Report(string app) => (await Run(app)).Suites;
 
     static async Task<CaseReport> Case(string app, string name) => (await Report(app)).SelectMany(s => s.Cases).Single(c => c.Name == name);
 
@@ -130,6 +134,10 @@ public class TestStudioTests
         Assert.Equal(expected.Order(), suites.SelectMany(s => s.Cases).Select(c => c.Name).Order());
         Assert.All(suites, s => Assert.Null(s.Error));
     }
+
+    // Toute valeur en cache est celle d'une évaluation complète, sans cache
+    [Theory, InlineData("Runtime"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso"), InlineData("SharePoint"), InlineData("Tabulaire")]
+    public async Task CacheMatchesFullEvaluation(string app) => Assert.Empty((await Run(app)).Inconsistencies);
 
     // _app.yaml : OnTestCaseStart et OnTestCaseComplete encadrent chaque cas
     [Fact]

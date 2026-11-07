@@ -57,6 +57,9 @@ sealed class AppTypes
     public IReadOnlyDictionary<string, TableType> Tables => _tables;
     // Formules nommées de App.Formulas, dans l'ordre de déclaration
     public IReadOnlyList<(string Name, string Text)> NamedFormulas { get; }
+    // Corps des fonctions utilisateur de App.Formulas (le runtime y relève les noms lus)
+    public IReadOnlyDictionary<string, string> UserFunctions => _userFunctions;
+    readonly Dictionary<string, string> _userFunctions = new(StringComparer.Ordinal);
 
     public AppTypes(CanvasApp app, IEnumerable<Script>? scripts = null)
     {
@@ -162,6 +165,11 @@ sealed class AppTypes
                 Config.SymbolTable.AddTypes(types);
             }
             if (!parsed.UDFs.Any()) continue;
+            foreach (var udf in parsed.UDFs.Where(u => u.IsParseValid))
+            {
+                var span = udf.Body.GetCompleteSpan();
+                _userFunctions[udf.Ident.Name.Value] = source.Formula.Text[span.Min..span.Lim];
+            }
             _engine.Current = null;
             foreach (var udf in UserDefinedFunction.CreateFunctions(parsed.UDFs.Where(u => u.IsParseValid), _engine.CreateResolver(), out _))
                 try { Config.SymbolTable.AddFunction(udf); } catch (Exception) { }

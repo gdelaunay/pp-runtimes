@@ -118,12 +118,32 @@ sealed partial class Runtime
 
     // Collection : ligne à modifier ou retirer retrouvée par Same (le moteur compare tous les champs et échoue sur une colonne
     // table : « Field value not supported »). Remove : première copie de chaque ligne, toutes avec RemoveFlags.All ; ligne
-    // introuvable : erreur NotFound
-    sealed class Collection(RecordType type, IEnumerable<RecordValue> rows)
+    // introuvable : erreur NotFound. Toute écriture invalide sa variable (atom, Runtime.Recalc)
+    sealed class Collection(Runtime runtime, string atom, RecordType type, IEnumerable<RecordValue> rows)
         : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of))
     {
+        public Collection Copy(string variable) => new(runtime, variable, Type.ToRecord(), Rows.Where(r => r.IsValue).Select(r => r.Value));
+
         int IndexOf(RecordValue record) =>
             Enumerable.Range(0, _sourceMutableIndex.Count).FirstOrDefault(i => _sourceMutableIndex[i].IsValue && Same(record, _sourceMutableIndex[i].Value), -1);
+
+        public override Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
+        {
+            runtime.Invalidate(atom);
+            return base.AppendAsync(record, cancel);
+        }
+
+        public override Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
+        {
+            runtime.Invalidate(atom);
+            return base.PatchCoreAsync(baseRecord, changeRecord, cancel);
+        }
+
+        public override Task<DValue<BooleanValue>> ClearAsync(CancellationToken cancel)
+        {
+            runtime.Invalidate(atom);
+            return base.ClearAsync(cancel);
+        }
 
         public override Task<RecordValue> FindAsync(RecordValue baseRecord, CancellationToken cancel, bool mutationCopy)
         {
@@ -140,6 +160,7 @@ sealed partial class Runtime
 
         public override Task<DValue<BooleanValue>> RemoveAsync(IEnumerable<FormulaValue> recordsToRemove, bool all, CancellationToken cancel)
         {
+            runtime.Invalidate(atom);
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 if (IndexOf(record) < 0)
@@ -152,7 +173,7 @@ sealed partial class Runtime
 
         public override bool TryShallowCopy(out FormulaValue copy)
         {
-            copy = new Collection(Type.ToRecord(), Rows.Where(r => r.IsValue).Select(r => r.Value));
+            copy = Copy(atom);
             return true;
         }
     }

@@ -25,7 +25,7 @@ Ce que Studio ajoute au moteur Power Fx, et l'inférence des types d'une app. Se
 5. Inférence : au plus `MaxPasses = 5` passes (`Infer`), arrêt dès qu'aucun type ne change.
 6. `Globals` et `Contexts` finaux.
 
-**Sorties** : `Config`, `Globals` (`SymbolTable` : fonctions et objets globaux, tables, éléments, formules nommées, variables, collections), `Contexts` (variables de contexte par écran), `Tables`, `NamedFormulas` (nom, texte, dans l'ordre), `ItemsOf(nom)` (type des lignes d'une galerie ou d'un formulaire).
+**Sorties** : `Config`, `Globals` (`SymbolTable` : fonctions et objets globaux, tables, éléments, formules nommées, variables, collections), `Contexts` (variables de contexte par écran), `Tables`, `NamedFormulas` (nom, texte, dans l'ordre), `UserFunctions` (corps des fonctions utilisateur, dont le runtime relève les lectures), `ItemsOf(nom)` (type des lignes d'une galerie ou d'un formulaire).
 
 **Inférence** (`Infer`) : chaque formule est vérifiée (`Check`) dans sa portée ; les types sont déduits des appels de formules d'action :
 

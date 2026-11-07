@@ -79,7 +79,7 @@ TestRunner              ──▶ console / rapport JUnit
 | `frontend/` | rendu des contrôles modernes (Fluent), à venir |
 | `docs/` | documentation |
 
-Principes : `RecalcEngine` sans recalcul (chaque propriété évaluée à la lecture), types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/engine.md](docs/engine.md).
+Principes : valeurs des propriétés gardées en cache avec leurs dépendances, invalidées par les écritures (dépendances suivies par le runtime, pas par `RecalcEngine`), envoyées à l'UI qui écoute, types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/engine.md](docs/engine.md).
 
 ## Documentation
 

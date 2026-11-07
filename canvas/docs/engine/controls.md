@@ -18,7 +18,7 @@ Table `Inputs` : contrôle (type catalogue) → (sortie, entrée qui l'initialis
 
 `SetPropertyAsync("Ctrl.Prop", v)` : range la valeur saisie, puis joue `OnChange` (`OnCheck` / `OnUncheck` pour un booléen). `ResetControl` : efface les saisies du contrôle ; galerie : sélection par défaut ; timer : arrêt, `Value` à 0.
 
-**Clé d'une saisie** (`KeyAsync`) : `Contrôle.Propriété`, suffixée des lignes pour un contrôle de galerie (`#2#1` en galeries imbriquées), préfixée de l'instance pour un contrôle interne d'un composant.
+**Clé d'une saisie** (`KeyAsync`, aussi clé d'une cellule : [runtime](runtime.md#réactivité)) : `Contrôle.Propriété`, suffixée des lignes des galeries qui l'englobent (`#2#1` en galeries imbriquées ; propriété d'une galerie hors de ses lignes : celles des galeries externes seulement), préfixée de l'instance pour un contrôle interne d'un composant.
 
 ## Listes de choix
 
@@ -34,7 +34,8 @@ Table `Selections` : contrôle → (entrée par défaut, `Pick`, première ligne
 - `ThisItemAsync(scope, isSelected)` : ligne de la galerie (avec `IsSelected` si la formule s'en sert, pour garder la ligne de la table dans `Patch(T, ThisItem, …)`), ou enregistrement du formulaire.
 - `GalleryPropertyAsync` : `Selected`, `AllItems`, `AllItemsCount`.
 - `SelectAsync(e, ligne?, enfant?)` : `Select(contrôle)` joue son `OnSelect` ; `Select(galerie, ligne, contrôle?)` sélectionne la ligne puis joue l'`OnSelect` du contrôle (ou de la galerie) dans cette ligne ; un contrôle de galerie sélectionne aussi sa ligne.
-- Un contrôle lu hors de sa ligne vaut celui de la ligne sélectionnée.
+- Un contrôle lu hors de sa ligne (ailleurs dans l'écran, ou dans une ligne d'une autre galerie) vaut celui de la ligne sélectionnée.
+- Propriété de la galerie elle-même : hors de ses lignes (`OutsideRows` : `Items`, `Default`, formule sans `ThisItem`), sinon propre à chaque ligne (`TemplateFill`…).
 - Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure ; sélection et saisies propres à chaque ligne extérieure.
 
 ## Formulaires
@@ -74,4 +75,4 @@ Horloge virtuelle en ms. Le temps n'avance qu'à la fin d'une étape de test (`A
 
 - Contrôle de saisie : une ligne dans `Inputs`.
 - Liste de choix : une ligne dans `Selections`.
-- Nouveau contrôle à état propre : méthode `XxxPropertyAsync` dans un nouveau `Runtime.Xxx.cs`, branchée dans `PropertyAsync` ; état remis à zéro dans `ResetControls`.
+- Nouveau contrôle à état propre : méthode `XxxPropertyAsync` dans un nouveau `Runtime.Xxx.cs`, branchée dans `ComputePropertyAsync` ; état remis à zéro dans `ResetControls` ; lu et écrit avec un atome ([runtime](runtime.md#réactivité)).

@@ -1,6 +1,6 @@
 # Frontend d'HyperpowerApps (plan — idée, rien de codé)
 
-> Note de conception, à lire comme une **exploration**. Aucun frontend n'existe. Elle prolonge la [roadmap](../ROADMAP.md) du moteur d'exécution et suppose ses acquis : le callback `onUpdate` de `RecalcEngine.SetFormula` comme source de vérité (à brancher, le moteur évalue aujourd'hui à la lecture), les fonctions canvas à effets (en grande partie faites). Ce qui suit **ne vaut que pour une MVP moderne** ; les contrôles *classiques* de Power Apps ne sont pas Fluent et sortent du cadre assumé ici.
+> Note de conception, à lire comme une **exploration**. Aucun frontend n'existe. Elle prolonge la [roadmap](../ROADMAP.md) du moteur d'exécution et suppose ses acquis : le callback `onUpdate` du runtime comme source de vérité (`Runtime.OnUpdate`, fait : [réactivité](../docs/engine/runtime.md#réactivité)), les fonctions canvas à effets (en grande partie faites). Ce qui suit **ne vaut que pour une MVP moderne** ; les contrôles *classiques* de Power Apps ne sont pas Fluent et sortent du cadre assumé ici.
 
 ## Le point qui rend le frontend bon marché (et les limites)
 
@@ -9,7 +9,7 @@ Deux faits, vérifiés en lisant l'écosystème Fluent, pas en le réinventant :
 1. **Power Apps a construit ses contrôles modernes sur Fluent.** Même design system, mêmes jetons. Le « catalogue de contrôles → composants » des contrôles modernes est donc un **mapping quasi 1:1** vers des composants existants, pas une écriture de rendu. `Button`, `TextInput`, `Dropdown`, `ComboBox`, `Checkbox`, `Toggle`, `Slider`, `SpinButton`, `Rating`, `Label`, etc. existent déjà ; `Gallery`, `Form`, `Table` se **montent** à partir des primitives Fluent (`FluentList`, `FluentTable`, `FluentForm`) au lieu de s'inventer. Coût réel : du câblage (props Power Apps ↔ props Fluent), des **semaines**, pas des mois de création.
 2. **`@fluentui/web-components` sont agnostiques du framework.** Les mêmes `<fluent-*>` personnalisables se rendent identiques pilotés depuis React et depuis du JS vanilla. Donc le renderer n'est pas écrit deux fois pour les deux plans ci-dessous : **Fluent WC est la couche commune**. C'est ce qui rend la bascule React → htmx bon marché au lieu de coûteux, et c'est le contraire du « tu devras tout réécrire » qu'on pourrait craindre.
 
-**Le frontend est le morceau le moins risqué du projet.** La difficulté reste la pile d'exécution (`RecalcEngine`, fonctions à effets, délégation : voir la [roadmap](../ROADMAP.md)). Le « joli » est presque gratuit — d'où la stratégie : valider le dur d'abord (le test runner sans rendu, fait), et le frontend quand le modèle d'état est prouvé.
+**Le frontend est le morceau le moins risqué du projet.** La difficulté reste la pile d'exécution (réactivité, fonctions à effets, délégation : voir la [roadmap](../ROADMAP.md)). Le « joli » est presque gratuit — d'où la stratégie : valider le dur d'abord (le test runner sans rendu, fait), et le frontend quand le modèle d'état est prouvé.
 
 **Limites à poser franchement :**
 - *Périmètre* : contrôles modernes uniquement. Une app en contrôles classiques ou avec des composants PCF custom ne se rendra pas fidèlement. C'est une frontière de scope, pas un bug.
@@ -24,7 +24,7 @@ moteur  --(onUpdate: {name, value})-->  WebSocket  -->  front (appliquer)
 front   --(événement: {event, value})-->  POST /event  -->  moteur (Eval)
 ```
 
-Packets descendants — ce que le callback `onUpdate` de `RecalcEngine` produit naturellement (une dépendance bouge, la valeur recalculée sort) :
+Packets descendants — ce que `Runtime.OnUpdate` produit naturellement (une dépendance bouge, la valeur recalculée sort ; nom = clé de la cellule, `lblNom.Text#2` dans une ligne de galerie) :
 
 ```json
 { "type": "prop", "name": "Label1.Text", "value": "Bonjour Bob" }
@@ -49,7 +49,7 @@ Le plan est de figer ce protocole **avant** le premier composant : il est le vra
 Objectif : **vitesse de développement**, pas élégance. Écosystème riche, raccourcis clavier/focus/accessibilité gérés, on valide vite l'adhésion.
 
 - **Composants** : `@fluentui/react-components` v9 (`FluentProvider` + thème Fluent = jetons Power Apps modernes). Mapping `NomDuContrôle → FluentComponent` dans un registre, un `<ControlRenderer>` qui lit les props courantes et rend le Fluent correspondant.
-- **État** : un petit **store externe** (`Map<name, value>`) tenu à jour par les paquets WS, consommé via `useSyncExternalStore`. Pas de Redux, pas de framework d'état — `RecalcEngine` *est* le state, le store n'est qu'un miroir. Une valeur arrive, le composant abonné se re-render, c'est tout.
+- **État** : un petit **store externe** (`Map<name, value>`) tenu à jour par les paquets WS, consommé via `useSyncExternalStore`. Pas de Redux, pas de framework d'état — le runtime *est* le state, le store n'est qu'un miroir. Une valeur arrive, le composant abonné se re-render, c'est tout.
 - **Remontée** : `onClick → POST /event {event:"Button1.OnSelect"}`. Pas d'optimistic UI : le front attend le paquet descendant, cohérent avec un modèle « le moteur est roi ».
 
 Idéal pour le MVP : on démontre `pp apps preview` et une démo parlante en quelques jours de câblage, le temps de prouver que des gens veulent du Power Apps local.

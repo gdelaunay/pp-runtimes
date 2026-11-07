@@ -20,8 +20,10 @@ sealed partial class Runtime
 
     static bool IsForm(Element e) => e.Control is "Form" or "FormViewer";
 
+    // État du formulaire (lu par les cellules : atome f:<formulaire>, invalidé à chaque changement)
     async Task<FormState> FormAsync(Element f)
     {
+        Track("f:" + f.Name);
         if (_forms.TryGetValue(f.Name, out var state)) return state;
         state = new FormState { Mode = await DefaultModeAsync(f) };
         return _forms[f.Name] = state;
@@ -29,7 +31,7 @@ sealed partial class Runtime
 
     async Task<string> DefaultModeAsync(Element f) =>
         f.Control == "FormViewer" ? "View"
-        : Formula(f, "DefaultMode") is { } text && await EvalAsync(f, text, false, null, rowScope: false) is OptionSetValue mode ? mode.Option
+        : await FormulaCellAsync(f, "DefaultMode", rowScope: false) is OptionSetValue mode ? mode.Option
         : "Edit";
 
     // Enregistrement affiché : nouveau (vide) en mode New, sinon le dernier soumis, sinon Item
@@ -38,7 +40,7 @@ sealed partial class Runtime
         var state = await FormAsync(f);
         if (state.Mode == "New") return _types.ItemsOf(f.Name) is { } items ? Conform(FormulaValue.NewRecordFromFields(), items.ToRecord()) : null;
         if (state.Record != null) return state.Record;
-        return Formula(f, "Item") is { } text && await EvalAsync(f, text, false, null, rowScope: false) is RecordValue item ? item : null;
+        return await FormulaCellAsync(f, "Item", rowScope: false) as RecordValue;
     }
 
     bool InForm(Element e, Element f)
@@ -62,6 +64,7 @@ sealed partial class Runtime
             case "Updates":
                 return await UpdatesAsync(f) is { } updates ? Coerce(updates, type) : FormulaValue.NewBlank(type);
             case "Unsaved":
+                foreach (var e in _elements.Values.Where(e => InForm(e, f))) Track("i:" + e.Name);
                 return FormulaValue.New(_overrides.Keys.Any(k => _elements.TryGetValue(k[..k.IndexOf('.')], out var e) && InForm(e, f)));
             case "Valid":
                 return FormulaValue.New(await FormValidAsync(f));
@@ -118,10 +121,12 @@ sealed partial class Runtime
                 return await SubmitAsync(f, state);
             case "NewForm" or "EditForm" or "ViewForm":
                 (state.Mode, state.Record, state.Error, state.ErrorKind) = (action[..^4], null, "", "None");
+                Invalidate("f:" + f.Name);
                 ResetFormControls(f);
                 return FormulaValue.New(true);
             default:
                 (state.Mode, state.Record, state.Error, state.ErrorKind) = (await DefaultModeAsync(f), null, "", "None");
+                Invalidate("f:" + f.Name);
                 ResetFormControls(f);
                 return await RunAsync(f, "OnReset");
         }
@@ -146,6 +151,7 @@ sealed partial class Runtime
         if (!await FormValidAsync(f))
         {
             (state.Error, state.ErrorKind) = ("Valeur obligatoire absente", "Validation");
+            Invalidate("f:" + f.Name);
             return await RunAsync(f, "OnFailure");
         }
         var updates = await UpdatesAsync(f);
@@ -163,10 +169,12 @@ sealed partial class Runtime
         {
             state.Error = result is ErrorValue error ? Errors(error) : "échec de l'enregistrement";
             state.ErrorKind = "Sync";
+            Invalidate("f:" + f.Name);
             SetSourceErrors(FormSourceName(source), [(state.Error, state.ErrorKind, await FormRecordAsync(f), null)]);
             return await RunAsync(f, "OnFailure");
         }
         (state.Mode, state.Record, state.LastSubmit, state.Error, state.ErrorKind) = ("Edit", submitted, submitted, "", "None");
+        Invalidate("f:" + f.Name);
         ClearSourceErrors(FormSourceName(source), submitted);
         ResetFormControls(f);
         return await RunAsync(f, "OnSuccess");

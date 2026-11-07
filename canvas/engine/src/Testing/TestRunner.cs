@@ -43,14 +43,17 @@ sealed class TestRunner
     readonly AppTests _tests;
     readonly Runtime _runtime;
 
-    public TestRunner(CanvasApp app, AppTests tests)
+    // Verify : cache des valeurs vérifié après chaque action (Execution/Runtime.Recalc), écarts dans Inconsistencies
+    public TestRunner(CanvasApp app, AppTests tests, bool verify = false)
     {
         _tests = tests;
         // Les formules des tests participent à l'inférence des types (Set dans une étape…)
         var scripts = tests.Suites.SelectMany(s => s.Cases).SelectMany(c => c.Steps).Select(s => new Script(s.Formula))
             .Concat(tests.Properties.Select(p => new Script(p.Value, Locals(p.Key))));
-        _runtime = new Runtime(app, scripts, tests.Context);
+        _runtime = new Runtime(app, scripts, tests.Context) { Verify = verify };
     }
+
+    public IReadOnlyList<string> Inconsistencies => _runtime.Inconsistencies;
 
     static RecordType? Locals(string property) => property switch
     {

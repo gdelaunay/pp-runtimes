@@ -9,7 +9,7 @@ namespace PpCanvas.Execution;
 
 sealed partial class Runtime
 {
-    readonly Stack<Element> _instances = new();
+    Stack<Element> _instances = new();
 
     Element? Definition(Element e) =>
         e.Component is { } name && _elements.TryGetValue(name, out var def) && def.Kind == ElementKind.Component ? def : null;
@@ -62,7 +62,7 @@ sealed partial class Runtime
     // Reset(instance) : saisies de ses contrôles internes effacées, puis OnReset de la définition
     async Task<FormulaValue> ResetComponentAsync(Element instance)
     {
-        foreach (var key in _overrides.Keys.Where(k => k.StartsWith(instance.Name + "/", StringComparison.Ordinal)).ToList()) _overrides.Remove(key);
+        RemoveInputs(k => k.StartsWith(instance.Name + "/", StringComparison.Ordinal));
         return Definition(instance) is { } def && Body(def, "OnReset") is { } onReset
             ? await InInstanceAsync(instance, () => EvalAsync(def, onReset, true, null))
             : FormulaValue.New(true);

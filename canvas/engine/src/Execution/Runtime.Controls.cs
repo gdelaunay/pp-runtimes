@@ -38,32 +38,44 @@ sealed partial class Runtime
         ResetTimers();
     }
 
+    // Valeur de la propriété dans le contexte courant (lignes des galeries, instance de composant) : une cellule (Runtime.Recalc)
+    public async Task<FormulaValue> PropertyAsync(Element e, string property, FormulaType type)
+    {
+        var key = await KeyAsync(e, property);
+        return await CellAsync(key, type, ScopedRows(e, property), () => ComputePropertyAsync(e, property, type, key));
+    }
+
     // Calculée (composant, timer, écran courant, galerie, formulaire, carte, sélection), sinon valeur saisie, formule, entrée
     // qui l'initialise, défaut du catalogue
-    public async Task<FormulaValue> PropertyAsync(Element e, string property, FormulaType type)
+    async Task<FormulaValue> ComputePropertyAsync(Element e, string property, FormulaType type, string key)
     {
         if (await ComponentPropertyAsync(e, property, type) is { } c) return c;
         if (TimerProperty(e, property) is { } timer) return timer;
         if (e.Kind == ElementKind.App && property == "ActiveScreen")
+        {
+            Track("screen");
             return CurrentScreen != null && type is RecordType screen ? new ControlRecord(this, _elements[CurrentScreen], screen) : FormulaValue.NewBlank(type);
+        }
         if (e.Kind == ElementKind.Screen && property == "Name") return FormulaValue.New(e.Name);
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;
         if (IsForm(e) && await FormPropertyAsync(e, property, type) is { } f) return f;
         if (property == "Valid" && IsCard(e)) return FormulaValue.New(await CardValidAsync(e));
         if (e.Control != null && Selections.ContainsKey(e.Control) && property is "Selected" or "SelectedItems" or "SelectedText")
             return await SelectionPropertyAsync(e, property, type);
-        if (_overrides.TryGetValue(await KeyAsync(e, property), out var value)) return Coerce(value, type);
+        if (TryInput(key, out var value)) return Coerce(value, type);
         if (Formula(e, property) is { } text) return Coerce(await EvalAsync(e, text, false, type, rowScope: property != e.Items), type);
         if (e.Control != null && Inputs.TryGetValue(e.Control, out var io) && io.Output == property && Formula(e, io.Input) is { } initial)
             return Coerce(await EvalAsync(e, initial, false, null), type);
         return FormulaValue.NewBlank(type);
     }
 
-    // Clé d'une valeur saisie : contrôle et propriété, lignes pour un contrôle de galerie (« #2#1 » dans une galerie imbriquée),
-    // instance pour un contrôle de composant
+    // Clé d'une valeur saisie, et d'une cellule : contrôle et propriété, lignes en cours des galeries qui l'englobent (« #2#1 »
+    // dans une galerie imbriquée), instance pour un contrôle de composant
     async Task<string> KeyAsync(Element e, string property)
     {
-        var key = GalleryOf(e) is { } g ? $"{e.Name}.{property}{await OuterRowsAsync(g)}#{await RowAsync(g)}" : $"{e.Name}.{property}";
+        var rows = "";
+        foreach (var g in Enclosing(e, property)) rows = $"#{await RowAsync(g)}{rows}";
+        var key = $"{e.Name}.{property}{rows}";
         return CurrentInstance(e) is { } instance ? $"{instance.Name}/{key}" : key;
     }
 
@@ -72,23 +84,50 @@ sealed partial class Runtime
     {
         var dot = target.IndexOf('.');
         if (dot < 0 || !_elements.TryGetValue(target[..dot], out var e)) return Error($"SetProperty : {target} inconnu", null);
-        _overrides[await KeyAsync(e, target[(dot + 1)..])] = value;
+        var key = await KeyAsync(e, target[(dot + 1)..]);
+        _overrides[key] = value;
+        InputChanged(key);
         if (await RunAsync(e, "OnChange") is ErrorValue error) return error;
         return value is BooleanValue b ? await RunAsync(e, b.Value ? "OnCheck" : "OnUncheck") : FormulaValue.New(true);
+    }
+
+    // Valeur saisie sous la clé ; la cellule qui la lit dépend de l'atome i:<clé>
+    bool TryInput(string key, out FormulaValue value)
+    {
+        Track("i:" + key);
+        return _overrides.TryGetValue(key, out value!);
+    }
+
+    // Saisie changée : sa clé, et son contrôle (i:<contrôle>, Unsaved d'un formulaire)
+    void InputChanged(string key)
+    {
+        Invalidate("i:" + key);
+        var control = key[(key.IndexOf('/') + 1)..];
+        Invalidate("i:" + control[..control.IndexOf('.')]);
     }
 
     // Reset : valeurs saisies effacées ; galerie : sélection par défaut ; timer : arrêté, Value à 0
     void ResetControl(Element e)
     {
         ResetTimer(e.Name);
-        foreach (var key in _overrides.Keys.Where(k => k.StartsWith(e.Name + ".", StringComparison.Ordinal)).ToList()) _overrides.Remove(key);
+        RemoveInputs(k => k.StartsWith(e.Name + ".", StringComparison.Ordinal));
         foreach (var key in _selected.Keys.Where(k => k == e.Name || k.StartsWith(e.Name + "#", StringComparison.Ordinal)).ToList()) _selected.Remove(key);
+        Invalidate("s:" + e.Name);
+    }
+
+    // Saisies retirées (clé « instance/contrôle.propriété… »)
+    void RemoveInputs(Func<string, bool> match)
+    {
+        foreach (var key in _overrides.Keys.Where(match).ToList())
+        {
+            _overrides.Remove(key);
+            InputChanged(key);
+        }
     }
 
     // ---- Listes de choix ----
 
-    async Task<TableValue?> ItemsAsync(Element e) =>
-        Formula(e, "Items") is { } text && await EvalAsync(e, text, false, null, rowScope: false) is TableValue table ? table : null;
+    async Task<TableValue?> ItemsAsync(Element e) => await FormulaCellAsync(e, "Items", rowScope: false) as TableValue;
 
     static List<RecordValue> Rows(TableValue? table) => table?.Rows.Where(r => r.IsValue).Select(r => r.Value).ToList() ?? [];
 
@@ -103,13 +142,13 @@ sealed partial class Runtime
     // Lignes sélectionnées : saisies (SetProperty sur Selected ou SelectedItems), sinon d'après l'entrée par défaut
     async Task<List<RecordValue>> SelectionAsync(Element e)
     {
-        if (_overrides.TryGetValue(await KeyAsync(e, "Selected"), out var one)) return one is RecordValue r ? [r] : [];
-        if (_overrides.TryGetValue(await KeyAsync(e, "SelectedItems"), out var many)) return many is TableValue t ? Rows(t) : [];
+        if (TryInput(await KeyAsync(e, "Selected"), out var one)) return one is RecordValue r ? [r] : [];
+        if (TryInput(await KeyAsync(e, "SelectedItems"), out var many)) return many is TableValue t ? Rows(t) : [];
 
         var (input, kind, first) = Selections[e.Control!];
         var rows = Rows(await ItemsAsync(e));
         if (kind == Pick.Table && Formula(e, input) == null) (input, kind) = ("Default", Pick.Record);
-        var initial = Formula(e, input) is { } text ? await EvalAsync(e, text, false, null) : null;
+        var initial = await FormulaCellAsync(e, input, rowScope: true);
         List<RecordValue> result = (kind, initial) switch
         {
             (Pick.Text, StringValue or NumberValue) => rows.Where(r => Text(KeyField(r)) == Text(initial)).Take(1).ToList(),

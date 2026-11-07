@@ -4,7 +4,7 @@
 
 ## Cible
 
-Le runtime complet : le moteur actuel, rendu réactif, qui tourne comme un serveur et pousse l'état vers un front.
+Le runtime complet : le moteur actuel, réactif, qui pousse l'état vers un front ; processus local en dev, dans le navigateur en prod ([plus tard](#plus-tard)).
 
 ```
 app : Src/*.pa.yaml + *.msapr (+ tests/*.yaml)
@@ -12,7 +12,8 @@ app : Src/*.pa.yaml + *.msapr (+ tests/*.yaml)
     ┌───────────────────────────────┐
     │     Runtime (C#)              │
     │  éléments de l'app            │
-    │  + RecalcEngine               │  ← avec la config d'AppTypes
+    │  + RecalcEngine (évaluation)  │  ← avec la config d'AppTypes
+    │  + cellules et dépendances    │
     │  + fonctions canvas           │
     │  + sources locales (TableValue)│
     │  + boucle d'événements        │
@@ -27,12 +28,18 @@ Chaque dépendance qui change déclenche `onUpdate`, et le serveur pousse `(name
 ## Étapes, dans l'ordre
 
 1. **Base locale** à la place de Dataverse : DataWorld, service à part compatible avec la Web API ([database](../database/docs/database.md)), visé par `--dataverse http://localhost:5555`, sans jeton en local. Fait, `pp data` compris.
-2. **Réactivité** : dépendances suivies par le runtime (`SetFormula` de `RecalcEngine` ne connaît que des noms de premier niveau, sans ligne de galerie ni instance de composant, ni l'état des contrôles) ; quand une UI écoute, `onUpdate` pour chaque valeur changée de l'écran courant après une action.
+2. **Réactivité** : dépendances suivies par le runtime (`SetFormula` de `RecalcEngine` ne connaît que des noms de premier niveau, sans ligne de galerie ni instance de composant, ni l'état des contrôles) ; quand une UI écoute, `onUpdate` pour chaque valeur changée de l'écran courant après une action. Fait ([runtime](docs/engine/runtime.md#réactivité)).
 3. **Runtime de dev** : un processus local qui reste lancé (ASP.NET Core), avec un chemin d'événement (`OnSelect`, `OnChange`) et un WebSocket vers l'UI.
 4. **Frontend** : contrôles modernes seulement, sur Fluent ([plan](frontend/README.md)).
 5. **Distribution** : binaire autonome (`dotnet publish --self-contained -p:PublishSingleFile=true`), sans SDK.
 
 Tables Dataverse et connecteurs sont lus et appelés par le runtime lui-même, sans les paquets Power Fx prévus pour : `Microsoft.PowerFx.Dataverse` (dernière version 1.3.2, mai 2025) est construit contre Power Fx 1.3.1 et ne se charge pas avec 1.8.1 (`DataverseDelegationParameters` : `TypeLoadException`), dépend des internes du moteur et passe par le SDK, pas par la Web API ; `Microsoft.PowerFx.Connectors` part de la description OpenAPI d'un connecteur, alors que l'app ne porte que sa WADL (celle de Studio). Power Fx 1.8.1 fournit l'abstraction de délégation (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture des formules en requêtes : elle est écrite dans le runtime (`Runtime.Delegation`), et servira aussi aux autres sources.
+
+## À combler
+
+Manques de parité avec Power Apps, hors étapes, à prendre entre deux (liste complète des limites : [docs/support.md](docs/support.md)) :
+
+- **Relations N:N** : `ManyToManyRelationships` du `.msapr`, `Relate` / `Unrelate`, `ManyToMany` des données de test. Débloqué : DataWorld sert les associations N-N.
 
 ## Plus tard
 

@@ -9,7 +9,7 @@ sealed partial class Runtime
 {
     // Ligne en cours d'évaluation par galerie (1 = première) ; ligne sélectionnée (état d'une exécution), par galerie et lignes
     // des galeries qui l'englobent (SelectionKeyAsync)
-    readonly Dictionary<string, int> _rows = new(StringComparer.Ordinal);
+    Dictionary<string, int> _rows = new(StringComparer.Ordinal);
     readonly Dictionary<string, int> _selected = new(StringComparer.Ordinal);
 
     static bool IsGallery(Element e) => e.Control == "Gallery";
@@ -17,6 +17,22 @@ sealed partial class Runtime
     // Galerie dont la ligne est en portée de l'élément
     Element? GalleryOf(Element e) =>
         e.ItemScope is { } scope && _elements.TryGetValue(scope, out var g) && IsGallery(g) ? g : null;
+
+    // Galerie qui englobe une galerie imbriquée
+    Element? OuterGallery(Element g) =>
+        g.OuterScope is { } scope && _elements.TryGetValue(scope, out var outer) && IsGallery(outer) ? outer : null;
+
+    // Propriété d'une galerie évaluée hors de ses lignes : Items, Default, et toute formule sans ThisItem (X, Visible…, Selected) ;
+    // les autres sont propres à chaque ligne (TemplateFill…)
+    static bool OutsideRows(Element g, string property) =>
+        property == g.Items || property == "Default" || Formula(g, property)?.Contains("ThisItem") != true;
+
+    // Galeries dont la ligne en cours compte pour la propriété de l'élément, de la plus proche à la plus externe
+    IEnumerable<Element> Enclosing(Element e, string property)
+    {
+        for (var g = IsGallery(e) && OutsideRows(e, property) ? OuterGallery(e) : GalleryOf(e); g != null; g = OuterGallery(g))
+            yield return g;
+    }
 
     // Select(contrôle) : son OnSelect. Select(galerie, ligne, contrôle?) : sélectionne la ligne, puis OnSelect du contrôle
     // (ou de la galerie) dans cette ligne. Un contrôle de galerie sélectionne aussi sa ligne
@@ -26,9 +42,14 @@ sealed partial class Runtime
         {
             var index = row ?? await RowAsync(e);
             _selected[await SelectionKeyAsync(e)] = index;
+            Invalidate("s:" + e.Name);
             return await InRowAsync(e.Name, index, () => RunAsync(child ?? e, "OnSelect"));
         }
-        if (GalleryOf(e) is { } g) _selected[await SelectionKeyAsync(g)] = await RowAsync(g);
+        if (GalleryOf(e) is { } g)
+        {
+            _selected[await SelectionKeyAsync(g)] = await RowAsync(g);
+            Invalidate("s:" + g.Name);
+        }
         return await RunAsync(e, "OnSelect");
     }
 
@@ -38,10 +59,10 @@ sealed partial class Runtime
     // Ligne sélectionnée : choisie (Select), sinon Default, sinon la première ; 0 si la galerie est vide
     async Task<int> SelectedRowAsync(Element g)
     {
+        Track("s:" + g.Name);
         var rows = Rows(await ItemsAsync(g));
         if (_selected.TryGetValue(await SelectionKeyAsync(g), out var index)) return Math.Min(index, rows.Count);
-        if (Formula(g, "Default") is { } text && await EvalAsync(g, text, false, null, rowScope: false) is RecordValue d
-            && rows.FindIndex(r => Same(d, r)) is var found and >= 0)
+        if (await FormulaCellAsync(g, "Default", rowScope: false) is RecordValue d && rows.FindIndex(r => Same(d, r)) is var found and >= 0)
             return found + 1;
         return rows.Count > 0 ? 1 : 0;
     }
@@ -50,8 +71,7 @@ sealed partial class Runtime
     async Task<string> OuterRowsAsync(Element g)
     {
         var rows = "";
-        for (var s = g.OuterScope; s != null && _elements.TryGetValue(s, out var outer) && IsGallery(outer); s = outer.OuterScope)
-            rows = $"#{await RowAsync(outer)}{rows}";
+        for (var outer = OuterGallery(g); outer != null; outer = OuterGallery(outer)) rows = $"#{await RowAsync(outer)}{rows}";
         return rows;
     }
 

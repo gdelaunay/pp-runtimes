@@ -28,14 +28,20 @@ sealed partial class Runtime
     {
         var record = type.ToRecord();
         if (Source(name) is not { PrimaryKey: { } key } source || !record.FieldNames.Contains(key))
-            return new SourceTable(this, Source(name), record, [], null);
+            return new SourceTable(this, "v:" + name, Source(name), record, [], null);
         var store = _context.Store?.Invoke(source)
             ?? new MemoryStore(source, _context.Data.GetValueOrDefault(name) ?? [], ((GuidValue)User().GetField("EntraObjectId")).Value);
-        return new SourceTable(this, source, record, store.Read().Select(row => Row(source, row, record)), store);
+        return new SourceTable(this, "v:" + name, source, record, store.Read().Select(row => Row(source, row, record)), store);
     }
 
-    // Valeur rangée dans une variable (Set, UpdateContext) : une table Dataverse y est une copie détachée de sa source
-    static FormulaValue Stored(FormulaValue value) => value is SourceTable table ? table.Detach() : value;
+    // Valeur rangée dans une variable (Set, UpdateContext ; atom : celui de la variable) : une table Dataverse y est une copie
+    // détachée de sa source, une collection une copie, dont les écritures invalident la variable
+    FormulaValue Stored(FormulaValue value, string atom) => value switch
+    {
+        SourceTable table => table.Detach(atom),
+        Collection collection => collection.Copy(atom),
+        _ => value,
+    };
 
     // Defaults(T) : record de la forme de T, valeurs par défaut des colonnes d'après le .msapr, vide sinon (clé générée à l'ajout)
     RecordValue Defaults(FormulaValue table, RecordType type)
@@ -233,8 +239,11 @@ sealed partial class Runtime
     }
 
     // Lignes actuelles d'une table
-    IEnumerable<RecordValue> CurrentRows(DataSource table) =>
-        _types.Globals.TryLookupSlot(table.Name, out var slot) && _globalValues.Get(slot) is TableValue t ? Rows(t) : [];
+    IEnumerable<RecordValue> CurrentRows(DataSource table)
+    {
+        Track("v:" + table.Name);
+        return _types.Globals.TryLookupSlot(table.Name, out var slot) && _globalValues.Get(slot) is TableValue t ? Rows(t) : [];
+    }
 
     static bool HasKey(RecordValue row, string? key, Guid id) =>
         key != null && row.Type.FieldNames.Contains(key) && row.GetField(key) is GuidValue g && g.Value == id;
@@ -319,8 +328,8 @@ sealed partial class Runtime
     // source, puis dans le cache. Ligne retrouvée par sa clé primaire, sinon par ses champs de valeur simple : la comparaison du
     // moteur, champ à champ, refuse les colonnes Dataverse (image, fichier, relations…). Le moteur copie la table avant chaque
     // modification et range la copie dans sa variable : la copie garde la source. Sans source (copie détachée, table sans clé) :
-    // écritures dans le cache seulement, clé générée à l'ajout.
-    sealed class SourceTable(Runtime runtime, DataSource? source, RecordType type, IEnumerable<RecordValue> rows, ITableStore? store)
+    // écritures dans le cache seulement, clé générée à l'ajout. Toute écriture invalide la variable (atom, Runtime.Recalc).
+    sealed class SourceTable(Runtime runtime, string atom, DataSource? source, RecordType type, IEnumerable<RecordValue> rows, ITableStore? store)
         : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of)), IRefreshable
     {
         public DataSource? Source => source;
@@ -329,12 +338,13 @@ sealed partial class Runtime
         public void Refresh()
         {
             if (store == null) return;
+            runtime.Invalidate(atom);
             var record = Type.ToRecord();
             _sourceMutableIndex.Clear();
             foreach (var row in store.Read()) _sourceMutableIndex.Add(DValue<RecordValue>.Of(runtime.Row(source!, row, record)));
         }
 
-        public SourceTable Detach() => new(runtime, source, Type.ToRecord(), Current, null);
+        public SourceTable Detach(string variable) => new(runtime, variable, source, Type.ToRecord(), Current, null);
 
         // Requête déléguée (Runtime.Delegation) : lignes lues dans la source, hors du cache
         public async Task<FormulaValue> QueryAsync(TableQuery query)
@@ -384,6 +394,7 @@ sealed partial class Runtime
 
         public override async Task<DValue<BooleanValue>> RemoveAsync(IEnumerable<FormulaValue> recordsToRemove, bool all, CancellationToken cancel)
         {
+            runtime.Invalidate(atom);
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 var index = IndexOf(record);
@@ -409,12 +420,13 @@ sealed partial class Runtime
 
         public override bool TryShallowCopy(out FormulaValue copy)
         {
-            copy = new SourceTable(runtime, source, Type.ToRecord(), Current, store);
+            copy = new SourceTable(runtime, atom, source, Type.ToRecord(), Current, store);
             return true;
         }
 
         public override async Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
         {
+            runtime.Invalidate(atom);
             if (runtime.Reject(source, changeRecord, baseRecord) is { } rejected) return DValue<RecordValue>.Of(rejected);
             if (Key is not { } k) return await base.PatchCoreAsync(baseRecord, changeRecord, cancel);
             // Enregistrement de base sans clé (Patch(T, Defaults(T), …)) : ajout de la ligne, comme Dataverse
@@ -447,6 +459,7 @@ sealed partial class Runtime
 
         public async Task<ErrorValue?> ReplaceFieldAsync(RecordValue row, string field, FormulaValue value)
         {
+            runtime.Invalidate(atom);
             if (store != null && await Write(() => store.UpdateAsync(KeyOf(row),
                     runtime.Raw(source!, FormulaValue.NewRecordFromFields(new NamedValue(field, value))))) is { } error)
                 return error;
@@ -474,6 +487,7 @@ sealed partial class Runtime
         // Ajout (Collect, SubmitForm en création) : ligne telle que la source l'a enregistrée, clé comprise
         public override async Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
         {
+            runtime.Invalidate(atom);
             // Ligne d'une erreur d'ajout : vide (vérifié dans Power Apps)
             var empty = FormulaValue.NewRecordFromFields(record.Type, record.Type.FieldNames.Select(n => new NamedValue(n, EmptyOf(record.Type.GetFieldType(n)))));
             if (runtime.Reject(source, record, empty) is { } rejected) return DValue<RecordValue>.Of(rejected);

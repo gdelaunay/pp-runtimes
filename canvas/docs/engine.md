@@ -10,7 +10,7 @@ Dépendances : `Microsoft.PowerFx.Core`, `Interpreter`, `Json` 1.8.1 (internes p
 Src/*.pa.yaml + *.msapr ──Loading──▶ CanvasApp (Model)
 tests/                  ──Testing──▶ AppTests : suites, RunContext (données, connecteurs, utilisateur)
 CanvasApp + scripts     ──Typing (AppTypes)──▶ Config, Globals, Contexts, Tables
-Runtime(app, scripts, RunContext)  : évalue chaque formule (Execution)
+Runtime(app, scripts, RunContext)  : évalue chaque formule, valeurs en cache avec leurs dépendances (Execution)
                                      ◀── Data : ITableStore, IConnectorService
 TestRunner ──▶ SuiteReport ──▶ console (Program) / JUnitReport
 ```
@@ -23,7 +23,7 @@ TestRunner ──▶ SuiteReport ──▶ console (Program) / JUnitReport
 | Chargement | `Loading/` | [loading](engine/loading.md) |
 | Catalogue des contrôles | `reference/` | [reference](engine/reference.md) |
 | Typage | `Typing/` | [typing](engine/typing.md) |
-| Runtime (noyau) | `Execution/Runtime.cs`, `ControlRecord`, `FormulaRewriter`, `Runtime.Functions` | [runtime](engine/runtime.md) |
+| Runtime (noyau, réactivité) | `Execution/Runtime.cs`, `Runtime.Recalc`, `ControlRecord`, `FormulaRewriter`, `Runtime.Functions` | [runtime](engine/runtime.md) |
 | Contrôles | `Execution/Runtime.{Controls,Galleries,Forms,Components,Timers}` | [controls](engine/controls.md) |
 | Tables | `Execution/Runtime.{Data,Tables}` | [tables](engine/tables.md) |
 | Délégation | `Execution/Runtime.Delegation` | [delegation](engine/delegation.md) |
@@ -70,7 +70,8 @@ Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](eng
 | Besoin | Endroit |
 |---|---|
 | Fonction canvas | `Typing/CanvasLibrary.Functions` (signature), `Runtime.InvokeAsync` / `InvokeMoreAsync` (effet) |
-| Propriété d'un contrôle | `reference/controls.json` (type, défaut), `Runtime.PropertyAsync` (valeur calculée) |
+| Propriété d'un contrôle | `reference/controls.json` (type, défaut), `Runtime.ComputePropertyAsync` (valeur calculée) |
+| État lu par une propriété (cache, dépendances, UI à l'écoute) | `Runtime.Recalc` : atome lu (`Track`) et écrit (`Invalidate`) |
 | Comportement d'un contrôle de saisie ou de liste | tables `Inputs` et `Selections` de `Runtime.Controls` |
 | Formule acceptée par Studio, refusée par le moteur | `FormulaRewriter` (exécution), `StudioEngine` (typage) |
 | Type de colonne | `Model.Column`, `Msapr.ColumnType` / `Cdp.Column`, `Types.Record`, `Runtime.Data` (`Value`, `Raw`), `TestData.Convert`, stores |

@@ -50,7 +50,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 
 ## TestRunner
 
-`new TestRunner(app, tests)` : `Runtime(app, scripts, context)` où `scripts` = formules des étapes + propriétés de `_app.yaml` (elles participent à l'inférence : `Set` dans une étape). `Locals` : `OnTestCaseComplete` voit `TestCaseResult`, `OnTestSuiteComplete` voit `TestSuiteResult` (champs de la doc Microsoft).
+`new TestRunner(app, tests, verify?)` : `Runtime(app, scripts, context)` où `scripts` = formules des étapes + propriétés de `_app.yaml` (elles participent à l'inférence : `Set` dans une étape). `Locals` : `OnTestCaseComplete` voit `TestCaseResult`, `OnTestSuiteComplete` voit `TestSuiteResult` (champs de la doc Microsoft). `verify` : `Runtime.Verify` ([runtime](runtime.md#réactivité)), écarts dans `Inconsistencies`.
 
 **`RunCaseAsync`** :
 
@@ -83,7 +83,8 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 
 | Fichier de tests | Couvre |
 |---|---|
-| `TestStudioTests` | statut attendu de chaque cas des apps |
+| `TestStudioTests` | statut attendu de chaque cas des apps ; cache des valeurs vérifié tout au long (`CacheMatchesFullEvaluation`) |
+| `RecalcTests` | valeurs envoyées à l'UI à l'écoute, coût d'une action en évaluations |
 | `LoaderTests` | éléments, tables, choix, erreurs de chargement |
 | `TypingTests` | formules refusées au typage |
 | `TestDataTests` | données de test, erreurs |

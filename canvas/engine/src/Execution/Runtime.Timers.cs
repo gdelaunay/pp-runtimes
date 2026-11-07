@@ -52,12 +52,16 @@ sealed partial class Runtime
     {
         _running.Remove(name);
         _paused.Remove(name);
-        _values.Remove(name);
+        if (_values.Remove(name)) Invalidate("t:" + name);
     }
 
     // Value d'un timer : temps écoulé depuis son démarrage, 0 avant le premier
-    FormulaValue? TimerProperty(Element e, string property) =>
-        e.Control == "Timer" && property == "Value" ? FormulaValue.New(_values.GetValueOrDefault(e.Name)) : null;
+    FormulaValue? TimerProperty(Element e, string property)
+    {
+        if (e.Control != "Timer" || property != "Value") return null;
+        Track("t:" + e.Name);
+        return FormulaValue.New(_values.GetValueOrDefault(e.Name));
+    }
 
     // Écran affiché : timers en AutoStart ou dont Start est vrai
     async Task<FormulaValue> ShowTimersAsync(string screen)
@@ -71,8 +75,15 @@ sealed partial class Runtime
     }
 
     // Fin d'une étape : Start passé à vrai (démarrage) ou à faux (arrêt), puis le temps avance jusqu'à la prochaine échéance des
-    // timers de l'écran courant ; ceux qui l'atteignent se terminent
+    // timers de l'écran courant ; ceux qui l'atteignent se terminent. Puis, comme après une action, Runtime.Recalc
     public async Task<FormulaValue> AdvanceTimersAsync()
+    {
+        var result = await TickAsync();
+        await SettleAsync();
+        return result;
+    }
+
+    async Task<FormulaValue> TickAsync()
     {
         if (CurrentScreen == null) return FormulaValue.New(true);
         var timers = TimersOn(CurrentScreen);
@@ -87,7 +98,11 @@ sealed partial class Runtime
         var running = timers.Where(t => _running.ContainsKey(t.Name)).ToList();
         if (running.Count == 0) return FormulaValue.New(true);
         _now = running.Min(t => _running[t.Name].End);
-        foreach (var timer in running) _values[timer.Name] = _now - _running[timer.Name].Start;
+        foreach (var timer in running)
+        {
+            _values[timer.Name] = _now - _running[timer.Name].Start;
+            Invalidate("t:" + timer.Name);
+        }
         foreach (var timer in running.Where(t => _running[t.Name].End <= _now))
         {
             _running.Remove(timer.Name);
