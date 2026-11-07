@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { chromeStyle, cssColor, num, textStyle, word } from './style';
+
+describe('couleurs publiées', () => {
+  it('#rrggbbaa → CSS', () => {
+    expect(cssColor('#ffffffff')).toBe('rgb(255,255,255)');
+    expect(cssColor('#0f6cbdff')).toBe('rgb(15,108,189)');
+    expect(cssColor('#00000000')).toBe('rgba(0,0,0,0)');
+    expect(cssColor('#ff000080')).toBe('rgba(255,0,0,0.5019607843137255)');
+  });
+
+  it('une valeur qui n est pas une couleur ne rend rien', () => {
+    for (const v of ['#fff', 'rouge', null, undefined, 3, { error: 'x' }, true]) {
+      expect(cssColor(v as never)).toBeUndefined();
+    }
+  });
+});
+
+describe('styles venus des propriétés publiées', () => {
+  const read = (values: Record<string, unknown>) => (property: string) => values[property] as never;
+
+  it('texte', () => {
+    const style = textStyle(
+      read({ Color: '#000000ff', Font: 'Segoe UI', Size: 21, FontWeight: 'Semibold', Align: 'Center', Italic: true }),
+    );
+    expect(style).toMatchObject({
+      color: 'rgb(0,0,0)',
+      fontFamily: 'Segoe UI',
+      fontSize: 21,
+      fontWeight: '600',
+      textAlign: 'center',
+      fontStyle: 'italic',
+    });
+  });
+
+  it('poids inconnu et texte sans taille', () => {
+    expect(textStyle(read({ FontWeight: 'ExtraBold' })).fontWeight).toBe('400');
+    expect(textStyle(read({})).fontSize).toBeUndefined();
+  });
+
+  it('bordure et fond, selon DisplayMode', () => {
+    const edit = chromeStyle(read({ Fill: '#0f6cbdff', Color: '#ffffffff', BorderColor: '#000000ff', BorderThickness: 2 }));
+    expect(edit.background).toBe('rgb(15,108,189)');
+    expect(edit.borderStyle).toBe('solid');
+    expect(edit.borderWidth).toBe(2);
+
+    const disabled = chromeStyle(
+      read({ Fill: '#0f6cbdff', DisabledFill: '#f4f4f4ff', Color: '#ffffffff', DisabledColor: '#a6a6a6ff', DisplayMode: 'Disabled' }),
+    );
+    expect(disabled.background).toBe('rgb(244,244,244)');
+    expect(disabled.color).toBe('rgb(166,166,166)');
+    expect(disabled.cursor).toBe('not-allowed');
+
+    expect(chromeStyle(read({ BorderThickness: 0 })).borderStyle).toBe('hidden');
+    expect(chromeStyle(read({ BorderStyle: 'None', BorderThickness: 3 })).borderStyle).toBe('hidden');
+  });
+
+  it('bornes et enums', () => {
+    expect(num(21)).toBe(21);
+    expect(num(Number.NaN)).toBeUndefined();
+    expect(num('21')).toBeUndefined();
+    expect(word('Edit')).toBe('Edit');
+    expect(word({ error: 'x' })).toBeUndefined();
+  });
+});

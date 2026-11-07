@@ -1,0 +1,11 @@
+/* Le positionnement des contrôles est celui du moteur (X, Y absolus) : il faut un repère sans marge. */
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}

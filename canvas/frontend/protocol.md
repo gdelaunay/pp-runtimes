@@ -39,7 +39,7 @@ Démarrage (app de test `Runtime`, extrait) :
   "props": { "txtNom.Text": "Nouvelle", "txtNom.Width": 560, "txtNom.Height": 70, "txtNom.Fill": "#ffffffff",
     "txtNom.DisplayMode": "Edit", "btnAjouter.Text": "Ajouter", "btnAjouter.Size": 24,
     "lblTitre.Text": "Tâches (2) — Ana — 1", "lblTitre.Fill": "#00000000", "lblTitre.Visible": true,
-    "cmpA/lblValeur.Align": …, "Accueil.Fill": …, "App.Theme": … } }
+    "cmpA/lblValeur.Align": …, "Accueil.Fill": null, "App.Width": null } }
 ```
 
 Puis, après `{"seq": 2, "select": "btnAjouter"}` :
@@ -58,7 +58,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 
 | Clé | Forme | Exemples |
 |---|---|---|
-| cellule (`props`) | `[instance/]élément.Propriété[#ligne…]` | `lblTitre.Text`, `App.Theme`, `Accueil.Fill`, `cmpA/lblValeur.Text`, `lblNom.Text#@3`, `txtSous.Text#@1#@7`, `cmpLigne/lblValeur.Text#@2` |
+| cellule (`props`) | `[instance/]élément.Propriété[#ligne…]` | `lblTitre.Text`, `App.Width`, `Accueil.Fill`, `cmpA/lblValeur.Text`, `lblNom.Text#@3`, `txtSous.Text#@1#@7`, `cmpLigne/lblValeur.Text#@2` |
 | galerie (`rows`, `selected`) | `galerie[#ligne…]` : identités des lignes des galeries qui l'englobent | `galItems`, `galSous#@1` |
 | liste (`rows`, `selected`) | `[instance/]liste[#ligne…]` | `ddStatut`, `cmpA/ddChoix#@3` |
 | ligne | identité de l'enregistrement : `clé=valeur` (clé primaire d'une table), sinon `@n` | `@3`, `pptst_ppprojetid=6f1c…` |
@@ -81,7 +81,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | contrôle, écran | son nom |
 | record / table | objet / tableau (profondeur 3) |
 
-Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`.
+Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire, `App.Theme`), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Le front ne perd rien : il lit les valeurs déjà résolues des contrôles (`Font`, couleurs). Une propriété sans valeur arrive à `null` — c'est le cas de tout ce que le moteur ne calcule pas encore (`App.Width`, `App.Height`, `Screen.Fill`, les dimensions de conception : [ROADMAP, À combler](../ROADMAP.md#à-combler)).
 
 ## Messages de l'UI
 
