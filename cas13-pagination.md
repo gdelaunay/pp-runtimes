@@ -1,3 +1,0 @@
-Cas 13 : pagination, un vrai écart pas encore corrigé. Dans Studio, une galerie sur une table Dataverse ne charge d’abord que 100 lignes : AllItemsCount vaut 100, même 6 s après l’ouverture. Elle charge le reste quand le défilement approche de la fin du premier paquet (vers la ligne 84–93). Le moteur, lui, donne les 150 lignes d’un coup. C’est noté dans « À combler » de la ROADMAP, avec un renvoi depuis le protocole et la fiche.
-Ça se branche naturellement sur la fenêtre des galeries qu’on a déjà : 100 lignes chargées au départ, puis 100 de plus quand la fenêtre approche de la fin.
-Il faudra aussi vérifier SharePoint.
