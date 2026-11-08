@@ -16,3 +16,114 @@ input,
 textarea {
   font: inherit;
 }
+
+/* Chrome de la page hôte : mise en page seulement. Couleurs et espacements viennent des tokens posés
+   par `FluentProvider`, donc le thème clair/sombre suit sans rien changer ici. L'app rendue garde ses
+   propres styles (moteur). */
+.host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacingHorizontalS);
+  padding: var(--spacingVerticalS) var(--spacingHorizontalM);
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--colorNeutralBackground3);
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Barre d'outils de dev : pleine largeur, fixée au-dessus de la zone qui scrolle (`.boxwrap`).
+   Trois zones en grille (minmax(0,1fr) auto minmax(0,1fr)) : les presets restent le centre fixe,
+   les côtés absorbent leurs variations de largeur sans rien déplacer. */
+.toolbar {
+  flex: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacingHorizontalM);
+  padding: var(--spacingVerticalS) var(--spacingHorizontalM);
+  background: var(--colorNeutralBackground1);
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+
+.zone {
+  display: flex;
+  gap: var(--spacingHorizontalS);
+  align-items: center;
+}
+
+/* Barre de dev : cluster centré, les côtés se collent au centre. */
+.toolbar .zone.left {
+  justify-self: end;
+}
+
+.toolbar .zone.right {
+  justify-self: start;
+}
+
+/* Bandeau : nom et statut à gauche, thème à droite, écran centré. */
+.bar .zone.left {
+  justify-self: start;
+}
+
+.bar .zone.right {
+  justify-self: end;
+}
+
+.pair {
+  display: flex;
+  gap: var(--spacingHorizontalXS);
+  align-items: center;
+}
+
+/* Centre la sous-fenêtre tant qu'elle tient ; au-delà, `margin: auto` vaut 0 et la scène défile. */
+.boxwrap {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: var(--spacingHorizontalXXL);
+}
+
+.boxwrap > * {
+  margin: auto;
+}
+
+/* Sous-fenêtre : poignées natives, et le fond qui reste visible autour du canvas (letterbox). */
+.box {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  resize: both;
+  border: 1px solid var(--colorNeutralStroke1);
+  border-radius: var(--borderRadiusMedium);
+  background: var(--colorNeutralBackground5);
+}
+
+.canvas {
+  position: absolute;
+  transform-origin: top left;
+  /* Une app canvas est claire : son fond ne suit pas le thème du chrome. */
+  background: #fff;
+}

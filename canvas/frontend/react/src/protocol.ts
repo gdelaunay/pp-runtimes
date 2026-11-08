@@ -32,6 +32,8 @@ export interface Layout {
   height: number;
   maintainAspectRatio: boolean;
   showStatusBar: boolean;
+  /** Nom d'affichage de l'app (Properties.json), pour le bandeau et le titre de l'hôte. */
+  name?: string;
 }
 
 /** Message du runtime vers l'UI. */

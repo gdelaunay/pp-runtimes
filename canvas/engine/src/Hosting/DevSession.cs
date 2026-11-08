@@ -132,15 +132,20 @@ sealed class DevSession
     }
 
     // Réglages d'affichage de l'app, au démarrage : mode (Fixed : le canvas de conception est mis à l'échelle ; Responsive : ses
-    // dimensions suivent la sous-fenêtre de l'hôte, message resize), dimensions de conception, ratio et barre de statut
-    JsonObject Layout() => new()
+    // dimensions suivent la sous-fenêtre de l'hôte, message resize), dimensions de conception, ratio, barre de statut et nom
+    JsonObject Layout()
     {
-        ["mode"] = _app.Layout.Responsive ? "Responsive" : "Fixed",
-        ["width"] = _app.Layout.Width,
-        ["height"] = _app.Layout.Height,
-        ["maintainAspectRatio"] = _app.Layout.MaintainAspectRatio,
-        ["showStatusBar"] = _app.Layout.ShowStatusBar,
-    };
+        var layout = new JsonObject
+        {
+            ["mode"] = _app.Layout.Responsive ? "Responsive" : "Fixed",
+            ["width"] = _app.Layout.Width,
+            ["height"] = _app.Layout.Height,
+            ["maintainAspectRatio"] = _app.Layout.MaintainAspectRatio,
+            ["showStatusBar"] = _app.Layout.ShowStatusBar,
+        };
+        if (_app.Layout.Name is { } name) layout["name"] = name;
+        return layout;
+    }
 
     // Arbre statique d'un écran : ses éléments (nom, type, parent, composant), et les définitions des composants qu'il utilise
     JsonObject Screen(string name)

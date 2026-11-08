@@ -18,7 +18,7 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 |---|---|---|
 | `ack` | toujours | `seq` de l'événement traité ; 0 : démarrage ; `null` : échéance d'un timer |
 | `busy` | toujours | `false` ; un message `{"busy": true}` seul est envoyé quand une action dure plus de 150 ms |
-| `app` | démarrage | réglages d'affichage de l'app : mode (`Fixed` : le canvas de conception est mis à l'échelle ; `Responsive` : il suit la sous-fenêtre), dimensions de conception, ratio verrouillé, barre de statut |
+| `app` | démarrage | réglages d'affichage de l'app : mode (`Fixed` : le canvas de conception est mis à l'échelle ; `Responsive` : il suit la sous-fenêtre), dimensions de conception, ratio verrouillé, barre de statut, nom d'affichage (`name`, Properties.json) |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
 | `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
 | `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes chargées, dans l'ordre de `Items` ([paquets de 100](#ce-que-lui-doit-faire) pour une galerie sur une table) |
@@ -29,7 +29,7 @@ Démarrage (app de test `Runtime`, extrait) :
 
 ```json
 { "ack": 0, "busy": false,
-  "app": { "mode": "Fixed", "width": 640, "height": 1136, "maintainAspectRatio": true, "showStatusBar": false },
+  "app": { "mode": "Fixed", "width": 640, "height": 1136, "maintainAspectRatio": true, "showStatusBar": false, "name": "PP Runtime - Canvas" },
   "screen": { "name": "Accueil",
     "elements": [
       { "name": "Accueil", "control": "Screen", "parent": null, "component": null },

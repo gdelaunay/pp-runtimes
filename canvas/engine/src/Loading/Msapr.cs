@@ -29,8 +29,8 @@ sealed class Msapr(ZipArchive zip) : IDisposable
     }
 
     // Layout de l'app (msapp/Properties.json) : DocumentLayoutScaleToFit à true = Fixe ; dimensions de conception ; ratio,
-    // barre de statut et type d'app (DocumentAppType), qui pose les règles des écrans (ScreenRules). Une clé absente vaut son
-    // défaut d'app neuve.
+    // barre de statut, nom d'affichage (« Name ») et type d'app (DocumentAppType), qui pose les règles des écrans (ScreenRules).
+    // Une clé absente vaut son défaut d'app neuve.
     public AppLayout Layout()
     {
         var p = Read("Properties.json");
@@ -45,7 +45,8 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             Height: Size("DocumentLayoutHeight", AppLayout.Default.Height),
             MaintainAspectRatio: Flag("DocumentLayoutMaintainAspectRatio", true),
             ShowStatusBar: Flag("ShowStatusBar", false),
-            Screens: ScreenRules.ByAppType(Str(p?["DocumentAppType"])));
+            Screens: ScreenRules.ByAppType(Str(p?["DocumentAppType"])),
+            Name: Str(p?["Name"]));
     }
 
     // Médias image de l'app : les entrées de References/Resources.json à Content « Image ». Name : le nom dans les formules ;

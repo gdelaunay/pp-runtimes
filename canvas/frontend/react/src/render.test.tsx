@@ -13,6 +13,9 @@ const runtime = { store, client: new Client(store, 'ws://localhost:1') }; // hor
 
 const html = () => renderToStaticMarkup(<RuntimeProvider runtime={runtime}><App /></RuntimeProvider>);
 
+// Le chrome a ses propres icônes Fluent : celle de l'app se lit dans le contrôle qui la porte.
+const appIcon = () => /id="icoNom"[\s\S]*?(<svg[^>]*>)/.exec(html())?.[1] ?? '';
+
 beforeEach(() => store.apply(START));
 
 describe('projection d un lot du runtime', () => {
@@ -95,13 +98,13 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('icône classique : son équivalent Fluent, et son nom sinon', () => {
-    expect(html()).toContain('<svg'); // Search est cartographié
+    expect(appIcon()).toContain('<svg'); // Search est cartographié
     store.apply({ ack: 0, busy: false, props: { 'icoNom.Icon': 'CameraAperture' } });
     expect(html()).toContain('CameraAperture');
   });
 
   it('icône : à la taille de sa boîte, pas à sa taille de dessin', () => {
-    const svg = /<svg[^>]*>/.exec(html())?.[0] ?? '';
+    const svg = appIcon();
     expect(svg).toContain('width:40px'); // icoNom fait 40 × 40, marges à 0
     expect(svg).toContain('height:40px');
   });

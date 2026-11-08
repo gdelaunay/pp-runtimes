@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Badge, Divider, Label, Input, Text, ToggleButton } from '@fluentui/react-components';
+import { AppGeneric20Regular, Desktop20Regular, Phone20Regular, Tablet20Regular } from '@fluentui/react-icons';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Layout } from './protocol';
 import { useRuntime } from './runtime';
 import { center, clamp, fit, type Size } from './scale';
 
-const DEVICES: { label: string; size: Size }[] = [
-  { label: 'téléphone', size: { width: 375, height: 667 } },
-  { label: 'tablette', size: { width: 1024, height: 768 } },
-  { label: 'bureau', size: { width: 1280, height: 800 } },
+const DEVICES: { label: string; size: Size; icon: typeof Phone20Regular }[] = [
+  { label: 'Téléphone', size: { width: 375, height: 667 }, icon: Phone20Regular },
+  { label: 'Tablette', size: { width: 1024, height: 768 }, icon: Tablet20Regular },
+  { label: 'Bureau', size: { width: 1280, height: 800 }, icon: Desktop20Regular },
 ];
 
 /**
@@ -28,7 +30,12 @@ export function AppFrame({ layout: design, children }: { layout: Layout; childre
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
-      const size = { width: clamp(entry.contentRect.width), height: clamp(entry.contentRect.height) };
+      // `contentRect` exclut la bordure ; comme la largeur stylée est en `border-box`, on lit la
+      // border-box — sinon chaque lecture rendrait la boîte 2 px plus petite (boucle de rétrécissement).
+      const borderBox = entry.borderBoxSize?.[0];
+      const width = borderBox ? borderBox.inlineSize : entry.contentRect.width;
+      const height = borderBox ? borderBox.blockSize : entry.contentRect.height;
+      const size = { width: clamp(width), height: clamp(height) };
       if (size.width === seen.current.width && size.height === seen.current.height) return;
       seen.current = size;
       setFrame(size);
@@ -49,67 +56,65 @@ export function AppFrame({ layout: design, children }: { layout: Layout; childre
   const scale = responsive ? { x: 1, y: 1 } : fit(frame, design, design.maintainAspectRatio);
   const drawn = { width: logical.width * scale.x, height: logical.height * scale.y };
   const offset = center(frame, drawn);
+  const scaled = scale.x !== 1 || scale.y !== 1;
+  const presets = [{ label: 'Conception', size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }, ...DEVICES];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: '#444' }}>
-        <span style={{ fontWeight: 600 }}>{responsive ? 'Réactif' : 'Fixe'}</span>
-        <span>{`${frame.width} × ${frame.height}`}</span>
-        {[{ label: 'conception', size: { width: design.width, height: design.height } }, ...DEVICES].map((preset) => (
-          <button key={preset.label} type="button" style={chip} onClick={() => setFrame(preset.size)}>
-            {preset.label}
-          </button>
-        ))}
-        <label style={label}>
-          largeur
-          <input type="number" value={frame.width} min={120} style={field} onChange={(e) => setFrame({ ...frame, width: clamp(Number(e.target.value)) })} />
-        </label>
-        <label style={label}>
-          hauteur
-          <input type="number" value={frame.height} min={120} style={field} onChange={(e) => setFrame({ ...frame, height: clamp(Number(e.target.value)) })} />
-        </label>
+    <div className="frame">
+      <div className="toolbar" role="toolbar" aria-label="Sous-fenêtre de l'app">
+        <div className="zone left">
+          <Badge appearance="tint" color="informative">{responsive ? 'Réactif' : 'Fixe'}</Badge>
+          <Text weight="semibold">{`${frame.width} × ${frame.height} px`}</Text>
+          {scaled && <Text>{`· Échelle ${percent(scale.x)}${scale.y === scale.x ? '' : ` × ${percent(scale.y)}`}`}</Text>}
+          <Divider vertical />
+        </div>
+        <div className="zone center">
+          {presets.map((preset) => {
+            const Icon = preset.icon;
+            return (
+              <ToggleButton
+                key={preset.label}
+                size="small"
+                appearance="subtle"
+                icon={<Icon />}
+                aria-label={preset.label}
+                title={preset.label}
+                checked={frame.width === preset.size.width && frame.height === preset.size.height}
+                onClick={() => setFrame(preset.size)}
+              />
+            );
+          })}
+        </div>
+        <div className="zone right">
+          <Divider vertical />
+          <span className="pair">
+            <Label size="small">Largeur</Label>
+            <Input size="small" type="number" min={120} value={String(frame.width)} style={{ width: 72 }} onChange={(_, data) => setFrame({ ...frame, width: clamp(Number(data.value)) })} />
+          </span>
+          <span className="pair">
+            <Label size="small">Hauteur</Label>
+            <Input size="small" type="number" min={120} value={String(frame.height)} style={{ width: 72 }} onChange={(_, data) => setFrame({ ...frame, height: clamp(Number(data.value)) })} />
+          </span>
+        </div>
       </div>
-      <div
-        ref={box}
-        style={{
-          position: 'relative',
-          width: frame.width,
-          height: frame.height,
-          resize: 'both',
-          overflow: 'hidden',
-          // Bandes du letterbox : gris foncé uni (relevé dans le player, environ #505050)
-          background: '#505050',
-          boxShadow: '0 0 12px #0003',
-          flex: 'none',
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            left: offset.x,
-            top: offset.y,
-            width: logical.width,
-            height: logical.height,
-            transform: scale.x === 1 && scale.y === 1 ? undefined : `scale(${scale.x},${scale.y})`,
-            transformOrigin: 'top left',
-            background: '#fff',
-          }}
-        >
-          {children}
+      <div className="boxwrap">
+        <div ref={box} className="box" style={{ width: frame.width, height: frame.height }}>
+          <div
+            className="canvas"
+            style={{
+              left: offset.x,
+              top: offset.y,
+              width: logical.width,
+              height: logical.height,
+              transform: scaled ? `scale(${scale.x},${scale.y})` : undefined,
+            }}
+          >
+            {children}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-const chip: CSSProperties = {
-  padding: '2px 8px',
-  fontSize: 12,
-  border: '1px solid #bbb',
-  background: '#fff',
-  borderRadius: 4,
-  cursor: 'pointer',
-};
-
-const label: CSSProperties = { display: 'flex', gap: 4, alignItems: 'center' };
-const field: CSSProperties = { width: 64, fontSize: 12 };
+const percent = (value: number) => `${Math.round(value * 100)} %`;

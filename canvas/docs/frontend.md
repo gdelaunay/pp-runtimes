@@ -20,10 +20,10 @@ vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change /
 |---|---|---|
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `icons.ts`, `input.ts` | [rendering](frontend/rendering.md) |
-| Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx` | [layout](frontend/layout.md) |
+| Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `theme.ts` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
-Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws://localhost:5180/ws`), démarre le client, monte `App` sous `FluentProvider` et `RuntimeProvider`.
+Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws://localhost:5180/ws`), démarre le client et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome).
 
 ## Dépendances entre modules
 
@@ -39,6 +39,7 @@ Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws
 - Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` puis `store.get(clé)` (valeurs d'un contrôle), jamais en s'abonnant à tout.
 - Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.
 - Noms Power Apps conservés tels quels (types, propriétés, enums) ; commentaires et messages en français.
+- Le chrome (bandeau, sous-fenêtre) est en composants Fluent v9 avec les tokens du thème, sans style propre hors mise en page (`index.css`) ; l'app rendue garde les styles calculés par le moteur.
 
 ## Où toucher pour…
 
@@ -50,6 +51,7 @@ Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
 | Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |
 | Sous-fenêtre, échelle, presets | `frame.tsx`, `scale.ts` |
+| Thème du chrome (clair/sombre/auto) | `theme.ts` |
 
 ## Tenir la doc à jour
 

@@ -1,7 +1,16 @@
+import { Badge, Button, FluentProvider, MessageBar, Spinner, Text } from '@fluentui/react-components';
+import { DarkTheme20Regular, WeatherMoon20Regular, WeatherSunny20Regular, Window20Regular } from '@fluentui/react-icons';
 import { useEffect } from 'react';
 import { AppFrame } from './frame';
 import { CurrentScreen } from './render';
 import { useStatus } from './runtime';
+import { THEME_LABEL, useTheme, type ThemeMode } from './theme';
+
+const THEME_ICON: Record<ThemeMode, typeof DarkTheme20Regular> = {
+  auto: DarkTheme20Regular,
+  light: WeatherSunny20Regular,
+  dark: WeatherMoon20Regular,
+};
 
 export function App() {
   const connected = useStatus((s) => s.connected);
@@ -9,26 +18,56 @@ export function App() {
   const busy = useStatus((s) => s.busy);
   const error = useStatus((s) => s.error);
   const layout = useStatus((s) => s.layout);
+  const appName = useStatus((s) => s.layout?.name);
+  const { mode, theme, cycle } = useTheme();
+  const ThemeIcon = THEME_ICON[mode];
 
   useEffect(() => {
     if (error) console.error('runtime :', error);
   }, [error]);
 
+  useEffect(() => {
+    document.title = `${appName ?? 'Canvas'} — Preview`;
+  }, [appName]);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'system-ui' }}>
-      <header style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '6px 12px', background: '#202020', color: '#fff', fontSize: 13 }}>
-        <span style={{ color: connected ? '#6fdc8c' : '#f28b82' }}>{connected ? 'connectée' : 'déconnectée'}</span>
-        <span>{screen ? `écran ${screen}` : 'aucun écran'}</span>
-        {busy && <span>occupée…</span>}
-        {error && <span title={error}>⚠ erreur (console)</span>}
-      </header>
-      <main style={{ flex: 1, overflow: 'auto', background: '#e6e6e6', padding: 16 }}>
-        {layout && (
-          <AppFrame key={`${layout.width}x${layout.height}`} layout={layout}>
-            <CurrentScreen />
-          </AppFrame>
-        )}
-      </main>
-    </div>
+    <FluentProvider theme={theme}>
+      <div className="host">
+        <div className="bar" role="toolbar" aria-label="État du runtime">
+          <div className="zone left">
+            <Text weight="semibold">{appName ?? 'Canvas'}</Text>
+            <Badge appearance="tint" color={connected ? 'success' : 'danger'}>
+              {connected ? 'Connectée' : 'Déconnectée'}
+            </Badge>
+            {busy && <Spinner size="extra-tiny" label="Occupée…" labelPosition="after" />}
+          </div>
+          <div className="zone center">
+            {screen ? (
+              <>
+                <Window20Regular style={{ color: 'var(--colorNeutralForeground3)' }} />
+                <Text weight="semibold">{`Écran ${screen}`}</Text>
+              </>
+            ) : (
+              <Text>Aucun écran</Text>
+            )}
+          </div>
+          <div className="zone right">
+            <Button appearance="subtle" icon={<ThemeIcon />} aria-label={THEME_LABEL[mode]} title={THEME_LABEL[mode]} onClick={cycle} />
+          </div>
+        </div>
+        {error && <MessageBar intent="error">{error}</MessageBar>}
+        <main className="stage">
+          {layout ? (
+            <AppFrame key={`${layout.width}x${layout.height}`} layout={layout}>
+              <CurrentScreen />
+            </AppFrame>
+          ) : (
+            <div className="boxwrap">
+              <Text>En attente du runtime…</Text>
+            </div>
+          )}
+        </main>
+      </div>
+    </FluentProvider>
   );
 }

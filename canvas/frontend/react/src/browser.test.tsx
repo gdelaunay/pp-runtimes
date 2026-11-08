@@ -97,7 +97,7 @@ async function mount(batch: Batch) {
   client.start();
   socket.onopen?.();
   socket.emit(batch);
-  await until('cadre monté', () => root.innerHTML.includes('conception'));
+  await until('cadre monté', () => root.querySelector('.box') !== null);
   const resizes = () => socket.sent.filter((message) => 'resize' in message);
   const lastResize = () => resizes().at(-1)?.resize as Size | undefined;
   return { root, seen: (text: string) => root.innerHTML.includes(text), lastResize, socket };
@@ -110,7 +110,7 @@ describe('montage dans le DOM', () => {
     await until('écran rendu', () => seen('Tâches (2)'));
     expect(field().value).toBe('Nouvelle');
     expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
-    expect(root.innerHTML).toContain('écran Accueil');
+    expect(root.innerHTML).toContain('Écran Accueil');
     expect(root.innerHTML).toContain('galItems · Gallery');
 
     // L'écran occupe le viewport : `Screen.Width/Height` sont à `null`, et une boîte à hauteur 0
@@ -213,7 +213,7 @@ describe('sous-fenêtre de l app', () => {
     const canvas = (document.getElementById('Accueil') as HTMLElement).parentElement as HTMLElement;
     expect(canvas.style.transform).toBe(''); // sous-fenêtre = conception : pas d échelle
 
-    const phone = [...root.querySelectorAll('button')].find((button) => button.textContent === 'téléphone');
+    const phone = [...root.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === 'Téléphone');
     phone?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await until('preset appliqué', () => seen('375 × 667'));
     // Échelle uniforme (ratio verrouillé) : un seul facteur, le plus petit des deux. La valeur exacte
