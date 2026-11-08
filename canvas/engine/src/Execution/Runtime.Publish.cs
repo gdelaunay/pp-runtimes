@@ -75,11 +75,11 @@ sealed partial class Runtime
     }
 
     // Galerie rechargée (écriture, `Refresh`, requête changée) : sa fenêtre repart du début, comme le défilement dans le player.
-    // Rien ne le dit au front pour l'instant : les galeries ne sont pas rendues (ROADMAP, étape 4.4)
-    void ResetWindow(Element g)
+    // Clé : celle de Rows, propre à chaque ligne englobante, comme la cellule de Items qui a changé. Rien ne le dit au front
+    // pour l'instant : les galeries ne sont pas rendues (ROADMAP, étape 4.4)
+    void ResetWindow(string key)
     {
-        foreach (var key in _windows.Keys.Where(k => k == g.Name || k.StartsWith(g.Name + "#", StringComparison.Ordinal)).ToList())
-            _windows[key] = (0, _windows[key].Count);
+        if (_windows.TryGetValue(key, out var window)) _windows[key] = (0, window.Count);
     }
 
     async Task PublishAsync()

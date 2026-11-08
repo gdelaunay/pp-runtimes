@@ -90,6 +90,13 @@ textarea {
   justify-self: end;
 }
 
+/* Erreur du runtime : une ligne, le texte complet au survol et dans la console. */
+.error {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .pair {
   display: flex;
   gap: var(--spacingHorizontalXS);
@@ -103,21 +110,22 @@ textarea {
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  padding: var(--spacingHorizontalXXL);
+  padding: var(--spacingVerticalXXL) var(--spacingHorizontalXXL);
 }
 
 .boxwrap > * {
   margin: auto;
 }
 
-/* Sous-fenêtre : poignées natives, et le fond qui reste visible autour du canvas (letterbox). */
+/* Sous-fenêtre : poignées natives, et le fond qui reste visible autour du canvas (letterbox). Le liseré est
+   un `outline`, hors de la boîte : sa taille reste celle de l'app (une bordure lui volerait 2 px). Pas de
+   rayon : il rognerait les coins de l'app. */
 .box {
   position: relative;
   flex: none;
   overflow: hidden;
   resize: both;
-  border: 1px solid var(--colorNeutralStroke1);
-  border-radius: var(--borderRadiusMedium);
+  outline: 1px solid var(--colorNeutralStroke1);
   background: var(--colorNeutralBackground5);
 }
 

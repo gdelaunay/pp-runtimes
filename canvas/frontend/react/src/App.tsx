@@ -1,4 +1,4 @@
-import { Badge, Button, FluentProvider, MessageBar, Spinner, Text } from '@fluentui/react-components';
+import { Badge, Button, FluentProvider, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components';
 import { DarkTheme20Regular, WeatherMoon20Regular, WeatherSunny20Regular, Window20Regular } from '@fluentui/react-icons';
 import { useEffect } from 'react';
 import { AppFrame } from './frame';
@@ -55,7 +55,13 @@ export function App() {
             <Button appearance="subtle" icon={<ThemeIcon />} aria-label={THEME_LABEL[mode]} title={THEME_LABEL[mode]} onClick={cycle} />
           </div>
         </div>
-        {error && <MessageBar intent="error">{error}</MessageBar>}
+        {error && (
+          <MessageBar intent="error">
+            <MessageBarBody className="error" title={error}>
+              {error}
+            </MessageBarBody>
+          </MessageBar>
+        )}
         <main className="stage">
           {layout ? (
             <AppFrame key={`${layout.width}x${layout.height}`} layout={layout}>

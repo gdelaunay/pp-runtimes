@@ -12,7 +12,7 @@ La page hôte (chrome) et l'app qu'elle affiche dans une sous-fenêtre, à l'éc
 | `src/index.css` | mise en page du chrome et tokens ; les styles de l'app viennent du moteur |
 | `src/scale.ts` | fonctions pures : `fit`, `center`, `clamp` |
 
-Le chrome est en composants Fluent v9 (`Toolbar`, `Badge`, `Text`, `Spinner`, `MessageBar`, `ToggleButton`, `Field`, `Input`, `Button`), sans style propre hors mise en page. L'app rendue garde les couleurs du moteur : elle reste claire quel que soit le thème.
+Le chrome est en composants Fluent v9 (`Badge`, `Text`, `Spinner`, `MessageBar`, `ToggleButton`, `Divider`, `Label`, `Input`, `Button`), sans style propre hors mise en page. L'app rendue garde les couleurs du moteur : elle reste claire quel que soit le thème.
 
 ## AppFrame
 
@@ -20,6 +20,7 @@ Le chrome est en composants Fluent v9 (`Toolbar`, `Badge`, `Text`, `Spinner`, `M
 - Taille de la sous-fenêtre : état React. Poignée native (`resize: both`), lue par un `ResizeObserver` ; champs en px ; presets (conception, téléphone, tablette, bureau) en `ToggleButton`, enfoncé tant que la taille correspond. Bornée à 120 px (`clamp`).
 - Échelle affichée quand elle diffère de 100 % (deux facteurs si le ratio n'est pas verrouillé).
 - Bandes du letterbox : `--colorNeutralBackground5`, donc elles suivent le thème.
+- Liseré de la sous-fenêtre en `outline`, hors de la boîte : la taille lue et rapportée est celle de l'app.
 - **Fixe** : canvas aux dimensions de conception, `transform: scale` d'après `fit`, placé par `center`.
 - **Réactif** : canvas à la taille de la sous-fenêtre, sans échelle ; `client.resize` à chaque changement, sans délai — le player suit `App.Width` en continu pendant le geste (relevé), et le `ResizeObserver` ne tire déjà qu'une fois par image (React regroupe les tailles d'un même tour : la dernière part) —, et à chaque nouveau `app` (le runtime relancé a oublié la taille).
 

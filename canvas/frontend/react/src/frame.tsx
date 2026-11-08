@@ -30,12 +30,7 @@ export function AppFrame({ layout: design, children }: { layout: Layout; childre
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
-      // `contentRect` exclut la bordure ; comme la largeur stylée est en `border-box`, on lit la
-      // border-box — sinon chaque lecture rendrait la boîte 2 px plus petite (boucle de rétrécissement).
-      const borderBox = entry.borderBoxSize?.[0];
-      const width = borderBox ? borderBox.inlineSize : entry.contentRect.width;
-      const height = borderBox ? borderBox.blockSize : entry.contentRect.height;
-      const size = { width: clamp(width), height: clamp(height) };
+      const size = { width: clamp(entry.contentRect.width), height: clamp(entry.contentRect.height) };
       if (size.width === seen.current.width && size.height === seen.current.height) return;
       seen.current = size;
       setFrame(size);

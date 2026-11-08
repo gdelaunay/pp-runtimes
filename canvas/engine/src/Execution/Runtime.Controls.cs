@@ -218,7 +218,7 @@ sealed partial class Runtime
             if (_items.TryGetValue(key, out var seen) && !ReferenceEquals(seen, table))
             {
                 _loaded.Remove(key);
-                ResetWindow(e);
+                ResetWindow(await LinesKeyAsync(e));
             }
             _items[key] = table;
         }

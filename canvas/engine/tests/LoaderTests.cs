@@ -5,7 +5,7 @@ namespace PpCanvas.Tests;
 
 public class LoaderTests
 {
-    // Layout de l'app : les clés DocumentLayout*, ShowStatusBar et DocumentAppType de msapp/Properties.json du .msapr ; une app
+    // Layout de l'app : les clés DocumentLayout*, ShowStatusBar, Name et DocumentAppType de msapp/Properties.json du .msapr ; une app
     // sans ces clés prend les défauts d'une app neuve (Fixe, téléphone portrait). Le type d'app pose les minima d'écran et les
     // seuils de taille que Studio écrit dans les règles de l'App
     [Fact]
@@ -17,6 +17,7 @@ public class LoaderTests
         Assert.Equal(1136d, runtime.Height);
         Assert.True(runtime.MaintainAspectRatio);
         Assert.False(runtime.ShowStatusBar);
+        Assert.Equal("PP Runtime - Canvas", runtime.Name);
         Assert.Equal(640d, runtime.Screens.MinWidth);
         Assert.Equal([1200d, 1800d, 2400d], runtime.Screens.SizeBreakpoints);
 
