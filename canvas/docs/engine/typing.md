@@ -74,7 +74,8 @@ Autres éléments : `Enums` (enums canvas absents du catalogue), `AddGlobals` (`
 
 ## Types
 
-- `Property(type, enums)` : type catalogue → `FormulaType` ; `Theme` : thème moderne (`Theme`, valeurs fixes : `ThemeValue`) ; inconnu : `Opaque` (`UntypedObject`).
+- `Property(type, enums)` : type catalogue → `FormulaType` ; `Theme` : thème moderne ; `Enum:Font` → texte (la valeur du thème est une liste CSS, voir [support](../support.md#navigation-et-app)) ; inconnu : `Opaque` (`UntypedObject`).
+- `ThemeValue(theme, enums)` : les valeurs d'un thème moderne — rampe de 16 teintes calculée par `BrandPalette` (port du calcul du Theme Designer de Fluent UI v9, table d'ancrage de luminance embarquée dans `reference/hue-snapping.json` ; verrou de la couleur principale : mélange à noir et blanc par pas de 10 %), `PrimaryForeground` choisi au contraste, police : la liste CSS de l'archive, en texte.
 - `MakeOptionSet(nom, valeurs, boolean?)` : option set (`BooleanOptionSet` : convertible en booléen).
 - `DataSources(sources, optionSets)` : table typée par source, noms d'affichage. Lookups et relations 1-N suivis sur `LinkDepth = 4` niveaux ; types construits d'avance (les types paresseux font boucler `Patch`). Lien vers une table absente ou polymorphe : record ou table vide.
 - Colonne → type : `Image` (`Full`, `Value`), `File` (`FileName`, `Value`), `Choice` → option set, `Choices` → table de `Value`, `Record` / `Table` → d'après `Fields`.

@@ -7,16 +7,16 @@ Note de travail (cadre et méthode dans l'historique de `fiche-dev.md`, supprim�
 | | État |
 |---|---|
 | Typage | `App.Theme` et les thèmes modernes sont des records `{ Name, Font, Colors }` (`canvas/engine/src/Typing/Types.cs`) ; `Colors` = 16 teintes `Darker70`…`Lighter80` plus `PrimaryForeground` |
-| Valeurs | **fixes pour tous les thèmes** : rampe de marque par défaut de Fluent UI, police `Segoe UI` (`Types.ThemeColors`) — rien ne vient de l'app |
-| Ce que lit le `.msapr` | `References/ModernThemes.json` : uniquement des noms (`EntityName`, `ThemeName`) ; la fixture `Dataverse` n'a que `PowerAppsTheme` |
-| Règle App publiée | les exports portent `Theme = PowerAppsTheme` (Category Design) dans `msapp/Controls/<id>.json` — entrée que le moteur ne lit pas (il ne lit que `Src/*.pa.yaml` et `Properties.json`) |
+| Valeurs | **celles de l'app** : rampe de marque calculée depuis la clé du thème (`canvas/engine/src/Typing/BrandPalette.cs`), `PowerAppsTheme` garde la rampe statique de Fluent UI |
+| Ce que lit le `.msapr` | `References/ModernThemes.json` : nom (`EntityName`, `ThemeName`) et, pour un thème personnalisé, `BasePaletteColor`, `HueTorsion`, `Vibrancy`, `ThemePrimaryColorLocked`, `Font` ; la fixture `Dataverse` n'a que `PowerAppsTheme` |
+| Règle App publiée | les exports portent `Theme = PowerAppsTheme` (Category Design) dans `msapp/Controls/<id>.json` — entrée que le moteur ne lit pas (il ne lit que `Src/*.pa.yaml` et `Properties.json`) ; la règle est aussi dans `Src/App.pa.yaml` (`Theme: =Orange`), et c'est par là que le moteur connaît le thème actif |
 | Thèmes classiques | `References/Themes.json` : `CurrentTheme` et `CustomThemes[]` avec `palette` (71 entrées, valeurs en formules : `RGBA(…)`, `%Color.RESERVED%.X`, `ColorFade(…)`) et `styles` (propriété → `%Palette.X%` par type de contrôle). Flag `showclassicthemes` à false dans les fixtures ; hors scope tant que non relevé |
 | Publication | `App.Theme` est un record → **non publié** (le protocole n'envoie ni records ni tables). Le front lit des valeurs déjà résolues, et les défauts du catalogue citent déjà le thème (`Image.BorderColor = App.Theme.Colors.Darker40`, polices des classiques) → changer le thème change beaucoup de valeurs publiées |
 | Front | `canvas/frontend/react` rend des valeurs plates (`#rrggbbaa`, nom de police) ; aujourd'hui, rien ne consomme de thème |
 
 ## Calcul du thème Fluent UI (Theme Designer)
 
-Comment le [Theme Designer](https://storybooks.fluentui.dev/react/?path=/docs/theme-theme-designer--docs) de Fluent UI React v9 transforme ses entrées en thème. Source : [canvas/docs/fluent-theme-calcul.md](canvas/docs/fluent-theme-calcul.md) (branche `docs/fluent-theme-calcul`), lu dans `microsoft/fluentui` (branche `master`) : `packages/react-components/theme-designer/src` et `packages/tokens/src`. Les valeurs chiffrées sont **déduites du code, pas exécutées**. C'est le Designer de Fluent, pas le player Power Apps : ce que fait le player reste à relever.
+Comment le [Theme Designer](https://storybooks.fluentui.dev/react/?path=/docs/theme-theme-designer--docs) de Fluent UI React v9 transforme ses entrées en thème. Source : [canvas/docs/fluent-theme-calcul.md](canvas/docs/fluent-theme-calcul.md) (branche `docs/fluent-theme-calcul`), lu dans `microsoft/fluentui` (branche `master`) : `packages/react-components/theme-designer/src` et `packages/tokens/src`. Les valeurs chiffrées ont d'abord été **déduites du code, puis exécutées** : le player rend ces valeurs à l'identique (A6), aux mécanismes propres à Studio près (verrou de la couleur principale, texte sur `Primary`, police), relevés plus bas.
 
 ### Vue d'ensemble
 
@@ -101,13 +101,11 @@ Pour chaque L* cible `l` :
 3. `snap_into_gamut` : si le point est hors sRGB, la **chroma est réduite par dichotomie** (L et h fixes, tolérance 0,0001) jusqu'à la frontière du gamut.
 4. `Lab_to_hex` : Lab → sRGB, par canal `floor(x · 256)` borné à 0…255.
 
-#### 2.6 Limites (déduites, non testées)
+#### 2.6 Limites — tranché au relevé
 
-- Vibrance **négative** : `darkCp < 0` place le contrôle sombre au-dessus de la L* de la clé, `lightCp < 0` place le contrôle clair en dessous. La L* du Bézier n'est alors plus monotone.
-  - Le parcours `while (l > points[c+1].L) c++` suppose des L* croissantes.
-  - Il risque de mal encadrer ou de sortir du tableau.
-- Teinte HSL 360 : `Math.round` peut renvoyer 360 pour une clé quasi rouge pur. La table n'a que 360 entrées (0–359), donc l'accès renverrait `undefined`.
-- `hexToHue` lit les 6 premiers hex : une clé sans `#` est mal découpée.
+- Vibrance **négative** : `darkCp < 0` place le contrôle sombre au-dessus de la L* de la clé, `lightCp < 0` place le contrôle clair en dessous. La L* du Bézier n'est alors plus monotone, et le parcours `while (l > points[c+1].L) c++` encadre mal. **Le player rend ces valeurs tordues** (thème `unLocked`, vibrance −47 : marche visible entre 140 et 150, `#69ced8` → `#a8d5dc`, relevée à l'identique) → la parité demande de les reproduire, pas de les corriger. Le port s'arrête au dernier point là où Fluent sortirait du tableau (une exception), sans autre divergence.
+- Teinte HSL 360 : `Math.round` peut renvoyer 360 pour une clé quasi rouge pur, la table n'a que 360 entrées (0–359) → Fluent retournerait `undefined`. Le port borne à 359 : rien à reproduire, aucun thème relevé dans ce cas.
+- `hexToHue` lit les hex à des offsets fixes depuis le `#` : une clé sans `#` est mal découpée, chez Fluent comme dans le port (l'archive écrit toujours un `#`).
 
 ### 3. Rampe → thème (`packages/tokens/src/utils`, `alias/lightColor.ts`, `alias/darkColor.ts`)
 
@@ -167,11 +165,11 @@ L'export reprend le nom du thème (`themeName`, défaut `myNewTheme`), la rampe 
 
 ### Reproduire en dehors du Designer
 
-Pour obtenir la même rampe, reprendre telles quelles `colors/` (`csswg.ts`, `geometry.ts`, `hueMap.ts`, `palettes.ts`) et `getBrandTokensFromPalette`. Appeler ensuite `createLightTheme` / `createDarkTheme` de `@fluentui/react-components`, puis appliquer l'override sombre du §3.
+Fait côté moteur : `canvas/engine/src/Typing/BrandPalette.cs` porte le calcul (`colors/` et `getBrandTokensFromPalette`, table d'ancrage embarquée dans `canvas/reference/hue-snapping.json`) et rend les 16 teintes, vérifiées au player. Les tokens Fluent (`createLightTheme` / `createDarkTheme` et l'override sombre du §3) restent à monter côté front s'il habille son `FluentProvider` avec le thème de l'app — la rampe lui suffirait, le reste est constant.
 
 ## Ce qu'il reste à établir
 
-Le calcul Fluent ci-dessus remplace le relevé de l'algorithme de génération de la rampe. Ne restent que le lien avec Power Apps et ce que le player en fait. Deux sections : ce qui se relève dans Studio / le player, puis ce qui se vérifie dans le `.msapr`, l'archive et les fichiers de l'app (dont les relevés Studio ci-dessus servent d'entrée).
+Le calcul Fluent ci-dessus est confirmé au player, teinte par teinte (A6). Les verdicts archive par archive sont dans « Vérifs » plus bas, les mécanismes propres à Studio (verrou de la couleur principale, texte sur `Primary`) sous ce paragraphe, et les restes dans « Ce qui reste à relever » à la fin.
 
 ### Relevés Studio et player
 
@@ -180,12 +178,12 @@ App `Essai Nouvelle App` (thèmes modernes actifs), relevés du 08/11/2026. `App
 | # | Résultat |
 |---|---|
 | S1 | Dialogue « Créer un thème personnalisé » : nom, police (`Segoe UI` par défaut), couleur clé (hex/RGB, option « Verrouiller couleur principale »), **torsion** et **dynamisme** (−50…50, comme le Designer), palette générée de 16 teintes, aperçu des contrôles. Pas de choix clair/sombre |
-| S2 | Les teintes sont nommées `Darker70`…`Darker10` = `brand` 10…70, `Primary` = `brand` 80, `Lighter10`…`Lighter80` = `brand` 90…160. `Primary` n'est pas la clé saisie (`#E8590C` → `#a84310`). Comparaison à la rampe calculée du §2 : **à faire** (A6) |
-| S3 | `PowerAppsTheme` identique dans Studio et dans le player publié : égal à la rampe `brandWeb`, `Primary = #0f6cbd`. `Font` = `'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif` (et non `Segoe UI` seul). À comparer à la rampe fixe de `Types.ThemeColors` |
+| S2 | Les teintes sont nommées `Darker70`…`Darker10` = `brand` 10…70, `Primary` = `brand` 80, `Lighter10`…`Lighter80` = `brand` 90…160. `Primary` n'est pas la clé saisie (`#E8590C` → `#a84310`). Comparaison à la rampe calculée du §2 : **faite**, identique teinte par teinte (A6) |
+| S3 | `PowerAppsTheme` identique dans Studio et dans le player publié : égal à la rampe `brandWeb`, `Primary = #0f6cbd`. `Font` = `'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif` (et non `Segoe UI` seul). C'est la chaîne que le moteur met en défaut du record (`Typing.Types.DefaultFont`, `PowerAppsTheme` n'ayant aucune entrée dans l'archive) |
 | S4 | Pas de thème clair/sombre natif : sans objet |
 | S5 | Le player pose ~436 variables Fluent v9 (`--color*`, `--shadow*`, `--font*`, `--spacing*`…) sur un `FluentProvider`, dans l'iframe `runtime-app.powerplatform.com`. Le mapping clair du §3 est confirmé sur les 46 tokens de marque relevés (`PowerAppsTheme`, mode clair) : aucun écart. Même relevé pour Orange : les 46 tokens suivent le même mapping, appliqué à la rampe de l'app (colorBrandBackground = Primary = #a84310) : le player pose la rampe de 16 teintes telle quelle, sans recalcul. Seule différence de forme : hex en majuscules pour PowerAppsTheme, en minuscules pour un thème personnalisé |
 | S6 | Chaque teinte de la palette est modifiable (hex/RGB, « Réinitialiser » par teinte) ; une description de rôle s'affiche par teinte. Équivalent du `addOverride` du Designer, mais sur les 16 teintes, pas sur les tokens |
-| S7 | Pas de réglage `showclassicthemes` : les thèmes classiques (Bleu tendre, Bleu, Clair, Corail, Rouge, Acier, Dune, Lavande, Marron foncé) reviennent dans le menu Thème de la barre quand « Contrôles et thèmes modernes » (Paramètres → Mises à jour) est désactivé, après rechargement de Studio. Choisir Corail ne change pas `App.Theme` : la règle App reste `Theme = 'Bleu marin'` (nom du thème moderne, entre apostrophes) et `App.Theme.*` garde les valeurs du thème moderne. Pas de correspondance classique → `App.Theme` à établir ; A4 compare la palette de `Themes.json` à l'export 4 |
+| S7 | Pas de réglage `showclassicthemes` : les thèmes classiques (Bleu tendre, Bleu, Clair, Corail, Rouge, Acier, Dune, Lavande, Marron foncé) reviennent dans le menu Thème de la barre quand « Contrôles et thèmes modernes » (Paramètres → Mises à jour) est désactivé, après rechargement de Studio. Choisir Corail ne change pas `App.Theme` : la règle App reste `Theme = 'Bleu marin'` (nom du thème moderne, entre apostrophes) et `App.Theme.*` garde les valeurs du thème moderne. Pas de correspondance classique → `App.Theme` à établir (A4) |
 
 Valeurs relevées (`Darker70` → `Darker10`, puis `Lighter10` → `Lighter80`) :
 
@@ -197,45 +195,68 @@ Valeurs relevées (`Darker70` → `Darker10`, puis `Lighter10` → `Lighter80`) 
 | `Lighter10` → `Lighter80` | `#2886de` `#479ef5` `#62abf5` `#77b7f7` `#96c6fa` `#b4d6fa` `#cfe4fa` `#ebf3fc` | `#bf4b0f` `#d7530e` `#eb6019` `#f2773b` `#f88d58` `#fda275` `#ffb794` `#ffccb4` | `#677094` `#767d9f` `#858caa` `#959ab5` `#a4a9c0` `#b4b8cb` `#c4c7d6` `#d4d6e1` |
 | `Font` | liste CSS ci-dessus | `'Segoe UI', 'Open Sans', sans-serif` | idem |
 
-Les valeurs de Bleu marin viennent d'un zoom de capture, `Darker50` (`#0e244d`) est à confirmer. Torsion et dynamisme valent 0 pour les deux thèmes personnalisés.
+Les valeurs de Bleu marin venaient d'un zoom de capture : confirmées, le calcul du §2 les donne à l'identique. Torsion et dynamisme valent 0 pour les deux thèmes personnalisés (d'où les exports 5 et 6, § Vérifs).
 
 Méthode : un libellé dont `Text` évalue `JSON(App.Theme.Colors.<teinte>)` (locale française : séparateur `;`), lu sur le canevas ou dans l'info-bulle de la barre de formule.
 
-### Vérifs dans le `.msapr`, l'archive et les fichiers de l'app
+### Vérifs dans le `.msapr`, l'archive et les fichiers de l'app — verdicts
 
-À faire après les relevés Studio : chacun publie une app dont on lit l'archive.
+Exports de l'app `Essai Nouvelle App` (même app, seul le thème change ; `Screen8` écran de démarrage). Sous `_upstream/`, en export **hors solution** : `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`, une archive aux mêmes entrées que le `.msapr` des fixtures, sans le préfixe `msapp/`, avec `Src/` dedans au lieu du disque — le moteur ne l'accepte pas encore (ROADMAP, « Export d'app hors solution »), les fixtures sont extraites à la main :
 
-Exports de l'app `Essai Nouvelle App` (même app, seul le thème choisi change ; `Screen8` est l'écran de démarrage ; `Bleu marin` et `Orange` existent dans les trois) :
-
-| Export | Thème actif |
-|---|---|
-| `themes-1-powerapps` | `PowerAppsTheme` |
-| `themes-2-orange` | `Orange` (personnalisé) |
-| `themes-3-bleumarin` | `Bleu marin` (personnalisé) |
-| 	hemes-4-classique-corail | modernes désactivés, thème classique Corail, App.Theme = Bleu marin |
-
-Réserve : Studio a appliqué le thème moderne aux contrôles classiques de l'app entre les exports 1 et 2 (message « Le thème moderne a été appliqué aux contrôles classiques ») : des couleurs de contrôles classiques peuvent différer sans lien avec A5.
-
-| # | Question | Méthode |
+| Export | Thème actif | Ce qu'il apporte |
 |---|---|---|
-| A1 (ex-T1) | Où vit la palette d'un thème moderne dans l'archive ? (`ModernThemes.json` ne donne que le nom : entrée plus riche quand un thème personnalisé existe, règle du contrôle App, `Themes/<id>.json`, autre ?) | Après S1 : publier, `pp pull`, lister les entrées du `.msapr` et diff avant/après le passage en thèmes modernes |
-| A2 (ex-T3) | Comment l'app désigne le thème choisi : seulement la règle `App.Theme`, ou aussi un nom (`ThemeName`) ? Que change un thème dans les sources YAML ? | Changer le thème dans Studio, publier, diff `Src/App.pa.yaml` et `msapp/Controls/1.json` |
-| A3 | L'archive stocke-t-elle la clé / la torsion / la vibrancy (S1) ou directement les 16 teintes ? Clair **et** sombre, ou un seul mode ? Overrides de tokens (S6) ? | Diff des `.msapr` des thèmes `Bleu marin` et `Orange`, en clair puis en sombre |
-| A4 (ex-T5, côté archive) | La `palette` de `Themes.json` correspond-elle aux valeurs `App.Theme.*` relevées en S7 ? | Comparer les 71 entrées de la palette au relevé du player |
-| A5 (ex-T6) | Un thème moderne applique-t-il des valeurs par contrôle (le pendant des `styles` classiques), et où sont-elles écrites ? | Deux apps identiques, deux thèmes modernes, diff des `msapp/Controls/*.json` |
-| A6 | Le calcul Fluent déduit du code est-il exact ? Rampe, mapping clair/sombre, limites (vibrance négative, teinte HSL 360, clé sans `#`) | Exécuter `getBrandTokensFromPalette` et `createLightTheme` / `createDarkTheme` sur les clés des apps de test ; comparer aux valeurs de S2/S3 et à l'archive (A3) |
+| `themes-1-powerapps` | `PowerAppsTheme` | l'entrée sans réglage |
+| `themes-2-orange` | `Orange` (personnalisé) | une clé, torsion 0, dynamisme 0 |
+| `themes-3-bleumarin` | `Bleu marin` (personnalisé) | idem, autre teinte HSL |
+| `themes-4-classique-corail` | modernes désactivés, classique Corail, `App.Theme` = Bleu marin | `Themes.json` → `CurrentTheme: coralTheme`, règle App inchangée (S7) |
+| `themes-5-locked` | `Locked` | clé `#3ec0c9`, torsion 59, dynamisme −47, `ThemePrimaryColorLocked: true` |
+| `themes-6-unlocked` | `unLocked` | mêmes clé et réglages, verrou à false |
 
-## Décision de protocole — à valider avant de coder
+| # | Verdict |
+|---|---|
+| A1 | **Tranché** : la palette ne vit nulle part. `References/ModernThemes.json` porte l'entrée du thème personnalisé — `BasePaletteColor`, `HueTorsion`, `Vibrancy`, `ThemePrimaryColorLocked`, `Font` — mais pas les teintes : le consommateur les calcule. Rien d'autre (pas de `Themes/<id>.json`, aucun hex dans les contrôles publiés) |
+| A2 | **Tranché** : le thème actif est désigné par la règle `Theme` de `Src/App.pa.yaml` (`=Orange`, `='Bleu marin'`), nom d'un global typé en thème ; c'est la seule entrée qui change entre les exports 1, 2 et 3 (leurs `ModernThemes.json` sont identiques) |
+| A3 | **Tranché** : l'archive stocke clé, torsion, dynamisme, verrou et police, pas les teintes. Un seul mode (pas de pair clair/sombre, S4). Les teintes retouchées à la main (S6) ne sont portées par **aucune** archive relevée : forme inconnue, non lues |
+| A4 | **Tranché (non)** : aucune correspondance à établir, S7 l'a déjà montré. La `palette` classique (71 entrées en formules : `RGBA(…)`, `%Color.RESERVED%.X`, `ColorFade(…)`) nourrit les `styles` des contrôles classiques par `%Palette.X%`, elle ne passe pas par `App.Theme`. Les thèmes classiques restent hors scope : tout est dans l'archive, mais il faudrait évaluer ces formules |
+| A5 | **Tranché (non)** : entre les exports 2 et 3 (mêmes écrans, seul le thème change), seuls `Src/App.pa.yaml` et `msapp/Controls/1.json` diffèrent, et uniquement la règle App `Theme` (`"Orange"` contre `"'Bleu marin'"`). **Aucun hex dans les 9 contrôles publiés des six exports** (les règles `Font`, elles, sont bien écrites contrôle par contrôle : `App.Theme.Font` avec les modernes, `Font.'Open Sans'` avec les classiques — voir « Police ») : un thème moderne n'applique pas de valeurs par contrôle dans l'archive, c'est le runtime qui les calcule (le chemin de la décision B) |
+| A6 | **Tranché** : `getBrandTokensFromPalette` exécuté sur les sources de `_upstream/fluentui` (le paquet `@fluentui/theme-designer` est `private`, non publié) rend **exactement** les valeurs relevées — 16/16 pour Orange, Bleu marin et `unLocked` (torsion 59, dynamisme −47), marche entre 140 et 150 comprise, que le player montre aussi. Le mapping clair du §3 est confirmé par S5. Restait le verrou, propre à Studio : mécanisme retrouvé ci-dessous |
 
-`App.Theme` est un record, non publié. Publier le thème choisi prendrait l'une de ces formes :
+#### Couleur principale verrouillée (`ThemePrimaryColorLocked`)
 
-- **A. un champ `theme` dans le message de démarrage**, comme `app` pour le layout : objet plat `{ name, font, colors: { darker70 … lighter80, primaryForeground } }`, envoyé une fois. Avantage : le front peut monter tout de suite son thème Fluent (la rampe de 16 teintes suffit à `createLightTheme` / `createDarkTheme`, le reste est constant) ; coût : un champ de protocole de plus, et un front qui applique globalement ce que le moteur applique déjà contrôle par contrôle.
-- **B. rien de nouveau sur le fil** : le moteur évalue les formules par défaut du catalogue qui citent `App.Theme.*` et publie les valeurs plates par contrôle ; le thème ne sert au front que s'il veut habiller Fluent avant. Avantage : contrat inchangé, cohérent avec « le front projette ce que le moteur publie » ; coût : le front ne voit pas le thème comme un tout.
+Le Designer de Fluent ne connaît pas ce verrou. Relevé sur `Locked` : `Primary` **est** la clé, et les autres teintes sont la clé mélangée à noir et à blanc **canal par canal en sRGB 8 bits, par pas de 10 %**, arrondi à l'entier le plus proche — `Darker70…Darker10` = clé × 0,3…0,9, `Lighter10…Lighter80` = clé + (255 − clé) × 0,1…0,8. Les 15 valeurs tombent à l'unité près. Torsion et dynamisme sont ignorés : leurs entrées sont désactivées dans Studio et la rampe ne tourne pas (teinte Lab constante à ±1°).
 
-Recommandation : **B**, et consacrer le travail à la source des valeurs — `Types.ThemeValue` ne doit plus inventer la rampe mais lire celle de l'app (A1–A3), éventuellement la calculer selon le §2 si l'archive ne porte que la clé. A seulement si le front veut un thème Fluent complet dès le démarrage.
+Sans verrou, même clé et mêmes réglages (`unLocked`) : `Primary` = teinte 80 de la rampe de Fluent (`#45706b`), la clé recalée sur l'échelle de luminance de la rampe. L'« ajustement pour le contraste » cherché est cet ancrage, pas une opération séparée sur la clé.
 
-Dans les deux cas : la palette vient du `.msapr` de l'app ou de la doc Microsoft, jamais d'une déduction ; ce qui manque reste ici et dans la ROADMAP.
+#### `PrimaryForeground`
 
-## Fixture à préparer (après S1–S3 et A1–A3)
+Le texte sur `Primary` est blanc ou noir selon celui des deux qui contraste le plus (rapport WCAG 2.1 sur la luminance relative sRGB ; seuil équivalent à une luminance de 0,179) : `#000000` sur `#3ec0c9` (Locked), `#ffffff` sur `#0f6cbd`, `#a84310`, `#57628a`, `#45706b`. Cinq relevés, aucun contre-exemple ; un seul cas clair, à retenter à l'occasion.
 
-`canvas/engine/tests/fixtures/apps/Themes` : app avec `fluentv9controlspreview` vrai, deux thèmes modernes dont un nommé, un écran qui affiche `App.Theme.Name`, `App.Theme.Font`, `App.Theme.Colors.Primary`, et son `.msapr` avec la vraie `References/ModernThemes.json` relevée. Tests : `LoaderTests` (thèmes lus), `RecalcTests` (une formule qui lit le thème), `DevSessionTests` (message de démarrage si la forme A est retenue).
+#### Police (`Font`)
+
+Relevé : `App.Theme.Font` rend le **texte** de la liste CSS de l'archive — `'Segoe UI', 'Open Sans', sans-serif'` pour les quatre thèmes personnalisés (l'utilisateur n'a rien choisi ni tapé, c'est le défaut écrit par Studio ; `PowerAppsTheme` n'a pas d'entrée et rend la chaîne par défaut de S3). `Label1.Font` d'un Label classique auquel on ne touche pas rend **rien** dans Studio.
+
+Les archives publiées tranchent le reste : la règle `Font` des contrôles classiques y est écrite avec `InvariantScript: "App.Theme.Font"` (Controls/15.json des exports 1, 2, 3, 5, 6). Le catalogue déclare donc `Font` en énumération (les familles du menu) mais la valeur que Studio y met est la liste CSS du thème : le moteur type `Font` en **texte** (`Types.Property`), ce qui accepte aussi une famille du menu — une valeur d'énumération (`Font.'Open Sans'`) y entre coercée en libellé (`Runtime.Coerce`). Le front reçoit une famille CSS applicable telle quelle, sans avoir à connaître les énumérés.
+
+Divergence assumée : un contrôle classique sans règle posée publie le défaut (la liste du thème), là où Studio affiche une case vide. C'est ce que le player applique, et c'est ce dont le front a besoin.
+
+Prendre le contre-pied (garder `Font` en énumération et n'y mettre que des membres du menu) obligeait à inventer quelle famille de la chaîne est « la » police : la chaîne commence par `Segoe UI` même quand le thème vise Open Sans.
+
+Le pendant classique (export 4, thèmes modernes désactivés) : la même règle est écrite cette fois en `Font.'Open Sans'` — le `%Font.RESERVED%.'Open Sans'` des `styles` de `References/Themes.json`, matérialisé contrôle par contrôle au publié. Un thème classique applique donc bien des valeurs par contrôle, un thème moderne non (A5).
+
+## Décision de protocole — **B retenue, et implémentée**
+
+`App.Theme` n'est pas publié. Le moteur évalue les formules par défaut du catalogue qui citent le thème (193 occurrences dans `reference/controls.json` : `Rectangle.Fill = App.Theme.Colors.Primary`, `Classic/Button Color = …PrimaryForeground`, `Image.BorderColor = …Darker40`, `Font = App.Theme.Font`) et publie des valeurs plates par contrôle : changer le thème change les valeurs, pas le contrat. Le front projette et garde sa rampe de chrome (`frontend/react/src/theme.ts`).
+
+Reste ouvert, si un jour le front habille son `FluentProvider` avec le thème de l'app : la rampe doit passer sur le fil (16 teintes dans le message de démarrage). Le recalculer côté front n'est pas propre : `@fluentui/theme-designer` n'est pas publié, il faudrait vendoriser le port en TS et le maintenir à double.
+
+## Fixture — **faite**
+
+`canvas/engine/tests/fixtures/apps/Themes` : `Themes.msapr` (`msapp/Properties.json` et la vraie `References/ModernThemes.json`, entrées des exports 5 et 6 réunies : `PowerAppsTheme`, `Bleu marin`, `Orange`, `unLocked`, `Locked`), `Src/App.pa.yaml` (`Theme: =Orange`), `Src/Ecran.pa.yaml` (un `Label` sur `App.Theme.Name`, un `Rectangle` et un `Classic/Button` sans formule, donc rendus par les défauts du catalogue).
+
+Tests dans `engine/tests/ThemeTests.cs` : rampe de chacun des cinq thèmes contre les relevés, `PrimaryForeground`, réglages lus dans l'archive, valeurs publiées (défauts qui citent le thème), thèmes en globaux, et publication quand le thème actif change. `LoaderTests` vérifie les noms.
+
+## Ce qui reste à relever
+
+- La forme d'archive d'une teinte retouchée à la main (S6), et le verrou sur une clé que l'ancrage ne modifie pas (un cas où verrouillé et non verrouillé se ressemblent).
+- Le cas échéant : une clé dont l'ancrage ne modifie pas la couleur (verrouillé et non verrouillé identiques), pour vérifier que le verrou ne change rien d'autre que la position de la clé dans la rampe.
+- La valeur publiée de `App.Theme.Font` et de la propriété `Font` d'un contrôle classique : le player rend la liste CSS pour `App.Theme.Font`, le catalogue type `Font` en énumération (22 défauts `Font = App.Theme.Font`), le moteur publie la famille (`Segoe UI`). Un relevé d'un contrôle publié trancherait. Ce que les exports portent : `Font: "'Segoe UI', 'Open Sans', sans-serif"` pour les quatre thèmes personnalisés, rien pour `PowerAppsTheme` (le player rend alors la chaîne par défaut, S3).

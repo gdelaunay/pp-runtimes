@@ -5,6 +5,8 @@
 //   DelayOutput vrai (txtDiffere) ;
 // - Reactive : app en layout Réactif (Reactive.msapr : DocumentLayoutScaleToFit à false), ce qui se rend lit App.Width/Height ;
 // - Carre : app en Fixe carrée (800 × 800), pour Screen.Orientation et Screen.Size à l'égalité de deux seuils ;
+// - Themes : app à thèmes modernes (Themes.msapr : References/ModernThemes.json relevé des exports Studio), thème actif
+//   Orange, pour la rampe de marque calculée et ce qu'en publient les défauts du catalogue ;
 // - TestStudio et Dataverse : copies d'apps de pp-toolkit, avec app.msapr (tests Test Studio, tables Dataverse et choix).
 // - Connecteurs : connecteur Office 365 Users (WADL du .msapr), réponses simulées (tests/connectors) ;
 // - ConnecteurPerso : connecteur personnalisé (jsonplaceholder, corps de requête aplati en arguments), réponses simulées ;

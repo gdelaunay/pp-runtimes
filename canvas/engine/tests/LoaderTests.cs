@@ -253,9 +253,9 @@ public class LoaderTests
         var etat = essais.Columns!.Single(c => c.Display == "État");
         Assert.Equal(("Choice", "État (Essais pp)"), (etat.Type, etat.OptionSet));
         Assert.Contains("Ouvert", app.Data.OptionSets["État (Essais pp)"]);
-        // Thème moderne : nommé dans les thèmes, pas dans les sources ; composant d'une bibliothèque absente des fixtures :
-        // connu, non typé
-        Assert.Contains("PowerAppsTheme", app.Data.Themes);
+        // Thème moderne : nommé dans les thèmes (avec ses réglages quand l'archive en porte), pas dans les sources ;
+        // composant d'une bibliothèque absente des fixtures : connu, non typé
+        Assert.Contains("PowerAppsTheme", app.Data.Themes.Select(t => t.Name));
         Assert.DoesNotContain(app.Data.Sources, s => s.Name == "PowerAppsTheme");
         Assert.Null(app.Element("badge1").Control);
     }

@@ -51,9 +51,20 @@ sealed class AppTypes
     public PowerFxConfig Config { get; }
     // Symboles de l'app : objets globaux, sources, éléments, formules nommées, variables et collections typées
     public SymbolTable Globals { get; }
-    // Thèmes modernes : PowerAppsTheme (thème par défaut) et ceux de l'app
-    public IReadOnlyList<string> Themes => [.. new[] { "PowerAppsTheme" }.Concat(_app.Data.Themes).Distinct()];
-    public RecordValue ThemeValue(string name) => Types.ThemeValue(name, _enums);
+    // Thèmes modernes : PowerAppsTheme (le thème par défaut) et ceux de References/ModernThemes.json
+    public IReadOnlyList<string> Themes => [.. new[] { "PowerAppsTheme" }.Concat(_app.Data.Themes.Select(t => t.Name)).Distinct()];
+
+    readonly Dictionary<string, RecordValue> _themeValues = new(StringComparer.Ordinal);
+
+    // Valeurs d'un thème moderne (record, non publié tel quel : le moteur évalue les formules qui le lisent). Calculées une
+    // fois par nom. Un nom que l'archive ne décrit pas — PowerAppsTheme, ou un thème retiré de l'app — vaut le thème par
+    // défaut : sans clé, donc la rampe statique de Fluent.
+    public RecordValue ThemeValue(string name)
+    {
+        if (!_themeValues.TryGetValue(name, out var value))
+            _themeValues[name] = value = Types.ThemeValue(_app.Data.Themes.FirstOrDefault(t => t.Name == name) ?? new ModernTheme(name));
+        return value;
+    }
     // Variables de contexte de chaque écran
     public IReadOnlyDictionary<string, SymbolTable> Contexts { get; }
     // Tables Dataverse de l'app
@@ -202,7 +213,7 @@ sealed class AppTypes
         {
             foreach (var name in _opaque) TryAdd(g, name, FormulaType.Deferred);
         }
-        foreach (var theme in Themes) TryAdd(g, theme, Types.Theme(_enums));
+        foreach (var theme in Themes) TryAdd(g, theme, Types.Theme());
         foreach (var e in _app.Elements) TryAdd(g, e.Symbol, Record(e));
         // Médias de l'app : un nom par image (un élément du même nom l'emporte). Le moteur refuse DType.Image comme type de
         // variable globale (UnsupportedType) : le nom est un texte, et c'est le type de la propriété qui dit si une valeur

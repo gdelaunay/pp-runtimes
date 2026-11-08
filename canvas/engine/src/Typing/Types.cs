@@ -29,42 +29,53 @@ static class Types
         "Media" => FormulaType.Build(DType.Media),
         "Hyperlink" => FormulaType.Hyperlink,
         "Blob" => FormulaType.Blob,
+        // Police : le catalogue la déclare en énumération (les familles du menu) mais la valeur que porte le thème est une
+        // liste CSS — relevé : App.Theme.Font rend « 'Segoe UI', 'Open Sans', sans-serif » — et Studio écrit justement cette
+        // règle dans la propriété Font des contrôles classiques. Le type est donc le texte : le front reçoit une famille
+        // CSS applicable telle quelle, et les membres du menu y entrent aussi (coercés en libellé, Execution.Runtime.Coerce)
+        "Enum:Font" => FormulaType.String,
         _ when type.StartsWith("Enum:") && enums.TryGetValue(type[5..], out var os) => os.FormulaType,
         "Enum:ErrorKind" => ErrorKindType,
         // Table d'une colonne (vocabulaire étendu localement pour App.SizeBreakpoints, que le catalogue ne type pas)
         _ when type.StartsWith("Table(") && type.EndsWith(")") && type[6..^1].Split(": ") is [var column, var field]
             => TableType.Empty().Add(column, Property(field, enums)),
-        "Theme" => Theme(enums),
+        "Theme" => Theme(),
         _ => Opaque,
     };
 
-    // Thème moderne (App.Theme, PowerAppsTheme) : nom, police, rampe de 16 couleurs et couleur du texte sur Primary (doc
-    // Microsoft : « Use modern themes in canvas apps »)
-    public static RecordType Theme(IReadOnlyDictionary<string, OptionSet> enums) => RecordType.Empty()
+    // Thème moderne (App.Theme) : nom, police et rampe de 16 teintes plus le texte sur Primary (doc Microsoft « Use modern
+    // themes in canvas apps »). Les teintes viennent de la rampe de marque de l'app (Typing/BrandPalette), nommées d'après
+    // les indices Fluent : Darker70…Darker10 = 10…70, Primary = 80, Lighter10…Lighter80 = 90…160 (docs/support.md).
+    public static RecordType Theme() => RecordType.Empty()
         .Add("Name", FormulaType.String)
-        .Add("Font", enums.TryGetValue("Font", out var font) ? font.FormulaType : FormulaType.String)
-        .Add("Colors", ThemeColors.Aggregate(RecordType.Empty(), (record, slot) => record.Add(slot.Name, FormulaType.Color)));
+        .Add("Font", FormulaType.String)
+        .Add("Colors", ThemeSlots.Aggregate(RecordType.Empty(), (record, slot) => record.Add(slot, FormulaType.Color)));
 
-    // Valeurs fixes en attendant le vrai thème de l'app : rampe de marque par défaut de Fluent UI, police Segoe UI
-    static readonly (string Name, string Hex)[] ThemeColors =
+    // Les 16 teintes dans l'ordre des indices de la rampe, puis le texte sur Primary
+    static readonly string[] ThemeSlots =
     [
-        ("Darker70", "061724"), ("Darker60", "082338"), ("Darker50", "0a2e4a"), ("Darker40", "0c3b5e"), ("Darker30", "0e4775"),
-        ("Darker20", "0f548c"), ("Darker10", "115ea3"), ("Primary", "0f6cbd"), ("Lighter10", "2886de"), ("Lighter20", "479ef5"),
-        ("Lighter30", "62abf5"), ("Lighter40", "77b7f7"), ("Lighter50", "96c6fa"), ("Lighter60", "b4d6fa"), ("Lighter70", "cfe4fa"),
-        ("Lighter80", "ebf3fc"), ("PrimaryForeground", "ffffff"),
+        "Darker70", "Darker60", "Darker50", "Darker40", "Darker30", "Darker20", "Darker10", "Primary",
+        "Lighter10", "Lighter20", "Lighter30", "Lighter40", "Lighter50", "Lighter60", "Lighter70", "Lighter80",
+        "PrimaryForeground",
     ];
 
-    public static RecordValue ThemeValue(string name, IReadOnlyDictionary<string, OptionSet> enums)
+    // Liste CSS du thème par défaut, relevée au player (l'archive ne la porte pas)
+    const string DefaultFont = "'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif";
+
+    public static RecordValue ThemeValue(ModernTheme theme)
     {
-        var type = Theme(enums);
-        FormulaValue font = enums.TryGetValue("Font", out var fonts) && fonts.TryGetValue(new DName("Segoe UI"), out var segoe)
-            ? segoe : FormulaValue.New("Segoe UI");
-        var colors = FormulaValue.NewRecordFromFields(ThemeColors.Select(c =>
-            new NamedValue(c.Name, FormulaValue.New(System.Drawing.Color.FromArgb(Convert.ToInt32("ff" + c.Hex, 16))))));
-        return FormulaValue.NewRecordFromFields(type, new NamedValue("Name", FormulaValue.New(name)), new NamedValue("Font", font),
-            new NamedValue("Colors", colors));
+        var ramp = theme.Key is null ? BrandPalette.Default
+            : theme.PrimaryLocked ? BrandPalette.Locked(theme.Key)
+            : BrandPalette.Brand(theme.Key, theme.HueTorsion, theme.Vibrancy);
+        // Le texte sur Primary (l'indice 80 de la rampe) est blanc ou noir selon le contraste, et s'ajoute aux 16 teintes
+        var colors = ThemeSlots.Zip([.. ramp, BrandPalette.Foreground(ramp[7])],
+            (slot, hex) => new NamedValue(slot, FormulaValue.New(System.Drawing.Color.FromArgb(Convert.ToInt32("ff" + hex, 16)))));
+        return FormulaValue.NewRecordFromFields(Theme(), new NamedValue("Name", FormulaValue.New(theme.Name)),
+            new NamedValue("Font", FormulaValue.New(theme.Font ?? DefaultFont)),
+            new NamedValue("Colors", FormulaValue.NewRecordFromFields(colors)));
     }
 
+    // Liste CSS que le player rend pour le thème par défaut, relevée au player (aucune n'est dans l'archive)
     // Enum du moteur (Form.ErrorKind, Errors(T).Error), absent du catalogue des contrôles
     public static readonly FormulaType ErrorKindType = new Engine(new PowerFxConfig()).Check("ErrorKind.None").ReturnType;
 

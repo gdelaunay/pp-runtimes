@@ -92,8 +92,15 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         var optionValues = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
         var booleanSets = new HashSet<string>(StringComparer.Ordinal);
 
-        // Thèmes modernes (App.Theme = PowerAppsTheme) : leurs noms
-        var themes = Array(Read("References/ModernThemes.json")?["Themes"]).Select(t => Str(t?["EntityName"])).OfType<string>().ToList();
+        // Thèmes modernes (App.Theme) : chaque entrée de References/ModernThemes.json avec, pour un thème personnalisé,
+        // la clé de sa rampe, sa torsion, son dynamisme, le verrou de sa couleur principale et sa police
+        var themes = Array(Read("References/ModernThemes.json")?["Themes"]).OfType<JsonObject>()
+            .Select(t => Str(t["EntityName"]) is { Length: > 0 } name
+                ? new ModernTheme(name, Key: Str(t["BasePaletteColor"]), HueTorsion: Number(t["HueTorsion"]) ?? 0,
+                    Vibrancy: Number(t["Vibrancy"]) ?? 0, Font: Str(t["Font"]),
+                    PrimaryLocked: t["ThemePrimaryColorLocked"]?.GetValueKind() == JsonValueKind.True)
+                : null)
+            .OfType<ModernTheme>().ToList();
 
         var all = Array(Read("References/DataSources.json")?["DataSources"]).OfType<JsonObject>().ToList();
         // Connexion de l'app pour chaque source d'un connecteur tabulaire (Properties.json : LocalConnectionReferences)

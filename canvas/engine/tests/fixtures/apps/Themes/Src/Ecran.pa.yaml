@@ -1,0 +1,23 @@
+# App à thèmes modernes (Themes.msapr : References/ModernThemes.json relevé des exports Studio themes-1…themes-6).
+# Le thème actif est Orange (Src/App.pa.yaml) : ses valeurs sortent par les formules du libellé et par les défauts du
+# catalogue qui citent App.Theme (Rectangle.Fill = App.Theme.Colors.Primary, Classic/Button Color = …PrimaryForeground,
+# Font = App.Theme.Font). Les autres thèmes de l'archive sont des globaux nommés (Bleu marin, unLocked, Locked).
+Screens:
+  Ecran:
+    Children:
+      - lblTheme:
+          Control: Label
+          Properties:
+            Text: =App.Theme.Name
+      - rectPrimaire:
+          Control: Rectangle
+          Properties: {}
+      - lblPolice:
+          Control: Label
+          Properties:
+            Text: ="police choisie"
+            Font: =Font.'Open Sans'
+      - btnPrimaire:
+          Control: Classic/Button
+          Properties:
+            Text: ="bouton"

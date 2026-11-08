@@ -104,7 +104,7 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 
 ## Limites principales
 
-- Rendu à ses débuts : six contrôles (écran, label, bouton, saisie, rectangle, icône) et la sous-fenêtre de l'app (échelle en Fixe, taille rapportée en Réactif) ; galeries, formulaires, listes, contrôles modernes et thème ne sont pas rendus.
+- Rendu à ses débuts : six contrôles (écran, label, bouton, saisie, rectangle, icône) et la sous-fenêtre de l'app (échelle en Fixe, taille rapportée en Réactif) ; galeries, formulaires, listes et contrôles modernes ne sont pas rendus. Le thème de l'app arrive bien dans les valeurs publiées (moteur), mais le front monte son `FluentProvider` avec la rampe du chrome : rien ne relie encore les deux.
 - Opérations de connecteur à corps binaire : non prises en charge.
 - Composants de bibliothèque : définitions lues dans leurs sources, pas dans la copie publiée du `.msapr` ; bibliothèque introuvable : instance opaque.
 - Relations N:N : non prises en charge.

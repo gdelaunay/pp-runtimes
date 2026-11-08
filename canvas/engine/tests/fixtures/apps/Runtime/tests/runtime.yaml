@@ -66,7 +66,7 @@ Cases:
   - Name: Thème par défaut
     Steps:
       - Assert(App.Theme.Name = "PowerAppsTheme" && App.Theme.Colors.Primary = ColorValue("#0f6cbd"), App.Theme.Name)
-      - Assert(lblTitre.Font = Font.'Segoe UI' && txtNom.Font = App.Theme.Font)
+      - Assert(lblTitre.Font = App.Theme.Font && txtNom.Font = App.Theme.Font && StartsWith(App.Theme.Font, "'Segoe UI'"), App.Theme.Font)
   - Name: App.ActiveScreen
     Steps:
       - Assert(App.ActiveScreen.Name = "Accueil", App.ActiveScreen.Name)

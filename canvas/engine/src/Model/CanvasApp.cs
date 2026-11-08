@@ -95,11 +95,16 @@ sealed record AppData(
     IReadOnlyDictionary<string, IReadOnlyList<string>> OptionSets,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> OptionValues,
     IReadOnlySet<string> BooleanOptionSets,
-    IReadOnlyList<string> Themes)
+    IReadOnlyList<ModernTheme> Themes)
 {
     public static readonly AppData Empty = new([], [], new Dictionary<string, IReadOnlyList<string>>(),
         new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>(), []);
 }
+
+// Thème moderne (References/ModernThemes.json) : la clé de la rampe de marque avec la torsion et le dynamisme (−50…50)
+// qu'Studio écrit à côté, le verrou de la couleur principale et la police (liste CSS). Une entrée sans clé
+// (PowerAppsTheme) prend la rampe statique de Fluent : l'archive ne porte rien d'autre pour elle.
+sealed record ModernTheme(string Name, string? Key = null, double HueTorsion = 0, double Vibrancy = 0, bool PrimaryLocked = false, string? Font = null);
 
 // Table typée (Columns) : Dataverse, ou liste d'un connecteur tabulaire (Tabular : SharePoint) ; sinon source opaque (Excel,
 // thème… : Columns null). PrimaryKey et PrimaryName : noms logiques de la clé (GUID dans Dataverse, nombre dans SharePoint) et

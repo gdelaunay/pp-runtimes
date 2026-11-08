@@ -269,6 +269,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
     static FormulaValue Coerce(FormulaValue value, FormulaType type)
     {
         if (value is ErrorValue || value.Type == type || value is BlankValue) return value;
+        // Une valeur d'énumération dans une propriété de texte : son libellé (les familles du menu Police, notamment)
+        if (type == FormulaType.String && value is OptionSetValue option) return FormulaValue.New(option.Option);
         if (type == FormulaType.String && value is PrimitiveValue<double> or PrimitiveValue<decimal> or BooleanValue)
             return FormulaValue.New(Convert.ToString(value.ToObject(), CultureInfo.InvariantCulture) ?? "");
         if (type is RecordType rt && value is RecordValue record) return Conform(record, rt);
