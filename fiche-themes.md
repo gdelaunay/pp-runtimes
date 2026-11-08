@@ -264,6 +264,6 @@ Tests dans `engine/tests/ThemeTests.cs` : rampe de chaque thème contre les rele
 
 ## Ce qui reste à relever
 
-- La forme d'archive d'une teinte retouchée à la main (S6), et le verrou sur une clé que l'ancrage ne modifie pas (un cas où verrouillé et non verrouillé se ressemblent).
 - Les **thèmes prédéfinis du produit** : `RedTheme` (export 7) n'a dans l'archive que son nom, comme `PowerAppsTheme`, mais sa rampe n'est pas celle de Fluent — elle est interne au produit. Le moteur lui donne la statique de Fluent en attendant : couleurs fausses pour une app qui le choisit. À moins de relever et embarquer les rampes des thèmes prédéfinis (liste et noms à établir).
-- La valeur publiée de `App.Theme.Font` et de la propriété `Font` d'un contrôle classique : le player rend la liste CSS pour `App.Theme.Font`, le catalogue type `Font` en énumération (22 défauts `Font = App.Theme.Font`), le moteur publie la famille (`Segoe UI`). Un relevé d'un contrôle publié trancherait. Ce que les exports portent : `Font: "'Segoe UI', 'Open Sans', sans-serif"` pour les quatre thèmes personnalisés, rien pour `PowerAppsTheme` (le player rend alors la chaîne par défaut, S3).
+- Un second thème à `Primary` clair : la règle de `PrimaryForeground` (blanc ou noir au meilleur contraste) est ajustée sur six relevés, dont un seul rend du noir (`#3ec0c9`).
+- La valeur que rend le player pour la propriété `Font` d'un contrôle classique sans règle posée : `Label1.Font` est vide dans Studio alors que la règle publiée est `App.Theme.Font` ; le moteur applique le défaut (la liste CSS), divergence assumée faute de mesure dans le player publié.
