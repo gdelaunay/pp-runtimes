@@ -211,11 +211,11 @@ sealed partial class Runtime
         var paged = Paged(e);
         if (paged && table != null && !_fresh)
         {
-            // Relevé : le chargement repart à 100 quand la valeur de Items change (nouvelle recherche). Une relecture de la
-            // même table (fraîche, écriture) change aussi la valeur : le compteur repart, non relevé. Hors évaluation
-            // complète (_fresh), où chaque recalcul fabrique une valeur neuve : la comparaison de référence n'y a pas de sens
-            if (_items.TryGetValue(key, out var seen) && !ReferenceEquals(seen, table)) _loaded.Remove(key);
-            _items[key] = table;
+            // Relevé : le chargement repart à 100 quand la requête change (nouvelle recherche). Valeur neuve après une écriture
+            // (Patch, Remove, Refresh) : même requête, le chargement est gardé. Hors évaluation complète (_fresh), où chaque
+            // recalcul fabrique une valeur neuve
+            if (_items.TryGetValue(key, out var seen) && !ReferenceEquals(seen.Table, table) && seen.Writes == _writes) _loaded.Remove(key);
+            _items[key] = (table, _writes);
         }
         var loaded = paged ? LoadedRows(key, e) : int.MaxValue;
         if (_fresh || !_cells.TryGetValue(key, out var cell) || !ReferenceEquals(cell.Value, table))
@@ -234,8 +234,9 @@ sealed partial class Runtime
     const int PageSize = 100, PageMargin = 20;
     // Lignes chargées, par cellule de Items (une galerie imbriquée pagine par ligne de la galerie qui l'englobe)
     readonly Dictionary<string, int> _loaded = new(StringComparer.Ordinal);
-    // Dernière valeur de Items vue, par cellule de Items : changer de valeur remet la pagination à 100
-    readonly Dictionary<string, TableValue> _items = new(StringComparer.Ordinal);
+    // Dernière valeur de Items vue, par cellule de Items, et le compte d'écritures d'alors : une valeur neuve sans écriture
+    // remet la pagination à 100
+    readonly Dictionary<string, (TableValue Table, int Writes)> _items = new(StringComparer.Ordinal);
     // Galerie dont Items lit une table de l'app
     readonly Dictionary<string, bool> _paged = new(StringComparer.Ordinal);
 

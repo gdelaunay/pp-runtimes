@@ -363,7 +363,13 @@ public class RecalcTests
         Assert.Equal(40, Labels(scrolled));
         Assert.Equal(150d, await Loaded());
 
-        // Le chargement repart à 100 quand la valeur de Items change (relevé : nouvelle recherche) : galRech, filtrée sur
+        // Une écriture n'est pas une nouvelle requête : le chargement et la sélection au-delà de 100 restent
+        await Step(runtime, "Select(galProjets, 150)");
+        await Step(runtime, "Patch('Projets pp', galProjets.Selected, {Nom: \"PAG X\"})");
+        Assert.Equal(150d, await Loaded());
+        Assert.Equal("PAG X", await Selected(runtime, "galProjets"));
+
+        // Le chargement repart à 100 quand la requête change (relevé : nouvelle recherche) : galRech, filtrée sur
         // txtRech.Text ; recharger ses paquets puis effacer la recherche ramène le compteur à 100, pas à 150
         async Task<double> Count(string gallery) =>
             (await runtime.EvalAsync(null, $"CountRows({gallery}.AllItems)", false, null)).ToObject() is double n ? n : -1;
@@ -377,8 +383,9 @@ public class RecalcTests
         Assert.Empty(runtime.Inconsistencies);
     }
 
-    // Enregistrement sélectionné disparu (relevé R7) : la sélection retombe sur la première ligne ; dernière ligne
-    // supprimée : collection, la nouvelle dernière, table de l'app, plus aucune sélection
+    // Enregistrement sélectionné disparu : la ligne à la même position (vérifié ; le relevé R7 donnait la première ligne,
+    // voir support.md#galeries) ; dernière ligne supprimée : collection, la nouvelle dernière, table de l'app, plus aucune
+    // sélection
     [Fact]
     public async Task GallerySelectionGoneCollection()
     {
@@ -411,6 +418,24 @@ public class RecalcTests
         await Step(runtime, "Remove('Projets pp', galProjets.Selected)"); // dernière ligne : table, plus aucune sélection
         Assert.True((await runtime.EvalAsync(null, "IsBlank(galProjets.Selected.Nom)", false, null)).ToObject() is true,
             "table : plus aucune sélection");
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
+    // Recherche, sans écriture : la sélection filtrée hors de la liste prend la ligne à sa position, bornée ; liste vide puis
+    // remplie, elle reprend
+    [Fact]
+    public async Task GallerySelectionSearch()
+    {
+        var runtime = Tables(3);
+        await Batches(runtime, () => runtime.StartAsync());
+        await Step(runtime, "Select(galRech, 2)");
+        await runtime.InputAsync("txtRech.Text", FormulaValue.New("Z"));
+        Assert.Equal("", await Selected(runtime, "galRech"));
+        await runtime.InputAsync("txtRech.Text", FormulaValue.New(""));
+        Assert.Equal("PAG 002", await Selected(runtime, "galRech"));
+        await Step(runtime, "Select(galRech, 3)");
+        await runtime.InputAsync("txtRech.Text", FormulaValue.New("PAG 001"));
+        Assert.Equal("PAG 001", await Selected(runtime, "galRech"));
         Assert.Empty(runtime.Inconsistencies);
     }
 

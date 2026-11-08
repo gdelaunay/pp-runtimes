@@ -56,6 +56,16 @@ sealed partial class Runtime
 
     sealed record Rejection(string? Column, RecordValue? Record);
 
+    // Écritures dans les tables de l'app (ajout, modification, suppression, Refresh) : une valeur de Items neuve sans écriture
+    // depuis est une nouvelle requête (pagination, sélection disparue)
+    int _writes;
+
+    void Written(string atom)
+    {
+        _writes++;
+        Invalidate(atom);
+    }
+
     ErrorValue Rejected(ErrorKind kind, string message, string? column, RecordValue? record) => Rejected([(kind, message, column)], record);
 
     // Erreurs d'une même écriture (Update : une par colonne requise manquante)
@@ -338,7 +348,7 @@ sealed partial class Runtime
         public void Refresh()
         {
             if (store == null) return;
-            runtime.Invalidate(atom);
+            runtime.Written(atom);
             var record = Type.ToRecord();
             _sourceMutableIndex.Clear();
             foreach (var row in store.Read()) _sourceMutableIndex.Add(DValue<RecordValue>.Of(runtime.Row(source!, row, record)));
@@ -394,7 +404,7 @@ sealed partial class Runtime
 
         public override async Task<DValue<BooleanValue>> RemoveAsync(IEnumerable<FormulaValue> recordsToRemove, bool all, CancellationToken cancel)
         {
-            runtime.Invalidate(atom);
+            runtime.Written(atom);
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 // Ligne supprimée par sa clé, en cache ou non (requête déléguée) ; absente de la source (déjà supprimée, y
@@ -431,7 +441,7 @@ sealed partial class Runtime
 
         public override async Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
         {
-            runtime.Invalidate(atom);
+            runtime.Written(atom);
             if (runtime.Reject(source, changeRecord, baseRecord) is { } rejected) return DValue<RecordValue>.Of(rejected);
             if (Key is not { } k) return await base.PatchCoreAsync(baseRecord, changeRecord, cancel);
             // La clé d'une ligne ne change pas (Update d'un record sans clé : clé vide)
@@ -448,9 +458,9 @@ sealed partial class Runtime
                 // Base sans clé (Patch(T, Defaults(T), …)) : la création prend les valeurs par défaut de la base, tout
                 // comme avant. Base avec clé introuvable (ligne supprimée entre-temps) : recréée avec les seuls
                 // changements et la clé, les champs de la base ne sont pas repris (relevé)
-                var recreated = Runtime.KeyOf(baseRecord, k) is not null;
-                var row = Merged(baseRecord, changeRecord, recreated ? k : null);
-                if (store == null || Runtime.KeyOf(baseRecord, k) is not { } key) return await AppendAsync(row, cancel);
+                var key = Runtime.KeyOf(baseRecord, k);
+                var row = Merged(baseRecord, changeRecord, key != null ? k : null);
+                if (store == null || key == null) return await AppendAsync(row, cancel);
                 // Ligne hors du cache (requête déléguée) : modifiée par sa clé, le cache reste tel quel
                 IReadOnlyList<IReadOnlyDictionary<string, object>> found = [];
                 if (await Write(async () => found = await store.QueryAsync(new TableQuery(new Comparison(k, Op.Eq, key), [], 1)), baseRecord) is { } failed)
@@ -492,7 +502,7 @@ sealed partial class Runtime
 
         public async Task<ErrorValue?> ReplaceFieldAsync(RecordValue row, string field, FormulaValue value)
         {
-            runtime.Invalidate(atom);
+            runtime.Written(atom);
             if (store != null && await Write(() => store.UpdateAsync(KeyOf(row),
                     runtime.Raw(source!, FormulaValue.NewRecordFromFields(new NamedValue(field, value))))) is { } error)
                 return error;
@@ -520,7 +530,7 @@ sealed partial class Runtime
         // Ajout (Collect, SubmitForm en création) : ligne telle que la source l'a enregistrée, clé comprise
         public override async Task<DValue<RecordValue>> AppendAsync(RecordValue record, CancellationToken cancel)
         {
-            runtime.Invalidate(atom);
+            runtime.Written(atom);
             // Ligne d'une erreur d'ajout : vide (vérifié dans Power Apps)
             var empty = FormulaValue.NewRecordFromFields(record.Type, record.Type.FieldNames.Select(n => new NamedValue(n, EmptyOf(record.Type.GetFieldType(n)))));
             if (runtime.Reject(source, record, empty) is { } rejected) return DValue<RecordValue>.Of(rejected);

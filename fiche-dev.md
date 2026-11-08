@@ -15,7 +15,7 @@ Méthode : voir l'historique de `fiche-dev.md` (cadre, environnements de test, g
 ### N2 — Pagination après une relecture de la table
 
 - **Question** : le chargement repart-il à 100 seulement quand `Items` change de valeur (recherche, tri), ou aussi après `Refresh` / une écriture sur la même table ?
-- **État actuel** : toute valeur neuve de `Items` remet le compteur à 100 (`_items`/`_loaded`, `Runtime.Controls.cs`) ; la recherche est relevée (oui), la relecture ne l'est pas.
+- **État actuel** : seule une valeur neuve de `Items` sans écriture dans une table de l'app depuis la lecture précédente (nouvelle requête) remet le compteur à 100 ; après une écriture ou un `Refresh`, le chargement est gardé (`_items`/`_writes`, `Runtime.Controls.cs`). La recherche est relevée, la relecture ne l'est pas.
 - **À faire** : galerie sur la table de 300 lignes, descendre pour charger 200–300, faire `Refresh` via un bouton sans toucher au texte, relire `CountRows(Gallery1.AllItems)`. Pareil après une écriture (`Patch` d'une ligne).
 
 ### N3 — Pagination sur une liste SharePoint

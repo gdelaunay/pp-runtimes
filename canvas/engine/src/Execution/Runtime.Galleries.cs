@@ -13,7 +13,7 @@ sealed partial class Runtime
     // Ligne en cours d'évaluation par galerie (1 = première) ; ligne sélectionnée (état d'une exécution), par galerie et lignes
     // des galeries qui l'englobent (SelectionKeyAsync) : son identité, et sa dernière position connue
     Dictionary<string, int> _rows = new(StringComparer.Ordinal);
-    readonly Dictionary<string, (string? Id, int Row)> _selected = new(StringComparer.Ordinal);
+    readonly Dictionary<string, (string? Id, int Row, int Writes)> _selected = new(StringComparer.Ordinal);
     // Identité des enregistrements sans clé primaire
     readonly ConditionalWeakTable<RecordValue, string> _recordIds = new();
     int _lastRecordId;
@@ -59,7 +59,7 @@ sealed partial class Runtime
 
     async Task SelectRowAsync(Element g, int row)
     {
-        _selected[await SelectionKeyAsync(g)] = ((await LinesAsync(g)).IdAt(row), row);
+        _selected[await SelectionKeyAsync(g)] = ((await LinesAsync(g)).IdAt(row), row, _writes);
         Invalidate("s:" + g.Name);
     }
 
@@ -70,7 +70,8 @@ sealed partial class Runtime
     // à sa dernière position, qui devient la sélection (vérifié dans Power Apps ; un relevé donnait la première ligne, voir
     // support.md#galeries). Cas de la dernière ligne : collection, la nouvelle dernière ; table de l'app, plus aucune
     // sélection (relevé). Sinon Default, sinon la première ; 0 si vide.
-    // La position est relevée à la lecture : sans lecture entre deux suppressions, c'est celle d'avant la première
+    // La position (et le compte d'écritures) est relevée à la lecture, hors évaluation complète : sans lecture entre deux
+    // suppressions, c'est celle d'avant la première
     async Task<int> SelectedRowAsync(Element g)
     {
         Track("s:" + g.Name);
@@ -80,18 +81,15 @@ sealed partial class Runtime
         {
             if (selected.Id != null && lines.IndexOf(selected.Id) is > 0 and var found)
             {
-                if (found != selected.Row) _selected[key] = (selected.Id, found);
+                if (!_fresh && (found != selected.Row || selected.Writes != _writes)) _selected[key] = (selected.Id, found, _writes);
                 return found;
             }
             if (selected.Row == 0) return 0; // dernière ligne d'une table supprimée : la sélection reste perdue
-            if (selected.Row > lines.Count) // disparue en dernière position : une ligne de plus a été ôtée depuis la lecture
-            {
-                var row = Paged(g) ? 0 : lines.Count;
-                _selected[key] = (row > 0 ? lines.IdAt(row) : null, row);
-                return row;
-            }
-            var position = Math.Min(selected.Row, lines.Count);
-            if (position > 0) _selected[key] = (lines.IdAt(position), position);
+            if (lines.Count == 0) return 0; // liste vide (recherche sans résultat) : la sélection reprend quand elle se remplit
+            // Table de l'app, enregistrement ôté par une écriture depuis la lecture, en dernière position : plus de sélection.
+            // Sans écriture (requête changée), la ligne à la même position, bornée comme pour une collection
+            var position = Paged(g) && selected.Row > lines.Count && selected.Writes != _writes ? 0 : Math.Min(selected.Row, lines.Count);
+            if (!_fresh) _selected[key] = (position > 0 ? lines.IdAt(position) : null, position, _writes);
             return position;
         }
         if (await FormulaCellAsync(g, "Default", rowScope: false) is RecordValue d && lines.Records.FindIndex(r => Same(d, r)) is var index and >= 0)
