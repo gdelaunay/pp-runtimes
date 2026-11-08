@@ -190,7 +190,7 @@ Ce que le front React affiche ([frontend](frontend.md)). Toutes les valeurs vien
 - **Réactif** : pas d'échelle ; la taille de la sous-fenêtre part en `resize` après 150 ms sans changement, et de nouveau à chaque `app` reçu (runtime relancé).
 - **Écran** : `Fill` (`null` : blanc) ; `Width` et `Height` publiés, sinon toute la sous-fenêtre ; ce qui dépasse est rogné.
 - **Bandeau** : connexion, écran courant, `busy`, `error` (détail dans la console).
-- Limites : `ShowStatusBar` reçu mais pas rendu ; transitions d'écran non rendues.
+- Limites : `ShowStatusBar` reçu mais pas rendu (sa hauteur reste à relever dans Studio) ; les transitions d'écran (`ScreenTransition`) sont **ignorées** — ni le moteur ni le front ne les jouent, et le protocole ne les porte pas.
 
 ### Contrôles rendus
 
@@ -199,15 +199,17 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | Type | Propriétés rendues | Limites |
 |---|---|---|
 | `Screen` | `Fill` | |
-| `Label` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `VerticalAlign`, `Wrap` (vrai par défaut), `AutoHeight`, `Overflow` (`Scroll`) | |
+| `Label` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `VerticalAlign`, `Wrap` (vrai par défaut), `AutoHeight`, `Overflow` (`Scroll`) | états `Hover*`/`Pressed*`/`Focused*` non rendus ; `Live` et `Role` ignorés |
 | `Classic/Button` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `Align`, `Tooltip` ; clic → `select` | `HoverFill`, `PressedFill` et autres états non rendus |
-| `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | |
-| `Rectangle` | fond et bordure | |
-| `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, à taille fixe ; les autres s'affichent par leur nom |
+| `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | états `Hover*`/`Pressed*`/`Focused*` non rendus |
+| `Rectangle` | fond et bordure | états `Hover*`/`Pressed*`/`Focused*` non rendus |
+| `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, à taille fixe (elle ne suit ni `Width`/`Height` ni `Size`) ; les autres s'affichent par leur nom |
 
 - **Texte** : `Color`, `Font`, `Size`, `FontWeight` (`Lighter`, `Normal`, `Semibold`, `Bold`), `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
 - **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None` ou plein ; pointillés non rendus), `Radius*`.
 - **`DisplayMode`** : `Disabled` : couleurs `Disabled*`, contrôle inerte ; `View` : inerte, opacité réduite (approché, pas relevé).
+- **États de survol et d'appui** : `HoverFill`, `HoverColor`, `HoverBorderColor`, `PressedFill`, `FocusedBorderColor`, `FocusedBorderThickness`… sont publiés par le moteur et rendus par aucun classique, pas seulement le bouton.
+- **Clavier et accessible** : `TabIndex` publié, exploitation nulle part — ni tabulation, ni raccourcis, ni ordre de focus. `AccessibleLabel` des contrôles n'est posé sur aucun élément ; le nom accessible d'un contrôle vient de son texte affiché. À prendre avec l'interaction ([ROADMAP](../ROADMAP.md), étape 4.3).
 
 ### Instances de composants
 
@@ -227,7 +229,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 
 ### Non rendu
 
-Galeries, formulaires et cartes, conteneurs (`GroupContainer`, auto-layout), listes (`DropDown`, `ComboBox`, `Radio`, `ListBox`), autres classiques, contrôles modernes, thème de l'app, images de l'app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md) (étape 4).
+Galeries, formulaires et cartes, conteneurs (`GroupContainer`, auto-layout), listes (`DropDown`, `ComboBox`, `Radio`, `ListBox`), `Timer` (ses propriétés arrivent pourtant), autres classiques, contrôles modernes, thème de l'app, images de l'app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md) (étape 4).
 
 ## Moteur Power Fx
 

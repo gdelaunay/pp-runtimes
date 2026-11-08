@@ -45,3 +45,4 @@ Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (
 - **Contrôle moderne** : même chemin, la vue rend un composant Fluent v9 câblé sur les propriétés publiées.
 - **Contrôle conteneur** : la vue rend `children` dans sa boîte.
 - **Icône** : une entrée dans `CLASSIC_ICONS`.
+- **Focus et tabulation** : `TabIndex` publié sans usage, `AccessibleLabel` et les attributs `role`/`aria-live` non posés — à câbler avec l'interaction ([ROADMAP](../../ROADMAP.md), étape 4.3).

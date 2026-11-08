@@ -28,5 +28,5 @@ Affiche l'app dans une sous-fenêtre de la page, à l'échelle en Fixe, à la ta
 ## Étendre
 
 - **Preset** : une entrée dans `DEVICES` (`frame.tsx`).
-- **Zone `ShowStatusBar`** : `layout.showStatusBar`, au-dessus du canvas dans `AppFrame`.
+- **Zone `ShowStatusBar`** : `layout.showStatusBar`, au-dessus du canvas dans `AppFrame` ; sa hauteur est à relever dans Studio (rien n'est mesuré pour l'instant).
 - Règle d'échelle relevée dans Studio : `fit` et ses tests.
