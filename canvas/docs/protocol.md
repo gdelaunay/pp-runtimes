@@ -140,7 +140,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 
 ## Limites actuelles
 
-- Images : les médias de l'app sont chargés du `.msapr` et servis par l'hôte de dev (`GET /media/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Restent : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues, et le contrôle `Image` n'est pas rendu ([ROADMAP, étape 4](../ROADMAP.md#étapes-dans-lordre)).
+- Images : les médias de l'app sont chargés du `.msapr` et servis par l'hôte de dev (`GET /media/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Restent : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues (moteur), et le contrôle `Image` n'est pas rendu ([ROADMAP, étape 4.6](../ROADMAP.md#étapes-dans-lordre)).
 - Thème : valeurs fixes (rampe de marque par défaut de Fluent UI, police Segoe UI), pas celles du thème de l'app.
 - Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés (formules par défaut relevées des exports Studio, valeurs téléphone confirmées au player). `App.Size` n'existe pas dans Power Apps (relevé), le protocole ne la porte pas ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
 - Sources lues au lancement du runtime : le relancer après une modification.
