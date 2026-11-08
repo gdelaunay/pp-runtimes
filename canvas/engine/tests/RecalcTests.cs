@@ -363,11 +363,19 @@ public class RecalcTests
         Assert.Equal(40, Labels(scrolled));
         Assert.Equal(150d, await Loaded());
 
-        // Une écriture n'est pas une nouvelle requête : le chargement et la sélection au-delà de 100 restent
+        // Une écriture recharge la galerie (player publié) : le chargement repart de 100 et la fenêtre au début. La sélection
+        // au-delà des lignes chargées est perdue (non relevé) ; dans le premier paquet, elle suit l'enregistrement
         await Step(runtime, "Select(galProjets, 150)");
         await Step(runtime, "Patch('Projets pp', galProjets.Selected, {Nom: \"PAG X\"})");
+        Assert.Equal(100d, await Loaded());
+        Assert.Equal("", await Selected(runtime, "galProjets"));
+
+        await Batches(runtime, () => runtime.ViewportAsync("galProjets", 60, 50));
         Assert.Equal(150d, await Loaded());
-        Assert.Equal("PAG X", await Selected(runtime, "galProjets"));
+        await Step(runtime, "Select(galProjets, 5)");
+        await Step(runtime, "Patch('Projets pp', galProjets.Selected, {Nom: \"PAG Y\"})");
+        Assert.Equal(100d, await Loaded());
+        Assert.Equal("PAG Y", await Selected(runtime, "galProjets"));
 
         // Le chargement repart à 100 quand la requête change (relevé : nouvelle recherche) : galRech, filtrée sur
         // txtRech.Text ; recharger ses paquets puis effacer la recherche ramène le compteur à 100, pas à 150

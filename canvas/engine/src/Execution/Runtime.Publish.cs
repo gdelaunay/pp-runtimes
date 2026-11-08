@@ -74,6 +74,14 @@ sealed partial class Runtime
         await SettleAsync();
     }
 
+    // Galerie rechargée (écriture, `Refresh`, requête changée) : sa fenêtre repart du début, comme le défilement dans le player.
+    // Rien ne le dit au front pour l'instant : les galeries ne sont pas rendues (ROADMAP, étape 4.4)
+    void ResetWindow(Element g)
+    {
+        foreach (var key in _windows.Keys.Where(k => k == g.Name || k.StartsWith(g.Name + "#", StringComparison.Ordinal)).ToList())
+            _windows[key] = (0, _windows[key].Count);
+    }
+
     async Task PublishAsync()
     {
         if (CurrentScreen == null) return;

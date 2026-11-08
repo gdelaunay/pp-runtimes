@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chromeStyle, cssColor, num, textStyle, word } from './style';
+import { buttonCursor, chromeStyle, cssColor, fieldCursor, num, textStyle, word } from './style';
 
 describe('couleurs publiées', () => {
   it('#rrggbbaa → CSS', () => {
@@ -49,7 +49,6 @@ describe('styles venus des propriétés publiées', () => {
     );
     expect(disabled.background).toBe('rgb(244,244,244)');
     expect(disabled.color).toBe('rgb(166,166,166)');
-    expect(disabled.cursor).toBe('not-allowed');
 
     // View (relevé) : couleurs normales, pas d'atténuation, bordure non dessinée
     const view = chromeStyle(read({ Fill: '#0f6cbdff', Color: '#ffffffff', BorderColor: '#000000ff', BorderThickness: 2, DisplayMode: 'View' }));
@@ -57,12 +56,21 @@ describe('styles venus des propriétés publiées', () => {
     expect(view.background).toBe('rgb(15,108,189)');
     expect(view.color).toBe('rgb(255,255,255)');
     expect(view.opacity).toBeUndefined();
-    expect(view.cursor).toBeUndefined();
 
     expect(chromeStyle(read({ BorderThickness: 0 })).borderStyle).toBe('hidden');
     expect(chromeStyle(read({ BorderStyle: 'None', BorderThickness: 3 })).borderStyle).toBe('hidden');
     expect(chromeStyle(read({ BorderStyle: 'Dashed', BorderThickness: 3 })).borderStyle).toBe('dashed');
     expect(chromeStyle(read({ BorderStyle: 'Dotted', BorderThickness: 3 })).borderStyle).toBe('dotted');
+  });
+
+  it('curseurs des classiques (relevé dans le player)', () => {
+    // Le bouton garde `pointer` dans les trois modes, son `<button>` natif `disabled` compris ; le champ n'a `text` qu'en
+    // `Edit`. `not-allowed` n'existe que sur les modernes en `Disabled` (non rendus)
+    expect(buttonCursor.cursor).toBe('pointer');
+    expect(fieldCursor(read({})).cursor).toBe('text');
+    expect(fieldCursor(read({ DisplayMode: 'View' })).cursor).toBe('default');
+    expect(fieldCursor(read({ DisplayMode: 'Disabled' })).cursor).toBe('default');
+    expect(chromeStyle(read({ DisplayMode: 'Disabled' })).cursor).toBeUndefined();
   });
 
   it('bornes et enums', () => {

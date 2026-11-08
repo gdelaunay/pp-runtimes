@@ -37,12 +37,12 @@ export function AppFrame({ layout: design, children }: { layout: Layout; childre
     return () => observer.disconnect();
   }, []);
 
-  // En Réactif, la taille de la sous-fenêtre est l'affaire du moteur : rapportée, sans le noyer pendant un glisser.
+  // En Réactif, la taille de la sous-fenêtre est l'affaire du moteur : rapportée à chaque changement — le player suit
+  // `App.Width` en continu pendant le geste (relevé), et `ResizeObserver` ne tire déjà qu'une fois par image.
   // Un nouveau layout (runtime relancé) part de la taille de conception : la taille est renvoyée.
   useEffect(() => {
     if (!responsive) return;
-    const timer = setTimeout(() => client.resize(frame.width, frame.height), 150);
-    return () => clearTimeout(timer);
+    client.resize(frame.width, frame.height);
   }, [design, responsive, frame.width, frame.height, client]);
 
   const logical = responsive ? frame : { width: design.width, height: design.height };

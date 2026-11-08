@@ -5,7 +5,7 @@ import { CLASSIC_ICONS } from './icons';
 import { keystrokes } from './input';
 import { isError, type Value } from './protocol';
 import { useRuntime, useStatus } from './runtime';
-import { bool, boxStyle, chromeStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from './style';
+import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from './style';
 
 export interface ViewProps {
   /** Cible du contrôle (`[instance/]nom[#ligne…]`) : identifiant DOM et cible des événements. */
@@ -71,6 +71,7 @@ export function ButtonView({ id, read, box }: ViewProps) {
   const style: CSSProperties = {
     ...box,
     ...chromeStyle(read, { fill: '#0f6cbd', color: '#ffffff' }),
+    ...buttonCursor,
     ...textStyle(read),
     ...paddingStyle(read),
     ...justifyContent(read),
@@ -100,7 +101,9 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
   const multiline = word(read('Mode')) === 'MultiLine';
   const password = word(read('Format')) === 'Password';
   const maxLength = num(read('MaxLength')) ?? 0;
-  const inert = isDisabled(read) || displayMode(read) === 'View';
+  // `View` : le champ du player n'est pas `disabled`, seulement non éditable (relevé) ; `Disabled` l'est
+  const view = displayMode(read) === 'View';
+  const disabled = isDisabled(read);
 
   // Valeur locale tant que nos événements sont en vol ou en attente : sans ça, le texte saute à
   // chaque frappe (règle « champ qui a le focus » du protocole). Le local tombe quand un `ack` couvre
@@ -135,6 +138,7 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
   const style: CSSProperties = {
     ...box,
     ...chromeStyle(read, { fill: '#ffffff', color: '#242424' }),
+    ...fieldCursor(read),
     ...textStyle(read),
     ...paddingStyle(read),
     resize: 'none',
@@ -156,7 +160,8 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
       style={style}
       value={value}
       placeholder={hint}
-      disabled={inert}
+      disabled={disabled}
+      readOnly={view}
       maxLength={maxLength || undefined}
       onChange={(e: ChangeEvent<HTMLTextAreaElement>) => send(e.target.value)}
       onBlur={onBlur}
@@ -169,7 +174,8 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
       type={password ? 'password' : 'text'}
       value={value}
       placeholder={hint}
-      disabled={inert}
+      disabled={disabled}
+      readOnly={view}
       maxLength={maxLength || undefined}
       onChange={(e: ChangeEvent<HTMLInputElement>) => send(e.target.value)}
       onBlur={onBlur}

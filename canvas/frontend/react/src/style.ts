@@ -80,14 +80,23 @@ export function boxStyle(read: Read, fill?: string): CSSProperties {
  * Fond, couleur, bordure d'un contrôle classique interactif. `Disabled` : contrôle inerte, couleurs
  * `Disabled*`. `View` : contrôle inerte, couleurs normales, bordure non dessinée (relevé dans le player).
  * Pas d'atténuation d'intensité en `View` ; le survol ne change rien en `View` ni en `Disabled`.
+ * Les curseurs ne sont pas ici : ils dépendent du contrôle (`buttonCursor`, `fieldCursor`).
  */
 export function chromeStyle(read: Read, defaults: { fill?: string; color?: string } = {}): CSSProperties {
   return {
     ...boxStyle(read, defaults.fill),
     color: tone(read, 'Color', 'DisabledColor') ?? defaults.color,
-    cursor: isDisabled(read) ? 'not-allowed' : undefined,
   };
 }
+
+// Curseurs des contrôles classiques, relevés dans le player (console DevTools). `not-allowed` n'existe que sur les
+// modernes en `Disabled` (bouton, champ texte, liste déroulante ; case à cocher et bascule perdent seulement `pointer`).
+
+/** Bouton classique : `pointer` dans les trois modes, son `<button>` natif `disabled` compris. */
+export const buttonCursor: CSSProperties = { cursor: 'pointer' };
+
+/** Champ classique : `text` en `Edit`, `default` en `View` et `Disabled`. */
+export const fieldCursor = (read: Read): CSSProperties => ({ cursor: displayMode(read) === 'Edit' ? 'text' : 'default' });
 
 /** Padding public (`PaddingLeft`…) ; Power Apps les publie pour les contrôles qui en ont. */
 export function paddingStyle(read: Read): CSSProperties {

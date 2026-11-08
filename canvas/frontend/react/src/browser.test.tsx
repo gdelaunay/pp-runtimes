@@ -192,7 +192,7 @@ describe('montage dans le DOM', () => {
     await wait(600);
     expect(socket.sent.some((message) => message.value === 'périmé')).toBe(false);
 
-    // En Réactif, la taille de la sous-fenêtre est rapportée au moteur (après le délai du glisser) ; elle part des
+    // En Réactif, la taille de la sous-fenêtre est rapportée au moteur à chaque changement ; elle part des
     // dimensions de conception reçues, pas d'une taille d'avant.
     const responsive = { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false } as const;
     socket.emit({ ack: 5, busy: false, app: responsive });
@@ -242,6 +242,12 @@ describe('sous-fenêtre de l app', () => {
       FakeResizeObserver.instances[0]?.resize(500, 900);
       await until('taille observée reprise', () => seen('500 × 900'));
       await until('nouvelle taille rapportée', () => lastResize()?.width === 500 && lastResize()?.height === 900);
+
+      // Plusieurs tailles dans le même tour : React les regroupe, la dernière part — au plus un envoi par image, sans
+      // attendre la fin du geste (le player suit `App.Width` en continu, relevé)
+      FakeResizeObserver.instances[0]?.resize(520, 900);
+      FakeResizeObserver.instances[0]?.resize(540, 900);
+      await until('dernière taille rapportée', () => lastResize()?.width === 540);
     } finally {
       (globalThis as Record<string, unknown>).ResizeObserver = real;
     }

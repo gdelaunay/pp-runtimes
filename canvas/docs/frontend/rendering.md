@@ -30,6 +30,7 @@ Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (
 - Événements : `client.select(id)` au clic ; saisie par `keystrokes` : `input` à chaque frappe, ou après 0,5 s sans frappe quand `DelayOutput` est vrai, la valeur en attente partant avant le `client.change(id)` de la sortie du champ et d'Entrée.
 - Valeur locale d'un champ (`TextView`) : posée à la frappe, tombée quand l'`ack` reçu atteint le dernier `seq` envoyé par le champ et qu'aucune valeur n'attend la fin de la pause ; d'ici là, la valeur publiée est ignorée. Abandonnée, avec la valeur en attente, quand l'écran publié change (reconnexion : le moteur n'attend plus de réponse).
 - `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
+- `DisplayMode` : bouton `disabled` en `View` comme en `Disabled` ; champ `disabled` seulement en `Disabled`, `readOnly` en `View` (comme dans le player, relevé).
 
 ## Style
 
@@ -37,7 +38,8 @@ Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (
 - `textStyle` : `Color`, `Font`, `Size`, `FontWeight`, `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
 - `tone` : couleur d'une propriété, ou de sa variante `Disabled*` en `Disabled`.
 - `boxStyle` : fond, bordure, rayons (label, rectangle…) ; en `View`, la bordure n'est pas dessinée (relevé).
-- `chromeStyle` : `boxStyle` + couleur, curseur en `Disabled` (contrôles interactifs) ; `View` garde les couleurs normales, sans atténuation (relevé) ; replis de fond et de couleur passés par la vue.
+- `chromeStyle` : `boxStyle` + couleur ; `View` garde les couleurs normales, sans atténuation (relevé) ; replis de fond et de couleur passés par la vue.
+- `buttonCursor`, `fieldCursor` : curseurs relevés dans le player — le bouton classique garde `pointer` dans les trois modes, le champ a `text` en `Edit` et `default` sinon. Aucun `not-allowed` sur les classiques (les modernes en ont un en `Disabled`, non rendus).
 - `displayMode` : `Edit` par défaut.
 
 ## Étendre

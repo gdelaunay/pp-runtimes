@@ -53,7 +53,7 @@ describe('projection d un lot du runtime', () => {
     store.apply({ ack: 0, busy: false, props: { 'btnDetail.DisplayMode': 'Disabled' } });
     const out = html();
     expect(out).toContain('disabled');
-    expect(out).toContain('cursor:not-allowed');
+    expect(out).toContain('cursor:pointer'); // le bouton classique garde `pointer`, relevé
     expect(out).toContain('rgb(244,244,244)'); // DisabledFill du bouton
   });
 
@@ -63,6 +63,17 @@ describe('projection d un lot du runtime', () => {
     expect(out).toContain('border-style:hidden');
     expect(out).not.toContain('not-allowed');
     expect(out).not.toContain('opacity');
+  });
+
+  it('champ en View : non éditable sans être disabled ; curseurs relevés', () => {
+    expect(html()).toContain('cursor:text'); // txtNom en Edit
+    store.apply({ ack: 0, busy: false, props: { 'txtNom.DisplayMode': 'View' } });
+    const view = html();
+    expect(view).toContain('readOnly=""');
+    expect(view).not.toContain('disabled');
+    expect(view).toContain('cursor:default');
+    store.apply({ ack: 0, busy: false, props: { 'txtNom.DisplayMode': 'Disabled' } });
+    expect(html()).toContain('disabled');
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {

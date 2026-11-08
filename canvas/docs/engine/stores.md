@@ -53,7 +53,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 | requête | `$filter`, `$orderby`, `$top` |
 | agrégat | `$apply=filter(…)/aggregate(… , $count as n)` ; moyenne = somme / nombre (tronquée si entière) ; colonne vide écartée par un filtre |
 | ajout | `POST`, `Prefer: return=representation` |
-| modification | `PATCH` sans `If-Match` (upsert : une ligne absente est créée avec sa clé) ; lookup : `@odata.bind` ; lookup vidé : `DELETE …/$ref`, 404 toléré |
+| modification | `PATCH <entité>(<clé>)` sans `If-Match`, `Prefer: return=representation` (upsert : une ligne absente est créée avec sa clé — forme relevée sur le réseau du player, qui ajoute `odata.include-annotations=*`, sans usage ici) ; lookup : `@odata.bind` ; lookup vidé : `DELETE …/$ref`, 404 toléré (non relevé) |
 | suppression | `DELETE` (404 : `false`, sans erreur) |
 
 Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur booléenne). Date : `yyyy-MM-dd` ; date-heure : UTC ISO. Erreur serveur : `RejectedException` (message du serveur).

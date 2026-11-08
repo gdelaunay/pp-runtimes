@@ -67,8 +67,9 @@ sealed partial class Runtime
     async Task<int> RowAsync(Element g) => _rows.TryGetValue(g.Name, out var row) ? row : await SelectedRowAsync(g);
 
     // Ligne sélectionnée : choisie (Select), là où est son enregistrement ; enregistrement disparu (supprimé, recréé) : la ligne
-    // à sa dernière position, qui devient la sélection (vérifié dans Power Apps ; un relevé donnait la première ligne, voir
-    // support.md#galeries). Cas de la dernière ligne : collection, la nouvelle dernière ; table de l'app, plus aucune
+    // à sa dernière position, qui devient la sélection (vérifié dans Power Apps ; le `Remove` du sélectionné avec renommage du
+    // suivant dans la même action retombe sur la première ligne, au player publié comme en preview — divergence non départagée,
+    // voir support.md#galeries). Cas de la dernière ligne : collection, la nouvelle dernière ; table de l'app, plus aucune
     // sélection (relevé). Sinon Default, sinon la première ; 0 si vide.
     // La position (et le compte d'écritures) est relevée à la lecture, hors évaluation complète : sans lecture entre deux
     // suppressions, c'est celle d'avant la première
@@ -87,7 +88,8 @@ sealed partial class Runtime
             if (selected.Row == 0) return 0; // dernière ligne d'une table supprimée : la sélection reste perdue
             if (lines.Count == 0) return 0; // liste vide (recherche sans résultat) : la sélection reprend quand elle se remplit
             // Table de l'app, enregistrement ôté par une écriture depuis la lecture, en dernière position : plus de sélection.
-            // Sans écriture (requête changée), la ligne à la même position, bornée comme pour une collection
+            // Sans écriture (requête changée), la ligne à la même position, bornée comme pour une collection. Une écriture
+            // recharge la galerie : une sélection au-delà des 100 lignes chargées est perdue (non relevé)
             var position = Paged(g) && selected.Row > lines.Count && selected.Writes != _writes ? 0 : Math.Min(selected.Row, lines.Count);
             if (!_fresh) _selected[key] = (position > 0 ? lines.IdAt(position) : null, position, _writes);
             return position;
