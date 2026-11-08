@@ -59,8 +59,8 @@ public class RecalcTests
 
     // Layout publié : dimensions de l'app et de l'écran, qui remplit l'app. En Fixe, une taille rapportée par l'hôte ne change
     // rien (c'est lui qui met à l'échelle). La fixture pose [300, 500, 640] et son écran fait 640 de large : un seuil exactement
-    // à la largeur compte comme au-dessus (Screen.Size = 1 + CountRows − CountIf(Value >= Width)), donc 3. App.Size reste sans
-    // valeur : non documenté
+    // à la largeur compte comme au-dessus (Screen.Size = 1 + CountRows − CountIf(Value >= Width)), donc 3 ; le relevé confirme
+    // ce comportement au seuil, en Fixe comme en Réactif
     [Fact]
     public async Task LayoutPublished()
     {
@@ -72,7 +72,6 @@ public class RecalcTests
         Assert.Equal("640", start["Accueil.Width"]);
         Assert.Equal("3", start["Accueil.Size"]);
         Assert.Equal("Vertical", start["Accueil.Orientation"]);
-        Assert.Equal("", start["App.Size"]);
         // Les seuils du type d'app, ou ceux que l'app pose, sont lisibles dans les formules (une colonne Value)
         Assert.Equal(3d, ((NumberValue)await fixe.EvalAsync(null, "CountRows(App.SizeBreakpoints)", true, null)).Value);
         Assert.Empty(await Updates(fixe, () => fixe.ResizeAsync(1000, 700)));
@@ -363,8 +362,60 @@ public class RecalcTests
         Assert.Equal(150, scrolled.Rows["galProjets"].Length);
         Assert.Equal(40, Labels(scrolled));
         Assert.Equal(150d, await Loaded());
+
+        // Le chargement repart à 100 quand la valeur de Items change (relevé : nouvelle recherche) : galRech, filtrée sur
+        // txtRech.Text ; recharger ses paquets puis effacer la recherche ramène le compteur à 100, pas à 150
+        async Task<double> Count(string gallery) =>
+            (await runtime.EvalAsync(null, $"CountRows({gallery}.AllItems)", false, null)).ToObject() is double n ? n : -1;
+        Assert.Equal(100d, await Count("galRech"));
+        await runtime.InputAsync("txtRech.Text", FormulaValue.New("P"));
+        Assert.Equal(100d, await Count("galRech"));
+        await Batches(runtime, () => runtime.ViewportAsync("galRech", 60, 50));
+        Assert.Equal(150d, await Count("galRech"));
+        await runtime.InputAsync("txtRech.Text", FormulaValue.New(""));
+        Assert.Equal(100d, await Count("galRech"));
         Assert.Empty(runtime.Inconsistencies);
     }
+
+    // Enregistrement sélectionné disparu (relevé R7) : la sélection retombe sur la première ligne ; dernière ligne
+    // supprimée : collection, la nouvelle dernière, table de l'app, plus aucune sélection
+    [Fact]
+    public async Task GallerySelectionGoneCollection()
+    {
+        var runtime = await Started();
+        await Step(runtime, "ClearCollect(colItems, ForAll(Sequence(5), {Id: Value, Nom: Char(64 + Value)}))");
+        await Step(runtime, "Navigate(Galeries)");
+        await Step(runtime, "Select(galItems, 2)");
+        Assert.Equal("B", await Selected(runtime, "galItems"));
+        // B sélectionné disparaît et le suivant (C) est renommé dans la même action : la liste triée devient A, D, E, Z ;
+        // la sélection retombe sur la ligne à la même position (cas vérifié avant le relevé R7, qui donnait la première
+        // ligne — contradiction relevée dans support.md#galeries)
+        await Step(runtime, "Remove(colItems, Index(colItems, 1)); Patch(colItems, Index(colItems, 1), {Nom: \"Z\"})");
+        Assert.Equal("D", await Selected(runtime, "galItems"));
+        await Step(runtime, "Select(galItems, 4)");
+        await Step(runtime, "Remove(colItems, Index(colItems, 1))"); // Z disparaît : c'était la dernière ligne
+        Assert.Equal("E", await Selected(runtime, "galItems"));
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
+    [Fact]
+    public async Task GallerySelectionGoneTable()
+    {
+        var runtime = Tables(3);
+        await Batches(runtime, () => runtime.StartAsync());
+        await Step(runtime, "Select(galProjets, 2)");
+        // la sélection disparaît en position du milieu : la ligne à la même position
+        await Step(runtime, "Remove('Projets pp', galProjets.Selected)");
+        Assert.Equal("PAG 003", await Selected(runtime, "galProjets"));
+        await Step(runtime, "Select(galProjets, 2)");
+        await Step(runtime, "Remove('Projets pp', galProjets.Selected)"); // dernière ligne : table, plus aucune sélection
+        Assert.True((await runtime.EvalAsync(null, "IsBlank(galProjets.Selected.Nom)", false, null)).ToObject() is true,
+            "table : plus aucune sélection");
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
+    static async Task<string> Selected(Runtime runtime, string gallery) =>
+        (await runtime.EvalAsync(null, gallery + ".Selected.Nom", false, null)).ToObject() as string ?? "";
 
     // Horloge de l'hôte (temps réel) : seules les échéances passées sont atteintes ; NextTimerEnd pour le réveil
     [Fact]

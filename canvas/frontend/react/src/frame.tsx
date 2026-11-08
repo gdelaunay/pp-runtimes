@@ -77,7 +77,8 @@ export function AppFrame({ layout: design, children }: { layout: Layout; childre
           height: frame.height,
           resize: 'both',
           overflow: 'hidden',
-          background: '#dcdcdc',
+          // Bandes du letterbox : gris foncé uni (relevé dans le player, environ #505050)
+          background: '#505050',
           boxShadow: '0 0 12px #0003',
           flex: 'none',
         }}

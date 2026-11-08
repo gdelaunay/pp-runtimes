@@ -11,6 +11,20 @@ Screens:
                 Control: Label
                 Properties:
                   Text: =ThisItem.Nom
+      - txtRech:
+          Control: Classic/TextInput
+          Properties:
+            Default: =""
+      - galRech:
+          Control: Gallery
+          Variant: Vertical
+          Properties:
+            Items: =Filter('Projets pp', StartsWith(Nom, txtRech.Text))
+          Children:
+            - lblRech:
+                Control: Label
+                Properties:
+                  Text: =ThisItem.Nom
       - galTaches:
           Control: Gallery
           Variant: Vertical

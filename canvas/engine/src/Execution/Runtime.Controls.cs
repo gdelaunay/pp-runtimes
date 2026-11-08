@@ -45,6 +45,7 @@ sealed partial class Runtime
         _entries.Clear();
         _committed.Clear();
         _loaded.Clear();
+        _items.Clear();
         ResetTimers();
     }
 
@@ -207,7 +208,16 @@ sealed partial class Runtime
     {
         var table = await ItemsAsync(e);
         var key = "=" + await KeyAsync(e, "Items");
-        var loaded = Paged(e) ? LoadedRows(key, e) : int.MaxValue;
+        var paged = Paged(e);
+        if (paged && table != null && !_fresh)
+        {
+            // Relevé : le chargement repart à 100 quand la valeur de Items change (nouvelle recherche). Une relecture de la
+            // même table (fraîche, écriture) change aussi la valeur : le compteur repart, non relevé. Hors évaluation
+            // complète (_fresh), où chaque recalcul fabrique une valeur neuve : la comparaison de référence n'y a pas de sens
+            if (_items.TryGetValue(key, out var seen) && !ReferenceEquals(seen, table)) _loaded.Remove(key);
+            _items[key] = table;
+        }
+        var loaded = paged ? LoadedRows(key, e) : int.MaxValue;
         if (_fresh || !_cells.TryGetValue(key, out var cell) || !ReferenceEquals(cell.Value, table))
             return new Lines(this, [.. Rows(table).Take(loaded)]);
         var all = cell.Lines ??= new Lines(this, Rows(table));
@@ -224,6 +234,8 @@ sealed partial class Runtime
     const int PageSize = 100, PageMargin = 20;
     // Lignes chargées, par cellule de Items (une galerie imbriquée pagine par ligne de la galerie qui l'englobe)
     readonly Dictionary<string, int> _loaded = new(StringComparer.Ordinal);
+    // Dernière valeur de Items vue, par cellule de Items : changer de valeur remet la pagination à 100
+    readonly Dictionary<string, TableValue> _items = new(StringComparer.Ordinal);
     // Galerie dont Items lit une table de l'app
     readonly Dictionary<string, bool> _paged = new(StringComparer.Ordinal);
 

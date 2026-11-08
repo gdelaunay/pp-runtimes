@@ -51,6 +51,14 @@ describe('styles venus des propriétés publiées', () => {
     expect(disabled.color).toBe('rgb(166,166,166)');
     expect(disabled.cursor).toBe('not-allowed');
 
+    // View (relevé) : couleurs normales, pas d'atténuation, bordure non dessinée
+    const view = chromeStyle(read({ Fill: '#0f6cbdff', Color: '#ffffffff', BorderColor: '#000000ff', BorderThickness: 2, DisplayMode: 'View' }));
+    expect(view.borderStyle).toBe('hidden');
+    expect(view.background).toBe('rgb(15,108,189)');
+    expect(view.color).toBe('rgb(255,255,255)');
+    expect(view.opacity).toBeUndefined();
+    expect(view.cursor).toBeUndefined();
+
     expect(chromeStyle(read({ BorderThickness: 0 })).borderStyle).toBe('hidden');
     expect(chromeStyle(read({ BorderStyle: 'None', BorderThickness: 3 })).borderStyle).toBe('hidden');
     expect(chromeStyle(read({ BorderStyle: 'Dashed', BorderThickness: 3 })).borderStyle).toBe('dashed');

@@ -66,7 +66,8 @@ export function boxStyle(read: Read, fill?: string): CSSProperties {
   return {
     background: tone(read, 'Fill', 'DisabledFill') ?? fill,
     borderColor: tone(read, 'BorderColor', 'DisabledBorderColor'),
-    borderStyle: thickness === 0 ? 'hidden' : (BORDER[word(read('BorderStyle')) ?? 'Solid'] ?? 'solid'),
+    // `View` : la bordure n'est pas dessinée (relevé dans le player)
+    borderStyle: thickness === 0 || displayMode(read) === 'View' ? 'hidden' : (BORDER[word(read('BorderStyle')) ?? 'Solid'] ?? 'solid'),
     borderWidth: thickness,
     borderTopLeftRadius: num(read('RadiusTopLeft')),
     borderTopRightRadius: num(read('RadiusTopRight')),
@@ -76,14 +77,14 @@ export function boxStyle(read: Read, fill?: string): CSSProperties {
 }
 
 /**
- * Fond, couleur, bordure d'un contrôle classique interactif. `View` et `Disabled` : Power Apps rend le
- * contrôle inerte, avec ses couleurs `Disabled*` quand elles existent.
+ * Fond, couleur, bordure d'un contrôle classique interactif. `Disabled` : contrôle inerte, couleurs
+ * `Disabled*`. `View` : contrôle inerte, couleurs normales, bordure non dessinée (relevé dans le player).
+ * Pas d'atténuation d'intensité en `View` ; le survol ne change rien en `View` ni en `Disabled`.
  */
 export function chromeStyle(read: Read, defaults: { fill?: string; color?: string } = {}): CSSProperties {
   return {
     ...boxStyle(read, defaults.fill),
     color: tone(read, 'Color', 'DisabledColor') ?? defaults.color,
-    opacity: displayMode(read) === 'View' ? 0.6 : undefined,
     cursor: isDisabled(read) ? 'not-allowed' : undefined,
   };
 }

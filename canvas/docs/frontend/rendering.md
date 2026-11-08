@@ -36,8 +36,8 @@ Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (
 - `cssColor` : `#rrggbbaa` → `rgb()` / `rgba()`.
 - `textStyle` : `Color`, `Font`, `Size`, `FontWeight`, `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
 - `tone` : couleur d'une propriété, ou de sa variante `Disabled*` en `Disabled`.
-- `boxStyle` : fond, bordure, rayons (label, rectangle…).
-- `chromeStyle` : `boxStyle` + couleur, opacité en `View`, curseur en `Disabled` (contrôles interactifs) ; replis de fond et de couleur passés par la vue.
+- `boxStyle` : fond, bordure, rayons (label, rectangle…) ; en `View`, la bordure n'est pas dessinée (relevé).
+- `chromeStyle` : `boxStyle` + couleur, curseur en `Disabled` (contrôles interactifs) ; `View` garde les couleurs normales, sans atténuation (relevé) ; replis de fond et de couleur passés par la vue.
 - `displayMode` : `Edit` par défaut.
 
 ## Étendre

@@ -439,12 +439,17 @@ sealed partial class Runtime
                 ? FormulaValue.NewRecordFromFields(changeRecord.Fields.Where(f => f.Name != k))
                 : changeRecord;
             // Ligne introuvable (supprimée, clé inventée) ou enregistrement de base sans clé (Patch(T, Defaults(T), …)) : la
-            // ligne est créée, comme le fait Dataverse (upsert, vérifié dans Power Apps). La clé vide d'abord : sans elle,
+            // ligne est recréée, comme le fait Dataverse (upsert, vérifié dans Power Apps), avec les seuls changements et la
+            // clé de la base : les autres champs de la base ne sont pas repris (relevé). La clé vide d'abord : sans elle,
             // IndexOf retrouverait une ligne existante par ses champs simples
             var index = baseRecord.Type.FieldNames.Contains(k) && baseRecord.GetField(k) is BlankValue ? -1 : IndexOf(baseRecord);
             if (index < 0)
             {
-                var row = Merged(baseRecord, changeRecord);
+                // Base sans clé (Patch(T, Defaults(T), …)) : la création prend les valeurs par défaut de la base, tout
+                // comme avant. Base avec clé introuvable (ligne supprimée entre-temps) : recréée avec les seuls
+                // changements et la clé, les champs de la base ne sont pas repris (relevé)
+                var recreated = Runtime.KeyOf(baseRecord, k) is not null;
+                var row = Merged(baseRecord, changeRecord, recreated ? k : null);
                 if (store == null || Runtime.KeyOf(baseRecord, k) is not { } key) return await AppendAsync(row, cancel);
                 // Ligne hors du cache (requête déléguée) : modifiée par sa clé, le cache reste tel quel
                 IReadOnlyList<IReadOnlyDictionary<string, object>> found = [];
@@ -456,8 +461,8 @@ sealed partial class Runtime
                         return DValue<RecordValue>.Of(updateFailed);
                     return DValue<RecordValue>.Of(Merged(runtime.Row(source!, found[0], Type.ToRecord()), changes));
                 }
-                // Absente de la source : créée avec sa clé et tous ses champs, comme l'ajoute le cache (connecteur tabulaire :
-                // pas d'upsert, la source refuse)
+                // Absente de la source : créée avec sa clé et les seuls changements (les colonnes en lecture seule et vides
+                // sont exclues), comme l'ajoute le cache (connecteur tabulaire : pas d'upsert, la source refuse)
                 var created = runtime.Raw(source!, row).Where(v => v.Key != k && v.Value != null
                     && source!.Columns!.First(c => c.Name == v.Key) is { ReadOnly: false }).ToDictionary(StringComparer.Ordinal);
                 if (await Write(() => store.UpdateAsync(key, created), baseRecord) is { } refused)
@@ -470,14 +475,16 @@ sealed partial class Runtime
             return await base.PatchCoreAsync(baseRecord, changes, cancel);
         }
 
-        // Ligne écrite : les changements, puis les champs de l'enregistrement de base, vides sinon (ligne créée : l'ordre de
-        // pp-toolkit, non vérifié dans Studio)
-        RecordValue Merged(RecordValue baseRecord, RecordValue changeRecord)
+        // Fusion : les changements d'abord. `keyFromBase` posé (recréation d'une ligne avec clé, relevé) : la base ne prête
+        // que sa clé, le reste est vide ; sinon (base sans clé avec ses valeurs par défaut, ligne relue de la source) la
+        // base prête ses champs, vides à défaut
+        RecordValue Merged(RecordValue baseRecord, RecordValue changeRecord, string? keyFromBase = null)
         {
             var record = Type.ToRecord();
-            return FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n,
-                changeRecord.Type.FieldNames.Contains(n) ? changeRecord.GetField(n)
-                : baseRecord.Type.FieldNames.Contains(n) ? baseRecord.GetField(n) : FormulaValue.NewBlank(record.GetFieldType(n)))));
+            FormulaValue Field(string n) => changeRecord.Type.FieldNames.Contains(n) ? changeRecord.GetField(n)
+                : (keyFromBase == null || n == keyFromBase) && baseRecord.Type.FieldNames.Contains(n)
+                ? baseRecord.GetField(n) : FormulaValue.NewBlank(record.GetFieldType(n));
+            return FormulaValue.NewRecordFromFields(record, record.FieldNames.Select(n => new NamedValue(n, Field(n))));
         }
 
         // Relate / Unrelate : ligne retrouvée comme pour Patch (null : introuvable), puis un de ses champs remplacé

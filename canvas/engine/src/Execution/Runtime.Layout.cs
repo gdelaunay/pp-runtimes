@@ -1,7 +1,7 @@
 // Layout de l'app (Model/AppLayout, lu du .msapr) : dimensions de l'app, taille rapportée par l'hôte en Réactif.
 // L'écran suit l'app par ses formules par défaut (catalogue, relevées des exports Studio) : Max(App.Width, App.MinScreenWidth)
 // et Max(App.Height, App.MinScreenHeight) pour ses dimensions, Screen.Size d'après App.SizeBreakpoints, Orientation d'après
-// Width et Height. App.Size reste sans valeur : absente des règles publiées des exports, et non documentée (ROADMAP, « À combler »).
+// Width et Height. Pas d'App.Size : elle n'existe pas dans Power Apps (relevé : erreur de formule).
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 

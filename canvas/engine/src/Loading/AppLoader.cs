@@ -10,9 +10,9 @@ namespace PpCanvas.Loading;
 
 sealed class AppLoader
 {
-    // Propriétés de l'App lisibles hors catalogue (App.Width…)
+    // Propriétés de l'App lisibles hors catalogue (App.Width…) ; pas de Size : elle n'existe pas dans Power Apps (relevé)
     static readonly (string Name, string Type)[] AppOutputs =
-        [("Width", "Number"), ("Height", "Number"), ("Size", "Number"), ("DesignWidth", "Number"), ("DesignHeight", "Number"), ("Theme", "Theme")];
+        [("Width", "Number"), ("Height", "Number"), ("DesignWidth", "Number"), ("DesignHeight", "Number"), ("Theme", "Theme")];
 
     // DataType des propriétés personnalisées → type du catalogue (Screen, Record, Table, média : non typés)
     static readonly Dictionary<string, string> ComponentTypes = new()

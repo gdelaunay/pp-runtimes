@@ -146,7 +146,7 @@ Cases:
         Assert(CountRows('Projets pp') = 2 && LookUp('Projets pp', 'Projet pp' = gLigne.'Projet pp').Nom = "Alpha 2" && IsEmpty(Errors('Projets pp')), "ligne recréée avec sa clé")
       - Refresh('Projets pp')
       - |-
-        Assert(LookUp('Projets pp', 'Projet pp' = gLigne.'Projet pp').'Code (maker)' = "P1", "champs de base écrits dans la source")
+        Assert(IsBlank(LookUp('Projets pp', 'Projet pp' = gLigne.'Projet pp').'Code (maker)'), "champs de la base non repris à la recréation (relevé)")
       - |-
         Patch('Projets pp', {'Projet pp': GUID("00000000-0000-0000-0000-000000000001")}, {Nom: "X"})
       - |-

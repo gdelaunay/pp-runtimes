@@ -57,6 +57,14 @@ describe('projection d un lot du runtime', () => {
     expect(out).toContain('rgb(244,244,244)'); // DisabledFill du bouton
   });
 
+  it('DisplayMode View : inerte, couleurs normales, pas de bordure', () => {
+    store.apply({ ack: 0, busy: false, props: { 'btnDetail.DisplayMode': 'View', 'btnDetail.BorderThickness': 2 } });
+    const out = html();
+    expect(out).toContain('border-style:hidden');
+    expect(out).not.toContain('not-allowed');
+    expect(out).not.toContain('opacity');
+  });
+
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
     expect(html()).toContain('galItems · Gallery');
   });

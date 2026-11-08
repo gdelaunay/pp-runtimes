@@ -67,7 +67,9 @@ sealed partial class Runtime
     async Task<int> RowAsync(Element g) => _rows.TryGetValue(g.Name, out var row) ? row : await SelectedRowAsync(g);
 
     // Ligne sélectionnée : choisie (Select), là où est son enregistrement ; enregistrement disparu (supprimé, recréé) : la ligne
-    // à sa dernière position, qui devient la sélection (vérifié dans Power Apps). Sinon Default, sinon la première ; 0 si vide.
+    // à sa dernière position, qui devient la sélection (vérifié dans Power Apps ; un relevé donnait la première ligne, voir
+    // support.md#galeries). Cas de la dernière ligne : collection, la nouvelle dernière ; table de l'app, plus aucune
+    // sélection (relevé). Sinon Default, sinon la première ; 0 si vide.
     // La position est relevée à la lecture : sans lecture entre deux suppressions, c'est celle d'avant la première
     async Task<int> SelectedRowAsync(Element g)
     {
@@ -76,9 +78,21 @@ sealed partial class Runtime
         var key = await SelectionKeyAsync(g);
         if (_selected.TryGetValue(key, out var selected))
         {
-            var row = selected.Id != null && lines.IndexOf(selected.Id) is > 0 and var found ? found : Math.Min(selected.Row, lines.Count);
-            if (row > 0) _selected[key] = (lines.IdAt(row), row);
-            return row;
+            if (selected.Id != null && lines.IndexOf(selected.Id) is > 0 and var found)
+            {
+                if (found != selected.Row) _selected[key] = (selected.Id, found);
+                return found;
+            }
+            if (selected.Row == 0) return 0; // dernière ligne d'une table supprimée : la sélection reste perdue
+            if (selected.Row > lines.Count) // disparue en dernière position : une ligne de plus a été ôtée depuis la lecture
+            {
+                var row = Paged(g) ? 0 : lines.Count;
+                _selected[key] = (row > 0 ? lines.IdAt(row) : null, row);
+                return row;
+            }
+            var position = Math.Min(selected.Row, lines.Count);
+            if (position > 0) _selected[key] = (lines.IdAt(position), position);
+            return position;
         }
         if (await FormulaCellAsync(g, "Default", rowScope: false) is RecordValue d && lines.Records.FindIndex(r => Same(d, r)) is var index and >= 0)
             return index + 1;

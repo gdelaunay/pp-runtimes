@@ -121,13 +121,13 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
   | Contrôle | `input` | `change` |
   |---|---|---|
   | classique, `DelayOutput` faux | à chaque frappe | à Entrée et à la sortie du champ |
-  | classique, `DelayOutput` vrai | après une pause de frappe (~0,5 s) | à Entrée et à la sortie du champ |
+  | classique, `DelayOutput` vrai | après une pause de frappe de 0,5 s (relevé ; le délai repart à chaque frappe) | à Entrée et à la sortie du champ |
   | moderne, `TriggerOutput.Keypress` | à chaque frappe | à la sortie du champ (Entrée ne compte pas) |
   | moderne, `TriggerOutput.Delayed` | après une pause de frappe (~1 s) | à la sortie du champ (Entrée ne compte pas) |
   | moderne, `TriggerOutput.FocusOut` | à la sortie du champ (Entrée ne compte pas) | à la sortie du champ (Entrée ne compte pas) |
 
   Le runtime ne joue `OnChange` que si la sortie a changé depuis le dernier `OnChange` (ou depuis l'entrée) : `change` peut partir à chaque Entrée et chaque sortie. Une entrée (`Default`) changée par l'app remplace la saisie, sans `OnChange` ; la nouvelle valeur arrive dans `props`.
-- **Sous-fenêtre de l'app** : le viewport de l'app est une sous-fenêtre de la page, pas la fenêtre du navigateur. En `Fixed`, le canvas des dimensions de conception est mis à l'échelle dedans (uniforme et letterbox si `maintainAspectRatio`, étiré sinon). En `Responsive`, pas d'échelle : le canvas prend la taille de la sous-fenêtre et l'envoie en `resize` (à différer pendant un glisser, sinon l'hôte est noyé).
+- **Sous-fenêtre de l'app** : le viewport de l'app est une sous-fenêtre de la page, pas la fenêtre du navigateur. En `Fixed`, le canvas des dimensions de conception est mis à l'échelle dedans (comportement relevé dans le player : uniforme avec bandes gris foncé si `maintainAspectRatio`, étiré sinon, centré horizontalement ; le player ne recalcule pas l'échelle au redimensionnement de la fenêtre). En `Responsive`, pas d'échelle : le canvas prend la taille de la sous-fenêtre et l'envoie en `resize` (à différer pendant un glisser, sinon l'hôte est noyé ; le player compte en pixels physiques, le rapport d'échelle de son rendu interne compris — notre hôte rapporte des pixels CSS).
 - **Champ qui a le focus** : il garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un message dont l'`ack` est antérieur à son dernier `seq` (sinon le texte saute pendant la frappe).
 - **Pas d'affichage anticipé** : un clic n'a d'effet qu'à la réponse ; le moteur est la seule source de l'état.
 - `busy` : indicateur de chargement ; `error` : à journaliser (console).
@@ -142,5 +142,5 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 
 - Images : les médias de l'app sont chargés du `.msapr` et servis par l'hôte de dev (`GET /media/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Restent : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues, et le contrôle `Image` n'est pas rendu ([ROADMAP, étape 4](../ROADMAP.md#étapes-dans-lordre)).
 - Thème : valeurs fixes (rampe de marque par défaut de Fluent UI, police Segoe UI), pas celles du thème de l'app.
-- Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés (formules par défaut relevées des exports Studio). Reste à `null` : `App.Size` (non documenté) ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
+- Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés (formules par défaut relevées des exports Studio, valeurs téléphone confirmées au player). `App.Size` n'existe pas dans Power Apps (relevé), le protocole ne la porte pas ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
 - Sources lues au lancement du runtime : le relancer après une modification.
