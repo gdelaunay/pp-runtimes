@@ -1,16 +1,16 @@
-# Fiche de relevés — N3 à N9, restes après R1–R9
+# Fiche de relevés — N1, N3 à N9, restes après R1–R9
 
-Les relevés R1–R9 sont intégrés (comportements dans `canvas/docs/support.md`, écarts traités dans le code), ainsi que N2 — pagination : `Refresh` (texte intact) et écritures gardent le compteur à son niveau, avec un passage transitoire à 200 non expliqué ; seule la requête changée repart à 100 — code et docs à jour depuis le commit « une écriture n'est pas une nouvelle requête ». Cette fiche porte ce qui reste à mesurer ou à revérifier contre Power Apps. Une entrée par relevé : question, état actuel du code, ce qui change selon le résultat. La fiche est supprimée quand tout est intégré ; les points déjà suivés ailleurs (garde-fou live `--env`, étape 4.3 du ROADMAP) ne sont pas redits ici.
+Les relevés R1–R9 sont intégrés (comportements dans `canvas/docs/support.md`, écarts traités dans le code), ainsi que N2 (pagination). Cette fiche porte ce qui reste à mesurer ou à revérifier contre Power Apps. Une entrée par relevé : question, état actuel du code, ce qui change selon le résultat. La fiche est supprimée quand tout est intégré ; les points déjà suivis ailleurs (garde-fou live `--env`, étape 4.3 du ROADMAP) ne sont pas redits ici.
 
-Méthode : voir l'historique de `fiche-dev.md` (cadre, environnements de test, gabarit de rapport). En résumé : app canvas de test sur gd-dev / SharePoint GOULWEN-DEV, player de bureau et preview de Studio, DevTools ou captures à 60 i/s, on note ce qui est observé sans l'interpréter. **Le rapport du dernier cycle (N1–N9, rapport.md supprimé depuis) a été fait en preview de Studio uniquement, sur captures** : le player publié n'a rien confirmé — pour N1 notamment, une confirmation au player reste à faire, et N5/N6 exigent de publier l'app de test (à valider avant).
+Méthode : voir l'historique de `fiche-dev.md` (cadre, environnements de test, gabarit de rapport). En résumé : app canvas de test sur gd-dev / SharePoint GOULWEN-DEV, player de bureau et preview de Studio, DevTools ou captures à 60 i/s, on note ce qui est observé sans l'interpréter. **Le dernier cycle ([rapport.md](rapport.md)) a été fait en preview de Studio uniquement, sur captures** : le player publié n'a rien confirmé — pour N1 notamment, une confirmation au player reste à faire, et N5/N6 exigent de publier l'app de test (à valider avant).
 
 ## À mesurer
 
 ### N1 — Sélection de galerie quand l'enregistrement disparaît (conflit de deux relevés)
 
-- **Question** : B sélectionné, `Remove(B)` et renommage de C en Z dans la même action : la sélection retombe sur la **première** ligne — reproduit deux fois en preview, identique sur table et sur collection (le relevé initial n'était pas un bruit). Ce qui distingue ce cas du `Remove` simple et du `ClearCollect` (les deux vérifiés « même position ») reste à trouver ; le rattachement collection/table du banc n'était pas revérifié dans les `Items`, et le player publié n'a rien dit.
+- **Question** : B sélectionné, `Remove(B)` et renommage de C en Z dans la même action : la sélection retombe sur la **première** ligne (`galS`, sans tri, montrait alors A, Z, D, E) — reproduit deux fois en preview, identique sur table et sur collection (le relevé initial n'était pas un bruit). Ce qui distingue ce cas du `Remove` simple et du `ClearCollect` (les deux vérifiés « même position ») reste à trouver ; le rattachement collection/table du banc n'était pas revérifié dans les `Items`, et le player publié n'a rien dit.
 - **État actuel** : `SelectedRowAsync` (`Runtime.Galleries.cs`) suit la position ; dernière ligne supprimée : collection → nouvelle dernière, table → plus de sélection. Divergence consignée dans `support.md#galeries`.
-- **À faire** : au player publié, rejouer trois cas dos à dos sur le même banc : `Remove` du sélectionné seul (attendu : position), le même avec renommage du suivant dans la même action (observé : première), et `ClearCollect` avec nouvelle ligne au milieu (attendu : position). Si « première » ne tient qu'avec le renommage, la règle candidate est « la sélection saute quand le record qui suivait le disparu est lui même ôté ou déplacé dans la même action » — la tester avant de la coder.
+- **À faire** : au player publié, rejouer trois cas dos à dos sur le même banc : `Remove` du sélectionné seul (attendu : position), le même avec renommage du suivant dans la même action (observé : première), et `ClearCollect` avec nouvelle ligne au milieu (attendu : position). Si « première » ne tient qu'avec le renommage, la règle candidate est « la sélection saute quand le record qui suivait le disparu est lui-même ôté ou déplacé dans la même action » — la tester avant de la coder.
 
 ### N3 — Pagination sur une liste SharePoint
 
@@ -44,7 +44,7 @@ Méthode : voir l'historique de `fiche-dev.md` (cadre, environnements de test, g
 
 ### N8 — Tailles d'écran : ce que le relevé n'a pas pu lire
 
-- **Questions** : `Size` aux valeurs 2 et 3 et sous `MinScreenWidth` ; `Width`/`Height` d'un écran écrits dans le code source du `.pa.yaml` ou seulement dans le volet ; les défauts des autres `DocumentAppType` (web, et les deux vus étaient-ils téléphone et tablette ?). Reincontré au dernier cycle en preview : `Size` et `Orientation` **n'apparaissent pas** dans la liste des propriétés de l'écran (une app téléphone), leurs formules ne sont donc pas lisibles dans le volet — les formules du catalogue (doc Microsoft) restent la seule source, d'où leur statut à vérifier au `.pa.yaml`.
+- **Questions** : `Size` aux valeurs 2 et 3 et sous `MinScreenWidth` ; `Width`/`Height` d'un écran écrits dans le code source du `.pa.yaml` ou seulement dans le volet ; les défauts des autres `DocumentAppType` (web, et les deux vus étaient-ils téléphone et tablette ?). Rencontré au dernier cycle en preview : `Size` et `Orientation` **n'apparaissent pas** dans la liste des propriétés de l'écran (une app téléphone), leurs formules ne sont donc pas lisibles dans le volet — les formules du catalogue (doc Microsoft) restent la seule source, d'où leur statut à vérifier au `.pa.yaml`.
 - **État actuel** : les formules sont celles de la doc Microsoft rejouées (`reference/app-screen.json`) ; les défauts téléphone/tablette viennent de la doc, un seul type confirmé au relevé (`[1200; 1800; 2400]`, minima 640).
 - **À faire** : une app de chaque type (téléphone, tablette, web), lire le code source `.pa.yaml` de l'écran (les formules y sont-elles écrites ?) ; faire défiler la largeur de fenêtre entre 300 et 2500 par pas de 50 px et recopier `Screen1.Size` à chaque seuil (les deux comparaisons de bord incluses).
 
@@ -60,5 +60,5 @@ Le comportement va dans `canvas/docs/support.md`, l'avancement dans `canvas/ROAD
 
 ## État du banc (dernier cycle)
 
-- App `Essai Nouvelle App` (gd-dev), Screen7 : `galC` (collection `colR`), `galT` (table `Projets pp`), `galS` (recherche sur la table, `txtS`), libellés `lblSelC`/`lblSelT`/`lblCnt`, boutons `Seed A-E`, `R7 B+C`, `Clean`, `R9 seed`, `R9 patch`. Rien de publié ni enregistré à ma connaissance (sauvegarde auto de brouillon possible).
+- App `Essai Nouvelle App` (gd-dev), Screen7 : `galC` (collection `colR`), `galT` (table `Projets pp`), `galS` (recherche sur la table, `txtS`), libellés `lblSelC`/`lblSelT`/`lblCnt`, boutons `Seed A-E`, `R7 B+C`, `Clean`, `R9 seed`, `R9 patch`. Rien de publié ni d'enregistré (sauvegarde auto de brouillon possible).
 - `Projets pp` contient 301 lignes `rel_…` (`rel_001`…`rel_300`, `rel_R1 patch`) ; `Clean` les supprime.
