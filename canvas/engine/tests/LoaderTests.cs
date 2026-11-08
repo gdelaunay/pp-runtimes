@@ -22,27 +22,13 @@ public class LoaderTests
         Assert.False(sharepoint.Responsive);
         Assert.Equal(1366d, sharepoint.Width);
         Assert.Equal(768d, sharepoint.Height);
-    }
 
-    // Réactive : DocumentLayoutScaleToFit à false
-    [Fact]
-    public void LayoutResponsive()
-    {
-        var dir = Directory.CreateTempSubdirectory().FullName;
-        try
-        {
-            Directory.CreateDirectory(Path.Combine(dir, "Src"));
-            File.WriteAllText(Path.Combine(dir, "Src", "Ecran.pa.yaml"), """
-                Screens:
-                  Ecran:
-                """);
-            Fixtures.WriteMsapr(dir, "App.msapr", """{"DocumentLayoutScaleToFit":false,"DocumentLayoutWidth":800,"DocumentLayoutHeight":600}""");
-            var layout = AppLoader.Load(dir).Layout;
-            Assert.True(layout.Responsive);
-            Assert.Equal(800d, layout.Width);
-            Assert.Equal(600d, layout.Height);
-        }
-        finally { Directory.Delete(dir, true); }
+        // Fixture Réactive : DocumentLayoutScaleToFit à false, ratio libre
+        var reactive = Fixtures.Load("Reactive").Layout;
+        Assert.True(reactive.Responsive);
+        Assert.Equal(640d, reactive.Width);
+        Assert.Equal(900d, reactive.Height);
+        Assert.False(reactive.MaintainAspectRatio);
     }
 
     [Fact]

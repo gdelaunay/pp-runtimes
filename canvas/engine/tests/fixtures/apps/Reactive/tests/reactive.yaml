@@ -1,0 +1,14 @@
+Suite: Réactif
+Cases:
+  - Name: Dimensions de conception avant rapport de l'hôte
+    Steps:
+      - Assert(App.Width = 640 && App.Height = 900, App.Width)
+      - Assert(App.DesignWidth = 640 && App.DesignHeight = 900)
+      - Assert(Ecran.Width = App.Width && Ecran.Height = App.Height)
+      - Assert(lblLargeur.Text = "largeur 640 × 900", lblLargeur.Text)
+      - Assert(lblLargeur.Width = 600, lblLargeur.Width)
+  - Name: Navigation
+    Steps:
+      - Select(btnSecond)
+      - Assert(App.ActiveScreen.Name = "Second", App.ActiveScreen.Name)
+      - Assert(lblSecond.Text = "second — 640", lblSecond.Text)

@@ -102,3 +102,14 @@ Screens:
             Y: =470
             Width: =40
             Height: =40
+      - txtDiffere:
+          Control: Classic/TextInput
+          Properties:
+            Default: =""
+            HintText: ="saisie différée"
+            DelayOutput: =true
+            OnChange: =Set(dDiffere, txtDiffere.Text)
+            X: =20
+            Y: =530
+            Width: =600
+            Height: =50

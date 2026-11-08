@@ -1,7 +1,6 @@
 // Réactivité (Execution/Runtime.Recalc) : valeurs envoyées à l'UI à l'écoute après chaque action, coût d'une action
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
-using PpCanvas.Loading;
 
 namespace PpCanvas.Tests;
 
@@ -53,33 +52,6 @@ public class RecalcTests
             await Updates(runtime, () => Step(runtime, "SetProperty(txtNom.Text, \"Alpha\")")));
     }
 
-    // App réactive écrite pour le test : .msapr sans mise à l'échelle, un bouton dont la largeur suit App.Width
-    static Runtime Responsive()
-    {
-        var dir = Directory.CreateTempSubdirectory().FullName;
-        try
-        {
-            Directory.CreateDirectory(Path.Combine(dir, "Src"));
-            File.WriteAllText(Path.Combine(dir, "Src", "App.pa.yaml"), """
-                App:
-                  Properties:
-                    OnStart: =true
-                """);
-            File.WriteAllText(Path.Combine(dir, "Src", "Ecran.pa.yaml"), """
-                Screens:
-                  Ecran:
-                    Children:
-                      - btnLargeur:
-                          Control: Classic/Button
-                          Properties:
-                            Width: =App.Width - 320
-                """);
-            Fixtures.WriteMsapr(dir, "App.msapr", """{"DocumentLayoutScaleToFit":false,"DocumentLayoutWidth":800,"DocumentLayoutHeight":600}""");
-            return new Runtime(AppLoader.Load(dir));
-        }
-        finally { Directory.Delete(dir, true); }
-    }
-
     // Layout publié : dimensions de l'app et de l'écran, qui remplit l'app. En Fixe, une taille rapportée par l'hôte ne change
     // rien (c'est lui qui met à l'échelle). App.Size, Screen.Size et Screen.Orientation restent sans valeur : seuils et formules
     // par défaut à relever dans Studio
@@ -95,20 +67,20 @@ public class RecalcTests
         Assert.Empty(await Updates(fixe, () => fixe.ResizeAsync(1000, 700)));
     }
 
-    // En Réactif, App.Width/Height suivent l'hôte, Screen.Width/Height avec, et ce qui en dépend est republié
+    // En Réactif (fixture Reactive), App.Width/Height suivent l'hôte, Screen.Width/Height avec, et ce qui en dépend est republié
     [Fact]
     public async Task ResponsiveResize()
     {
-        var runtime = Responsive();
+        var runtime = new Runtime(Fixtures.Load("Reactive"));
         var start = Assert.Single(await Batches(runtime, () => runtime.StartAsync()));
-        Assert.Equal(800d, start.Props["App.Width"].ToObject());
-        Assert.Equal(800d, start.Props["Ecran.Width"].ToObject());
-        Assert.Equal(480d, start.Props["btnLargeur.Width"].ToObject());
+        Assert.Equal(640d, start.Props["App.Width"].ToObject());
+        Assert.Equal(640d, start.Props["Ecran.Width"].ToObject());
+        Assert.Equal(600d, start.Props["lblLargeur.Width"].ToObject());
 
         var resized = Assert.Single(await Batches(runtime, () => runtime.ResizeAsync(1000, 700)));
         Assert.Equal(1000d, resized.Props["App.Width"].ToObject());
         Assert.Equal(700d, resized.Props["Ecran.Height"].ToObject());
-        Assert.Equal(680d, resized.Props["btnLargeur.Width"].ToObject());
+        Assert.Equal(960d, resized.Props["lblLargeur.Width"].ToObject());
         Assert.DoesNotContain("App.DesignWidth", resized.Props.Keys);
     }
 
