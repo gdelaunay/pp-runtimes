@@ -1,98 +1,194 @@
-# Fiche de dev — relevés à faire
+# Fiche de relevés — Power Apps Studio et player
 
-Note de travail, à supprimer quand elle est vide. Elle liste tout ce que le runtime et le front font **par déduction ou par hypothèse**, sans mesure contre Power Apps. Tout relevé fait sort d'ici.
+Le runtime et le front font certaines choses par déduction, sans mesure contre Power Apps. Cette fiche sert à deux personnes :
 
-**Méthode** : Power Apps Studio (coédition activée, app de test) et le player d'une app publiée ; lecture du JS du player si besoin ([canvas/docs/references.md](canvas/docs/references.md#player-power-apps-observé)). Les vérifications en direct passent par `--env` et les tests `LiveFact` ([tests du moteur](canvas/docs/engine/testing.md)).
+- **Partie 1, pour qui fait les relevés** : des instructions autonomes, sans besoin du code. Elle produit un rapport.
+- **Partie 2, pour qui développe ensuite** : à quoi correspond chaque relevé dans le code, et ce qui change selon le résultat du rapport.
 
-**Quand un relevé est fait** : le comportement va dans [canvas/docs/support.md](canvas/docs/support.md), l'avancement dans [canvas/ROADMAP.md](canvas/ROADMAP.md), le détail de mise en œuvre dans la doc du module (`canvas/docs/frontend/`, `canvas/docs/engine/`). Les mentions « déduit », « approché », « à relever » disparaissent, et l'entrée est retirée d'ici.
+La fiche est supprimée quand tous les relevés sont faits et intégrés.
 
-| # | Relevé | Où | Bloque |
-|---|---|---|---|
-| 1 | Hauteur de la zone `ShowStatusBar` | Studio, player | rendu de la zone (étape 4.2) |
-| 2 | Échelle du layout Fixe, délai du `resize` Réactif | Studio, player | rien, règle en place |
-| 3 | Rendu de `DisplayMode.View` | player | rien, approché |
-| 4 | Pause exacte de `DelayOutput` | player | rien, 0,5 s en place |
-| 5 | Taille d'une `Classic/Icon` dans sa boîte | player | rien, règle en place |
-| 6 | Tailles d'écran : ce que désigne `App.Size` ; `DocumentAppType` hors des deux valeurs vues | Studio | `App.Size` publié à `null` |
-| 7 | Sélection après suppression : même position ou ligne suivante | Studio | rien, une règle en place |
-| 8 | Pagination d'une galerie sur SharePoint, et après un changement d'`Items` | Studio | rien, 100 par 100 en place |
-| 9 | Champs de base d'une ligne recréée | Studio | rien |
-| 10 | Upsert Dataverse, et `Patch` / `Remove` introuvable sur un connecteur tabulaire | en direct | rien, à confirmer |
+---
 
-Le look détaillé des classiques (couleurs, tailles par défaut, pointillés `Dashed` / `Dotted`, états `Hover*` / `Pressed*` / `Focused*`) n'est pas listé ici : c'est l'étape 4.6 de la ROADMAP, relevé contrôle par contrôle.
+## Partie 1 — Relevés
 
-## Front
+### Cadre
 
-### 1. Hauteur de la zone `ShowStatusBar`
+- **Environnements**
+  - Dataverse : gd-dev (`https://dev-gd.crm12.dynamics.com`). Créer une table dédiée aux relevés et ne jamais écrire dans les tables existantes.
+  - SharePoint : GOULWEN-DEV (`https://syd-sandbox-gd.crm12.dynamics.com`), uniquement dans la solution `PPRuntimeTests`. La liste `test_transformation_Voitures` (site SharepointSandbox-Goulwen) peut être lue, écrite et vidée librement.
+- **App** : une app canvas de test, « Releves », créée pour l'occasion. Les réglages d'affichage (Paramètres → Affichage) changent d'un relevé à l'autre : les noter à chaque mesure.
+- **Où observer** : le preview de Studio, **et** le player de l'app publiée, sauf mention contraire. Navigateur de bureau, zoom à 100 %.
+- **Comment mesurer** : les DevTools du navigateur (styles calculés, `getBoundingClientRect()` d'un élément, bande mesurée en px). Pour un délai : un enregistrement d'écran à 60 i/s, ou l'onglet Performance.
+- **Règle** : noter ce qui est observé, sans l'interpréter ni l'arrondir à une hypothèse. Une question restée sans réponse s'écrit « non déterminé », avec la raison.
 
-- **Question** : en Fixe et en Réactif, quelle est la hauteur de la « zone de notifications de l'appareil » au-dessus du canvas ? `App.Height` et `Screen.Height` la retirent-elles ?
-- **Aujourd'hui** : le drapeau est lu du `.msapr` (`Msapr.Layout`) et publié dans le champ `app` du démarrage ([protocole](canvas/docs/protocol.md)). Rien n'est rendu, et le canvas occupe toute la sous-fenêtre.
-- **Relevé** : une même app avec `ShowStatusBar` activé puis désactivé (Paramètres → Affichage → « Afficher la zone de notifications de l'appareil »). Mesurer la bande en pixels ; afficher `App.Height & " / " & Screen.Height & " / " & App.Size` dans les deux états, à deux tailles de fenêtre ; noter où tombe un contrôle en `Y=0`.
-- **Ça change** : `frame.tsx` (la bande), `scale.ts` si l'échelle porte sur la hauteur restante, `testdata.ts`, `render.test.tsx`, `browser.test.tsx`. Côté moteur, rien si `App.Height` reste entier ; sinon `Runtime.Layout.cs` et `RecalcTests.LayoutPublished`.
+### Rapport attendu
 
-### 2. Échelle du layout Fixe, délai du `resize` Réactif
+Un fichier `rapport-releves.md` à la racine du dépôt, avec une section par relevé (`## R1`…), sur ce gabarit :
 
-- **Question** : quand la fenêtre n'a pas le ratio du canvas de conception, le player réduit-il uniformément avec des bandes, étire-t-il sur chaque axe, ou rogne-t-il ? Le canvas est-il centré ou collé en haut à gauche ? En Réactif, à quel rythme `App.Width/Height` suivent-elles un redimensionnement ?
-- **Aujourd'hui** : `fit()` réduit uniformément si `DocumentLayoutMaintainAspectRatio` est vrai, étire sinon ; `center()` centre. En Réactif, `frame.tsx` envoie `resize` après 150 ms sans changement. Déduit du player (ROADMAP, Pièges).
-- **Relevé** : une app Fixe, ratio verrouillé puis non, dans le preview de Studio et le player, à trois tailles (plus étroite, plus large, même ratio). Mesurer la position et la taille affichées d'un Rectangle en `X=0, Y=0, 100 × 100`. En Réactif : confirmer l'absence d'échelle, et observer si un libellé `=App.Width` suit le glisser en continu ou à la fin.
-- **Ça change** : `scale.ts` (`fit`, `center`), `scale.test.ts`, le délai dans `frame.tsx` ; la ligne « Échelle de la sous-fenêtre » des Pièges de la ROADMAP et l'avertissement de `docs/frontend/layout.md`.
+```markdown
+## R1 — <titre>
 
-### 3. Rendu de `DisplayMode.View`
+- **Conditions** : Studio ou player, taille de fenêtre, réglages d'affichage, date.
+- **Mesures** : un tableau, une ligne par configuration mesurée, valeurs brutes (px, ms, texte affiché).
+- **Réponses** : Q1.1 : … ; Q1.2 : … (une phrase chacune, ou « non déterminé : <raison> »).
+- **Imprévus** : tout ce qui ne colle pas aux questions (optionnel).
+- **Captures** : chemins des fichiers (optionnel).
+```
 
-- **Question** : en `View`, un contrôle change-t-il seulement de couleurs (`Disabled*`), ou aussi d'opacité, de curseur, de bordure ? Quelle différence visible avec `Disabled`, sur un Label, un bouton et une saisie ?
-- **Aujourd'hui** : `chromeStyle` rend `View` par une opacité arbitraire de 0,6, et `Disabled` par les couleurs `Disabled*` avec `cursor: not-allowed`.
-- **Relevé** : trois paires (Label, Classic/Button, Classic/TextInput) en `Edit`, `View` et `Disabled`, basculées par un bouton. Mesurer couleur de texte, fond, bordure et opacité (styles calculés dans le DOM du player), et noter le survol dans chaque mode.
-- **Ça change** : `style.ts` (`chromeStyle`, peut-être `tone`), les cas `DisplayMode` de `style.test.ts` et `render.test.tsx`, la ligne `DisplayMode` de `support.md#rendu`.
+### R1 — Zone de notifications (`ShowStatusBar`)
 
-### 4. Pause exacte de `DelayOutput`
+- **Q1.1** : quelle hauteur en px a la bande affichée au-dessus de l'app quand le réglage est activé ? Est-elle fixe, ou varie-t-elle avec la taille de fenêtre ?
+- **Q1.2** : `App.Height` et la hauteur de l'écran diminuent-elles de la hauteur de la bande ?
+- **Q1.3** : un contrôle en `Y = 0` est-il sous la bande, ou caché par elle ?
+- **Préparer** :
+  - Un Rectangle en `X = 0, Y = 0, 100 × 100`.
+  - Un libellé : `="App " & App.Width & " × " & App.Height & " · Écran " & Screen1.Width & " × " & Screen1.Height`.
+- **Mesurer** :
+  - Réglage « zone de notifications de l'appareil » (Paramètres → Affichage) désactivé, puis activé.
+  - Chaque fois, en layout Fixe (« Mettre à l'échelle » activé) puis Réactif (désactivé), à deux tailles de fenêtre.
+  - Relever la hauteur de la bande, la position du Rectangle et le texte du libellé.
 
-- **Question** : avec `DelayOutput` vrai, combien de temps sans frappe avant que `Text` change ? La pause repart-elle à chaque frappe ?
-- **Aujourd'hui** : 500 ms, reprise à chaque frappe (`input.ts`, délai posé dans `TextView`). Le protocole note « ~0,5 s », relevé à l'œil dans Studio.
-- **Relevé** : un champ à `DelayOutput` vrai et un libellé `=txtDiffere.Text`, plus un horodatage via `OnChange`. Taper à rythme régulier, puis faire des pauses de 300, 500 et 700 ms ; ou chercher la temporisation du TextInput dans le JS du player.
-- **Ça change** : la constante de `controls.tsx`, `protocol.md` (« ~0,5 s »), `support.md#interaction`, `docs/frontend/rendering.md`.
+### R2 — Mise à l'échelle de l'app dans la fenêtre
 
-### 5. Taille d'une `Classic/Icon` dans sa boîte
+- **Q2.1** : en Fixe, ratio verrouillé, quand la fenêtre n'a pas le ratio de l'app : réduction uniforme avec des bandes, étirement, ou rognage ?
+- **Q2.2** : même question, ratio non verrouillé.
+- **Q2.3** : l'app est-elle centrée dans la fenêtre, ou collée en haut à gauche ? De quelle couleur sont les bandes éventuelles ?
+- **Q2.4** : en Réactif, l'app est-elle à l'échelle 1 (1 px de conception = 1 px affiché) ?
+- **Q2.5** : en Réactif, pendant qu'on redimensionne la fenêtre en continu, `App.Width` suit-elle en temps réel, ou seulement à la fin du geste ? Avec quel délai approximatif ?
+- **Préparer** :
+  - App Fixe en 640 × 1136, deux Rectangles de 100 × 100 : l'un en `X = 0, Y = 0`, l'autre en `X = 540, Y = 1036` (coin bas-droit).
+  - Pour Q2.5 : passer en Réactif et ajouter un libellé `=App.Width & " × " & App.Height`.
+- **Mesurer** :
+  - Ratio verrouillé, puis non. À trois tailles de fenêtre (plus étroite que l'app, plus large, même ratio), relever la position et la taille affichées des deux Rectangles.
+  - Pour Q2.5, enregistrer l'écran pendant un redimensionnement lent.
 
-- **Question** : l'icône remplit-elle la boîte moins ses marges (`Padding*`), au plus petit des deux axes ? Et une boîte non carrée ?
-- **Aujourd'hui** : le svg est réduit à `min(largeur − marges, hauteur − marges)` et centré (`IconView`).
-- **Relevé** : une icône en 40 × 40, 80 × 40 et 40 × 80, marges à 0 puis à 10 ; mesurer la taille et la position du tracé dans le player.
-- **Ça change** : `IconView` (`controls.tsx`), le cas « icône » de `render.test.tsx`, la ligne `Classic/Icon` de `support.md#rendu`.
+### R3 — Rendu de `DisplayMode.View`
 
-## Moteur
+- **Q3.1** : en `View`, qu'est-ce qui change par rapport à `Edit` : couleurs (texte, fond, bordure), opacité, curseur ?
+- **Q3.2** : quelle différence visible entre `View` et `Disabled`, pour chacun des trois contrôles ?
+- **Q3.3** : le survol change-t-il quelque chose en `View` ? En `Disabled` ?
+- **Préparer** :
+  - Un Label, un Classic/Button et un Classic/TextInput, avec `Fill`, `Color` et `BorderColor` bien distincts, et des `Disabled*` différents encore.
+  - Leur `DisplayMode` piloté par une variable que trois boutons mettent à `Edit`, `View` et `Disabled`.
+- **Mesurer** : dans chaque mode, les styles calculés de chaque contrôle (couleur, fond, bordure, opacité, curseur), au repos puis au survol. Player d'abord.
 
-### 6. Tailles d'écran
+### R4 — Délai de `DelayOutput`
 
-- **Question** : que désigne `App.Size` ? `DocumentAppType` prend-il d'autres valeurs que `Phone` et `DesktopOrTablet` (et que posent-elles comme minima et seuils) ?
-- **Aujourd'hui** : les formules par défaut de l'écran sont celles relevées des contrôles publiés des exports (`Max(App.Width, App.MinScreenWidth)`, `Screen.Size` d'après `App.SizeBreakpoints`, `Screen.Orientation`), et l'App porte les minima et seuils que Studio pose selon son type. `App.Size` est publié à `null` : la propriété figure dans le catalogue hérité de pp-toolkit, mais dans aucune règle publiée d'un export ni dans la doc Microsoft. Un `DocumentAppType` inconnu prend les défauts téléphone.
-- **Relevé** : dans Studio, afficher `App.Size` aux côtés de `Screen.Size` à trois largeurs de fenêtre ; ouvrir les `msapp/Controls/1.json` d'apps créées sur d'autres formats pour voir les valeurs de `DocumentAppType`, leurs minima et leurs seuils.
-- **Ça change** : une valeur pour `App.Size` (`reference/app-screen.json`, `Runtime.Layout.cs`), `RecalcTests.LayoutPublished`, la puce « Tailles d'écran » de la ROADMAP.
+- **Q4.1** : avec `DelayOutput` vrai, combien de temps après la dernière frappe `Text` change-t-il ?
+- **Q4.2** : le délai repart-il à chaque frappe ? Si on tape en continu plus vite que le délai, `Text` reste-t-il inchangé jusqu'à la pause ?
+- **Préparer** : un Classic/TextInput à `DelayOutput` vrai, et un libellé `=TextInput1.Text`.
+- **Mesurer** :
+  - Taper un caractère et filmer à 60 i/s ; compter les images entre la frappe et le changement du libellé. Recommencer cinq fois.
+  - Taper ensuite un caractère toutes les 300 ms pendant 3 s, et noter si le libellé change avant la fin.
+  - Player.
 
-### 7. Sélection après suppression : même position ou ligne suivante
+### R5 — Taille d'une icône classique dans sa boîte
 
-- **Question** : quand l'enregistrement sélectionné disparaît, la sélection va-t-elle à la ligne à la même position, ou à la ligne qui suivait ? Dans les relevés, c'était la même ligne.
-- **Aujourd'hui** : la ligne à sa dernière position (`Runtime.Galleries.cs`).
-- **Relevé** : une galerie triée, la sélection sur l'avant-dernière ligne, puis on supprime une ligne **au-dessus**. Si on reste à la même position, la sélection passe à la dernière ligne ; si on suit la ligne suivante, elle reste sur la ligne qui suivait. Refaire sur la dernière ligne.
-- **Ça change** : `Runtime.Galleries.cs`, son test, et la phrase « les deux règles restent à départager » de `support.md#galeries`.
+- **Q5.1** : le dessin de l'icône remplit-il la boîte du contrôle moins ses marges (`PaddingTop/Bottom/Left/Right`) ?
+- **Q5.2** : dans une boîte non carrée, le dessin prend-il le plus petit côté ? Est-il centré ?
+- **Préparer** : un Classic/Icon (`Icon.Add`) en 40 × 40, 80 × 40 et 40 × 80, marges à 0, puis à 10 partout.
+- **Mesurer** : la boîte du contrôle et celle du dessin (le `svg` ou son tracé), position et taille. Player.
 
-### 8. Pagination d'une galerie sur SharePoint, et après un changement d'`Items`
+### R6 — Tailles d'écran
 
-- **Question** : sur une liste SharePoint, la galerie charge-t-elle aussi par paquets de 100 ? Quand `Items` change (recherche, tri), le chargement repart-il à 100 ?
-- **Aujourd'hui** : 100 lignes, puis 100 de plus près de la fin, pour toute table de l'app (`PageSize` dans `Runtime.Controls.cs`). Le compteur n'est pas remis à 100 quand `Items` change.
-- **Relevé** : une liste SharePoint de plus de 200 lignes, `CountRows(Galerie.AllItems)` affiché, puis défilement. Ensuite, une recherche liée à `Items` : relire le compteur avant et après défilement. Même chose sur Dataverse pour le second point.
-- **Ça change** : `Runtime.Controls.cs` (remise à 100 sur changement d'`Items`), `support.md#galeries`, « Pagination sur SharePoint » dans À combler de la ROADMAP, la note SharePoint de l'étape 3.3.
+- **Q6.1** : dans une app neuve, quelles valeurs par défaut ont `App.SizeBreakpoints`, `App.MinScreenWidth` et `App.MinScreenHeight` ?
+- **Q6.2** : quelles formules par défaut ont `Width`, `Height`, `Size` et `Orientation` d'un écran ? Les mêmes en Fixe et en Réactif ?
+- **Q6.3** : ces formules par défaut sont-elles écrites dans le code source de l'écran (clic droit → « Afficher le code », ou `.pa.yaml`), ou seulement visibles dans le volet des propriétés ?
+- **Q6.4** : que valent `App.Size` et `Screen1.Size` de part et d'autre de chaque seuil ?
+- **Préparer** :
+  - App neuve en Réactif.
+  - Un libellé : `="App " & App.Width & " · Size " & App.Size & " · Écran " & Screen1.Width & " × " & Screen1.Height & " · Size " & Screen1.Size & " · " & Screen1.Orientation`.
+- **Mesurer** :
+  - Recopier les formules du volet des propriétés (Q6.1, Q6.2) et le code source de l'écran (Q6.3).
+  - Relever le libellé à des largeurs de fenêtre juste en dessous et juste au-dessus de chaque seuil, plus une largeur inférieure à `MinScreenWidth`, et une hauteur supérieure puis inférieure à la largeur.
+  - Refaire Q6.2 en Fixe.
 
-### 9. Champs de base d'une ligne recréée
+### R7 — Sélection d'une galerie quand l'enregistrement sélectionné disparaît
 
-- **Question** : quand `Patch` recrée une ligne disparue à partir d'un enregistrement de base, quels champs de la base sont repris ?
-- **Aujourd'hui** : les changements d'abord, puis les champs de la base, vides sinon.
-- **Relevé** : une ligne lue dans une variable, supprimée, puis `Patch(T, variable, {Colonne: …})`. Lire la ligne recréée dans Studio, colonne par colonne.
-- **Ça change** : le `Patch` d'une ligne recréée (`Runtime.Data.cs`, `canvas/docs/engine/tables.md`), son test, et la ligne « Non relevé dans Studio » de `support.md#tables`.
+Deux règles possibles : la sélection passe à **la ligne à la même position**, ou à **l'enregistrement qui suivait**. D'habitude, c'est le même. Les cas ci-dessous les départagent.
 
-## En direct
+- **Q7.1** : on supprime l'enregistrement sélectionné et, dans la même action, l'enregistrement suivant change de place dans le tri. Où va la sélection ?
+- **Q7.2** : on supprime le dernier enregistrement alors qu'il est sélectionné. Où va la sélection ?
+- **Q7.3** : mêmes résultats sur une collection et sur une table Dataverse ?
+- **Préparer** :
+  - Une table de relevés sur gd-dev, colonne `Nom` remplie avec A, B, C, D, E.
+  - Une galerie `Items = Sort(Table, Nom)` et un libellé `=Gallery1.Selected.Nom`.
+  - Même galerie sur une collection : `ClearCollect(col, …)` des mêmes lignes.
+- **Mesurer** :
+  - Q7.1 : sélectionner B, puis un bouton `Remove(Table, LookUp(Table, Nom = "B")); Patch(Table, LookUp(Table, Nom = "C"), {Nom: "Z"})`. Si on reste à la même position, la sélection va sur D ; si on suit l'enregistrement suivant, elle va sur Z.
+  - Q7.2 : sélectionner le dernier, puis le supprimer.
+  - Relever le libellé après chaque action. Remettre les données entre deux essais.
 
-### 10. Upsert Dataverse, et `Patch` / `Remove` introuvable sur un connecteur tabulaire
+### R8 — Chargement d'une galerie par paquets
 
-- **Question** : Dataverse accepte-t-il le `PATCH` sans `If-Match` d'une ligne absente (création avec sa clé), et le `DELETE …/$ref` d'un lookup déjà vide sur une ligne recréée ? Sur un connecteur tabulaire, que renvoie le service pour un `Patch` ou un `Remove` de ligne introuvable ?
-- **Aujourd'hui** : upsert supposé (`DataverseStore.cs`), 404 du `$ref` ignoré ; sur un connecteur tabulaire, l'erreur du service est rendue telle quelle.
-- **Relevé** : tests `LiveFact` sur gd-dev (Dataverse) et GOULWEN-DEV (SharePoint, SQL, Excel), une ligne supprimée entre la lecture et l'écriture.
-- **Ça change** : `DataverseStore.cs` ou le connecteur, les tests `LiveFact` correspondants, « Écritures à vérifier en direct » dans À combler de la ROADMAP.
+- **Q8.1** : une galerie sur une liste SharePoint de plus de 250 éléments charge-t-elle d'abord 100 lignes, puis 100 de plus en approchant de la fin ?
+- **Q8.2** : quand `Items` change (texte de recherche modifié), le chargement repart-il à 100 lignes, ou garde-t-il ce qui était déjà chargé ? Même question sur Dataverse.
+- **Préparer** :
+  - La liste `test_transformation_Voitures` complétée à plus de 250 éléments ; sur gd-dev, la table de relevés aussi.
+  - Une galerie `Items = Filter(Source, StartsWith(Title, TextInput1.Text))` (colonne `Nom` sur Dataverse).
+  - Un libellé `=CountRows(Gallery1.AllItems)`.
+- **Mesurer** :
+  - Le libellé au chargement, puis après chaque défilement jusqu'en bas, jusqu'à 300.
+  - Ensuite, taper une lettre dans la recherche, l'effacer, et relire le libellé, sans faire défiler.
+
+### R9 — Ligne recréée par `Patch`
+
+- **Q9.1** : quand on fait `Patch(Table, enregistrement, {changements})` alors que la ligne a été supprimée entre-temps, l'écriture réussit-elle (la ligne est recréée) ou échoue-t-elle ? Avec quel message ?
+- **Q9.2** : si elle est recréée, quelles colonnes reprennent les valeurs de l'enregistrement de base, lesquelles sont vides, et lesquelles prennent les changements ?
+- **Préparer** : une table de relevés sur gd-dev avec `Nom`, `Montant` et `Statut` (choix) ; une ligne R1 entièrement remplie.
+- **Mesurer** :
+  - Un bouton `Set(base, LookUp(Table, Nom = "R1"))`, un autre `Remove(Table, base)`, un troisième `Patch(Table, base, {Montant: 99})`.
+  - Les lancer dans l'ordre, puis lire la ligne dans Dataverse (toutes les colonnes, propriétaire compris) et `Errors(Table)`.
+
+---
+
+## Partie 2 — Pour le développeur
+
+Point de départ : `rapport-releves.md`. Pour chaque relevé, le **comportement relevé** va dans `canvas/docs/support.md`, l'**avancement** dans `canvas/ROADMAP.md` et le **détail de mise en œuvre** dans la doc du module (`canvas/docs/frontend/`, `canvas/docs/engine/`). Les mentions « déduit », « approché » et « à relever » disparaissent, le relevé est retiré de la fiche, et la fiche est supprimée une fois vide.
+
+| Relevé | Correspond à | Aujourd'hui |
+|---|---|---|
+| R1 | zone `ShowStatusBar` (ROADMAP 4.2) | drapeau publié dans le champ `app`, rien de rendu |
+| R2 | échelle de la sous-fenêtre (ROADMAP, Pièges) | `fit` / `center` dans `scale.ts`, `resize` après 150 ms dans `frame.tsx` |
+| R3 | `DisplayMode` (`support.md#rendu`) | `View` : opacité 0,6 arbitraire dans `chromeStyle` (`style.ts`) |
+| R4 | rythme de la saisie | 500 ms, repris à chaque frappe (`controls.tsx`, `input.ts`) ; `protocol.md` dit « ~0,5 s » |
+| R5 | `Classic/Icon` | svg à `min(largeur, hauteur)` moins les marges, centré (`IconView`) |
+| R6 | tailles d'écran (ROADMAP, À combler) | `App.Size`, `Screen.Size`, `Screen.Orientation`, `SizeBreakpoints`, `MinScreen*` à `null` ; `Screen.Width/Height` = `App.Width/Height` (`Runtime.Layout.cs`) |
+| R7 | sélection après disparition (`support.md#galeries`) | ligne à sa dernière position (`SelectedRowAsync`, `Runtime.Galleries.cs`) |
+| R8 | pagination (ROADMAP, À combler) | 100 par 100 pour toute table de l'app ; jamais remis à 100 (`_loaded`, `Runtime.Controls.cs`) |
+| R9 | `Patch` d'une ligne disparue (`support.md#tables`) | upsert : changements, puis champs de la base, vides sinon (`Runtime.Data.cs`) |
+
+### Selon le rapport
+
+- **R1** :
+  - Dans tous les cas, une bande de la hauteur relevée au-dessus du canvas dans `AppFrame` (`frame.tsx`). Si l'app est mise à l'échelle sur la hauteur restante : `fit` (`scale.ts`).
+  - Si `App.Height` diminue de la hauteur de la bande : la soustraire dans `AppSize` (`Runtime.Layout.cs`), et ajouter un cas à `RecalcTests.LayoutPublished`.
+  - Tests front : `testdata.ts`, `render.test.tsx`, `browser.test.tsx`.
+- **R2** :
+  - Rien à faire si le rapport confirme : réduction uniforme quand le ratio est verrouillé, étirement sinon, centrage.
+  - Sinon : `fit` / `center` et `scale.test.ts`. Le délai de Q2.5 remplace les 150 ms de `frame.tsx` (0 si le suivi est en temps réel).
+  - La ligne des Pièges devient un comportement relevé dans `support.md#rendu`.
+- **R3** : remplacer l'opacité de `chromeStyle` par ce qui est relevé (couleurs `Disabled*` via `tone`, curseur, survol), puis mettre à jour les cas `DisplayMode` de `style.test.ts` et `render.test.tsx`.
+- **R4** :
+  - La constante de `TextView` passe à la valeur relevée.
+  - Si le délai ne repart pas à chaque frappe (Q4.2), le timer de `keystrokes` ne doit plus être réarmé, et le test « la pause est reprise à chaque frappe » s'inverse.
+  - Mettre à jour `protocol.md`.
+- **R5** : la formule de `size` dans `IconView`, et le cas « icône » de `render.test.tsx`.
+- **R6** : c'est un **développement**, pas une correction. Le moteur doit :
+  - publier `App.SizeBreakpoints`, `App.MinScreenWidth` et `App.MinScreenHeight` à leurs valeurs par défaut (Q6.1) ;
+  - évaluer les formules par défaut de l'écran (Q6.2) quand le `.pa.yaml` ne les écrit pas (une formule écrite gagne ; Q6.3 dit si Studio les écrit) ;
+  - en faire des cellules qui dépendent du layout, pour qu'elles soient republiées au `resize`.
+
+  Tout se passe dans `Runtime.Layout.cs`, plus le typage si un type change. Tests : `RecalcTests.LayoutPublished` et `ResponsiveResize`, et un cas par seuil (Q6.4) dans `fixtures/apps/Reactive/tests/reactive.yaml`.
+- **R7** :
+  - Rien si c'est « même position » partout.
+  - Si c'est « enregistrement suivant » : `_selected` doit retenir l'identité du suivant à la lecture, et non la seule position.
+  - Si Q7.2 donne autre chose que la nouvelle dernière ligne : revoir la borne `Math.Min(selected.Row, lines.Count)`.
+  - Si collection et table diffèrent (Q7.3) : brancher sur la source dans `SelectedRowAsync`.
+  - Dans tous les cas, retirer « les deux règles restent à départager » de `support.md#galeries`.
+- **R8** :
+  - Q8.1 : rien si SharePoint pagine pareil ; sinon une exception dans `Paged` selon la source.
+  - Q8.2 : si le chargement repart à 100, c'est un **développement**. Il faut remettre `_loaded[key]` à zéro quand la valeur de la cellule `Items` change, ce qui suppose de comparer la nouvelle valeur ou de s'accrocher à l'invalidation d'`Items`. Ajouter un test de recherche suivie d'une relecture du compteur.
+- **R9** : l'ordre de fusion (changements, base, vides) dans le `Patch` d'une ligne disparue (`Runtime.Data.cs`) ; ou une erreur si Studio échoue (Q9.1), avec son message. Puis son test et `canvas/docs/engine/tables.md`.
+
+**Hors relevés Studio** : l'upsert Dataverse et `Patch` / `Remove` d'une ligne introuvable sur un connecteur tabulaire se vérifient par les tests en direct (`LiveFact`, `--env`) ; c'est déjà suivi dans la ROADMAP (À combler, « Écritures à vérifier en direct »).
