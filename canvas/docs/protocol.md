@@ -141,5 +141,5 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 
 - Images : la valeur de la propriété telle quelle (URL ou texte), pas encore servie par le runtime.
 - Thème : valeurs fixes (rampe de marque par défaut de Fluent UI, police Segoe UI), pas celles du thème de l'app.
-- Tailles d'écran : `App.Size`, `Screen.Size` et `Screen.Orientation` arrivent à `null`, comme `App.SizeBreakpoints` et `App.MinScreenWidth/Height` — [ROADMAP, À combler](../ROADMAP.md#à-combler).
+- Tailles d'écran : `Screen.Size` et `Screen.Orientation` arrivent calculés (rang de `Screen.Width` dans les seuils d'`App.SizeBreakpoints`, `Width > Height`). Restent à `null` : `App.Size` et `App.MinScreenWidth/Height` (non documentés) ; `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
 - Sources lues au lancement du runtime : le relancer après une modification.

@@ -15,12 +15,14 @@ sealed record CanvasApp(
 // Layout de l'app (msapp/Properties.json du .msapr, correspondance Studio : pp-toolkit reference/app-settings.md).
 // Responsive : disposition Réactive, les dimensions de l'app suivent la fenêtre de l'hôte ; sinon Fixe, ce sont les dimensions
 // de conception (Width, Height) qui comptent et l'hôte met à l'échelle. MaintainAspectRatio : letterbox à l'échelle.
-// ShowStatusBar : zone de notifications de l'appareil au-dessus du canvas. Orientation et LockOrientation ne sont pas lues :
-// Studio permute Width et Height selon l'orientation, et le verrouillage regarde l'appareil, pas le rendu.
+// ShowStatusBar : zone de notifications de l'appareil au-dessus du canvas. AppType : DocumentAppType de l'app (« Phone » ou
+// « DesktopOrTablet », seules valeurs vues dans les exports), d'après lequel Studio pose les seuils de Screen.Size.
+// Orientation et LockOrientation ne sont pas lues : Studio permute Width et Height selon l'orientation, et le verrouillage
+// regarde l'appareil, pas le rendu.
 // Défauts : app neuve en Fixe, téléphone portrait (sans .msapr, ou sans clés).
-sealed record AppLayout(bool Responsive, double Width, double Height, bool MaintainAspectRatio, bool ShowStatusBar)
+sealed record AppLayout(bool Responsive, double Width, double Height, bool MaintainAspectRatio, bool ShowStatusBar, string AppType)
 {
-    public static readonly AppLayout Default = new(false, 640, 1136, true, false);
+    public static readonly AppLayout Default = new(false, 640, 1136, true, false, "Phone");
 }
 
 enum ElementKind { App, Screen, Component, Control }

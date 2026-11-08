@@ -1,5 +1,8 @@
 App:
   Properties:
+    # Seuils de taille posés par l'app (Screen.Size : 1 + le nombre de seuils atteints par Screen.Width) ; la fixture Réactive
+    # garde les seuils par défaut documentés
+    SizeBreakpoints: =[300, 500]
     Formulas: |-
       =Total = CountRows(Taches);
       Titre = "Tâches (" & Total & ")";

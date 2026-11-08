@@ -13,7 +13,12 @@ public class RecalcTests
         runtime.OnUpdate = batch =>
         {
             if (batch.Screen != null) updates["Screen"] = batch.Screen;
-            foreach (var (name, value) in batch.Props) updates[name] = value is StringValue s ? s.Value : value.ToObject()?.ToString() ?? "";
+            foreach (var (name, value) in batch.Props) updates[name] = value switch
+            {
+                StringValue s => s.Value,
+                OptionSetValue o => o.Option,
+                _ => value.ToObject()?.ToString() ?? "",
+            };
         };
         await action();
         return updates;
@@ -53,8 +58,8 @@ public class RecalcTests
     }
 
     // Layout publié : dimensions de l'app et de l'écran, qui remplit l'app. En Fixe, une taille rapportée par l'hôte ne change
-    // rien (c'est lui qui met à l'échelle). App.Size, Screen.Size et Screen.Orientation restent sans valeur : seuils et formules
-    // par défaut à relever dans Studio
+    // rien (c'est lui qui met à l'échelle). La fixture pose ses seuils (App.SizeBreakpoints = [300, 500]) : Accueil, 640 × 1136,
+    // est à la troisième taille et en Vertical. App.Size reste sans valeur : non documenté
     [Fact]
     public async Task LayoutPublished()
     {
@@ -64,10 +69,27 @@ public class RecalcTests
         Assert.Equal("1136", start["App.Height"]);
         Assert.Equal("640", start["App.DesignWidth"]);
         Assert.Equal("640", start["Accueil.Width"]);
+        Assert.Equal("3", start["Accueil.Size"]);
+        Assert.Equal("Vertical", start["Accueil.Orientation"]);
+        Assert.Equal("", start["App.Size"]);
         Assert.Empty(await Updates(fixe, () => fixe.ResizeAsync(1000, 700)));
     }
 
-    // En Réactif (fixture Reactive), App.Width/Height suivent l'hôte, Screen.Width/Height avec, et ce qui en dépend est republié
+    // Seuils par défaut d'après le type d'app (DocumentAppType de l'export) : tablette ou web [600, 900, 1200] — 1366 × 768 à
+    // ExtraLarge et Horizontal ; téléphone [1200, 1800, 2400], doublés car ses coordonnées le sont — 640 × 1136 à Small et Vertical
+    [Theory]
+    [InlineData("SharePoint", "4", "Horizontal")]
+    [InlineData("Donnees", "1", "Vertical")]
+    public async Task DefaultBreakpointsByAppType(string app, string size, string orientation)
+    {
+        var runtime = new Runtime(Fixtures.Load(app));
+        var start = await Updates(runtime, () => runtime.StartAsync());
+        Assert.Equal(size, start[$"{runtime.CurrentScreen}.Size"]);
+        Assert.Equal(orientation, start[$"{runtime.CurrentScreen}.Orientation"]);
+    }
+
+    // En Réactif (fixture Reactive, 640 × 900 pour tablette ou web), App.Width/Height suivent l'hôte, Screen.Width/Height avec,
+    // et ce qui en dépend est republié — ici la taille et l'orientation de l'écran, qui changent de seuil
     [Fact]
     public async Task ResponsiveResize()
     {
@@ -76,11 +98,15 @@ public class RecalcTests
         Assert.Equal(640d, start.Props["App.Width"].ToObject());
         Assert.Equal(640d, start.Props["Ecran.Width"].ToObject());
         Assert.Equal(600d, start.Props["lblLargeur.Width"].ToObject());
+        Assert.Equal(2d, start.Props["Ecran.Size"].ToObject());
+        Assert.Equal("Vertical", ((OptionSetValue)start.Props["Ecran.Orientation"]).Option);
 
         var resized = Assert.Single(await Batches(runtime, () => runtime.ResizeAsync(1000, 700)));
         Assert.Equal(1000d, resized.Props["App.Width"].ToObject());
         Assert.Equal(700d, resized.Props["Ecran.Height"].ToObject());
         Assert.Equal(960d, resized.Props["lblLargeur.Width"].ToObject());
+        Assert.Equal(3d, resized.Props["Ecran.Size"].ToObject());
+        Assert.Equal("Horizontal", ((OptionSetValue)resized.Props["Ecran.Orientation"]).Option);
         Assert.DoesNotContain("App.DesignWidth", resized.Props.Keys);
     }
 

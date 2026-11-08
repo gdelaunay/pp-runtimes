@@ -23,8 +23,8 @@ sealed class Msapr(string file)
         try { return JsonNode.Parse(stream); } catch (JsonException) { return null; }
     }
 
-    // Layout de l'app (msapp/Properties.json) : DocumentLayoutScaleToFit à true = Fixe ; dimensions de conception ; ratio et
-    // barre de statut. Une clé absente vaut son défaut d'app neuve.
+    // Layout de l'app (msapp/Properties.json) : DocumentLayoutScaleToFit à true = Fixe ; dimensions de conception ; ratio,
+    // barre de statut et type d'app (DocumentAppType). Une clé absente vaut son défaut d'app neuve.
     public AppLayout Layout()
     {
         var p = Read("Properties.json");
@@ -38,7 +38,8 @@ sealed class Msapr(string file)
             Width: Size("DocumentLayoutWidth", AppLayout.Default.Width),
             Height: Size("DocumentLayoutHeight", AppLayout.Default.Height),
             MaintainAspectRatio: Flag("DocumentLayoutMaintainAspectRatio", true),
-            ShowStatusBar: Flag("ShowStatusBar", false));
+            ShowStatusBar: Flag("ShowStatusBar", false),
+            AppType: Str(p?["DocumentAppType"]) ?? AppLayout.Default.AppType);
     }
 
     // Sources de données (References/DataSources.json, au format écrit par Studio) et thèmes modernes

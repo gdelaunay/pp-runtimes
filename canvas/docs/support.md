@@ -63,6 +63,8 @@ Horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jus
 `App.OnStart`, écran de départ (`App.StartScreen`, sinon le premier), `Navigate` et `Back` (`OnVisible` / `OnHidden`, contexte), `App.ActiveScreen` (`Name` : son nom), formules nommées de `App.Formulas`, `Self`, `Parent`, `User()` et `Param(nom)` d'après `tests/_runtime.yaml`.
 
 - **Thème** : `App.Theme`, `PowerAppsTheme` et les thèmes modernes de l'app sont typés comme dans Studio (`Name`, `Font`, `Colors` : 16 teintes de `Darker70` à `Lighter80`, et `PrimaryForeground`). **Limite** : valeurs fixes pour tous (rampe de marque par défaut de Fluent UI, police Segoe UI), pas celles du thème choisi ; thèmes classiques non gérés.
+- **Tailles d'écran** (doc Microsoft, « Screen » et « Create responsive layouts ») : `Screen.Orientation` à `Layout.Horizontal` quand `Width > Height`, sinon `Vertical` ; `Screen.Size` = 1 + le nombre de seuils d'`App.SizeBreakpoints` atteints par `Width` (tailles nommées 1 à 4, au-delà par nombre). Les deux suivent la formule de `Width` que l'app pose. Seuils par défaut d'après `DocumentAppType` du `.msapr` : `[600, 900, 1200]` pour une app pour tablette ou web, `[1200, 1800, 2400]` pour une app téléphone (ses coordonnées sont doublées) ; la table que l'app pose sur `App.SizeBreakpoints` les remplace (une colonne de nombres, sinon rien de documenté → défauts).
+  **Limites** : `App.Size` sans valeur (sa définition n'est documentée nulle part), comme `App.MinScreenWidth/Height`, et comme `App.SizeBreakpoints` dans les formules (ses colonnes ne sont pas documentées, et le protocole n'envoie pas de table) — même si le moteur applique ses seuils ; `DocumentAppType` hors des deux valeurs vues dans les exports : pas de taille ; à une largeur exactement égale à un seuil, le moteur prend la taille au-dessus (non documenté, à relever dans Studio).
 
 ## Réactivité
 
@@ -188,7 +190,7 @@ Ce que le front React affiche ([frontend](frontend.md)). Toutes les valeurs vien
 - **Sous-fenêtre** : l'app s'affiche dans une sous-fenêtre de la page, redimensionnable à la poignée, en px (120 au minimum) ou par preset (conception, téléphone 375 × 667, tablette 1024 × 768, bureau 1280 × 800). Elle part des dimensions de conception reçues dans `app`, et n'apparaît qu'à sa réception.
 - **Fixe** : le canvas de conception est mis à l'échelle dans la sous-fenêtre, uniforme et centré si `maintainAspectRatio`, étiré sur chaque axe sinon.
 - **Réactif** : pas d'échelle ; la taille de la sous-fenêtre part en `resize` après 150 ms sans changement, et de nouveau à chaque `app` reçu (runtime relancé).
-- **Écran** : `Fill` (`null` : blanc) ; `Width` et `Height` publiés, sinon toute la sous-fenêtre ; ce qui dépasse est rogné.
+- **Écran** : `Fill` (`null` : blanc) ; `Width` et `Height` publiés, sinon toute la sous-fenêtre ; ce qui dépasse est rogné. `Size` et `Orientation` sont publiés, aucun rendu ne les regarde.
 - **Bandeau** : connexion, écran courant, `busy`, `error` (détail dans la console).
 - Limites : `ShowStatusBar` reçu mais pas rendu (sa hauteur reste à relever dans Studio) ; les transitions d'écran (`ScreenTransition`) sont **ignorées** — ni le moteur ni le front ne les jouent, et le protocole ne les porte pas.
 

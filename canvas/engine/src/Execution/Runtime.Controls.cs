@@ -72,6 +72,8 @@ sealed partial class Runtime
             Track("layout");
             return FormulaValue.New(size);
         }
+        // Taille et orientation de l'écran, d'après ses dimensions
+        if (await ScreenMeasureAsync(e, property, type) is { } measure) return measure;
         // Thème de l'app sans formule : le thème par défaut
         if (e.Kind == ElementKind.App && property == "Theme" && Formula(e, property) == null) return _types.ThemeValue("PowerAppsTheme");
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;

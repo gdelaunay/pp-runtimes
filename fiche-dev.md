@@ -13,7 +13,7 @@ Note de travail, à supprimer quand elle est vide. Elle liste tout ce que le run
 | 3 | Rendu de `DisplayMode.View` | player | rien, approché |
 | 4 | Pause exacte de `DelayOutput` | player | rien, 0,5 s en place |
 | 5 | Taille d'une `Classic/Icon` dans sa boîte | player | rien, règle en place |
-| 6 | Tailles d'écran : `App.Size`, `Screen.Size`, `Screen.Orientation`, `SizeBreakpoints`, `MinScreenWidth/Height` | Studio | valeurs publiées à `null` |
+| 6 | Tailles d'écran : `App.Size`, `App.MinScreenWidth/Height`, rang à un seuil exact, valeurs de `DocumentAppType` | Studio | deux propriétés publiées à `null` |
 | 7 | Sélection après suppression : même position ou ligne suivante | Studio | rien, une règle en place |
 | 8 | Pagination d'une galerie sur SharePoint, et après un changement d'`Items` | Studio | rien, 100 par 100 en place |
 | 9 | Champs de base d'une ligne recréée | Studio | rien |
@@ -62,10 +62,10 @@ Le look détaillé des classiques (couleurs, tailles par défaut, pointillés `D
 
 ### 6. Tailles d'écran
 
-- **Question** : que valent par défaut `App.SizeBreakpoints`, `App.MinScreenWidth` et `App.MinScreenHeight` dans une app neuve ? Quelles sont les formules par défaut de `Screen.Width`, `Screen.Height`, `Screen.Size` et `Screen.Orientation` ? Comment `App.Size` se déduit-elle des seuils ?
-- **Aujourd'hui** : `App.Size`, `Screen.Size`, `Screen.Orientation`, `App.SizeBreakpoints` et `App.MinScreenWidth/Height` sont typés mais publiés à `null`. `Screen.Width/Height` valent `App.Width/Height` (`Runtime.Layout.cs`).
-- **Relevé** : une app neuve, en Fixe et en Réactif. Lire les propriétés de l'app et de l'écran dans le volet des propriétés (formules par défaut), puis afficher leurs valeurs dans un libellé à plusieurs largeurs de fenêtre, de part et d'autre de chaque seuil.
-- **Ça change** : `Runtime.Layout.cs` (valeurs et formules par défaut), `RecalcTests.LayoutPublished` et `ResponsiveResize`, la fixture `Reactive` (un cas par seuil dans `tests/reactive.yaml`), « Tailles d'écran » dans À combler de la ROADMAP.
+- **Question** : que désigne `App.Size`, et que valent par défaut `App.MinScreenWidth` et `App.MinScreenHeight` ? À quel rang va une largeur exactement égale à un seuil ? `DocumentAppType` prend-il d'autres valeurs que les deux vues dans les exports (`Phone`, `DesktopOrTablet`) ?
+- **Aujourd'hui** : `Screen.Size` (rang de `Screen.Width` dans les seuils d'`App.SizeBreakpoints` : `[600, 900, 1200]` pour une app pour tablette ou web, `[1200, 1800, 2400]` pour une app téléphone, doc Microsoft) et `Screen.Orientation` (`Width > Height`) sont publiés. `App.Size` et `App.MinScreenWidth/Height` arrivent à `null` : la formule par défaut documentée d'un écran d'app réactive, `Max(App.Width, App.MinScreenWidth)`, vaut donc `App.Width` (`Runtime.Layout.cs`).
+- **Relevé** : une app neuve, en Fixe et en Réactif — lire `App.Size`, `App.MinScreenWidth/Height` et les formules par défaut de l'écran dans le volet des propriétés, puis les afficher dans un libellé à plusieurs largeurs de fenêtre, **dont la valeur exacte de chaque seuil**. Noter `DocumentAppType` sur un export d'app pour tablette et sur un export d'app téléphone.
+- **Ça change** : `Runtime.Layout.cs` (valeurs et seuils), `RecalcTests.LayoutPublished` et `DefaultBreakpointsByAppType`, « Tailles d'écran » dans À combler de la ROADMAP.
 
 ### 7. Sélection après suppression : même position ou ligne suivante
 

@@ -86,6 +86,9 @@ public class DevSessionTests
         Assert.True(start["app"]!["maintainAspectRatio"]!.GetValue<bool>());
         Assert.Equal(640d, start["props"]!["App.Width"]!.GetValue<double>());
         Assert.Equal(640d, start["props"]!["Accueil.Width"]!.GetValue<double>());
+        // Taille et orientation de l'écran, publiées comme les autres valeurs (enum : son nom)
+        Assert.Equal(3d, start["props"]!["Accueil.Size"]!.GetValue<double>());
+        Assert.Equal("Vertical", start["props"]!["Accueil.Orientation"]!.GetValue<string>());
 
         ui.Session.Receive("""{"seq": 1, "resize": {"width": 1000, "height": 700}}""");
         var ignored = await ui.NextAsync();

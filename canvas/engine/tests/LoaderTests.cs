@@ -5,8 +5,8 @@ namespace PpCanvas.Tests;
 
 public class LoaderTests
 {
-    // Layout de l'app : les clés DocumentLayout* de msapp/Properties.json du .msapr ; une app sans ces clés prend les défauts
-    // d'une app neuve (Fixe, téléphone portrait)
+    // Layout de l'app : les clés DocumentLayout*, ShowStatusBar et DocumentAppType de msapp/Properties.json du .msapr ; une app
+    // sans ces clés prend les défauts d'une app neuve (Fixe, téléphone portrait)
     [Fact]
     public void Layout()
     {
@@ -16,19 +16,22 @@ public class LoaderTests
         Assert.Equal(1136d, runtime.Height);
         Assert.True(runtime.MaintainAspectRatio);
         Assert.False(runtime.ShowStatusBar);
+        Assert.Equal("Phone", runtime.AppType);
 
         // App de test en paysage, relevée de Studio
         var sharepoint = Fixtures.Load("SharePoint").Layout;
         Assert.False(sharepoint.Responsive);
         Assert.Equal(1366d, sharepoint.Width);
         Assert.Equal(768d, sharepoint.Height);
+        Assert.Equal("DesktopOrTablet", sharepoint.AppType);
 
-        // Fixture Réactive : DocumentLayoutScaleToFit à false, ratio libre
+        // Fixture Réactive : DocumentLayoutScaleToFit à false, ratio libre, app pour tablette ou web
         var reactive = Fixtures.Load("Reactive").Layout;
         Assert.True(reactive.Responsive);
         Assert.Equal(640d, reactive.Width);
         Assert.Equal(900d, reactive.Height);
         Assert.False(reactive.MaintainAspectRatio);
+        Assert.Equal("DesktopOrTablet", reactive.AppType);
     }
 
     [Fact]

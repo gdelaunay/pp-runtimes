@@ -60,7 +60,7 @@ Contenu, origine et mise à jour du catalogue : [reference](reference.md). `Cata
 
 Selon `Type` : `OptionSetInfo` → `OptionSets`, `OptionValues`, `BooleanOptionSets` (indexés par `Table|colonne`) ; `ViewInfo` ignoré ; `ServiceInfo` avec `WadlXml` → `Wadl.Read` ; `ConnectedDataSourceInfo` → `Cdp.Read` ; `NativeCDSDataSourceInfo` → table Dataverse ; sans métadonnées → source opaque.
 
-`Msapr.Layout()` : `DocumentLayoutScaleToFit` (à false = Réactif), `DocumentLayoutWidth/Height` (dimensions de conception), `DocumentLayoutMaintainAspectRatio`, `ShowStatusBar`. Une clé absente vaut le défaut d'une app neuve (`AppLayout.Default` : Fixe, 640 × 1136). `DocumentLayoutOrientation` et `DocumentLayoutLockOrientation` ne sont pas lus : Studio permute `Width` et `Height` selon l'orientation, et le verrouillage regarde l'appareil, pas le rendu.
+`Msapr.Layout()` : `DocumentLayoutScaleToFit` (à false = Réactif), `DocumentLayoutWidth/Height` (dimensions de conception), `DocumentLayoutMaintainAspectRatio`, `ShowStatusBar` et `DocumentAppType` (type d'app : « Phone » ou « DesktopOrTablet » dans les exports vus, d'après lequel le moteur choisit les seuils de `Screen.Size`). Une clé absente vaut le défaut d'une app neuve (`AppLayout.Default` : Fixe, 640 × 1136, téléphone). `DocumentLayoutOrientation` et `DocumentLayoutLockOrientation` ne sont pas lus : Studio permute `Width` et `Height` selon l'orientation, et le verrouillage regarde l'appareil, pas le rendu.
 
 **Table Dataverse** (`TableDefinition.EntityMetadata`) : colonnes d'après `Attributes`, noms d'affichage de `NativeCDSDataSourceInfoNameMapping`. Écartées : `IsValidForRead` faux, colonnes techniques (`AttributeOf`, sauf image).
 

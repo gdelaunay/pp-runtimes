@@ -77,7 +77,7 @@ sealed partial class Runtime
                         new NamedValue("Record", e.Record as FormulaValue ?? FormulaValue.NewBlank(errorRecord.GetFieldType("Record"))),
                         new NamedValue("Column", e.Column == null ? FormulaValue.NewBlank(FormulaType.String) : FormulaValue.New(e.Column)),
                         new NamedValue("Message", FormulaValue.New(e.Message)),
-                        new NamedValue("Error", ErrorKindValue(e.Kind, errorRecord.GetFieldType("Error")))), errorRecord)));
+                        new NamedValue("Error", OptionValue(e.Kind, errorRecord.GetFieldType("Error")))), errorRecord)));
             case "Defaults" when args is [var table] && returnType is RecordType defaults:
                 return Defaults(table, defaults);
             // Sans serveur, Revert vide seulement les erreurs de la table
@@ -143,8 +143,9 @@ sealed partial class Runtime
         return _sourceErrors.TryGetValue(source, out var list) ? list.Where(e => record == null || e.Record != null && Same(record, e.Record)) : [];
     }
 
-    static FormulaValue ErrorKindValue(string kind, FormulaType type) =>
-        type is OptionSetValueType os && os.TryGetValue(kind, out var value) ? value : FormulaValue.NewBlank(type);
+    // Valeur d'un enum du catalogue (ErrorKind d'une erreur, Layout d'un écran…) à partir de son nom
+    static FormulaValue OptionValue(string option, FormulaType type) =>
+        type is OptionSetValueType os && os.TryGetValue(option, out var value) ? value : FormulaValue.NewBlank(type);
 
     // Erreurs gardées par ligne, comme Studio (vérifié dans Power Apps) : un enregistrement en échec remplace celles de ses lignes
     // et ajoute les siennes à la fin (une par colonne ou ligne rejetée) ; réussi, il efface celles de sa ligne (toutes pour une
