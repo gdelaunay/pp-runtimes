@@ -28,7 +28,7 @@ static class BrandPalette
     // extrême ou pas (relevé avec torsion 91 et dynamisme −71).
     public static string[] Ramp(ModernTheme theme)
     {
-        var ramp = theme.Key is null ? Default : theme.PrimaryLocked ? Locked(theme.Key) : Brand(theme.Key, theme.HueTorsion, theme.Vibrancy);
+        var ramp = theme.Key is null ? [.. Default] : theme.PrimaryLocked ? Locked(theme.Key) : Brand(theme.Key, theme.HueTorsion, theme.Vibrancy);
         // Les overrides de l'archive sont déjà réduits à « rrggbb » en minuscules, ou null (Loading/Msapr.Hex)
         if (theme.Overrides is not { } overrides) return ramp;
         for (var i = 0; i < ramp.Length && i < overrides.Count; i++)

@@ -68,6 +68,16 @@ public class ThemeTests
     [Fact]
     public void ThemePredéfiniSansDonnées() => Assert.Equal(BrandPalette.Default, BrandPalette.Ramp(Theme("RedTheme")));
 
+    // Les teintes retouchées d'un thème sans clé ne touchent pas la rampe statique partagée
+    [Fact]
+    public void OverridesSansCléLaissentLaRampeStatique()
+    {
+        var before = BrandPalette.Default.ToArray();
+        var ramp = BrandPalette.Ramp(new ModernTheme("Perso", Overrides: ["ff0000"]));
+        Assert.Equal("ff0000", ramp[0]);
+        Assert.Equal(before, BrandPalette.Default);
+    }
+
     // App.Theme : le thème actif, désigné par la règle Theme de Src/App.pa.yaml (=Orange ici). Ses valeurs sortent par
     // les formules de l'app et par les défauts du catalogue qui citent App.Theme (Rectangle.Fill = App.Theme.Colors.Primary,
     // Classic/Button Color = …PrimaryForeground) : rien de nouveau sur le fil, le front ne voit que des valeurs plates

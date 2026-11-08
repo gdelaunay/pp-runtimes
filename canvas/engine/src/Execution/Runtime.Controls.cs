@@ -281,7 +281,7 @@ sealed partial class Runtime
     }
 
     // Atomes des sources (tables de l'app et collections) citées par les Items d'une galerie : le compteur d'opérations
-    // d'écriture de la galerie se lit sur ces atomes (une écriture sur une autre source ne doit pas la recharge)
+    // d'écriture de la galerie se lit sur ces atomes (une écriture sur une autre source ne doit pas la recharger)
     readonly Dictionary<string, string[]> _sourceAtoms = new(StringComparer.Ordinal);
 
     int OpsFor(Element g)

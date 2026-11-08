@@ -73,7 +73,6 @@ static class Types
             new NamedValue("Colors", FormulaValue.NewRecordFromFields(colors)));
     }
 
-    // Liste CSS que le player rend pour le thème par défaut, relevée au player (aucune n'est dans l'archive)
     // Enum du moteur (Form.ErrorKind, Errors(T).Error), absent du catalogue des contrôles
     public static readonly FormulaType ErrorKindType = new Engine(new PowerFxConfig()).Check("ErrorKind.None").ReturnType;
 
