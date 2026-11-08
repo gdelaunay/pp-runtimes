@@ -173,21 +173,48 @@ Pour obtenir la même rampe, reprendre telles quelles `colors/` (`csswg.ts`, `ge
 
 Le calcul Fluent ci-dessus remplace le relevé de l'algorithme de génération de la rampe. Ne restent que le lien avec Power Apps et ce que le player en fait. Deux sections : ce qui se relève dans Studio / le player, puis ce qui se vérifie dans le `.msapr`, l'archive et les fichiers de l'app (dont les relevés Studio ci-dessus servent d'entrée).
 
-### Vérifs dans Studio (et le player)
+### Relevés Studio et player
 
-| # | Question | Méthode |
-|---|---|---|
-| S1 (ex-T2) | De quoi se compose un thème moderne personnalisé dans le panneau Thème (couleur de marque, clair/sombre, police, arrondis ? torsion et vibrancy comme le Designer, ou seulement une clé ?) | Panneau Thème de Studio, coédition activée, app de test en « Contrôles et thèmes modernes » (`fluentv9controlspreview` à true) : créer deux thèmes (`Bleu marin`, `Orange`) et noter les réglages exposés |
-| S2 | Les 16 teintes d'un thème personnalisé = la rampe du calcul Fluent (§2) pour la même clé ? Correspondance entre `brand` 10…160 et `Darker70…Lighter80`, et source de `PrimaryForeground` | Écran test avec un libellé par teinte (`App.Theme.Colors.*`) pour `Bleu marin` et `Orange` ; relever les 17 valeurs et les comparer à la rampe calculée pour la clé choisie |
-| S3 (ex-T4) | Que valent `App.Theme.Name`, `App.Theme.Font` et les 17 teintes pour `PowerAppsTheme` dans le player ? Égal à la rampe `brandWeb` / à la rampe calculée pour `#0F6CBD` (0, 0) ? Et à la rampe fixe actuelle de `Types.ThemeColors` ? | Même écran test, app publiée, relever les valeurs |
-| S4 | Clair et sombre : Studio propose-t-il les deux modes ? Lequel s'applique dans le player ? Le sombre suit-il l'override du Designer (`brand[110]`, `brand[120]`) ? | Panneau Thème et player : basculer le mode, relever les teintes rendues et les tokens du contrôle |
-| S5 | Ce que fait le player : API de thème (`createTheme`, `createLightTheme`, `brandVariants`…), tokens Fluent posés (variables CSS `--colorBrand…`), mapping des tokens vers les teintes (§3) | Devtools sur l'app publiée : inspecter les variables CSS et les bundles du player |
-| S6 | Overrides de tokens : Studio permet-il de redéfinir un token de marque par teinte (comme `addOverride` du Designer) ? | Panneau Thème : chercher l'équivalent, relever ce qui est exposé |
-| S7 (ex-T5, côté player) | Thèmes classiques : valeurs `App.Theme.*` d'un thème classique choisi (17 teintes modernes contre 71 entrées de palette classique : la correspondance reste à établir) | App avec `showclassicthemes` à true et un thème classique choisi ; relever les valeurs dans le player |
+App `Essai Nouvelle App` (thèmes modernes actifs), relevés du 08/11/2026. `App.Theme` expose `Name`, `Font` (chaîne CSS) et `Colors` (15 teintes + `Primary` + `PrimaryForeground`).
+
+| # | Résultat |
+|---|---|
+| S1 | Dialogue « Créer un thème personnalisé » : nom, police (`Segoe UI` par défaut), couleur clé (hex/RGB, option « Verrouiller couleur principale »), **torsion** et **dynamisme** (−50…50, comme le Designer), palette générée de 16 teintes, aperçu des contrôles. Pas de choix clair/sombre |
+| S2 | Les teintes sont nommées `Darker70`…`Darker10` = `brand` 10…70, `Primary` = `brand` 80, `Lighter10`…`Lighter80` = `brand` 90…160. `Primary` n'est pas la clé saisie (`#E8590C` → `#a84310`). Comparaison à la rampe calculée du §2 : **à faire** (A6) |
+| S3 | `PowerAppsTheme` identique dans Studio et dans le player publié : égal à la rampe `brandWeb`, `Primary = #0f6cbd`. `Font` = `'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif` (et non `Segoe UI` seul). À comparer à la rampe fixe de `Types.ThemeColors` |
+| S4 | Pas de thème clair/sombre natif : sans objet |
+| S5 | Le player pose ~436 variables Fluent v9 (`--color*`, `--shadow*`, `--font*`, `--spacing*`…) sur un `FluentProvider`, dans l'iframe `runtime-app.powerplatform.com`. Le mapping clair du §3 est confirmé sur les 46 tokens de marque relevés (`PowerAppsTheme`, mode clair) : aucun écart. Même relevé pour Orange : les 46 tokens suivent le même mapping, appliqué à la rampe de l'app (colorBrandBackground = Primary = #a84310) : le player pose la rampe de 16 teintes telle quelle, sans recalcul. Seule différence de forme : hex en majuscules pour PowerAppsTheme, en minuscules pour un thème personnalisé |
+| S6 | Chaque teinte de la palette est modifiable (hex/RGB, « Réinitialiser » par teinte) ; une description de rôle s'affiche par teinte. Équivalent du `addOverride` du Designer, mais sur les 16 teintes, pas sur les tokens |
+| S7 | Pas de réglage `showclassicthemes` : les thèmes classiques (Bleu tendre, Bleu, Clair, Corail, Rouge, Acier, Dune, Lavande, Marron foncé) reviennent dans le menu Thème de la barre quand « Contrôles et thèmes modernes » (Paramètres → Mises à jour) est désactivé, après rechargement de Studio. Choisir Corail ne change pas `App.Theme` : la règle App reste `Theme = 'Bleu marin'` (nom du thème moderne, entre apostrophes) et `App.Theme.*` garde les valeurs du thème moderne. Pas de correspondance classique → `App.Theme` à établir ; A4 compare la palette de `Themes.json` à l'export 4 |
+
+Valeurs relevées (`Darker70` → `Darker10`, puis `Lighter10` → `Lighter80`) :
+
+| | Power Apps | Orange (clé `#E8590C`) | Bleu marin (clé `#0B2A5B`) |
+|---|---|---|---|
+| `Primary` | `#0f6cbd` | `#a84310` | `#57628a` |
+| `PrimaryForeground` | `#ffffff` | `#ffffff` | `#ffffff` |
+| `Darker70` → `Darker10` | `#061724` `#082338` `#0a2e4a` `#0c3b5e` `#0e4775` `#0f548c` `#115ea3` | `#060200` `#241307` `#3c1d0c` `#50240f` `#652c10` `#7b3411` `#913b11` | `#020207` `#0f162a` `#0e244d` `#173060` `#293c6a` `#394875` `#48557f` |
+| `Lighter10` → `Lighter80` | `#2886de` `#479ef5` `#62abf5` `#77b7f7` `#96c6fa` `#b4d6fa` `#cfe4fa` `#ebf3fc` | `#bf4b0f` `#d7530e` `#eb6019` `#f2773b` `#f88d58` `#fda275` `#ffb794` `#ffccb4` | `#677094` `#767d9f` `#858caa` `#959ab5` `#a4a9c0` `#b4b8cb` `#c4c7d6` `#d4d6e1` |
+| `Font` | liste CSS ci-dessus | `'Segoe UI', 'Open Sans', sans-serif` | idem |
+
+Les valeurs de Bleu marin viennent d'un zoom de capture, `Darker50` (`#0e244d`) est à confirmer. Torsion et dynamisme valent 0 pour les deux thèmes personnalisés.
+
+Méthode : un libellé dont `Text` évalue `JSON(App.Theme.Colors.<teinte>)` (locale française : séparateur `;`), lu sur le canevas ou dans l'info-bulle de la barre de formule.
 
 ### Vérifs dans le `.msapr`, l'archive et les fichiers de l'app
 
 À faire après les relevés Studio : chacun publie une app dont on lit l'archive.
+
+Exports de l'app `Essai Nouvelle App` (même app, seul le thème choisi change ; `Screen8` est l'écran de démarrage ; `Bleu marin` et `Orange` existent dans les trois) :
+
+| Export | Thème actif |
+|---|---|
+| `themes-1-powerapps` | `PowerAppsTheme` |
+| `themes-2-orange` | `Orange` (personnalisé) |
+| `themes-3-bleumarin` | `Bleu marin` (personnalisé) |
+| 	hemes-4-classique-corail | modernes désactivés, thème classique Corail, App.Theme = Bleu marin |
+
+Réserve : Studio a appliqué le thème moderne aux contrôles classiques de l'app entre les exports 1 et 2 (message « Le thème moderne a été appliqué aux contrôles classiques ») : des couleurs de contrôles classiques peuvent différer sans lien avec A5.
 
 | # | Question | Méthode |
 |---|---|---|
