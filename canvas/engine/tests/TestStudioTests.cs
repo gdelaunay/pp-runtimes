@@ -112,6 +112,8 @@ public class TestStudioTests
         { "Tabulaire", "SQL Server, écritures", "Passed" },
         { "Tabulaire", "Excel", "Passed" },
         { "Tabulaire", "SharePoint, colonnes tableau", "Passed" },
+        { "Reactive", "Dimensions de conception avant rapport de l'hôte", "Passed" },
+        { "Reactive", "Navigation", "Passed" },
     };
 
     // Cache des valeurs vérifié après chaque action : une dépendance oubliée y laisse une valeur périmée (Inconsistencies)
@@ -143,7 +145,7 @@ public class TestStudioTests
     }
 
     // Tous les cas des apps de test ont un statut attendu ; aucune suite en erreur (OnTestSuiteComplete)
-    [Theory, InlineData("Runtime"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso"), InlineData("SharePoint"), InlineData("Tabulaire")]
+    [Theory, InlineData("Runtime"), InlineData("Reactive"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso"), InlineData("SharePoint"), InlineData("Tabulaire")]
     public async Task AllCasesCovered(string app)
     {
         var expected = Cases.Select(row => (object[])row).Where(d => (string)d[0] == app).Select(d => (string)d[1]);
@@ -153,7 +155,7 @@ public class TestStudioTests
     }
 
     // Toute valeur en cache est celle d'une évaluation complète, sans cache
-    [Theory, InlineData("Runtime"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso"), InlineData("SharePoint"), InlineData("Tabulaire")]
+    [Theory, InlineData("Runtime"), InlineData("Reactive"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso"), InlineData("SharePoint"), InlineData("Tabulaire")]
     public async Task CacheMatchesFullEvaluation(string app) => Assert.Empty((await Run(app)).Inconsistencies);
 
     // _app.yaml : OnTestCaseStart et OnTestCaseComplete encadrent chaque cas
