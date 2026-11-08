@@ -103,6 +103,10 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             .OfType<ModernTheme>().ToList();
 
         var all = Array(Read("References/DataSources.json")?["DataSources"]).OfType<JsonObject>().ToList();
+        // Relations N-N : rapport par nom de schéma (déclaré dans la table 1 ou la table 2), et noms d'affichage de Studio de
+        // chaque table (pour poser une colonne de relation des deux côtés, après la lecture de toutes les sources)
+        var n2n = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        var displays = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
         // Connexion de l'app pour chaque source d'un connecteur tabulaire (Properties.json : LocalConnectionReferences)
         var connections = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (_, reference) in Embedded(Read("Properties.json")?["LocalConnectionReferences"]) as JsonObject ?? [])
@@ -177,8 +181,38 @@ sealed class Msapr(ZipArchive zip) : IDisposable
                 if (nav != null && Str(names?[nav]) is { } display)
                     columns.Add(new Column(nav, display, "Relation", [Str(r?["ReferencingEntity"])!], Referencing: Str(r?["ReferencingAttribute"])));
             }
-            sources.Add(new DataSource(name, Str(s["LogicalName"]) ?? Str(meta["LogicalName"]), columns,
+            var sourceLogical = Str(s["LogicalName"]) ?? Str(meta["LogicalName"]);
+            // Rapports N-N déclarés par cette table (l'une ou l'autre suffit : le rapport porte les deux côtés), et les noms
+            // d'affichage de cette table, retenus pour poser une colonne de relation de chaque côté plus bas
+            foreach (var r in Array(meta["ManyToManyRelationships"]).OfType<JsonObject>())
+                if (Str(r["SchemaName"]) is { } schema && Str(r["IntersectEntityName"]) != null
+                    && Str(r["Entity1LogicalName"]) != null && Str(r["Entity2LogicalName"]) != null && !n2n.ContainsKey(schema))
+                    n2n[schema] = r;
+            if (names != null && sourceLogical != null) displays[sourceLogical] = names;
+            sources.Add(new DataSource(name, sourceLogical, columns,
                 Str(meta["PrimaryIdAttribute"]), Str(meta["PrimaryNameAttribute"]), Str(s["EntitySetName"])));
+        }
+        // Colonnes de relation N-N, posées des deux côtés quand les deux tables sont dans l'app (rapport vers une table hors de
+        // l'app : non navigable, ignoré). Le nom dans les formules est la propriété de navigation de ce côté ; le nom d'affichage
+        // vient de la mapping de Studio de ce côté, à défaut du nom de la table de l'autre côté (ce que Studio affiche).
+        void AddRelation(string entity, string nav, string other, string otherNav, string intersect, bool entity1)
+        {
+            var self = sources.FirstOrDefault(s => s.LogicalName == entity && s.Columns != null);
+            var target = sources.FirstOrDefault(s => s.LogicalName == other && s.Columns != null);
+            if (self == null || target == null || self.Columns!.Any(c => c.Name == nav)) return;
+            var display = Str(displays.TryGetValue(entity, out var map) ? map[nav] : null) ?? target.Name;
+            var i = sources.IndexOf(self);
+            sources[i] = self with { Columns = [.. self.Columns!, new Column(nav, display, "ManyToMany", [other],
+                NtoN: new ManyToMany(intersect, entity1, otherNav))] };
+        }
+        foreach (var (schema, rel) in n2n)
+        {
+            var e1 = Str(rel["Entity1LogicalName"])!; var e2 = Str(rel["Entity2LogicalName"])!;
+            var nav1 = Str(rel["Entity1NavigationPropertyName"]); var nav2 = Str(rel["Entity2NavigationPropertyName"]);
+            var intersect = Str(rel["IntersectEntityName"]);
+            if (nav1 == null || nav2 == null || intersect == null) continue;
+            AddRelation(e1, nav1, e2, nav2, intersect, true);
+            AddRelation(e2, nav2, e1, nav1, intersect, false);
         }
         return new AppData(sources, connectors, optionSets, optionValues, booleanSets, themes);
     }

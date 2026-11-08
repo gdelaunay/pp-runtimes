@@ -19,6 +19,12 @@ namespace PpCanvas.Execution;
 sealed partial class Runtime
 {
     DataSource? Source(string? name) => _app.Data.Sources.FirstOrDefault(s => s.Name == name && s.Columns != null);
+    // Suivi des associations N-N en mémoire (partagé entre les MemoryStore de l'app ; peuplé des données de test à Reset)
+    Associations _associations = new();
+
+    // Source des lignes d'une table de l'app (son store), ou null si elle n'en a pas (copie détachée)
+    ITableStore? StoreOf(DataSource table) =>
+        _types.Globals.TryLookupSlot(table.Name, out var slot) && _globalValues.Get(slot) is SourceTable t ? t.Store : null;
 
     DataSource? SourceOf(string logicalName) =>
         _app.Data.Sources.FirstOrDefault(s => s.Columns != null && string.Equals(s.LogicalName, logicalName, StringComparison.OrdinalIgnoreCase));
@@ -30,7 +36,7 @@ sealed partial class Runtime
         if (Source(name) is not { PrimaryKey: { } key } source || !record.FieldNames.Contains(key))
             return new SourceTable(this, "v:" + name, Source(name), record, [], null);
         var store = _context.Store?.Invoke(source)
-            ?? new MemoryStore(source, _context.Data.GetValueOrDefault(name) ?? [], ((GuidValue)User().GetField("EntraObjectId")).Value);
+            ?? new MemoryStore(source, _context.Data.GetValueOrDefault(name) ?? [], ((GuidValue)User().GetField("EntraObjectId")).Value, _associations);
         return new SourceTable(this, "v:" + name, source, record, store.Read().Select(row => Row(source, row, record)), store);
     }
 
@@ -223,6 +229,12 @@ sealed partial class Runtime
                 && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid key
                 ? new RelatedTable(this, source, target, key, related.ToRecord(), column.Referencing)
                 : EmptyOf(type);
+        // Relation N-N : lignes de l'autre table associées à cette ligne (navigation côté source)
+        if (column?.Type == "ManyToMany")
+            return type is TableType many && column.Targets is [var other] && SourceOf(other) is { } related2
+                && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid self
+                ? new RelatedManyTable(this, source, related2, self, many.ToRecord(), column.Name)
+                : EmptyOf(type);
         return column != null && row.TryGetValue(name, out var value) ? Value(column, value, type) : EmptyOf(type);
     }
 
@@ -316,6 +328,7 @@ sealed partial class Runtime
         _ when value.Type == type => value,
         (RecordValue r, RecordType rt) => new RecordView(r, rt),
         (RelatedTable t, TableType tt) => t.As(tt.ToRecord()),
+        (RelatedManyTable t, TableType tt) => t.As(tt.ToRecord()),
         _ => Coerce(value, type),
     };
 
@@ -353,6 +366,34 @@ sealed partial class Runtime
         public RelatedTable As(RecordType type) => new(runtime, source, target, id, type, referencing);
     }
 
+    // Relation N-N : lignes actuelles de la table liée associées à la ligne par le rapport (navigation du côté source). Comme la
+    // relation 1-N, lecture paresseuse dans l'état courant de la table liée ; les clés liées viennent de la source (store : suivi en
+    // mémoire, ou serveur en direct), non d'un lookup dans le cache.
+    sealed class RelatedManyTable(Runtime runtime, DataSource source, DataSource target, Guid id, RecordType type, string navigation)
+        : TableValue(type)
+    {
+        public DataSource Source => source;
+        public DataSource Target => target;
+        public Guid Id => id;
+        public string Navigation => navigation;
+
+        public override IEnumerable<DValue<RecordValue>> Rows
+        {
+            get
+            {
+                if (runtime.StoreOf(source) is not { } store) return [];
+                var linked = store.RelatedKeys(navigation, id);
+                if (linked.Count == 0) return [];
+                return runtime.CurrentRows(target)
+                    .Where(r => Runtime.KeyOf(r, target.PrimaryKey) is { } k && linked.Contains(k))
+                    .Select(r => DValue<RecordValue>.Of(r.Type == Type.ToRecord() ? r : new RecordView(r, Type.ToRecord())))
+                    .ToList();
+            }
+        }
+
+        public RelatedManyTable As(RecordType type) => new(runtime, source, target, id, type, navigation);
+    }
+
     // Table typée : lignes de sa source gardées en cache, comme Power Apps entre deux Refresh ; une écriture est faite dans la
     // source, puis dans le cache. Ligne retrouvée par sa clé primaire, sinon par ses champs de valeur simple : la comparaison du
     // moteur, champ à champ, refuse les colonnes Dataverse (image, fichier, relations…). Le moteur copie la table avant chaque
@@ -362,6 +403,9 @@ sealed partial class Runtime
         : InMemoryTableValue(IRContext.NotInSource(type.ToTable()), rows.Select(DValue<RecordValue>.Of)), IRefreshable
     {
         public DataSource? Source => source;
+
+        // Source des lignes (relations N-N : suivi des associations en mémoire, ou serveur en direct)
+        public ITableStore? Store => store;
 
         // Refresh : lignes relues dans la source
         public void Refresh()
@@ -587,9 +631,34 @@ sealed partial class Runtime
         return (FormulaValue?)replaced ?? FormulaValue.New(true);
     }
 
+    // Relate(relation N-N, ligne) / Unrelate : la table d'intersection associe (ou dissocie) la ligne de la relation et la ligne visée.
+    // Ligne visée retrouvée dans le cache de la table liée comme pour Patch (introuvable : NotFound, rien de changé). L'association
+    // elle-même passe par la source (store) : déjà présente, refusée comme Dataverse (Relate, erreur Sync) ; non présente,
+    // Unrelate sans effet. Les règles d'erreur sur la ligne introuvable sont celles du 1-N ; les cas où Power Apps diffère
+    // (Relate déjà associé, Unrelate non associé) ne sont pas relevés au player : voir docs/support.md.
+    async Task<FormulaValue> RelateManyAsync(string name, RelatedManyTable relation, RecordValue record, bool relate, FormulaType returnType)
+    {
+        if (StoreOf(relation.Source) is not { } store || relation.Source.Columns!.FirstOrDefault(c => c.Name == relation.Navigation)?.NtoN is null)
+            return Error($"{name} : relation non prise en charge", returnType);
+        if (_types.Globals.TryLookupSlot(relation.Target.Name, out var slot) is false || _globalValues.Get(slot) is not SourceTable keyed
+            || keyed.Find(record) is not { } row || Runtime.KeyOf(row, relation.Target.PrimaryKey) is not Guid other)
+            return NotFound($"{name} : ligne introuvable", returnType);
+        try
+        {
+            if (relate) await store.RelateAsync(relation.Navigation, relation.Id, other);
+            else await store.UnrelateAsync(relation.Navigation, relation.Id, other);
+        }
+        catch (RejectedException e)
+        {
+            return Rejected(ErrorKind.Sync, e.Message, null, row);
+        }
+        Written("v:" + relation.Source.Name);
+        Invalidate("v:" + relation.Target.Name);
+        return FormulaValue.New(true);
+    }
+
     static FormulaValue NotFound(string message, FormulaType type) =>
         FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = message }, type);
-
     // Message du Remove d'une ligne introuvable, relevé dans Studio : réponse du serveur Dataverse (nom logique de l'entité, le
     // nom de schéma n'étant pas dans le .msapr), première phrase seule sans table Dataverse ni clé
     static string RemoveNotFound(DataSource? source = null, object? key = null) =>

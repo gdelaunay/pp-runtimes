@@ -1,0 +1,5 @@
+# App de test des relations N-N : schéma Dataverse (N2N.msapr) portant le rapport réel Essais pp ↔ Contacts
+# (pptst_ppessai_contact, table d'intersection, navigation des deux côtés). Src minimal : les formules des tests
+# (tests/n2n.yaml) portent l'exercice des relations.
+App:
+  Properties: {}

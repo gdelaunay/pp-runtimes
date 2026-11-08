@@ -11,7 +11,8 @@ using PpCanvas.Model;
 
 namespace PpCanvas.Data;
 
-sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<string, object>> rows, Guid? owner = null) : ITableStore
+sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<string, object>> rows, Guid? owner = null,
+    Associations? associations = null) : ITableStore
 {
     readonly string _key = source.PrimaryKey!;
     readonly Guid? _owner = OwnerOf(source, owner);
@@ -87,6 +88,31 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     }
 
     Dictionary<string, object>? Find(object id) => _rows.FirstOrDefault(r => Equals(r.GetValueOrDefault(_key), id));
+
+    // ---- Relations N-N (suivi des associations, partagé entre les deux tables du rapport) ----
+
+    ManyToMany Relation(string navigation) =>
+        source.Columns!.FirstOrDefault(c => c.Type == "ManyToMany" && c.Name == navigation)?.NtoN
+        ?? throw new NotSupportedException($"{source.Name} : {navigation} : relation N-N inconnue");
+
+    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) =>
+        associations == null ? []
+            : [.. associations.Linked(Relation(navigation), (Guid)key).Select(id => (object)id)];
+
+    public Task RelateAsync(string navigation, object key, object relatedKey)
+    {
+        var relation = Relation(navigation);
+        if (associations == null || !associations.Relate(relation, (Guid)key, (Guid)relatedKey))
+            throw new RejectedException("Cannot insert duplicate key.");
+        return Task.CompletedTask;
+    }
+
+    // Non associée : sans effet (comme Dataverse)
+    public Task UnrelateAsync(string navigation, object key, object relatedKey)
+    {
+        if (associations != null) associations.Unrelate(Relation(navigation), (Guid)key, (Guid)relatedKey);
+        return Task.CompletedTask;
+    }
 
     static Dictionary<string, object> Copy(IReadOnlyDictionary<string, object> row) => new(row, StringComparer.Ordinal);
 

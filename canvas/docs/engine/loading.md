@@ -78,7 +78,9 @@ Selon `Type` : `OptionSetInfo` → `OptionSets`, `OptionValues`, `BooleanOptionS
 | `Picklist`, `State`, `Status` | `Choice` |
 | multi-sélection / image / fichier (`AttributeTypeName`) | `Choices` / `Image` / `File` |
 
-Lookup : nom de la propriété de navigation (`ManyToOneRelationships`) quand elle a un nom d'affichage. Choix sans `OptionSetInfo` : `Untyped`. `Required` : `ApplicationRequired` ou `SystemRequired` si `IsValidForCreate`. Relations 1-N (`OneToManyRelationships`) : colonnes `Relation`. N-N ignorées.
+Lookup : nom de la propriété de navigation (`ManyToOneRelationships`) quand elle a un nom d'affichage. Choix sans `OptionSetInfo` : `Untyped`. `Required` : `ApplicationRequired` ou `SystemRequired` si `IsValidForCreate`. Relations 1-N (`OneToManyRelationships`) : colonnes `Relation`. Relations N-N (`ManyToManyRelationships`) : colonnes `ManyToMany`, posées **des deux côtés** quand les deux tables sont dans l'app (un rapport vers une table hors de l'app n'est pas navigable, ignoré) — voir ci-dessous.
+
+**Relations N-N** : le rapport est déclaré dans `ManyToManyRelationships` de l'une ou l'autre table (`SchemaName`, `IntersectEntityName`, les deux `Entity…LogicalName`, `Entity…IntersectAttribute` et `Entity…NavigationPropertyName`). Il est retenu quand les deux tables sont dans l'app ; on pose alors une colonne `ManyToMany` de chaque côté : `Name` = la propriété de navigation de ce côté, `Targets` = `[LogicalName]` de l'autre table, `NtoN` = (`IntersectEntityName` — clé canonique du rapport, identique des deux côtés —, `ThisIsEntity1`, et la navigation de l'autre côté). Le nom d'affichage vient de `NativeCDSDataSourceInfoNameMapping` de ce côté, à défaut du nom de la table de l'autre côté (ce que Studio affiche). `Referencing` reste propre au lookup 1-N, non détourné.
 
 ## Cdp
 

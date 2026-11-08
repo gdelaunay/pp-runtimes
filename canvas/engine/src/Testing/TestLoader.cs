@@ -45,8 +45,9 @@ static class TestLoader
         var properties = File.Exists(appFile) ? Read<Dictionary<string, string>?>(appFile) : null;
         var suites = Directory.EnumerateFiles(dir, "*.yaml").Where(f => f != appFile && f != runtimeFile).Order(StringComparer.Ordinal).Select(Suite).ToList();
         var (user, parameters) = File.Exists(runtimeFile) ? Runtime(runtimeFile) : ([], []);
+        var data = TestData.Load(appDir, app.Data, out var associations);
         return new AppTests(properties ?? [], suites,
-            new RunContext(TestData.Load(appDir, app.Data), user, parameters, Connectors: ConnectorData.Load(appDir, app.Data)));
+            new RunContext(data, user, parameters, Connectors: ConnectorData.Load(appDir, app.Data), Associations: associations));
     }
 
     // _runtime.yaml : User (FullName, Email, Image, EntraObjectId) et Params (nom: valeur), valeurs simples

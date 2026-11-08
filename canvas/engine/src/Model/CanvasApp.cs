@@ -139,8 +139,16 @@ sealed record Tabular(string Api, string Dataset, string Table, IReadOnlySet<str
 sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null,
     string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null,
     bool Integer = false, bool Unzoned = false, object? Default = null,
-    string? Referencing = null, string? Navigation = null, IReadOnlyList<Column>? Fields = null, bool ReadOnly = false)
+    string? Referencing = null, string? Navigation = null, IReadOnlyList<Column>? Fields = null, bool ReadOnly = false,
+    ManyToMany? NtoN = null)
 {
     // Noms sous lesquels la colonne est désignée : formules, nom logique, nom d'affichage
     public IEnumerable<string> Names => new[] { Name, Logical, Display }.OfType<string>();
 }
+
+// Relation N-N (ManyToManyRelationships du .msapr) : porte une colonne de relation (Type « ManyToMany ») de CHAQUE côté, là où
+// « Relation » (1-N) ne porte le nom que du côté référencé. Referencing n'est pas détourné : il reste propre au lookup 1-N.
+// Intersect : table d'intersection, clé canonique du rapport (identique des deux côtés, partagée par le suivi des associations).
+// ThisIsEntity1 : la table de la colonne est-elle Entity1 du rapport ? (dit le sens de la paire dans l'intersection).
+// OtherNavigation : propriété de navigation de l'autre côté (celle de Targets[0]) ; celle de ce côté est le Name de la colonne.
+sealed record ManyToMany(string Intersect, bool ThisIsEntity1, string OtherNavigation);

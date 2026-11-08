@@ -114,6 +114,12 @@ public class TestStudioTests
         { "Tabulaire", "SharePoint, colonnes tableau", "Passed" },
         { "Reactive", "Dimensions de conception avant rapport de l'hôte", "Passed" },
         { "Reactive", "Navigation", "Passed" },
+        { "N2N", "Lignes liées lues des deux côtés (données de test)", "Passed" },
+        { "N2N", "Relate ajoute une association", "Passed" },
+        { "N2N", "Unrelate retire une association", "Passed" },
+        { "N2N", "Ligne introuvable : erreur NotFound, rien de changé", "Passed" },
+        { "N2N", "Association déjà présente refusée, dissociation sans objet sans effet (alignée sur Dataverse)", "Passed" },
+        { "N2N", "Filtre sur une colonne N-N : non délégable, évalué sur les lignes en cache", "Passed" },
     };
 
     // Cache des valeurs vérifié après chaque action : une dépendance oubliée y laisse une valeur périmée (Inconsistencies)
@@ -145,7 +151,7 @@ public class TestStudioTests
     }
 
     // Apps de test dont les suites sont jouées (liste explicite : une app oubliée dans Cases doit faire échouer AllCasesCovered)
-    public static TheoryData<string> Apps => ["Runtime", "Reactive", "Donnees", "TestStudio", "Dataverse", "Connecteurs", "ConnecteurPerso", "SharePoint", "Tabulaire"];
+    public static TheoryData<string> Apps => ["Runtime", "Reactive", "Donnees", "TestStudio", "Dataverse", "Connecteurs", "ConnecteurPerso", "SharePoint", "Tabulaire", "N2N"];
 
     // Tous les cas des apps de test ont un statut attendu ; aucune suite en erreur (OnTestSuiteComplete)
     [Theory, MemberData(nameof(Apps))]

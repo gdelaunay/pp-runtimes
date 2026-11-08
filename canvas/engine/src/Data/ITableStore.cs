@@ -34,4 +34,17 @@ interface ITableStore
 
     // false : la ligne est absente de la source (le runtime en fait son message d'erreur)
     Task<bool> DeleteAsync(object key);
+
+    // ---- Relations N-N ----
+    // navigation : propriété de navigation de CETTE table (Column.Name d'une colonne « ManyToMany »). Clés : Guid (Dataverse).
+
+    // Clés des lignes de l'autre table associées à cette ligne (lecture par navigation, ou suivi des associations en mémoire).
+    // Le runtime n'en retient que celles présentes dans le cache de la table liée, comme pour une relation 1-N.
+    IReadOnlyCollection<object> RelatedKeys(string navigation, object key);
+
+    // Associer deux lignes. Déjà associée : RejectedException (comme Dataverse : 412 « Cannot insert duplicate key. »).
+    Task RelateAsync(string navigation, object key, object relatedKey);
+
+    // Dissocier deux lignes. Non associée : sans effet (comme Dataverse).
+    Task UnrelateAsync(string navigation, object key, object relatedKey);
 }
