@@ -1,5 +1,6 @@
 import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { ButtonView, IconView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';
+import { ModernButtonView, ModernCheckboxView, ModernTextView, ModernTextInputView, ModernToggleView } from './modern';
 import { cellKey, targetKey } from './keys';
 import type { ScreenElement } from './protocol';
 import { useRuntime, useStatus, useTarget } from './runtime';
@@ -13,6 +14,12 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   'Classic/TextInput': TextView,
   'Classic/Icon': IconView,
   Rectangle: RectangleView,
+  // Contrôles modernes (`family: React`) → composants Fluent v9 (POC étape 4.5).
+  ModernButton: ModernButtonView,
+  ModernText: ModernTextView,
+  ModernTextInput: ModernTextInputView,
+  ModernCheckbox: ModernCheckboxView,
+  ModernToggle: ModernToggleView,
 };
 
 const NO_ROWS: string[] = [];
