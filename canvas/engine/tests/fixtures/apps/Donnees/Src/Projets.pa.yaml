@@ -25,6 +25,16 @@ Screens:
                 Control: Label
                 Properties:
                   Text: =ThisItem.Nom
+      - galTri:
+          Control: Gallery
+          Variant: Vertical
+          Properties:
+            Items: =Sort('Projets pp', Nom)
+          Children:
+            - lblTri:
+                Control: Label
+                Properties:
+                  Text: =ThisItem.Nom
       - galTaches:
           Control: Gallery
           Variant: Vertical

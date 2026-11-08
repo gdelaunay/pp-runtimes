@@ -1,6 +1,6 @@
 // Galeries : ligne courante (évaluée ou sélectionnée), ThisItem, Selected, AllItems, Select d'une ligne. Galerie imbriquée :
-// une sélection et des saisies par ligne de la galerie qui l'englobe. Sélection et saisies suivent l'enregistrement (RowId),
-// pas la position (vérifié dans Power Apps : tri, ajout, suppression, Refresh)
+// une sélection et des saisies par ligne de la galerie qui l'englobe. Sélection et saisies suivent l'enregistrement tant qu'il
+// est présent (RowId) ; une fois disparu, leur sort dépend des écritures de l'action (SelectedRowAsync, support.md#galeries)
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx.Types;
@@ -13,7 +13,7 @@ sealed partial class Runtime
     // Ligne en cours d'évaluation par galerie (1 = première) ; ligne sélectionnée (état d'une exécution), par galerie et lignes
     // des galeries qui l'englobent (SelectionKeyAsync) : son identité, et sa dernière position connue
     Dictionary<string, int> _rows = new(StringComparer.Ordinal);
-    readonly Dictionary<string, (string? Id, int Row, int Writes)> _selected = new(StringComparer.Ordinal);
+    readonly Dictionary<string, (string? Id, int Row, int Writes, int Ops)> _selected = new(StringComparer.Ordinal);
     // Identité des enregistrements sans clé primaire
     readonly ConditionalWeakTable<RecordValue, string> _recordIds = new();
     int _lastRecordId;
@@ -59,20 +59,22 @@ sealed partial class Runtime
 
     async Task SelectRowAsync(Element g, int row)
     {
-        _selected[await SelectionKeyAsync(g)] = ((await LinesAsync(g)).IdAt(row), row, _writes);
+        _selected[await SelectionKeyAsync(g)] = ((await LinesAsync(g)).IdAt(row), row, _writes, OpsFor(g));
         Invalidate("s:" + g.Name);
     }
 
     // Ligne de la galerie : celle en cours d'évaluation, sinon la ligne sélectionnée
     async Task<int> RowAsync(Element g) => _rows.TryGetValue(g.Name, out var row) ? row : await SelectedRowAsync(g);
 
-    // Ligne sélectionnée : choisie (Select), là où est son enregistrement ; enregistrement disparu (supprimé, recréé) : la ligne
-    // à sa dernière position, qui devient la sélection (vérifié dans Power Apps ; le `Remove` du sélectionné avec renommage du
-    // suivant dans la même action retombe sur la première ligne, au player publié comme en preview — divergence non départagée,
-    // voir support.md#galeries). Cas de la dernière ligne : collection, la nouvelle dernière ; table de l'app, plus aucune
-    // sélection (relevé). Sinon Default, sinon la première ; 0 si vide.
-    // La position (et le compte d'écritures) est relevée à la lecture, hors évaluation complète : sans lecture entre deux
-    // suppressions, c'est celle d'avant la première
+    // Ligne sélectionnée : choisie (Select), là où est son enregistrement ; enregistrement disparu (supprimé, reculé par une
+    // écriture, recharge) : le sort dépend du nombre d'opérations d'écriture sur la source depuis la dernière lecture
+    // (support.md#galeries, relevés N1 et N10 au player publié) :
+    // - deux opérations ou plus dans la même action (Remove du sélectionné accompagné d'une autre écriture) : première ligne ;
+    // - une seule opération : galerie triée (Sort) ou table de l'app (rechargée par l'écriture) : sélection perdue ;
+    //   sinon (collection, Remove seul ou ClearCollect) : la ligne à la même position, qui devient la sélection.
+    // Sans écriture (requête changée, recherche) : la ligne à la même position, bornée à la dernière. Cas de la dernière ligne
+    // (une opération) : collection, la nouvelle dernière ; table de l'app, plus aucune sélection. Sinon Default, sinon la
+    // première ; 0 si vide. Position et comptes relevés à la lecture, hors évaluation complète.
     async Task<int> SelectedRowAsync(Element g)
     {
         Track("s:" + g.Name);
@@ -80,18 +82,36 @@ sealed partial class Runtime
         var key = await SelectionKeyAsync(g);
         if (_selected.TryGetValue(key, out var selected))
         {
+            var ops = OpsFor(g);
+            var written = ops - selected.Ops; // opérations d'écriture sur la source depuis la dernière lecture
+            // Galerie triée sur une table : toute écriture depuis la lecture perd la sélection (une opération, relevé N10 : le
+            // tri garde ses lignes mais ne suit plus l'identité) ou retombe sur la première ligne (plusieurs opérations, N1).
+            if (Paged(g) && Sorted(g) && written >= 1)
+            {
+                var sorted = written >= 2 ? 1 : 0;
+                if (!_fresh) _selected[key] = (sorted > 0 ? lines.IdAt(sorted) : null, sorted, _writes, ops);
+                return sorted;
+            }
             if (selected.Id != null && lines.IndexOf(selected.Id) is > 0 and var found)
             {
-                if (!_fresh && (found != selected.Row || selected.Writes != _writes)) _selected[key] = (selected.Id, found, _writes);
+                if (!_fresh && (found != selected.Row || selected.Writes != _writes)) _selected[key] = (selected.Id, found, _writes, ops);
                 return found;
             }
             if (selected.Row == 0) return 0; // dernière ligne d'une table supprimée : la sélection reste perdue
             if (lines.Count == 0) return 0; // liste vide (recherche sans résultat) : la sélection reprend quand elle se remplit
-            // Table de l'app, enregistrement ôté par une écriture depuis la lecture, en dernière position : plus de sélection.
-            // Sans écriture (requête changée), la ligne à la même position, bornée comme pour une collection. Une écriture
-            // recharge la galerie : une sélection au-delà des 100 lignes chargées est perdue (non relevé)
-            var position = Paged(g) && selected.Row > lines.Count && selected.Writes != _writes ? 0 : Math.Min(selected.Row, lines.Count);
-            if (!_fresh) _selected[key] = (position > 0 ? lines.IdAt(position) : null, position, _writes);
+            // Recharge d'une pagination : le record est encore dans la table complète mais hors des lignes chargées (une
+            // galerie non triée revient en haut, sa première ligne est sélectionnée, relevé N10). Le distinguer d'une ligne
+            // réellement supprimée (au-delà du compte total) : celle-là ne laisse rien à sélectionner, la table → vide.
+            var full = (await ItemsAsync(g)) is { } t ? Rows(t).Count : lines.Count;
+            var reloaded = Paged(g) && !Sorted(g) && selected.Row > lines.Count && selected.Row <= full;
+            var position = written switch
+            {
+                >= 2 => 1, // Remove accompagné d'une autre écriture dans la même action → première ligne (table et collection)
+                1 when reloaded => 1, // table non triée rechargée par une écriture : retour en haut, première ligne
+                1 => Paged(g) ? 0 : Math.Min(selected.Row, lines.Count), // table (Remove seul) : perdue ; collection : position
+                _ => Math.Min(selected.Row, lines.Count), // sans écriture (requête changée) : la ligne à la position, bornée
+            };
+            if (!_fresh) _selected[key] = (position > 0 ? lines.IdAt(position) : null, position, _writes, ops);
             return position;
         }
         if (await FormulaCellAsync(g, "Default", rowScope: false) is RecordValue d && lines.Records.FindIndex(r => Same(d, r)) is var index and >= 0)

@@ -59,10 +59,29 @@ sealed partial class Runtime
     // Écritures dans les tables de l'app (ajout, modification, suppression, Refresh) : une valeur de Items neuve sans écriture
     // depuis est une nouvelle requête (pagination, sélection disparue)
     int _writes;
+    // Opérations d'écriture logiques, par source (atom) : ajouts/suppressions/modifications/Refresh, collections comprises.
+    // Comptées par appel de fonction, pas par ligne — un ClearCollect (Clear puis N Append) compte pour une seule opération,
+    // les Append ne sont pas comptés. Le nombre d'opérations sur la source d'une galerie depuis la dernière lecture de sa
+    // sélection décide du sort de cette sélection (support.md#galeries : Remove seul ≠ Remove accompagné d'une autre écriture
+    // dans la même action).
+    readonly Dictionary<string, int> _ops = new(StringComparer.Ordinal);
 
     void Written(string atom)
     {
         _writes++;
+        Invalidate(atom);
+    }
+
+    // Suppression/Modification/Refresh d'une table : une écriture de plus sur cette source
+    void Logged(string atom)
+    {
+        _ops[atom] = _ops.GetValueOrDefault(atom) + 1;
+        Written(atom);
+    }
+
+    internal void CollectionOp(string atom)
+    {
+        _ops[atom] = _ops.GetValueOrDefault(atom) + 1;
         Invalidate(atom);
     }
 
@@ -348,7 +367,7 @@ sealed partial class Runtime
         public void Refresh()
         {
             if (store == null) return;
-            runtime.Written(atom);
+            runtime.Logged(atom);
             var record = Type.ToRecord();
             _sourceMutableIndex.Clear();
             foreach (var row in store.Read()) _sourceMutableIndex.Add(DValue<RecordValue>.Of(runtime.Row(source!, row, record)));
@@ -404,7 +423,7 @@ sealed partial class Runtime
 
         public override async Task<DValue<BooleanValue>> RemoveAsync(IEnumerable<FormulaValue> recordsToRemove, bool all, CancellationToken cancel)
         {
-            runtime.Written(atom);
+            runtime.Logged(atom);
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 // Ligne supprimée par sa clé, en cache ou non (requête déléguée) ; absente de la source (déjà supprimée, y
@@ -441,7 +460,7 @@ sealed partial class Runtime
 
         public override async Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
         {
-            runtime.Written(atom);
+            runtime.Logged(atom);
             if (runtime.Reject(source, changeRecord, baseRecord) is { } rejected) return DValue<RecordValue>.Of(rejected);
             if (Key is not { } k) return await base.PatchCoreAsync(baseRecord, changeRecord, cancel);
             // La clé d'une ligne ne change pas (Update d'un record sans clé : clé vide)
@@ -502,7 +521,7 @@ sealed partial class Runtime
 
         public async Task<ErrorValue?> ReplaceFieldAsync(RecordValue row, string field, FormulaValue value)
         {
-            runtime.Written(atom);
+            runtime.Logged(atom);
             if (store != null && await Write(() => store.UpdateAsync(KeyOf(row),
                     runtime.Raw(source!, FormulaValue.NewRecordFromFields(new NamedValue(field, value))))) is { } error)
                 return error;

@@ -363,12 +363,13 @@ public class RecalcTests
         Assert.Equal(40, Labels(scrolled));
         Assert.Equal(150d, await Loaded());
 
-        // Une écriture recharge la galerie (player publié) : le chargement repart de 100 et la fenêtre au début. La sélection
-        // au-delà des lignes chargées est perdue (non relevé) ; dans le premier paquet, elle suit l'enregistrement
+        // Une écriture recharge la galerie non triée (player publié) : le chargement repart de 100 et la fenêtre au début.
+        // La sélection au-delà des lignes chargées retombe sur la première ligne (relevé N10) ; dans le premier paquet, elle
+        // suit l'enregistrement
         await Step(runtime, "Select(galProjets, 150)");
         await Step(runtime, "Patch('Projets pp', galProjets.Selected, {Nom: \"PAG X\"})");
         Assert.Equal(100d, await Loaded());
-        Assert.Equal("", await Selected(runtime, "galProjets"));
+        Assert.Equal("PAG 001", await Selected(runtime, "galProjets"));
 
         await Batches(runtime, () => runtime.ViewportAsync("galProjets", 60, 50));
         Assert.Equal(150d, await Loaded());
@@ -391,41 +392,78 @@ public class RecalcTests
         Assert.Empty(runtime.Inconsistencies);
     }
 
-    // Enregistrement sélectionné disparu : la ligne à la même position (vérifié ; le relevé R7 donnait la première ligne,
-    // voir support.md#galeries) ; dernière ligne supprimée : collection, la nouvelle dernière, table de l'app, plus aucune
-    // sélection
+    // Galerie triée sur une table (Sort) : une écriture ou un Refresh la laisse charger ses lignes et garder son défilement
+    // (pas de recharge à 100, contrairement à une galerie non triée), mais sa sélection est perdue (relevé N10 au player).
+    [Fact]
+    public async Task GalleryPagingSorted()
+    {
+        var runtime = Tables(150);
+        await Batches(runtime, () => runtime.StartAsync());
+        async Task<double> Loaded(string gallery) =>
+            (await runtime.EvalAsync(null, $"CountRows({gallery}.AllItems)", false, null)).ToObject() is double n ? n : -1;
+        // les trois paquets de galTri (triée) sont chargés en défilant jusqu'au bout
+        await Batches(runtime, () => runtime.ViewportAsync("galTri", 130, 50));
+        Assert.Equal(150d, await Loaded("galTri"));
+        await Step(runtime, "Select(galTri, 150)");
+        Assert.Equal("PAG 150", await Selected(runtime, "galTri"));
+        // écriture d'une autre ligne : la galerie triée garde ses 150 lignes, mais perd sa sélection
+        await Step(runtime, "Patch('Projets pp', LookUp('Projets pp', Nom = \"PAG 001\"), {Budget: 1})");
+        Assert.Equal(150d, await Loaded("galTri"));
+        Assert.True((await runtime.EvalAsync(null, "IsBlank(galTri.Selected.Nom)", false, null)).ToObject() is true,
+            "galerie triée : sélection perdue après une écriture");
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
+    // Enregistrement sélectionné disparu (relevés N1 et N10 au player publié) : le sort dépend du nombre d'opérations
+    // d'écriture sur la source dans la même action. Collection : Remove seul (une opération) → la ligne à la même position ;
+    // ClearCollect (une opération) → la position ; Remove accompagné d'une autre écriture (deux opérations) → la première ligne.
+    // Dernière ligne supprimée : collection, la nouvelle dernière.
     [Fact]
     public async Task GallerySelectionGoneCollection()
     {
         var runtime = await Started();
-        await Step(runtime, "ClearCollect(colItems, ForAll(Sequence(5), {Id: Value, Nom: Char(64 + Value)}))");
+        async Task Seed() => await Step(runtime, "ClearCollect(colItems, ForAll(Sequence(5), {Id: Value, Nom: Char(64 + Value)}))");
+        await Seed();
         await Step(runtime, "Navigate(Galeries)");
-        await Step(runtime, "Select(galItems, 2)");
-        Assert.Equal("B", await Selected(runtime, "galItems"));
-        // B sélectionné disparaît et le suivant (C) est renommé dans la même action : la liste triée devient A, D, E, Z ;
-        // la sélection retombe sur la ligne à la même position (cas vérifié avant le relevé R7, qui donnait la première
-        // ligne — contradiction relevée dans support.md#galeries)
-        await Step(runtime, "Remove(colItems, Index(colItems, 1)); Patch(colItems, Index(colItems, 1), {Nom: \"Z\"})");
+        // C (3ᵉ ligne) sélectionné, seul disparaît : la ligne à sa position devient la sélection → D
+        await Step(runtime, "Select(galItems, 3)");
+        Assert.Equal("C", await Selected(runtime, "galItems"));
+        await Step(runtime, "Remove(colItems, LookUp(colItems, Id = 3))");
         Assert.Equal("D", await Selected(runtime, "galItems"));
-        await Step(runtime, "Select(galItems, 4)");
-        await Step(runtime, "Remove(colItems, Index(colItems, 1))"); // Z disparaît : c'était la dernière ligne
-        Assert.Equal("E", await Selected(runtime, "galItems"));
+        // C disparaît et B est renommé Z dans la même action (deux opérations) : première ligne → A
+        await Seed();
+        await Step(runtime, "Select(galItems, 3)");
+        await Step(runtime, "Remove(colItems, LookUp(colItems, Id = 3)); Patch(colItems, LookUp(colItems, Id = 2), {Nom: \"Z\"})");
+        Assert.Equal("A", await Selected(runtime, "galItems"));
+        // ClearCollect avec une ligne insérée avant la sélectionnée : la sélection suit la position, pas l'identité
+        await Seed();
+        await Step(runtime, "Select(galItems, 2)"); // B
+        await Step(runtime, "ClearCollect(colItems, ForAll(Sequence(3), {Id: Value, Nom: \"rel_\" & Text(Value)}))");
+        Assert.Equal("rel_2", await Selected(runtime, "galItems"));
+        // Dernière ligne supprimée : collection, la nouvelle dernière
+        await Seed();
+        await Step(runtime, "Select(galItems, 5)"); // E, la dernière
+        await Step(runtime, "Remove(colItems, LookUp(colItems, Id = 5))");
+        Assert.Equal("D", await Selected(runtime, "galItems"));
         Assert.Empty(runtime.Inconsistencies);
     }
 
+    // Table de l'app : Remove seul du sélectionné → plus aucune sélection, où qu'il soit (milieu comme dernière ligne).
+    // Remove accompagné d'une autre écriture dans la même action → première ligne.
     [Fact]
     public async Task GallerySelectionGoneTable()
     {
-        var runtime = Tables(3);
+        var runtime = Tables(3); // PAG 001, PAG 002, PAG 003 ; galProjets non triée
         await Batches(runtime, () => runtime.StartAsync());
+        // la sélection disparaît en position du milieu : table, plus aucune sélection
         await Step(runtime, "Select(galProjets, 2)");
-        // la sélection disparaît en position du milieu : la ligne à la même position
         await Step(runtime, "Remove('Projets pp', galProjets.Selected)");
-        Assert.Equal("PAG 003", await Selected(runtime, "galProjets"));
-        await Step(runtime, "Select(galProjets, 2)");
-        await Step(runtime, "Remove('Projets pp', galProjets.Selected)"); // dernière ligne : table, plus aucune sélection
         Assert.True((await runtime.EvalAsync(null, "IsBlank(galProjets.Selected.Nom)", false, null)).ToObject() is true,
-            "table : plus aucune sélection");
+            "table, Remove seul : plus aucune sélection");
+        // Remove accompagné d'une autre écriture dans la même action : première ligne (il ne reste que PAG 001)
+        await Step(runtime, "Select(galProjets, 2)"); // PAG 003
+        await Step(runtime, "Remove('Projets pp', galProjets.Selected); Patch('Projets pp', LookUp('Projets pp', Nom = \"PAG 001\"), {Budget: 1})");
+        Assert.Equal("PAG 001", await Selected(runtime, "galProjets"));
         Assert.Empty(runtime.Inconsistencies);
     }
 

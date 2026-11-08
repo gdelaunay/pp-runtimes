@@ -139,13 +139,13 @@ sealed partial class Runtime
 
         public override Task<DValue<RecordValue>> PatchCoreAsync(RecordValue baseRecord, RecordValue changeRecord, CancellationToken cancel)
         {
-            runtime.Invalidate(atom);
+            runtime.CollectionOp(atom);
             return base.PatchCoreAsync(baseRecord, changeRecord, cancel);
         }
 
         public override Task<DValue<BooleanValue>> ClearAsync(CancellationToken cancel)
         {
-            runtime.Invalidate(atom);
+            runtime.CollectionOp(atom);
             return base.ClearAsync(cancel);
         }
 
@@ -164,15 +164,17 @@ sealed partial class Runtime
 
         public override Task<DValue<BooleanValue>> RemoveAsync(IEnumerable<FormulaValue> recordsToRemove, bool all, CancellationToken cancel)
         {
-            runtime.Invalidate(atom);
+            var removed = false;
             foreach (var record in recordsToRemove.OfType<RecordValue>())
             {
                 if (IndexOf(record) < 0)
                     return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError
                         { Kind = ErrorKind.NotFound, Message = "L'enregistrement spécifié est introuvable." })));
-                do _sourceMutableIndex.RemoveAt(IndexOf(record));
+                do { _sourceMutableIndex.RemoveAt(IndexOf(record)); removed = true; }
                 while (all && IndexOf(record) >= 0);
             }
+            // Une écriture en échec (ligne introuvable, rendue plus haut) ne compte pas comme opération
+            if (removed) runtime.CollectionOp(atom);
             return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.New(true)));
         }
 

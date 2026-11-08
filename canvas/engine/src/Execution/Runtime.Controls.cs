@@ -1,5 +1,7 @@
 // Propriétés des contrôles : valeurs calculées (galerie, formulaire, sélection), saisies (SetProperty), formules ; contrôles
 // de saisie (sortie initialisée par une entrée) et listes de choix (sélection dans Items). Comportements relevés dans la doc Microsoft.
+using Microsoft.PowerFx;
+using Microsoft.PowerFx.Syntax;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 using PpCanvas.Typing;
@@ -209,12 +211,13 @@ sealed partial class Runtime
         var table = await ItemsAsync(e);
         var key = "=" + await KeyAsync(e, "Items");
         var paged = Paged(e);
-        if (paged && table != null && !_fresh)
+        if (paged && !Sorted(e) && table != null && !_fresh)
         {
-            // Relevé au player publié : une valeur de Items neuve — écriture, `Refresh` ou requête changée — recharge la
-            // galerie, le chargement repart de 100 et la fenêtre revient au début. La preview de Studio garde le chargement
-            // après une écriture ou un `Refresh` (divergence, support.md#galeries). Hors évaluation complète (_fresh), où
-            // chaque recalcul fabrique une valeur neuve
+            // Relevé au player publié : une valeur de Items neuve — écriture, `Refresh` ou requête changée — recharge une
+            // galerie non triée : le chargement repart de 100 et la fenêtre revient au début. Une galerie triée (Sort) garde
+            // ses lignes et son défilement (relevé N10). La preview de Studio garde le chargement après une écriture ou un
+            // `Refresh` (divergence, support.md#galeries). Hors évaluation complète (_fresh), où chaque recalcul fabrique une
+            // valeur neuve
             if (_items.TryGetValue(key, out var seen) && !ReferenceEquals(seen, table))
             {
                 _loaded.Remove(key);
@@ -251,6 +254,51 @@ sealed partial class Runtime
         var scan = new PurityScan();
         _engine.Parse(text, Options(false)).Root.Accept(scan);
         return _paged[g.Name] = scan.Names.Any(_types.Tables.ContainsKey);
+    }
+
+    // Galerie triée : sa formule d'Items cite un Sort/SortByColumns (peu importe la profondeur). Relevé au player publié : une
+    // galerie triée garde ses lignes et son défilement après une écriture ou un Refresh, une galerie non triée se recharge
+    // (support.md#galeries)
+    readonly Dictionary<string, bool> _sorted = new(StringComparer.Ordinal);
+
+    bool Sorted(Element g)
+    {
+        if (_sorted.TryGetValue(g.Name, out var known)) return known;
+        if (!IsGallery(g) || Formula(g, "Items") is not { } text) return _sorted[g.Name] = false;
+        var scan = new SortScan();
+        _engine.Parse(text, Options(false)).Root.Accept(scan);
+        return _sorted[g.Name] = scan.Sorted;
+    }
+
+    sealed class SortScan : IdentityTexlVisitor
+    {
+        public bool Sorted;
+        public override bool PreVisit(CallNode node)
+        {
+            Sorted |= node.Head.Name.Value is "Sort" or "SortByColumns";
+            return true;
+        }
+    }
+
+    // Atomes des sources (tables de l'app et collections) citées par les Items d'une galerie : le compteur d'opérations
+    // d'écriture de la galerie se lit sur ces atomes (une écriture sur une autre source ne doit pas la recharge)
+    readonly Dictionary<string, string[]> _sourceAtoms = new(StringComparer.Ordinal);
+
+    int OpsFor(Element g)
+    {
+        var atoms = _sourceAtoms.TryGetValue(g.Name, out var known) ? known : SourceAtoms(g);
+        return atoms.Sum(a => _ops.GetValueOrDefault(a));
+    }
+
+    string[] SourceAtoms(Element g)
+    {
+        if (!IsGallery(g) || Formula(g, "Items") is not { } text)
+            return _sourceAtoms[g.Name] = [];
+        var scan = new PurityScan();
+        _engine.Parse(text, Options(false)).Root.Accept(scan);
+        // Nom d'une table du .msapr ou d'une collection/variable globale : atome "v:" + nom (SourceTable et Collection s'enregistrent ainsi)
+        return _sourceAtoms[g.Name] = [.. scan.Names.Where(n => _types.Tables.ContainsKey(n) || _types.Globals.TryLookupSlot(n, out _))
+            .Select(n => "v:" + n).Distinct()];
     }
 
     // Lignes chargées ; la cellule qui les lit dépend de l'atome p:<galerie>
