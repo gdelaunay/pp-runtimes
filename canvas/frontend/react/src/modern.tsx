@@ -73,8 +73,9 @@ export function ModernTextView({ id, read, box }: ViewProps) {
 
 export function ModernTextInputView({ id, name, instance, rows, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const key = cellKey({ instance, control: name, property: 'Default', rows });
-  const remote = textOf(read('Default'));
+  const key = cellKey({ instance, control: name, property: 'Text', rows });
+  // La valeur vivante d'un champ se publie dans `Text` (le moteur dérive de `Default`) ; repli sur `Default`.
+  const remote = textOf(read('Text') ?? read('Default'));
   const disabled = isDisabled(read) || displayMode(read) === 'View';
   const type = word(read('Type')) === 'Password' ? 'password' : 'text';
   const maxLength = num(read('MaxLength')) ?? 0;
@@ -119,7 +120,8 @@ export function ModernTextInputView({ id, name, instance, rows, read, box }: Vie
 export function ModernCheckboxView({ id, read }: ViewProps) {
   const { client } = useRuntime();
   const disabled = isDisabled(read) || displayMode(read) === 'View';
-  const checked = read('Default') === true;
+  // Le moteur publie l'état cochée/décochée dans `Checked` (dérivé de `Default`).
+  const checked = (read('Checked') ?? read('Default')) === true;
   return (
     <div id={id} style={{ display: 'flex', alignItems: 'center', height: '100%' }}>
       <Checkbox
@@ -137,7 +139,7 @@ export function ModernCheckboxView({ id, read }: ViewProps) {
 export function ModernToggleView({ id, read }: ViewProps) {
   const { client } = useRuntime();
   const disabled = isDisabled(read) || displayMode(read) === 'View';
-  const checked = read('Default') === true;
+  const checked = (read('Checked') ?? read('Default')) === true;
   return (
     <div id={id} style={{ display: 'flex', alignItems: 'center', height: '100%' }}>
       <Switch
