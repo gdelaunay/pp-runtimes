@@ -17,16 +17,16 @@ public class LoaderTests
         Assert.Equal(1136d, runtime.Height);
         Assert.True(runtime.MaintainAspectRatio);
         Assert.False(runtime.ShowStatusBar);
-        Assert.Equal(640d, runtime.MinScreenWidth);
-        Assert.Equal([1200d, 1800d, 2400d], runtime.SizeBreakpoints);
+        Assert.Equal(640d, runtime.Screens.MinWidth);
+        Assert.Equal([1200d, 1800d, 2400d], runtime.Screens.SizeBreakpoints);
 
         // App de test en paysage, relevée de Studio : tablette ou web → minima 320, seuils [600, 900, 1200]
         var sharepoint = Fixtures.Load("SharePoint").Layout;
         Assert.False(sharepoint.Responsive);
         Assert.Equal(1366d, sharepoint.Width);
         Assert.Equal(768d, sharepoint.Height);
-        Assert.Equal(320d, sharepoint.MinScreenWidth);
-        Assert.Equal([600d, 900d, 1200d], sharepoint.SizeBreakpoints);
+        Assert.Equal(320d, sharepoint.Screens.MinWidth);
+        Assert.Equal([600d, 900d, 1200d], sharepoint.Screens.SizeBreakpoints);
 
         // Fixture Réactive : DocumentLayoutScaleToFit à false, ratio libre, app pour tablette ou web
         var reactive = Fixtures.Load("Reactive").Layout;
@@ -34,7 +34,7 @@ public class LoaderTests
         Assert.Equal(640d, reactive.Width);
         Assert.Equal(900d, reactive.Height);
         Assert.False(reactive.MaintainAspectRatio);
-        Assert.Equal(320d, reactive.MinScreenHeight);
+        Assert.Equal(320d, reactive.Screens.MinHeight);
     }
 
     // Les minima et seuils du type d'app arrivent dans le modèle comme défauts de l'App, lus par les formules par défaut du
@@ -49,15 +49,24 @@ public class LoaderTests
         Assert.Equal("[300, 500, 640]", Fixtures.Load("Runtime").Element("App").Formulas["SizeBreakpoints"].Text);
     }
 
-    // Médias de l'app : les entrées Resources/Images du .msapr, nommées d'après le fichier sans extension ; une app sans images
-    // n'a aucun média
+    // Médias de l'app : les images de References/Resources.json du .msapr. Fichier local : ses octets, lus à Path (relatif au
+    // dossier msapp, Assets\Images\<guid>.png) ; ressource Uri (SampleImage) : son nom seul. Le nom garde espaces et accents.
+    // Un export sans image ajoutée n'a que SampleImage ; une app sans Resources.json n'a aucun média
     [Fact]
     public void Media()
     {
-        var logo = Assert.Single(Fixtures.Load("Runtime").Media);
-        Assert.Equal("logo", logo.Name);
+        var media = Fixtures.Load("Runtime").Media;
+        Assert.Equal(["SampleImage", "logo", "Mon Logo été"], media.Select(m => m.Name));
+        Assert.NotNull(media[2].Content);
+        var logo = media[1];
         Assert.Equal("image/png", logo.ContentType);
-        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, logo.Content[..4]);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, logo.Content![..4]);
+        Assert.Null(media[0].Content);
+        Assert.Equal("image/svg+xml", media[0].ContentType);
+
+        var sample = Assert.Single(Fixtures.Load("SharePoint").Media);
+        Assert.Equal("SampleImage", sample.Name);
+        Assert.Null(sample.Content);
         Assert.Empty(Fixtures.Load("Reactive").Media);
     }
 

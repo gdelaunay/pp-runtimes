@@ -1,5 +1,6 @@
 // Archive .msapr d'une app (zip écrit par Studio) : sources de données (colonnes, contraintes, défauts ; listes : Loading/Cdp),
-// connecteurs (Loading/Wadl), choix Dataverse, thèmes modernes, layout de l'app (AppLayout), médias (Resources/Images)
+// connecteurs (Loading/Wadl), choix Dataverse, thèmes modernes, layout de l'app (AppLayout), médias (References/Resources.json).
+// Ouverte une fois pour toutes les lectures du chargement.
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -7,25 +8,29 @@ using PpCanvas.Model;
 
 namespace PpCanvas.Loading;
 
-sealed class Msapr(string file)
+sealed class Msapr(ZipArchive zip) : IDisposable
 {
     // Archive du dossier de l'app (premier *.msapr), null s'il n'y en a pas
     public static Msapr? Find(string appDir) =>
-        Directory.EnumerateFiles(appDir, "*.msapr").Order(StringComparer.Ordinal).FirstOrDefault() is { } file ? new Msapr(file) : null;
+        Directory.EnumerateFiles(appDir, "*.msapr").Order(StringComparer.Ordinal).FirstOrDefault() is { } file ? new Msapr(ZipFile.OpenRead(file)) : null;
 
-    // JSON de la première entrée dont le chemin (séparateurs / ou \) se termine par suffix ; null si absente ou illisible
+    public void Dispose() => zip.Dispose();
+
+    // Première entrée dont le chemin (séparateurs / ou \) se termine par suffix
+    ZipArchiveEntry? Entry(string suffix) =>
+        zip.Entries.FirstOrDefault(e => e.FullName.Replace('\\', '/').EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+    // JSON de l'entrée qui se termine par suffix ; null si absente ou illisible
     JsonNode? Read(string suffix)
     {
-        using var zip = ZipFile.OpenRead(file);
-        var entry = zip.Entries.FirstOrDefault(e => e.FullName.Replace('\\', '/').EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
-        if (entry == null) return null;
+        if (Entry(suffix) is not { } entry) return null;
         using var stream = entry.Open();
         try { return JsonNode.Parse(stream); } catch (JsonException) { return null; }
     }
 
     // Layout de l'app (msapp/Properties.json) : DocumentLayoutScaleToFit à true = Fixe ; dimensions de conception ; ratio,
-    // barre de statut et type d'app (DocumentAppType), qui pose les minima d'écran et les seuils de taille. Une clé absente
-    // vaut son défaut d'app neuve.
+    // barre de statut et type d'app (DocumentAppType), qui pose les règles des écrans (ScreenRules). Une clé absente vaut son
+    // défaut d'app neuve.
     public AppLayout Layout()
     {
         var p = Read("Properties.json");
@@ -34,45 +39,44 @@ sealed class Msapr(string file)
             JsonValueKind.True => true, JsonValueKind.False => false, _ => fallback,
         };
         double Size(string name, double fallback) => Number(p?[name]) ?? fallback;
-        var (minWidth, minHeight, breakpoints) = AppLayout.ByAppType(Str(p?["DocumentAppType"]));
         return new AppLayout(
             Responsive: Flag("DocumentLayoutScaleToFit", true) == false,
             Width: Size("DocumentLayoutWidth", AppLayout.Default.Width),
             Height: Size("DocumentLayoutHeight", AppLayout.Default.Height),
             MaintainAspectRatio: Flag("DocumentLayoutMaintainAspectRatio", true),
             ShowStatusBar: Flag("ShowStatusBar", false),
-            MinScreenWidth: minWidth, MinScreenHeight: minHeight, SizeBreakpoints: breakpoints);
+            Screens: ScreenRules.ByAppType(Str(p?["DocumentAppType"])));
     }
 
-    const string ImagesFolder = "Resources/Images/";
-
-    // Médias de l'app : les entrées Resources/Images/* de l'archive. Nom = le nom du fichier sans extension (doc Microsoft,
-    // control-image.md : « set its Image property to the name of the file that you added »), type de contenu d'après l'extension.
-    // Un nom déjà pris (deux fichiers du même nom) : le premier reste, le suivant n'est pas lu.
+    // Médias image de l'app : les entrées de References/Resources.json à Content « Image ». Name : le nom dans les formules ;
+    // ResourceKind « LocalFile » : fichier de l'archive à Path (relatif au dossier msapp, séparateurs \), lu en octets ;
+    // « Uri » (SampleImage, l'image d'exemple du contrôle Image) : nom seul. Fichier absent de l'archive : nom seul aussi.
+    // Type de contenu d'après l'extension de Path.
     public IReadOnlyList<Media> Media()
     {
-        using var zip = ZipFile.OpenRead(file);
         var media = new List<Media>();
-        foreach (var entry in zip.Entries)
+        foreach (var r in Array(Read("References/Resources.json")?["Resources"]))
         {
-            var path = entry.FullName.Replace('\\', '/');
-            var cut = path.LastIndexOf(ImagesFolder, StringComparison.OrdinalIgnoreCase);
-            if (cut < 0) continue;
-            var leaf = path[(cut + ImagesFolder.Length)..];
-            var dot = leaf.LastIndexOf('.');
-            // Sans extension, ou fichier masqué : pas un média
-            if (dot <= 0 || !ContentTypes.TryGetValue(leaf[(dot + 1)..], out var contentType)) continue;
-            var stem = leaf[..dot];
-            if (media.Any(m => string.Equals(m.Name, stem, StringComparison.OrdinalIgnoreCase))) continue;
-            using var stream = entry.Open();
-            using var bytes = new MemoryStream();
-            stream.CopyTo(bytes);
-            media.Add(new Media(stem, contentType, bytes.ToArray()));
+            if (Str(r?["Content"]) != "Image" || Str(r?["Name"]) is not { } name || media.Any(m => m.Name == name)) continue;
+            var path = Str(r?["Path"])?.Replace('\\', '/').TrimStart('/');
+            var file = Str(r?["ResourceKind"]) == "LocalFile" && path != null ? Entry("/" + path) : null;
+            media.Add(new Media(name, ContentType(path), file == null ? null : Bytes(file)));
         }
         return media;
     }
 
-    static readonly IReadOnlyDictionary<string, string> ContentTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    static byte[] Bytes(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        return bytes.ToArray();
+    }
+
+    static string ContentType(string? path) =>
+        ContentTypes.GetValueOrDefault(Path.GetExtension(path ?? "").TrimStart('.'), "application/octet-stream");
+
+    static readonly Dictionary<string, string> ContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["png"] = "image/png", ["jpg"] = "image/jpeg", ["jpeg"] = "image/jpeg", ["gif"] = "image/gif", ["bmp"] = "image/bmp",
         ["webp"] = "image/webp", ["svg"] = "image/svg+xml", ["ico"] = "image/x-icon",

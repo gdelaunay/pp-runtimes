@@ -116,7 +116,7 @@ Screens:
       - imgLogo:
           Control: Image
           Properties:
-            # média nommé de l'app (Resources/Images/logo.png dans Runtime.msapr)
+            # média de l'app (References/Resources.json de Runtime.msapr, fichier Assets/Images/<guid>.png comme dans les exports)
             Image: =logo
             X: =20
             Y: =600
@@ -128,6 +128,23 @@ Screens:
             # une URL passe telle quelle
             Image: ="https://example.com/logo.png"
             X: =140
+            Y: =600
+            Width: =100
+            Height: =100
+      - imgAccent:
+          Control: Image
+          Properties:
+            # nom de média avec espace et accent, entre apostrophes comme l'écrit Studio
+            Image: ='Mon Logo été'
+            X: =380
+            Y: =600
+            Width: =100
+            Height: =100
+      - imgDefaut:
+          Control: Image
+          Properties:
+            # sans Image : le défaut du catalogue, SampleImage (ressource Uri de Studio, sans fichier)
+            X: =260
             Y: =600
             Width: =100
             Height: =100

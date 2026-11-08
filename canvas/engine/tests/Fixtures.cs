@@ -1,6 +1,7 @@
 // Apps de test (fixtures/apps) :
 // - Runtime et Donnees : écrites pour le runtime dans pp-toolkit (contrôles, composants, timers, fonctions canvas ; tables
-//   Dataverse avec données de test) ; Runtime porte un .msapr réduit à son layout (Fixe, 640 × 1136) et un champ à
+//   Dataverse avec données de test) ; Runtime porte un .msapr réduit à son layout (Fixe, 640 × 1136) et à ses
+//   images (logo et « Mon Logo été », fichiers locaux, et SampleImage, au format relevé d'un export Studio), et un champ à
 //   DelayOutput vrai (txtDiffere) ;
 // - Reactive : app en layout Réactif (Reactive.msapr : DocumentLayoutScaleToFit à false), ce qui se rend lit App.Width/Height ;
 // - Carre : app en Fixe carrée (800 × 800), pour Screen.Orientation et Screen.Size à l'égalité de deux seuils ;

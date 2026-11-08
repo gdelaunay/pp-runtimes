@@ -133,7 +133,8 @@ public class RecalcTests
     }
 
     // Image d'une app : le nom d'un média de l'app est publié tel quel sans hôte, et comme l'URL que l'hôte lui donne (le moteur
-    // ne construit pas d'URL, il applique RunContext.MediaUrl) ; une URL passe telle quelle
+    // ne construit pas d'URL, il applique RunContext.MediaUrl) ; une URL passe telle quelle. Le défaut du contrôle Image,
+    // SampleImage, compile (nom déclaré) et, sans fichier à servir, arrive blank avec un hôte
     [Fact]
     public async Task MediaPublished()
     {
@@ -142,11 +143,14 @@ public class RecalcTests
         var brut = await Updates(sansHote, () => sansHote.StartAsync());
         Assert.Equal("logo", brut["imgLogo.Image"]);
         Assert.Equal("https://example.com/logo.png", brut["imgSite.Image"]);
+        Assert.Equal("SampleImage", brut["imgDefaut.Image"]);
 
         var avecHote = new Runtime(app, null, RunContext.Empty with { MediaUrl = name => $"http://localhost:5180/media/{name}" });
         var hosted = await Updates(avecHote, () => avecHote.StartAsync());
         Assert.Equal("http://localhost:5180/media/logo", hosted["imgLogo.Image"]);
+        Assert.Equal("http://localhost:5180/media/Mon Logo été", hosted["imgAccent.Image"]);
         Assert.Equal("https://example.com/logo.png", hosted["imgSite.Image"]);
+        Assert.Equal("", hosted["imgDefaut.Image"]);
     }
 
     // Collect dans une collection lue par une formule nommée, elle-même lue par un libellé ; Reset d'une saisie

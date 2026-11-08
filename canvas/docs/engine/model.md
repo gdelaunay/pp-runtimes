@@ -6,7 +6,7 @@ Représentation d'une app chargée. Aucune logique : `Loading` le produit, tous 
 
 | Fichier | Types |
 |---|---|
-| `Model/CanvasApp.cs` | `CanvasApp`, `Element`, `Formula`, `ComponentFunction`, `Parameter`, `AppLayout`, `Media`, `AppData`, `DataSource`, `Tabular`, `Column` |
+| `Model/CanvasApp.cs` | `CanvasApp`, `Element`, `Formula`, `ComponentFunction`, `Parameter`, `AppLayout`, `ScreenRules`, `Media`, `AppData`, `DataSource`, `Tabular`, `Column` |
 | `Model/Connector.cs` | `Connector`, `Operation`, `OperationParam`, `WadlType` (`WadlScalar`, `WadlArray`, `WadlObject`, `WadlRef`) |
 
 ## Types
@@ -31,9 +31,9 @@ Représentation d'une app chargée. Aucune logique : `Loading` le produit, tous 
 
 **Types de propriété et de colonne** : chaînes du catalogue (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Date`, `Image`, `Enum:<nom>`, `Record`, `Table`…), converties en types Power Fx par `Typing/Types`.
 
-**`AppLayout`** : réglages d'affichage lus de `msapp/Properties.json` — `Responsive`, dimensions de conception `Width`/`Height`, `MaintainAspectRatio`, `ShowStatusBar` et, selon le type d'app (`DocumentAppType`), `MinScreenWidth`/`MinScreenHeight` et `SizeBreakpoints` : le chargeur range ces trois derniers comme défauts de l'App, où les lisent les formules par défaut du catalogue.
+**`AppLayout`** : réglages d'affichage lus de `msapp/Properties.json` — `Responsive`, dimensions de conception `Width`/`Height`, `MaintainAspectRatio`, `ShowStatusBar`, et `Screens` (`ScreenRules`) : selon le type d'app (`DocumentAppType`), `MinWidth`/`MinHeight` et `SizeBreakpoints`, que le chargeur range comme défauts d'`App.MinScreenWidth/Height` et `App.SizeBreakpoints`, où les lisent les formules par défaut du catalogue.
 
-**`Media`** (un média de l'app) : `Name` (dans les formules : le nom du fichier sans extension), `ContentType`, `Content` (octets). Le moteur ne produit aucune URL : l'hôte sert les octets et donne une URL au nom (`Hosting/DevServer`, `RunContext.MediaUrl`).
+**`Media`** (un média de l'app) : `Name` (dans les formules, d'après `References/Resources.json`), `ContentType`, `Content` (octets ; null pour une ressource sans fichier, comme `SampleImage`). Le moteur ne produit aucune URL : l'hôte sert les octets et donne une URL au nom (`Hosting/DevServer`, `RunContext.MediaUrl`).
 
 **`AppData`** : `Sources`, `Connectors`, `OptionSets` (nom → libellés), `OptionValues` (nom → valeur → libellé), `BooleanOptionSets` (choix Oui/Non), `Themes` (noms des thèmes modernes).
 

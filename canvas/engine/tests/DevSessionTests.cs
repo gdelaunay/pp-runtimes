@@ -109,19 +109,24 @@ public class DevSessionTests
         ui.Start();
         var start = await ui.NextAsync();
         Assert.Equal("http://localhost:5180/media/logo", start["props"]!["imgLogo.Image"]!.GetValue<string>());
+        // Nom encodé dans l'URL (espace, accent)
+        Assert.Equal("http://localhost:5180/media/Mon%20Logo%20%C3%A9t%C3%A9", start["props"]!["imgAccent.Image"]!.GetValue<string>());
         // Une URL qui n'est pas un média de l'app passe telle quelle
         Assert.Equal("https://example.com/logo.png", start["props"]!["imgSite.Image"]!.GetValue<string>());
     }
 
-    // Médias : GET /media/<nom> sert les octets de l'archive, par nom insensible à la casse et avec son type de contenu ;
-    // un nom inconnu n'a rien
+    // Médias : GET /media/<nom> sert les octets de l'archive avec leur type de contenu, par nom exact (sensible à la casse comme
+    // les formules) ; un nom inconnu, ou un média sans fichier (SampleImage), n'a rien
     [Fact]
     public void MediaServed()
     {
         var app = Fixtures.Load("Runtime");
-        var logo = app.Media.Single();
-        Assert.Equal(logo.Content, DevServer.Find(app, "LOGO")?.Content);
-        Assert.Equal("image/png", DevServer.Find(app, "logo")?.ContentType);
+        var logo = DevServer.Find(app, "logo");
+        Assert.Equal("image/png", logo?.ContentType);
+        Assert.Equal(app.Media.Single(m => m.Name == "logo").Content, logo?.Content);
+        Assert.Null(DevServer.Find(app, "LOGO"));
+        Assert.Null(DevServer.Find(app, "SampleImage"));
+        Assert.NotNull(DevServer.Find(app, "Mon Logo été"));
         Assert.Null(DevServer.Find(app, "absent"));
     }
 

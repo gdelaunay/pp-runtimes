@@ -81,7 +81,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | date / date-heure / heure | `"yyyy-MM-dd"` / ISO 8601 / `"hh:mm:ss"` |
 | enum, choix | sa valeur (`"Left"`, `"Edit"`) |
 | contrôle, écran | son nom |
-| image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<nom>` en dev) ; sans hôte, son nom |
+| image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<nom>` en dev), `null` pour un média sans fichier (`SampleImage`) ; sans hôte, son nom |
 | record / table | objet / tableau (profondeur 3) |
 
 Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire, `App.Theme`), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null` (dont les tailles d'écran, voir [Limites actuelles](#limites-actuelles)).

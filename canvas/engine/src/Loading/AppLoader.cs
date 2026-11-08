@@ -59,10 +59,10 @@ sealed class AppLoader
 
         var editorState = files.FirstOrDefault(f => f.File.EndsWith("_EditorState.pa.yaml", StringComparison.OrdinalIgnoreCase)).Root;
         var screens = loader._elements.Where(e => e.Kind == ElementKind.Screen).Select(e => e.Name).ToList();
-        var msapr = Msapr.Find(appDir);
+        using var msapr = Msapr.Find(appDir);
         var layout = msapr?.Layout() ?? AppLayout.Default;
         if (!loader._elements.Any(e => e.Kind == ElementKind.App)) loader.App(null, loader._catalog.App);
-        loader.ApplyAppDefaults(layout);
+        loader.ApplyAppDefaults(layout.Screens);
         return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), msapr?.Data() ?? AppData.Empty, loader._catalog.Enums(),
             layout, msapr?.Media() ?? []);
     }
@@ -70,16 +70,15 @@ sealed class AppLoader
     // Les règles que Studio pose selon le type de l'app (minima d'écran, seuils de taille) deviennent des défauts de l'App :
     // les formules par défaut du catalogue les lisent (Screen.Width = Max(App.Width, App.MinScreenWidth), Screen.Size…).
     // Une formule que l'app pose elle-même sur ces propriétés l'emporte (Execution.Runtime.Formula).
-    void ApplyAppDefaults(AppLayout layout)
+    void ApplyAppDefaults(ScreenRules rules)
     {
         var index = _elements.FindIndex(e => e.Kind == ElementKind.App);
-        if (index < 0) return;
         var app = _elements[index];
         var defaults = new Dictionary<string, string>(app.Defaults, StringComparer.Ordinal)
         {
-            ["MinScreenWidth"] = Number(layout.MinScreenWidth),
-            ["MinScreenHeight"] = Number(layout.MinScreenHeight),
-            ["SizeBreakpoints"] = "[" + string.Join(", ", layout.SizeBreakpoints.Select(Number)) + "]",
+            ["MinScreenWidth"] = Number(rules.MinWidth),
+            ["MinScreenHeight"] = Number(rules.MinHeight),
+            ["SizeBreakpoints"] = "[" + string.Join(", ", rules.SizeBreakpoints.Select(Number)) + "]",
         };
         _elements[index] = app with { Defaults = defaults };
     }

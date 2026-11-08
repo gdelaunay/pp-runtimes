@@ -17,8 +17,7 @@ Note de travail, à supprimer quand elle est vide. Elle liste tout ce que le run
 | 7 | Sélection après suppression : même position ou ligne suivante | Studio | rien, une règle en place |
 | 8 | Pagination d'une galerie sur SharePoint, et après un changement d'`Items` | Studio | rien, 100 par 100 en place |
 | 9 | Champs de base d'une ligne recréée | Studio | rien |
-| 10 | Médias d'une app réelle : nom des entrées sous `Resources/Images`, rôle de `References/Resources.json` | Studio, export | nom d'un média dans les formules |
-| 11 | Upsert Dataverse, et `Patch` / `Remove` introuvable sur un connecteur tabulaire | en direct | rien, à confirmer |
+| 10 | Upsert Dataverse, et `Patch` / `Remove` introuvable sur un connecteur tabulaire | en direct | rien, à confirmer |
 
 Le look détaillé des classiques (couleurs, tailles par défaut, pointillés `Dashed` / `Dotted`, états `Hover*` / `Pressed*` / `Focused*`) n'est pas listé ici : c'est l'étape 4.6 de la ROADMAP, relevé contrôle par contrôle.
 
@@ -89,16 +88,9 @@ Le look détaillé des classiques (couleurs, tailles par défaut, pointillés `D
 - **Relevé** : une ligne lue dans une variable, supprimée, puis `Patch(T, variable, {Colonne: …})`. Lire la ligne recréée dans Studio, colonne par colonne.
 - **Ça change** : le `Patch` d'une ligne recréée (`Runtime.Data.cs`, `canvas/docs/engine/tables.md`), son test, et la ligne « Non relevé dans Studio » de `support.md#tables`.
 
-### 10. Médias d'une app réelle
-
-- **Question** : sous quel nom Studio range-t-il un média dans l'archive — le nom d'origine (`Resources/Images/logo.png`) ou un identifiant ? Que décrit `References/Resources.json` ? Une formule cite-t-elle le nom du fichier sans extension, avec, ou transformé (espaces, accents, casse) ?
-- **Aujourd'hui** : `Msapr.Media()` lit les entrées sous `Resources/Images/` et nomme chacune d'après le fichier sans extension (doc Microsoft, contrôle Image) ; `References/Resources.json` n'est pas lu. La seule image de test du dépôt (`logo.png` dans `Runtime.msapr`) est écrite à la main, comme le `Properties.json` de cette fixture.
-- **Relevé** : dans Studio, ajouter trois médias d'un coup — un nom simple (`logo.png`), un nom avec espace et accent (`Mon Logo été.png`), un nom déjà pris par un contrôle ; publier, `pp pull`, et regarder l'archive (chemins des entrées, `References/Resources.json`) puis la formule que propose le contrôle Image pour chacun.
-- **Ça change** : `Msapr.Media()` (source du nom), `Runtime.Controls.Media` (valeur ↔ média), `LoaderTests.Media`, « Images de l'app » dans À combler de la ROADMAP.
-
 ## En direct
 
-### 11. Upsert Dataverse, et `Patch` / `Remove` introuvable sur un connecteur tabulaire
+### 10. Upsert Dataverse, et `Patch` / `Remove` introuvable sur un connecteur tabulaire
 
 - **Question** : Dataverse accepte-t-il le `PATCH` sans `If-Match` d'une ligne absente (création avec sa clé), et le `DELETE …/$ref` d'un lookup déjà vide sur une ligne recréée ? Sur un connecteur tabulaire, que renvoie le service pour un `Patch` ou un `Remove` de ligne introuvable ?
 - **Aujourd'hui** : upsert supposé (`DataverseStore.cs`), 404 du `$ref` ignoré ; sur un connecteur tabulaire, l'erreur du service est rendue telle quelle.

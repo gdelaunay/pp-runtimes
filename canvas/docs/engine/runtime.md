@@ -34,7 +34,7 @@ Réglages d'une exécution, fournis par [testing](testing.md) ou `Program` :
 | `Params` | valeurs de `Param(nom)` |
 | `Store` | `Func<DataSource, ITableStore?>` : source des lignes ; absente, ou `null` pour une table : `MemoryStore` sur `Data` |
 | `Connectors` | `IConnectorService` ; absent : `SimulatedConnectors.Empty` (tout appel en erreur) |
-| `MediaUrl` | URL d'un média de l'app pour l'UI (une valeur d'`Image` qui nomme un média) ; absente : le nom reste le nom |
+| `MediaUrl` | URL d'un média de l'app pour l'UI (une valeur d'`Image` qui nomme un média qui a des octets ; sans octets, blank) ; absente : le nom reste le nom |
 
 ## État
 
@@ -70,7 +70,7 @@ Réinitialisé par `Reset()` (à chaque cas de test) : valeurs en cache, `_globa
 8. sortie d'un contrôle de saisie → formule de l'entrée qui l'initialise (`Inputs`)
 9. vide
 
-Le résultat passe par `Coerce` : valeur simple → texte, record et table ramenés aux colonnes du type (`Conform` : nom, sinon nom d'affichage ; champs absents vides). Une valeur d'une propriété de type `Image` qui nomme un média de l'app est ensuite remplacée par l'URL que l'hôte lui donne (`RunContext.MediaUrl`) : le moteur ne construit aucune URL.
+Le résultat passe par `Coerce` : valeur simple → texte, record et table ramenés aux colonnes du type (`Conform` : nom, sinon nom d'affichage ; champs absents vides). Une valeur d'une propriété de type `Image` qui nomme un média de l'app est ensuite remplacée par l'URL que l'hôte lui donne (`RunContext.MediaUrl`), ou par blank si le média n'a pas de fichier : le moteur ne construit aucune URL.
 
 ## Réactivité
 

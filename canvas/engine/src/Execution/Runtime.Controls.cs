@@ -55,11 +55,12 @@ sealed partial class Runtime
         return Media(await CellAsync(key, type, ScopedRows(e, property), () => ComputePropertyAsync(e, property, type, key)), type);
     }
 
-    // Image d'une app : le nom d'un média de l'app devient l'URL que lui donne l'hôte (RunContext.MediaUrl) ; une URL ou une
-    // data URI reste telle quelle, et sans hôte le nom est publié tel quel
+    // Image d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
+    // média sans fichier (SampleImage) ; une URL ou une data URI reste telle quelle, et sans hôte le nom est publié tel quel.
+    // Les noms sont déclarés en texte (Typing/AppTypes) : un texte égal au nom d'un média, d'où qu'il vienne, est pris pour lui
     FormulaValue Media(FormulaValue value, FormulaType type) =>
-        type == Types.Image && value is StringValue text && _context.MediaUrl is { } url && _media.ContainsKey(text.Value)
-            ? FormulaValue.New(url(text.Value)) : value;
+        type == Types.Image && value is StringValue text && _context.MediaUrl is { } url && _media.TryGetValue(text.Value, out var media)
+            ? media.Content != null ? FormulaValue.New(url(media.Name)) : FormulaValue.NewBlank(type) : value;
 
     // Calculée (composant, timer, écran courant, galerie, formulaire, carte, sélection), sinon valeur saisie, formule, entrée
     // qui l'initialise, défaut du catalogue

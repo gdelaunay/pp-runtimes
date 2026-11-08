@@ -24,7 +24,7 @@ static class DevServer
         web.UseWebSockets();
         web.MapGet("/", () => "pp-canvas dev : WebSocket sur /ws");
         web.MapGet("/media/{name}", (string name) => Find(app, name) is { } media
-            ? Results.File(media.Content, media.ContentType) : Results.NotFound());
+            ? Results.File(media.Content!, media.ContentType) : Results.NotFound());
         web.Map("/ws", async http =>
         {
             if (!http.WebSockets.IsWebSocketRequest)
@@ -42,9 +42,9 @@ static class DevServer
     // URL d'un média sur ce serveur : le chemin que sert GET /media/<nom> (nom encodé)
     public static string MediaUrl(int port, string name) => $"http://localhost:{port}/media/{Uri.EscapeDataString(name)}";
 
-    // Média servi par GET /media/<nom> : par nom, insensible à la casse ; null : inconnu (404)
+    // Média servi par GET /media/<nom> : par nom exact, avec ses octets ; null : inconnu ou sans fichier (404)
     public static Media? Find(CanvasApp app, string name) =>
-        app.Media.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
+        app.Media.FirstOrDefault(m => m.Name == name && m.Content != null);
 
     // Messages de l'UI reçus pendant que la session les traite ; fin à la fermeture du WebSocket
     static async Task ServeAsync(WebSocket socket, CanvasApp app, RunContext context, CancellationToken aborted)
