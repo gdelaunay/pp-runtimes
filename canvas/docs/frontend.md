@@ -19,7 +19,7 @@ vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change /
 | Module | Fichiers | Doc |
 |---|---|---|
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
-| Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `icons.ts` | [rendering](frontend/rendering.md) |
+| Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `icons.ts`, `input.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 

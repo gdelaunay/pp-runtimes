@@ -1,7 +1,8 @@
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
+import { keystrokes } from './input';
 import { isError, type Value } from './protocol';
 import { useRuntime, useStatus } from './runtime';
 import { bool, boxStyle, chromeStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from './style';
@@ -107,14 +108,27 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const sent = useRef(0);
   const ack = useStatus((s) => s.ack);
+  const screen = useStatus((s) => s.screen);
   useEffect(() => {
     if (ack >= sent.current) setDraft(null);
   }, [ack]);
 
+  const delay = bool(read('DelayOutput')) ? 500 : 0; // règle DelayOutput du classique ; TriggerOutput (moderne) viendra
+  // avec les contrôles modernes
+  const keys = useMemo(() => keystrokes(delay, (value) => (sent.current = client.input(key, value))), [delay, key, client]);
+  useEffect(() => () => keys.stop(), [keys]);
+
+  // Reconnexion ou nouvel écran : le runtime repart de zéro et n'a plus rien en attente de réponse ;
+  // le brouillon d'avant serait collé jusqu'à la prochaine ack
+  useEffect(() => {
+    setDraft(null);
+    sent.current = 0;
+  }, [screen]);
+
   const value = draft ?? remote;
   const send = (next: string) => {
     setDraft(next);
-    sent.current = client.input(key, next);
+    keys.type(next);
   };
 
   const style: CSSProperties = {
@@ -126,6 +140,7 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
   };
 
   const commit = () => {
+    keys.flush(); // la valeur doit être chez le moteur quand OnChange part
     sent.current = client.change(id);
   };
 
@@ -175,9 +190,15 @@ export function IconView({ id, read, box }: ViewProps) {
   const name = word(read('Icon'));
   const Icon = (name && CLASSIC_ICONS[name]) || null;
   const rotation = num(read('Rotation')) ?? 0;
+  const padding = paddingStyle(read);
+  // Les icônes Fluent importées sont de taille fixe (20 px) : la taille se pose sur le svg, dans la
+  // boîte du contrôle moins ses marges
+  const room = (axis: 'Width' | 'Height', side1: 'PaddingLeft' | 'PaddingTop', side2: 'PaddingRight' | 'PaddingBottom') =>
+    (num(read(axis)) ?? 0) - (num(read(side1)) ?? 0) - (num(read(side2)) ?? 0);
+  const size = Math.max(0, Math.min(room('Width', 'PaddingLeft', 'PaddingRight'), room('Height', 'PaddingTop', 'PaddingBottom')));
   const style: CSSProperties = {
     ...box,
-    ...paddingStyle(read),
+    ...padding,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -187,5 +208,5 @@ export function IconView({ id, read, box }: ViewProps) {
     overflow: 'hidden',
   };
   // Sans correspondance dans `icons.ts`, le nom s'affiche : ce qui reste à cartographier est visible.
-  return <div id={id} style={style}>{Icon ? <Icon /> : name ? name : textOf(read('Icon'))}</div>;
+  return <div id={id} style={style}>{Icon ? <Icon style={{ width: size, height: size }} /> : name ? name : textOf(read('Icon'))}</div>;
 }

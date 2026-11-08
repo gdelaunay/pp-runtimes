@@ -67,7 +67,7 @@ describe('montage dans le DOM', () => {
     socket.emit(START);
 
     const seen = (text: string) => root.innerHTML.includes(text);
-    const field = () => root.querySelector('input[type="text"]') as HTMLInputElement; // les champs du chrome sont en number
+    const field = () => document.getElementById('txtNom') as HTMLInputElement; // le chrome a ses propres champs, et txtDiffere est un autre texte
     await until('écran rendu', () => seen('Tâches (2)'));
     expect(field().value).toBe('Nouvelle');
     expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
@@ -117,6 +117,24 @@ describe('montage dans le DOM', () => {
     // Une entrée changée par l'app (ici `Reset`, publié sur l'ack du clic) remplace la saisie.
     socket.emit({ ack: 4, busy: false, props: { 'txtNom.Text': '' } });
     await until('saisie remplacée', () => field().value === '');
+
+    // Saisie différée (DelayOutput vrai) : rien ne part pendant la frappe, la valeur part avant le change.
+    const delayed = document.getElementById('txtDiffere') as HTMLInputElement;
+    expect(delayed.placeholder).toBe('saisie différée');
+    typeInto(delayed, 'Alph');
+    await wait();
+    expect(socket.sent.filter((message) => 'input' in message)).toHaveLength(1); // seulement celle de txtNom
+    delayed.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await until('différée puis change', () => socket.sent.filter((message) => 'change' in message).length === 2);
+    expect(socket.sent[3]).toEqual({ seq: 4, input: 'txtDiffere.Text', value: 'Alph' });
+    expect(socket.sent[4]).toEqual({ seq: 5, change: 'txtDiffere' });
+
+    // Reconnexion : le runtime renvoie tout l'écran, le brouillon en vol est abandonné (plus de réponse attendue).
+    typeInto(field(), 'en vol');
+    await until('frappe envoyée', () => socket.sent.some((message) => message.seq === 6));
+    expect(field().value).toBe('en vol');
+    socket.emit({ ...START, ack: 0 });
+    await until('brouillon abandonné', () => field().value === 'Nouvelle');
 
     // En Réactif, la taille de la sous-fenêtre est rapportée au moteur (après le délai du glisser) ; elle part des
     // dimensions de conception reçues, pas d'une taille d'avant.

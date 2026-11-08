@@ -203,10 +203,10 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `Classic/Button` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `Align`, `Tooltip` ; clic → `select` | `HoverFill`, `PressedFill` et autres états non rendus |
 | `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | états `Hover*`/`Pressed*`/`Focused*` non rendus |
 | `Rectangle` | fond et bordure | états `Hover*`/`Pressed*`/`Focused*` non rendus |
-| `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, à taille fixe (elle ne suit ni `Width`/`Height` ni `Size`) ; les autres s'affichent par leur nom |
+| `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, réduit à la taille de la boîte moins les marges ; les autres s'affichent par leur nom |
 
 - **Texte** : `Color`, `Font`, `Size`, `FontWeight` (`Lighter`, `Normal`, `Semibold`, `Bold`), `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
-- **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None` ou plein ; pointillés non rendus), `Radius*`.
+- **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None`, `Solid`, `Dashed`, `Dotted`), `Radius*`.
 - **`DisplayMode`** : `Disabled` : couleurs `Disabled*`, contrôle inerte ; `View` : inerte, opacité réduite (approché, pas relevé).
 - **États de survol et d'appui** : `HoverFill`, `HoverColor`, `HoverBorderColor`, `PressedFill`, `FocusedBorderColor`, `FocusedBorderThickness`… sont publiés par le moteur et rendus par aucun classique, pas seulement le bouton.
 - **Clavier et accessible** : `TabIndex` publié, exploitation nulle part — ni tabulation, ni raccourcis, ni ordre de focus. `AccessibleLabel` des contrôles n'est posé sur aucun élément ; le nom accessible d'un contrôle vient de son texte affiché. À prendre avec l'interaction ([ROADMAP](../ROADMAP.md), étape 4.3).
@@ -219,8 +219,8 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 ### Interaction
 
 - **Clic** : `select` de la cible ; aucun effet avant la réponse du runtime.
-- **Saisie** : un `input` par frappe ; `change` à la sortie du champ et à Entrée (champ d'une ligne). Le champ garde sa valeur locale tant qu'une réponse ne couvre pas son dernier envoi ; une valeur changée par l'app (`Reset`, `Default`) la remplace ensuite.
-- Limites : `DelayOutput` et `TriggerOutput` ignorés ([protocole](protocol.md#ce-que-lui-doit-faire)) ; après une reconnexion, un champ peut garder sa valeur locale jusqu'à la réponse suivante ; `pick` et `viewport` existent dans le client, sans contrôle qui les envoie.
+- **Saisie** : `input` à chaque frappe, ou après une pause de 0,5 s quand `DelayOutput` est vrai (la valeur en attente part avant le `change`) ; `change` à la sortie du champ et à Entrée (champ d'une ligne). Le champ garde sa valeur locale tant qu'une réponse ne couvre pas son dernier envoi ; une valeur changée par l'app (`Reset`, `Default`) la remplace ensuite. Le brouillon est abandonné quand le runtime renvoie un écran (reconnexion : plus rien n'attend de réponse).
+- Limites : `TriggerOutput` (contrôles modernes) pas encore appliqué ([protocole](protocol.md#ce-que-lui-doit-faire)) ; `pick` et `viewport` existent dans le client, sans contrôle qui les envoie.
 
 ### Connexion
 

@@ -53,6 +53,8 @@ describe('styles venus des propriétés publiées', () => {
 
     expect(chromeStyle(read({ BorderThickness: 0 })).borderStyle).toBe('hidden');
     expect(chromeStyle(read({ BorderStyle: 'None', BorderThickness: 3 })).borderStyle).toBe('hidden');
+    expect(chromeStyle(read({ BorderStyle: 'Dashed', BorderThickness: 3 })).borderStyle).toBe('dashed');
+    expect(chromeStyle(read({ BorderStyle: 'Dotted', BorderThickness: 3 })).borderStyle).toBe('dotted');
   });
 
   it('bornes et enums', () => {

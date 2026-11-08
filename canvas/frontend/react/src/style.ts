@@ -30,6 +30,7 @@ export type Read = (property: string) => Value | undefined;
 const WEIGHTS: Record<string, CSSProperties['fontWeight']> = { Lighter: '300', Normal: '400', Semibold: '600', Bold: '700' };
 const ALIGN: Record<string, CSSProperties['textAlign']> = { Left: 'left', Center: 'center', Right: 'right' };
 const VALIGN: Record<string, CSSProperties['alignItems']> = { Top: 'flex-start', Middle: 'center', Bottom: 'flex-end' };
+const BORDER: Record<string, CSSProperties['borderStyle']> = { None: 'hidden', Solid: 'solid', Dashed: 'dashed', Dotted: 'dotted' };
 
 export const displayMode = (read: Read) => word(read('DisplayMode')) ?? 'Edit';
 export const isDisabled = (read: Read) => displayMode(read) === 'Disabled';
@@ -65,7 +66,7 @@ export function boxStyle(read: Read, fill?: string): CSSProperties {
   return {
     background: tone(read, 'Fill', 'DisabledFill') ?? fill,
     borderColor: tone(read, 'BorderColor', 'DisabledBorderColor'),
-    borderStyle: word(read('BorderStyle')) === 'None' || thickness === 0 ? 'hidden' : 'solid',
+    borderStyle: thickness === 0 ? 'hidden' : (BORDER[word(read('BorderStyle')) ?? 'Solid'] ?? 'solid'),
     borderWidth: thickness,
     borderTopLeftRadius: num(read('RadiusTopLeft')),
     borderTopRightRadius: num(read('RadiusTopRight')),

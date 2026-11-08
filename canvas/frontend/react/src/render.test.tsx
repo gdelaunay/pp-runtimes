@@ -80,6 +80,16 @@ describe('projection d un lot du runtime', () => {
     expect(html()).toContain('CameraAperture');
   });
 
+  it('icône : à la taille de sa boîte, pas à sa taille de dessin', () => {
+    const svg = /<svg[^>]*>/.exec(html())?.[0] ?? '';
+    expect(svg).toContain('width:40px'); // icoNom fait 40 × 40, marges à 0
+    expect(svg).toContain('height:40px');
+  });
+
+  it('saisie différée : le champ est rendu avec son indication', () => {
+    expect(html()).toContain('placeholder="saisie différée"');
+  });
+
   it('écran sans Fill publié : fond blanc', () => {
     expect(html()).toContain('background:#ffffff');
   });

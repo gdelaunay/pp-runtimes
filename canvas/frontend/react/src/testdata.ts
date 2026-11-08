@@ -13,6 +13,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'galItems', control: 'Gallery', parent: 'Accueil', component: null },
   { name: 'cmpA', control: 'CanvasComponent', parent: 'Accueil', component: 'cmpCompteur' },
   { name: 'icoNom', control: 'Classic/Icon', parent: 'Accueil', component: null },
+  { name: 'txtDiffere', control: 'Classic/TextInput', parent: 'Accueil', component: null },
 ];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
@@ -83,6 +84,22 @@ export const PROPS: Record<string, unknown> = {
   'icoNom.Color': '#0e4775ff',
   'icoNom.Rotation': 0,
   'icoNom.Visible': true,
+  // saisie à DelayOutput vrai : le rythme d'envoi est une règle du front, pas du moteur
+  ...geometry('txtDiffere', 20, 530, 600, 50),
+  'txtDiffere.Text': '',
+  'txtDiffere.Default': '',
+  'txtDiffere.DelayOutput': true,
+  'txtDiffere.HintText': 'saisie différée',
+  'txtDiffere.Mode': 'SingleLine',
+  'txtDiffere.DisplayMode': 'Edit',
+  'txtDiffere.Visible': true,
+  'txtDiffere.Fill': '#ffffffff',
+  'txtDiffere.Color': '#000000ff',
+  'txtDiffere.BorderColor': '#0c3b5eff',
+  'txtDiffere.BorderThickness': 2,
+  'txtDiffere.BorderStyle': 'Solid',
+  'txtDiffere.Font': 'Segoe UI',
+  'txtDiffere.Size': 21,
 };
 
 export const START: Batch = {

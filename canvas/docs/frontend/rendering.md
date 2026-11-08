@@ -10,6 +10,7 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 | `src/controls.tsx` | vues : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView` |
 | `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle` |
 | `src/icons.ts` | `CLASSIC_ICONS` : valeur de `Classic/Icon` → icône Fluent |
+| `src/input.ts` | `keystrokes` : rythme d'envoi de la saisie (immédiat ou après pause) |
 | `src/index.css` | repère sans marge, `box-sizing`, police héritée par les champs |
 
 ## Arbre
@@ -26,8 +27,8 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (valeur d'une propriété du contrôle), `box` (position), `children` (enfants rendus).
 
 - Les classiques n'ont besoin ni de Fluent ni du catalogue : propriétés résolues par le moteur, appliquées en style inline.
-- Événements : `client.select(id)` au clic ; saisie : `client.input(clé de Text, valeur)` à chaque frappe, `client.change(id)` à la sortie et à Entrée.
-- Valeur locale d'un champ (`TextView`) : posée à la frappe, tombée quand l'`ack` reçu atteint le dernier `seq` envoyé par le champ ; d'ici là, la valeur publiée est ignorée.
+- Événements : `client.select(id)` au clic ; saisie par `keystrokes` : `input` à chaque frappe, ou après 0,5 s sans frappe quand `DelayOutput` est vrai, la valeur en attente partant avant le `client.change(id)` de la sortie du champ et d'Entrée.
+- Valeur locale d'un champ (`TextView`) : posée à la frappe, tombée quand l'`ack` reçu atteint le dernier `seq` envoyé par le champ ; d'ici là, la valeur publiée est ignorée. Abandonnée quand l'écran publié change (reconnexion : le moteur n'attend plus de réponse).
 - `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
 
 ## Style
