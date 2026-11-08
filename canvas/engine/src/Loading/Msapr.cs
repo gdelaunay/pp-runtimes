@@ -93,13 +93,13 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         var booleanSets = new HashSet<string>(StringComparer.Ordinal);
 
         // Thèmes modernes (App.Theme) : chaque entrée de References/ModernThemes.json avec, pour un thème personnalisé,
-        // la clé de sa rampe, sa torsion, son dynamisme, le verrou de sa couleur principale et sa police
+        // la clé de sa rampe, sa torsion, son dynamisme, le verrou de sa couleur principale, sa police et ses teintes
+        // retouchées à la main (ColorOverrides : tableau de 16 cases, vide ou hex)
         var themes = Array(Read("References/ModernThemes.json")?["Themes"]).OfType<JsonObject>()
-            .Select(t => Str(t["EntityName"]) is { Length: > 0 } name
-                ? new ModernTheme(name, Key: Str(t["BasePaletteColor"]), HueTorsion: Number(t["HueTorsion"]) ?? 0,
-                    Vibrancy: Number(t["Vibrancy"]) ?? 0, Font: Str(t["Font"]),
-                    PrimaryLocked: t["ThemePrimaryColorLocked"]?.GetValueKind() == JsonValueKind.True)
-                : null)
+            .Select(t => Str(t["EntityName"]) is { Length: > 0 } name ? new ModernTheme(name,
+                Key: Str(t["BasePaletteColor"]), HueTorsion: Number(t["HueTorsion"]) ?? 0, Vibrancy: Number(t["Vibrancy"]) ?? 0,
+                Font: Str(t["Font"]), PrimaryLocked: t["ThemePrimaryColorLocked"]?.GetValueKind() == JsonValueKind.True,
+                Overrides: Overrides(t["ColorOverrides"])) : null)
             .OfType<ModernTheme>().ToList();
 
         var all = Array(Read("References/DataSources.json")?["DataSources"]).OfType<JsonObject>().ToList();
@@ -182,6 +182,18 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         }
         return new AppData(sources, connectors, optionSets, optionValues, booleanSets, themes);
     }
+
+    // Teintes retouchées d'un thème, alignées sur les indices de la rampe (10…160) ; null si l'entrée n'en porte pas.
+    // Une case vide vaut null (la teinte vient du calcul), une case mal formée aussi plutôt que de publier n'importe quoi.
+    static IReadOnlyList<string?>? Overrides(JsonNode? node)
+    {
+        if (node is not JsonArray array) return null;
+        return array.Select(v => Hex(Str(v))).ToList();
+    }
+
+    // Hex d'une case d'override : « #rrggbb » ou « rrggbb » en minuscules, null sinon
+    internal static string? Hex(string? value) =>
+        value is { Length: > 0 } v && (v = v.Trim().TrimStart('#')).Length == 6 && v.All(Uri.IsHexDigit) ? v.ToLowerInvariant() : null;
 
     // Valeur par défaut (Defaults) : booléen, choix en libellé (DefaultFormValue -1 : aucune)
     static object? DefaultValue(JsonObject a, Column column, Dictionary<string, IReadOnlyDictionary<string, string>> optionValues)

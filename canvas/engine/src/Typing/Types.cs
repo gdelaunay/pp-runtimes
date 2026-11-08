@@ -64,9 +64,7 @@ static class Types
 
     public static RecordValue ThemeValue(ModernTheme theme)
     {
-        var ramp = theme.Key is null ? BrandPalette.Default
-            : theme.PrimaryLocked ? BrandPalette.Locked(theme.Key)
-            : BrandPalette.Brand(theme.Key, theme.HueTorsion, theme.Vibrancy);
+        var ramp = BrandPalette.Ramp(theme);
         // Le texte sur Primary (l'indice 80 de la rampe) est blanc ou noir selon le contraste, et s'ajoute aux 16 teintes
         var colors = ThemeSlots.Zip([.. ramp, BrandPalette.Foreground(ramp[7])],
             (slot, hex) => new NamedValue(slot, FormulaValue.New(System.Drawing.Color.FromArgb(Convert.ToInt32("ff" + hex, 16)))));

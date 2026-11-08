@@ -10,6 +10,7 @@
 // reference/hue-snapping.json : hueToSnappingPointsMap de colors/hueMap.ts (360 triplets, table générée par Fluent).
 using System.Globalization;
 using System.Text.Json;
+using PpCanvas.Model;
 
 namespace PpCanvas.Typing;
 
@@ -22,7 +23,20 @@ static class BrandPalette
         "2886de", "479ef5", "62abf5", "77b7f7", "96c6fa", "b4d6fa", "cfe4fa", "ebf3fc",
     ];
 
-    // Rampe de marque : clé (#rrggbb), torsion et dynamisme tels que l'archive les porte (−50…50). Le dynamisme alimente
+    // Les 16 teintes d'un thème : la rampe calculée depuis sa clé, ou la statique de Fluent sans clé, puis les teintes
+    // retouchées à la main dans le dialogue, qui remplacent la teinte de l'indice correspondant — verrou ou pas, calcul
+    // extrême ou pas (relevé avec torsion 91 et dynamisme −71).
+    public static string[] Ramp(ModernTheme theme)
+    {
+        var ramp = theme.Key is null ? Default : theme.PrimaryLocked ? Locked(theme.Key) : Brand(theme.Key, theme.HueTorsion, theme.Vibrancy);
+        // Les overrides de l'archive sont déjà réduits à « rrggbb » en minuscules, ou null (Loading/Msapr.Hex)
+        if (theme.Overrides is not { } overrides) return ramp;
+        for (var i = 0; i < ramp.Length && i < overrides.Count; i++)
+            if (overrides[i] is { } hex) ramp[i] = hex;
+        return ramp;
+    }
+
+    // Rampe de marque : clé (#rrggbb), torsion et dynamisme tels que l'archive les porte (−100…100 dans Studio). Le dynamisme alimente
     // les DEUX points de contrôle (darkCp = lightCp), à la différence des défauts de Fluent (2/3 et 1/3).
     // 16 teintes, indices 10 à 160 : Darker70…Darker10 = 10…70, Primary = 80, Lighter10…Lighter80 = 90…160.
     public static string[] Brand(string key, double torsion, double vibrancy)
