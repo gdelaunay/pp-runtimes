@@ -1,6 +1,6 @@
 # Fiche thèmes — relevés et décision avant de coder
 
-Note de travail, comme [fiche-dev.md](fiche-dev.md). Objet : rendre le thème choisi d'une canvas app (palette, polices) et le traduire en thème Fluent pour le front. Avancement : [canvas/ROADMAP.md](canvas/ROADMAP.md) (« À combler » → Thème), état pris en charge : [canvas/docs/support.md](canvas/docs/support.md#navigation-et-app).
+Note de travail. Objet : rendre le thème choisi d'une canvas app (palette, polices) et le traduire en thème Fluent pour le front. Avancement : [canvas/ROADMAP.md](canvas/ROADMAP.md) (« À combler » → Thème), état pris en charge : [canvas/docs/support.md](canvas/docs/support.md#navigation-et-app).
 
 ## Ce que le dépôt sait déjà
 
