@@ -199,16 +199,16 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | Type | Propriétés rendues | Limites |
 |---|---|---|
 | `Screen` | `Fill` | |
-| `Label` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `VerticalAlign`, `Wrap` (vrai par défaut), `AutoHeight`, `Overflow` (`Scroll`) | états `Hover*`/`Pressed*`/`Focused*` non rendus ; `Live` et `Role` ignorés |
-| `Classic/Button` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `Align`, `Tooltip` ; clic → `select` | `HoverFill`, `PressedFill` et autres états non rendus |
-| `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | états `Hover*`/`Pressed*`/`Focused*` non rendus |
-| `Rectangle` | fond et bordure | états `Hover*`/`Pressed*`/`Focused*` non rendus |
+| `Label` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `VerticalAlign`, `Wrap` (vrai par défaut), `AutoHeight`, `Overflow` (`Scroll`) | `Live` et `Role` ignorés |
+| `Classic/Button` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `Align`, `Tooltip` ; clic → `select` | |
+| `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | |
+| `Rectangle` | fond et bordure | |
 | `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, réduit à la taille de la boîte moins les marges ; les autres s'affichent par leur nom |
 
 - **Texte** : `Color`, `Font`, `Size`, `FontWeight` (`Lighter`, `Normal`, `Semibold`, `Bold`), `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
 - **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None`, `Solid`, `Dashed`, `Dotted`), `Radius*`.
 - **`DisplayMode`** : `Disabled` : couleurs `Disabled*`, contrôle inerte ; `View` : inerte, opacité réduite (approché, pas relevé).
-- **États de survol et d'appui** : `HoverFill`, `HoverColor`, `HoverBorderColor`, `PressedFill`, `FocusedBorderColor`, `FocusedBorderThickness`… sont publiés par le moteur et rendus par aucun classique, pas seulement le bouton.
+- **États de survol et d'appui** : `HoverFill`, `HoverColor`, `HoverBorderColor`, `PressedFill`, `FocusedBorderColor`, `FocusedBorderThickness`… sont publiés par le moteur et rendus par aucun contrôle.
 - **Clavier et accessible** : `TabIndex` publié, exploitation nulle part — ni tabulation, ni raccourcis, ni ordre de focus. `AccessibleLabel` des contrôles n'est posé sur aucun élément ; le nom accessible d'un contrôle vient de son texte affiché. À prendre avec l'interaction ([ROADMAP](../ROADMAP.md), étape 4.3).
 
 ### Instances de composants

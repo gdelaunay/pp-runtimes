@@ -114,27 +114,44 @@ describe('montage dans le DOM', () => {
     await wait();
     expect(field().value).toBe('Alpha');
 
-    // Une entrée changée par l'app (ici `Reset`, publié sur l'ack du clic) remplace la saisie.
-    socket.emit({ ack: 4, busy: false, props: { 'txtNom.Text': '' } });
+    // Une entrée changée par l'app (ici un `Reset` publié par un timer, `ack: null`) remplace la saisie.
+    socket.emit({ ack: null, busy: false, props: { 'txtNom.Text': '' } });
     await until('saisie remplacée', () => field().value === '');
 
-    // Saisie différée (DelayOutput vrai) : rien ne part pendant la frappe, la valeur part avant le change.
+    // Saisie différée (DelayOutput vrai) : rien ne part pendant la frappe, une seule valeur après la pause.
     const delayed = document.getElementById('txtDiffere') as HTMLInputElement;
+    const inputs = () => socket.sent.filter((message) => message.input === 'txtDiffere.Text');
     expect(delayed.placeholder).toBe('saisie différée');
-    typeInto(delayed, 'Alph');
+    typeInto(delayed, 'A');
+    typeInto(delayed, 'Al');
     await wait();
-    expect(socket.sent.filter((message) => 'input' in message)).toHaveLength(1); // seulement celle de txtNom
-    delayed.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    await until('différée puis change', () => socket.sent.filter((message) => 'change' in message).length === 2);
-    expect(socket.sent[3]).toEqual({ seq: 4, input: 'txtDiffere.Text', value: 'Alph' });
-    expect(socket.sent[4]).toEqual({ seq: 5, change: 'txtDiffere' });
+    expect(inputs()).toHaveLength(0);
+    await until('différée partie', () => inputs().length === 1);
+    expect(socket.sent[3]).toEqual({ seq: 4, input: 'txtDiffere.Text', value: 'Al' });
 
-    // Reconnexion : le runtime renvoie tout l'écran, le brouillon en vol est abandonné (plus de réponse attendue).
+    // La frappe reprend pendant que la valeur précédente est en vol : son ack ne doit pas écraser la
+    // frappe en attente.
+    typeInto(delayed, 'Alph');
+    socket.emit({ ack: 4, busy: false, props: { 'txtDiffere.Text': 'Al' } });
+    await wait();
+    expect(delayed.value).toBe('Alph');
+
+    // La valeur en attente part avant le change.
+    delayed.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await until('différée puis change', () => socket.sent.length === 6);
+    expect(socket.sent[4]).toEqual({ seq: 5, input: 'txtDiffere.Text', value: 'Alph' });
+    expect(socket.sent[5]).toEqual({ seq: 6, change: 'txtDiffere' });
+
+    // Reconnexion : le runtime renvoie tout l'écran ; le brouillon en vol est abandonné (plus de réponse
+    // attendue) et une valeur différée en attente ne part pas au nouveau runtime.
     typeInto(field(), 'en vol');
-    await until('frappe envoyée', () => socket.sent.some((message) => message.seq === 6));
+    await until('frappe envoyée', () => socket.sent.some((message) => message.seq === 7));
+    typeInto(delayed, 'périmé');
     expect(field().value).toBe('en vol');
     socket.emit({ ...START, ack: 0 });
-    await until('brouillon abandonné', () => field().value === 'Nouvelle');
+    await until('brouillon abandonné', () => field().value === 'Nouvelle' && delayed.value === '');
+    await wait(600);
+    expect(socket.sent.some((message) => message.value === 'périmé')).toBe(false);
 
     // En Réactif, la taille de la sous-fenêtre est rapportée au moteur (après le délai du glisser) ; elle part des
     // dimensions de conception reçues, pas d'une taille d'avant.

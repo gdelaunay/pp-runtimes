@@ -10,10 +10,10 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 | `store.test.ts` | application d'un lot, nouvel écran, `ack` d'un timer, numéros par cible, layout, notifications |
 | `client.test.ts` | reconnexion et `close()`, forme de chaque message montant |
 | `style.test.ts` | couleurs, styles de texte, bordure et fond selon `DisplayMode` |
-| `input.test.ts` | rythme d'envoi de la saisie : immédiat, après pause (une seule valeur), flush avant le `change`, stop |
+| `input.test.ts` | rythme d'envoi de la saisie : immédiat, après pause (une seule valeur), flush avant le `change`, stop, délai changé en cours de frappe |
 | `scale.test.ts` | échelle, centrage, bornes de la sous-fenêtre |
 | `render.test.tsx` | projection d'un lot par `react-dom/server` : positions, textes, couleurs, `Visible`, `DisplayMode`, emprises, icônes, layout, erreurs |
-| `browser.test.tsx` | montage React dans jsdom, socket factice : clic, frappe, `change`, valeur locale face à un `ack` antérieur, entrée changée par l'app, `resize` |
+| `browser.test.tsx` | montage React dans jsdom, socket factice : clic, frappe, `change`, valeur locale face à un `ack` antérieur, entrée changée par l'app, saisie différée (dont un `ack` reçu pendant la pause), reconnexion, `resize` |
 | `live.test.tsx` | bout-en-bout contre un runtime de dev réel : écran de départ, clic, navigation |
 | `testdata.ts` | lot de démarrage de la fixture `Runtime` (écran Accueil), figé |
 

@@ -28,7 +28,7 @@ Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (
 
 - Les classiques n'ont besoin ni de Fluent ni du catalogue : propriétés résolues par le moteur, appliquées en style inline.
 - Événements : `client.select(id)` au clic ; saisie par `keystrokes` : `input` à chaque frappe, ou après 0,5 s sans frappe quand `DelayOutput` est vrai, la valeur en attente partant avant le `client.change(id)` de la sortie du champ et d'Entrée.
-- Valeur locale d'un champ (`TextView`) : posée à la frappe, tombée quand l'`ack` reçu atteint le dernier `seq` envoyé par le champ ; d'ici là, la valeur publiée est ignorée. Abandonnée quand l'écran publié change (reconnexion : le moteur n'attend plus de réponse).
+- Valeur locale d'un champ (`TextView`) : posée à la frappe, tombée quand l'`ack` reçu atteint le dernier `seq` envoyé par le champ et qu'aucune valeur n'attend la fin de la pause ; d'ici là, la valeur publiée est ignorée. Abandonnée, avec la valeur en attente, quand l'écran publié change (reconnexion : le moteur n'attend plus de réponse).
 - `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
 
 ## Style
