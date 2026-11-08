@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { App } from './App';
 import { Client } from './client';
+import { parseCellKey } from './keys';
 import { RuntimeProvider } from './runtime';
 import { Store } from './store';
+import { PROPS, START, SYNTHETIC } from './testdata';
 
 // Bout d'essai réel : un `Client` branché sur `pp-canvas dev` de la fixture `Runtime`, puis la
 // projection du lot reçu et d'un clic. Sans `PP_DEV_WS`, le serveur de dev n'est pas lancé : la
@@ -52,6 +54,25 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
     expect(html).toContain('écran Detail');
     expect(html).toContain('Écrire'); // lblTache = tache, le contexte passé par Navigate
     expect(html).toContain('tmrAuto · Timer'); // pas encore rendu : l'emprise le signale
+
+    client.close();
+  }, 30_000);
+
+  // Le lot figé des tests du front (`testdata.ts`) est recopié de ce que publie le runtime : il doit
+  // coller, sinon les tests du front assertent une fiction. Sauf les contrôles écrits pour eux.
+  it('les valeurs figées de testdata sont celles du runtime', async () => {
+    const store = new Store();
+    const client = new Client(store, url as string);
+    client.start();
+    await waitFor('écran publié', () => store.getStatus().screen !== null);
+
+    const pinned = Object.entries(PROPS).filter(([key]) => {
+      const control = parseCellKey(key)?.control;
+      return !control || !SYNTHETIC.includes(control);
+    });
+    expect(pinned.length).toBeGreaterThan(60);
+    for (const [key, value] of pinned) expect(store.get(key), key).toEqual(value);
+    expect(store.getStatus().layout).toEqual(START.app);
 
     client.close();
   }, 30_000);

@@ -50,6 +50,7 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('DisplayMode Disabled : contrôle inerte et ses couleurs', () => {
+    store.apply({ ack: 0, busy: false, props: { 'btnDetail.DisplayMode': 'Disabled' } });
     const out = html();
     expect(out).toContain('disabled');
     expect(out).toContain('cursor:not-allowed');

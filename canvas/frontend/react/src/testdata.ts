@@ -1,7 +1,8 @@
 import type { Batch, ScreenElement } from './protocol';
 
 // Lot de démarrage tel que `pp-canvas dev engine/tests/fixtures/apps/Runtime` le publie (écran
-// Accueil), réduit à ce que la tranche 1 rend. Sert aux tests de projection et de DOM.
+// Accueil), réduit à ce que les tests regardent ; `live.test.tsx` vérifie que ces valeurs sont bien
+// celles du runtime. Sert aux tests de projection et de DOM.
 export const ELEMENTS: ScreenElement[] = [
   { name: 'Accueil', control: 'Screen', parent: null, component: null },
   { name: 'txtNom', control: 'Classic/TextInput', parent: 'Accueil', component: null },
@@ -16,6 +17,10 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'txtDiffere', control: 'Classic/TextInput', parent: 'Accueil', component: null },
 ];
 
+// Deux contrôles de ce lot ne sont pas dans la fixture : ils servent à tester `Visible` faux et
+// l'emprise d'un type non rendu. Le garde-fou de `live.test.tsx` les exclut de la comparaison.
+export const SYNTHETIC = ['lblCache', 'galItems'];
+
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
 };
@@ -28,8 +33,8 @@ const geometry = (name: string, x: number, y: number, w: number, h: number) => (
 });
 
 export const PROPS: Record<string, unknown> = {
-  'App.Width': null,
-  'App.Height': null,
+  'App.Width': 640,
+  'App.Height': 1136,
   'Accueil.Fill': null,
   ...geometry('txtNom', 20, 20, 600, 60),
   'txtNom.Text': 'Nouvelle',
@@ -51,8 +56,8 @@ export const PROPS: Record<string, unknown> = {
   'btnAjouter.DisplayMode': 'Edit',
   'btnAjouter.Visible': true,
   ...geometry('btnDetail', 320, 90, 280, 60),
-  'btnDetail.Text': 'Detail',
-  'btnDetail.DisplayMode': 'Disabled',
+  'btnDetail.Text': 'Bouton',
+  'btnDetail.DisplayMode': 'Edit', // le cas `Disabled` est posé par le test qui le regarde
   'btnDetail.DisabledFill': '#f4f4f4ff',
   'btnDetail.Visible': true,
   ...geometry('rectFond', 20, 165, 600, 70),
@@ -72,8 +77,8 @@ export const PROPS: Record<string, unknown> = {
   'lblCache.Visible': false,
   ...geometry('galItems', 20, 240, 600, 400),
   'galItems.Visible': true,
-  ...geometry('cmpA', 20, 560, 290, 90),
-  'cmpA.Visible': true,
+  ...geometry('cmpA', 20, 250, 290, 90),
+  'cmpA.Visible': null, // une instance de composant publie Visible à null (non faux : rendu)
   ...geometry('cmpA/lblValeur', 0, 0, 170, 40),
   'cmpA/lblValeur.Text': '10',
   'cmpA/lblValeur.Wrap': true,

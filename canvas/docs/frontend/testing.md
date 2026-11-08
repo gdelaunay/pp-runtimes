@@ -13,9 +13,9 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 | `input.test.ts` | rythme d'envoi de la saisie : immédiat, après pause (une seule valeur), flush avant le `change`, stop, délai changé en cours de frappe |
 | `scale.test.ts` | échelle, centrage, bornes de la sous-fenêtre |
 | `render.test.tsx` | projection d'un lot par `react-dom/server` : positions, textes, couleurs, `Visible`, `DisplayMode`, emprises, icônes, layout, erreurs |
-| `browser.test.tsx` | montage React dans jsdom, socket factice : clic, frappe, `change`, valeur locale face à un `ack` antérieur, entrée changée par l'app, saisie différée (dont un `ack` reçu pendant la pause), reconnexion, `resize` |
-| `live.test.tsx` | bout-en-bout contre un runtime de dev réel : écran de départ, clic, navigation |
-| `testdata.ts` | lot de démarrage de la fixture `Runtime` (écran Accueil), figé |
+| `browser.test.tsx` | montage React dans jsdom, socket factice : clic, frappe, `change`, valeur locale face à un `ack` antérieur, entrée changée par l'app, saisie différée (dont un `ack` reçu pendant la pause), reconnexion, `resize` ; sous-fenêtre : preset cliqué (échelle uniforme et letterbox), poignée lue par un faux `ResizeObserver` |
+| `live.test.tsx` | bout-en-bout contre un runtime de dev réel : écran de départ, clic, navigation ; et les valeurs figées de `testdata.ts` comparées à ce que le runtime publie |
+| `testdata.ts` | lot de démarrage de la fixture `Runtime` (écran Accueil), recopié du runtime et vérifié par `live.test.tsx` — sauf `SYNTHETIC`, deux contrôles écrits pour les tests (`Visible` faux, emprise d'un type non rendu) |
 
 ## Lancer
 
@@ -31,9 +31,10 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 
 ## Méthode
 
-- Projection statique pour ce qui se voit dans le HTML ; montage jsdom pour les effets, les hooks et les événements DOM. jsdom n'a pas de moteur de rendu : tailles et échelles se testent sur les fonctions pures (`scale.ts`).
-- Socket factice injecté par la fabrique du `Client` ; le `WebSocket` natif ne marche pas sous jsdom.
+- Projection statique pour ce qui se voit dans le HTML ; montage jsdom pour les effets, les hooks et les événements DOM. jsdom n'a pas de moteur de rendu : tailles et échelles se testent sur les fonctions pures (`scale.ts`), et dans le DOM on relit le facteur posé dans le `transform` plutôt que la chaîne sérialisée, que jsdom arrondit.
+- Ce que jsdom n'a pas est prêté : `ResizeObserver` faux pour exercer la poignée ; le `WebSocket` natif ne marche pas sous jsdom (socket factice injecté par la fabrique du `Client`).
 - Saisie dans jsdom : setter `value` du prototype, puis un événement `input` (React suit `value` lui-même).
+- Une valeur figée dans `testdata.ts` doit rester celle du runtime : le garde-fou de `live.test.tsx` la compare ; un cas qui a besoin d'un état que la fixture ne publie pas (`DisplayMode` `Disabled`) le pose lui-même.
 
 ## Étendre
 

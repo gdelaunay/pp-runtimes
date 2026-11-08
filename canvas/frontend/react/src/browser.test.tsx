@@ -52,21 +52,48 @@ async function until(label: string, done: () => boolean): Promise<void> {
   throw new Error(`timeout : ${label}`);
 }
 
+// jsdom n'a pas de ResizeObserver : la branche qui relit la taille après un glisser de poignée ne
+// s'exécuterait jamais. Un faux observateur la rend testable.
+class FakeResizeObserver {
+  static instances: FakeResizeObserver[] = [];
+  callback: (entries: { contentRect: { width: number; height: number } }[]) => void;
+
+  constructor(callback: FakeResizeObserver['callback']) {
+    this.callback = callback;
+    FakeResizeObserver.instances.push(this);
+  }
+
+  observe(): void {}
+  disconnect(): void {}
+
+  resize(width: number, height: number): void {
+    this.callback([{ contentRect: { width, height } }]);
+  }
+}
+
+type Size = { width: number; height: number };
+
+// Monte l'app sur un socket factice avec le lot donné (layout compris).
+async function mount(batch: Batch) {
+  const socket = new FakeSocket();
+  const store = new Store();
+  const client = new Client(store, 'ws://test', 1000, () => socket as unknown as WebSocket);
+  const root = document.createElement('div');
+  document.body.append(root);
+  const tree = createRoot(root);
+  tree.render(<RuntimeProvider runtime={{ store, client }}><App /></RuntimeProvider>);
+  client.start();
+  socket.onopen?.();
+  socket.emit(batch);
+  await until('cadre monté', () => root.innerHTML.includes('conception'));
+  const resizes = () => socket.sent.filter((message) => 'resize' in message);
+  const lastResize = () => resizes().at(-1)?.resize as Size | undefined;
+  return { root, tree, seen: (text: string) => root.innerHTML.includes(text), lastResize, socket };
+}
+
 describe('montage dans le DOM', () => {
   it('rend l écran, envoie le clic, et suit les valeurs', async () => {
-    const socket = new FakeSocket();
-    const store = new Store();
-    const client = new Client(store, 'ws://test', 1000, () => socket as unknown as WebSocket);
-    const root = document.createElement('div');
-    document.body.append(root);
-    const tree = createRoot(root);
-
-    tree.render(<RuntimeProvider runtime={{ store, client }}><App /></RuntimeProvider>);
-    client.start();
-    socket.onopen?.();
-    socket.emit(START);
-
-    const seen = (text: string) => root.innerHTML.includes(text);
+    const { root, tree, seen, socket } = await mount(START);
     const field = () => document.getElementById('txtNom') as HTMLInputElement; // le chrome a ses propres champs, et txtDiffere est un autre texte
     await until('écran rendu', () => seen('Tâches (2)'));
     expect(field().value).toBe('Nouvelle');
@@ -167,5 +194,50 @@ describe('montage dans le DOM', () => {
 
     tree.unmount();
     root.remove();
+  });
+});
+
+describe('sous-fenêtre de l app', () => {
+  it('preset : la sous-fenêtre change et le canvas de conception est mis à l échelle', async () => {
+    const { root, tree, seen, socket } = await mount(START);
+    expect(seen('640 × 1136')).toBe(true); // la taille part des dimensions de conception
+    const canvas = (document.getElementById('Accueil') as HTMLElement).parentElement as HTMLElement;
+    expect(canvas.style.transform).toBe(''); // sous-fenêtre = conception : pas d échelle
+
+    const phone = [...root.querySelectorAll('button')].find((button) => button.textContent === 'téléphone');
+    phone?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('preset appliqué', () => seen('375 × 667'));
+    // Échelle uniforme (ratio verrouillé) : un seul facteur, le plus petit des deux. La valeur exacte
+    // se teste dans scale.test.ts ; ici, ce que le DOM pose vraiment (jsdom arrondit la sérialisation).
+    const uniform = /^scale\(([\d.]+)\)$/.exec(canvas.style.transform);
+    expect(uniform, canvas.style.transform).not.toBeNull();
+    const k = Number(uniform![1]);
+    expect(k).toBeCloseTo(375 / 640, 4);
+    expect(canvas.style.left).toBe('0px');
+    expect(Number(canvas.style.top.replace('px', ''))).toBeCloseTo((667 - 1136 * k) / 2, 3); // letterbox centré
+    expect(socket.sent.filter((message) => 'resize' in message)).toHaveLength(0); // Fixe : rien n'est rapporté
+  });
+
+  it('poignée : la taille observée revient dans l état et part au moteur en Réactif', async () => {
+    const real = (globalThis as Record<string, unknown>).ResizeObserver;
+    (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
+    FakeResizeObserver.instances = [];
+    try {
+      const { tree, root, seen, lastResize } = await mount({
+        ...START,
+        app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false },
+      });
+      await until('première taille rapportée', () => lastResize()?.width === 800);
+      expect(FakeResizeObserver.instances.length).toBeGreaterThan(0); // le cadre est bien observé
+
+      FakeResizeObserver.instances[0]?.resize(500, 900);
+      await until('taille observée reprise', () => seen('500 × 900'));
+      await until('nouvelle taille rapportée', () => lastResize()?.width === 500 && lastResize()?.height === 900);
+
+      tree.unmount();
+      root.remove();
+    } finally {
+      (globalThis as Record<string, unknown>).ResizeObserver = real;
+    }
   });
 });
