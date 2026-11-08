@@ -59,7 +59,10 @@ Non pris en charge : tables des connecteurs tabulaires, vues comme sources (`Cds
 
 ## Tests
 
-`dotnet test database/DataWorld.slnx` : `tests/WebApiTests.cs`, serveur de test (`Microsoft.AspNetCore.TestHost`) sur une base en mémoire, schéma et données de `tests/fixtures` (`Donnees.msapr`, copie de la fixture du runtime ; `data/`), plus une relation N-N projets ↔ contacts ajoutée au schéma. Les requêtes de pp-toolkit y sont reprises telles quelles.
+`dotnet test database/DataWorld.slnx` : serveur de test (`Microsoft.AspNetCore.TestHost`) sur une base en mémoire, schéma et données de `tests/fixtures`.
+
+- `tests/WebApiTests.cs` : app `Donnees.msapr` (copie de la fixture du runtime) et données `data/` ; les requêtes de pp-toolkit y sont reprises telles quelles.
+- `tests/ManyToManyTests.cs` : relations N-N sur un schéma réel, `Dataverse.msapr` (copie de la fixture `Dataverse` du runtime) — seule app du dépôt dont deux tables sont reliées par un rapport N-N (`pptst_ppessai ↔ contact`) ; données `dataverse/` avec une clé `ManyToMany`. Les formes que cette app ne porte pas (relation d'une table vers elle-même, plusieurs relations entre les mêmes deux tables, navigation distincte de l'intersection) sont ajoutées à son schéma dans les tests concernés.
 
 Contre le runtime : `dataworld serve tests/fixtures/Donnees.msapr --db :memory: --data tests/fixtures/data`, puis `PP_CANVAS_ENV=http://localhost:5555` pour les tests `DataverseTests` de `canvas/engine/tests` (ligne `DATA-001` et tâches liées fournies par `data/`).
 
@@ -71,6 +74,5 @@ Contre le runtime : `dataworld serve tests/fixtures/Donnees.msapr --db :memory: 
 
 ## À vérifier
 
-- **Relations N-N sur une vraie app** : testées seulement sur une relation ajoutée au schéma de test (aucune fixture n'en a entre deux tables de l'app) ; à vérifier avec une app qui en a une, y compris avec `pp data push` (`ManyToMany`).
 - **Clés alternatives** : absentes des `.msapr` relevés (`Keys` vide) ; à confirmer sur une table qui en a.
 - **Nom** : DataWorld est un nom de travail, à vérifier côté marques avant toute vitrine.

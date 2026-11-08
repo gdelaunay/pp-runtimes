@@ -57,6 +57,20 @@ Colonnes système renseignées par le service, si la table les a :
 
 Utilisateur du service : GUID fixe, celui de `WhoAmI`.
 
+## Relations N-N
+
+Forme dans le `.msapr` et retenue par la base : [schema](schema.md#relations-n-n). Contrat pour le client : `<navigation>` est `Entity1NavigationPropertyName` (vu de la table 1) ou `Entity2NavigationPropertyName` (vu de la table 2) ; les lignes liées se lisent des deux côtés. `<autre>` et `<idAutre>` : jeu d'entités et clé d'une ligne de l'autre table.
+
+| Dessein | Requête | Réponse |
+|---|---|---|
+| lire les lignes liées | `GET <set>(<id>)/<navigation>` | lignes de l'autre table, comme une lecture ([odata](odata.md#lecture)) |
+| associer | `POST <set>(<id>)/<navigation>/$ref`, corps `{ "@odata.id": "<autre>(<idAutre>)" }` | 204 ; association déjà présente : **412** `0x80040237` (`Cannot insert duplicate key.`) ; ligne ou cible absente : 404 `0x80040217` ; jeu d'entités de la cible inattendu : 400 |
+| dissocier | `DELETE <set>(<id>)/<navigation>(<idAutre>)/$ref` | 204 ; association absente : sans effet (204) |
+
+Supprimer une ligne retire ses associations des deux côtés ([écritures](#écritures)).
+
+Non pris en charge : `$expand` d'une navigation N-N (`$expand` : lookups seuls, [odata](odata.md#lecture)) et le filtre `Microsoft.Dynamics.CRM.ContainValues(PropertyName, PropertyValues)` d'une colonne N-N (`$filter` ne l'analyse pas : 400). Le client qui veut filtrer sur un rapport N-N le délègue depuis l'autre côté (`GET <autre>(<idAutre>)/<navigation>`) ou filtre après lecture des associations.
+
 ## Métadonnées
 
 `EntityDefinitions` : `EntityMetadata` de chaque table tel que gardé ([schema](schema.md)), en lecture seule (autres méthodes : 405).

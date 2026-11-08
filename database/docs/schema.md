@@ -43,11 +43,25 @@ Nom dans la Web API : nom logique, `_<nom>_value` pour un lookup.
 
 - **N-1 (lookups)** : `ManyToOneRelationships` de la table, détaillé ci-dessous.
 - **1-N** : propriété de navigation de la table visée (`ReferencedEntityNavigationPropertyName`), pour lire les lignes liées.
-- **N-N** : `ManyToManyRelationships` de l'une ou l'autre table, retenue quand les deux tables sont connues ; table d'intersection (`IntersectEntityName`, colonnes `Entity1IntersectAttribute` et `Entity2IntersectAttribute`) ; propriétés de navigation de chaque côté (`Entity1NavigationPropertyName`, `Entity2NavigationPropertyName`).
+- **N-N** : `ManyToManyRelationships` de l'une ou l'autre table ([détail ci-dessous](#relations-n-n)).
 
 ## Lookups
 
 `ManyToOneRelationships` de la table : colonne (`ReferencingAttribute`), table visée (`ReferencedEntity`), propriété de navigation (`ReferencingEntityNavigationPropertyName`, pour `@odata.bind` et `$ref`), comportement à la suppression de la ligne visée (`CascadeConfiguration.Delete`). Un lookup polymorphe (client, propriétaire) a une relation par table visée.
+
+## Relations N-N
+
+Rapport entre deux tables par une table d'intersection, déclaré dans `ManyToManyRelationships` de l'une ou l'autre table. Retenu (navigable) quand les **deux** tables sont connues : une app porte des rapports entre ses propres tables et vers des tables hors de l'app ; ces derniers restent dans `EntityDefinitions` mais ne sont pas navigables. Forme relevée sur un `.msapr` réel (`fixtures/Dataverse.msapr`, rapport `pptst_ppessai ↔ contact`) :
+
+| Propriété | Contenu |
+|---|---|
+| `SchemaName` | nom de la relation (`pptst_ppessai_contact`) |
+| `IntersectEntityName` | table d'intersection. Une relation personnalisée : le nom de la relation (`pptst_ppessai_contact`) ; une relation système : son propre nom, distinct (`subscriptionmanuallytrackedobject`) |
+| `Entity1LogicalName`, `Entity2LogicalName` | les deux tables |
+| `Entity1IntersectAttribute`, `Entity2IntersectAttribute` | la colonne de chaque table dans l'intersection — en général sa clé primaire (`pptst_ppessaiid`, `contactid`), parfois une autre colonne (`objectid` côté `subscription`) |
+| `Entity1NavigationPropertyName`, `Entity2NavigationPropertyName` | propriété de navigation de chaque côté (lire et écrire le rapport). Une relation personnalisée porte souvent le même nom des deux côtés, égal à `SchemaName` |
+
+Une table peut se rapporter à elle-même (chaque côté a sa colonne d'intersection et sa navigation, distinctes) ; deux tables peuvent être reliées par plusieurs relations (autant de rapports, navigations distinctes).
 
 ## Fusion entre apps
 

@@ -18,23 +18,10 @@ public sealed class WebApiTests : IAsyncLifetime
     WebApplication _app = null!;
     HttpClient _http = null!;
 
-    // Relation N-N ajoutée au schéma de l'app (projets ↔ contacts)
-    const string Contacts = "pptst_ppprojet_contact";
-
     public async Task InitializeAsync()
     {
         _db = Database.Open(":memory:");
-        foreach (var table in Msapr.Tables(Path.Combine(Fixtures, "Donnees.msapr")))
-        {
-            if ((string?)table["LogicalName"] == "pptst_ppprojet")
-                ((JsonArray)table["ManyToManyRelationships"]!).Add(new JsonObject
-                {
-                    ["SchemaName"] = Contacts, ["IntersectEntityName"] = Contacts,
-                    ["Entity1LogicalName"] = "pptst_ppprojet", ["Entity1IntersectAttribute"] = "pptst_ppprojetid", ["Entity1NavigationPropertyName"] = Contacts,
-                    ["Entity2LogicalName"] = "contact", ["Entity2IntersectAttribute"] = "contactid", ["Entity2NavigationPropertyName"] = Contacts,
-                });
-            _db.Import(table);
-        }
+        foreach (var table in Msapr.Tables(Path.Combine(Fixtures, "Donnees.msapr"))) _db.Import(table);
         Seed.Load(_db, Path.Combine(Fixtures, "data"));
         _app = Server.Create(_db, web => web.UseTestServer());
         await _app.StartAsync();
@@ -298,53 +285,13 @@ public sealed class WebApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.PreconditionFailed, (await _http.SendAsync(again)).StatusCode);
     }
 
-    // Lignes liées : 1-N par la propriété de navigation de la table visée
+    // Lignes liées : 1-N par la propriété de navigation de la table visée (N-N : ManyToManyTests, schéma réel de l'app Dataverse)
     [Fact]
     public async Task OneToMany()
     {
         var projet = (string)(await Get("pptst_ppprojets?$filter=pptst_code eq 'DATA-001'"))["value"]![0]!["pptst_ppprojetid"]!;
         var taches = (JsonArray)(await Get($"pptst_ppprojets({projet})/pptst_pptache_projet_ppprojet?$select=pptst_titre&$orderby=pptst_titre"))["value"]!;
         Assert.Equal(["Écrire", "Relire, corriger"], taches.Select(t => (string?)t!["pptst_titre"]));
-    }
-
-    // Relation N-N : association, lignes associées, doublon refusé, retrait, associations supprimées avec la ligne
-    [Fact]
-    public async Task ManyToMany()
-    {
-        var projet = await Create("pptst_ppprojets", new { pptst_nom = "N-N" });
-        var anne = await Create("contacts", new { lastname = "Anne", emailaddress1 = "anne@contoso.fr" });
-        async Task<HttpResponseMessage> Associate(Guid contact) => await _http.PostAsync($"pptst_ppprojets({projet})/{Contacts}/$ref",
-            JsonContent.Create(new Dictionary<string, string> { ["@odata.id"] = $"http://localhost/api/data/v9.2/contacts({contact})" }));
-        Assert.Equal(HttpStatusCode.NoContent, (await Associate(anne)).StatusCode);
-        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Associate(anne)).StatusCode);
-        var associated = (JsonArray)(await Get($"pptst_ppprojets({projet})/{Contacts}?$select=contactid,lastname"))["value"]!;
-        Assert.Equal("Anne", (string?)associated.Single()!["lastname"]);
-        Assert.Single((JsonArray)(await Get($"contacts({anne})/{Contacts}?$select=pptst_nom"))["value"]!);
-
-        Assert.Equal(HttpStatusCode.NoContent, (await _http.DeleteAsync($"pptst_ppprojets({projet})/{Contacts}({anne})/$ref")).StatusCode);
-        Assert.Empty((JsonArray)(await Get($"pptst_ppprojets({projet})/{Contacts}"))["value"]!);
-
-        await Associate(anne);
-        await _http.DeleteAsync($"contacts({anne})");
-        Assert.Empty((JsonArray)(await Get($"pptst_ppprojets({projet})/{Contacts}"))["value"]!);
-    }
-
-    [Fact]
-    public void SeedManyToMany()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            File.WriteAllText(Path.Combine(dir.FullName, "contact.yaml"), "Records:\n  - lastname: Anne\n    emailaddress1: anne@contoso.fr\n");
-            File.WriteAllText(Path.Combine(dir.FullName, "pptst_ppprojet.yaml"),
-                "Records:\n  - Nom: Gamma\n    ManyToMany:\n      contact: [{ emailaddress1: anne@contoso.fr }]\n");
-            Seed.Load(_db, dir.FullName);
-            using var command = _db.Command($"SELECT COUNT(*) FROM {Contacts}");
-            Assert.Equal(1L, command.ExecuteScalar());
-            File.WriteAllText(Path.Combine(dir.FullName, "pptst_ppprojet.yaml"), "Records:\n  - Nom: Delta\n    ManyToMany:\n      pptst_pptache: [T]\n");
-            Assert.Contains("aucune relation N-N de pptst_ppprojet", Assert.Throws<InvalidDataException>(() => Seed.Load(_db, dir.FullName)).Message);
-        }
-        finally { dir.Delete(true); }
     }
 
     // Lookup posé par @odata.bind, vidé par $ref ; suppression en cascade des lignes liées
