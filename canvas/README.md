@@ -65,7 +65,7 @@ Projets
 | `… -- dev <app> [--port 5180]` | runtime de dev : une UI par WebSocket sur `/ws`, les médias de l'app sur `GET /media/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`) |
 | `cd frontend/react && npm install && npm run dev` | front sur `http://localhost:5173`, branché sur le runtime de dev (`VITE_WS_URL` pour un autre) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
-| `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK, dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>` |
+| `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK : single file, self-contained, compressé, symboles embarqués (~52 Mo sur win-x64), dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>`. Trimming désactivé : la réflexion de Power Fx, YamlDotNet et Publicizer l'interdit (le rouvrir, ciblé, reste à tenter) |
 | `npm test` (dans `frontend/react`) | tests du front ([détail](docs/frontend/testing.md)) |
 
 Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/tests.md](docs/tests.md).

@@ -10,6 +10,10 @@ Transformation de l'IR de Power Fx (`IRTransform` « délégation », enregistr�
 - Rien ne se compose après un nombre de lignes fixé (`FirstN`, `LookUp`, `First`).
 - Les sous-expressions indépendantes de la ligne (valeurs) restent évaluées par le moteur, lues par position à l'exécution.
 
+## Dans le runtime, pas dans un paquet
+
+Les tables Dataverse et les connecteurs sont lus et appelés par le runtime lui-même, sans les paquets Power Fx prévus pour : `Microsoft.PowerFx.Dataverse` (dernière version 1.3.2, mai 2025) est construit contre Power Fx 1.3.1 et ne se charge pas avec 1.8.1 (`DataverseDelegationParameters` : `TypeLoadException`), dépend des internes du moteur et passe par le SDK, pas par la Web API ; `Microsoft.PowerFx.Connectors` part de la description OpenAPI d'un connecteur, alors que l'app ne porte que sa WADL (celle de Studio). Power Fx 1.8.1 fournit l'abstraction de délégation (`IDelegatableTableValue`, `DelegationParameters`), pas la réécriture des formules en requêtes : elle est écrite dans `Runtime.Delegation`, et sert aussi aux autres sources.
+
 ## Éléments
 
 | Élément | Rôle |
@@ -44,7 +48,8 @@ Comparaison d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un
 
 ## Limites techniques
 
-- Agrégat d'un calcul (`Sum(T, Prix * Quantité)`), d'une date ; `ShowColumns` / `AddColumns` sur une requête déléguée ; tri sur un choix ou un lookup ; `in` sur un choix multiple : évalués sur le cache.
+- Agrégat d'un calcul (`Sum(T, Prix * Quantité)`), d'une date ; `ShowColumns` / `AddColumns` sur une requête déléguée ; tri sur un choix ou un lookup ; `in` sur un choix multiple ; condition sur une colonne N-N : évalués sur le cache.
+- Colonne N-N : non comparable à une valeur — le serveur ne traduit ni `ContainValues` ni `$expand` d'une navigation N-N ([DataWorld](../../../database/docs/api.md)) ; rien n'est délégué sur ce type de condition.
 - Comptage et agrégats Dataverse : 50 000 lignes au plus (`MaxAggregateRows`), erreur `Sync` au-delà.
 
 ## Étendre
