@@ -27,6 +27,49 @@ Screens:
             Y: =100
             Width: =200
             Height: =40
+      # --- POC étape 4.5 : contrôles modernes → Fluent v9, en layout Réactif (largeurs suivent App.Width) ---
+      - btnMod:
+          Control: ModernButton@1.0.0
+          Properties:
+            Text: ="Bouton moderne (réactif)"
+            Appearance: =ButtonAppearance.Primary
+            OnSelect: |-
+              =UpdateContext({clics: clics + 1})
+            X: =20
+            Y: =160
+            Width: =260
+            Height: =40
+      - lblMod:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |-
+              ="Clics : " & clics & " — largeur " & App.Width
+            Size: =21
+            X: =300
+            Y: =160
+            Width: =App.Width - 340
+            Height: =40
+      - txtMod:
+          Control: ModernTextInput@1.0.0
+          Properties:
+            Default: =""
+            Placeholder: ="saisie moderne, plein largeur"
+            OnChange: =Set(saisie, txtMod.Text)
+            X: =20
+            Y: =210
+            Width: =App.Width - 40
+            Height: =32
+      - chkMod:
+          Control: ModernCheckbox@1.0.0
+          Properties:
+            Label: ="Option (moderne)"
+            Default: =true
+            OnCheck: =Set(chk, true)
+            OnUncheck: =Set(chk, false)
+            X: =20
+            Y: =252
+            Width: =300
+            Height: =32
   Second:
     Children:
       - lblSecond:
