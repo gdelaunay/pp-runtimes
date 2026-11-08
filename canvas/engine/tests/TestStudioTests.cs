@@ -144,8 +144,11 @@ public class TestStudioTests
         Assert.True(c.Status.ToString() == expected, $"{c.Status} : {c.Message}");
     }
 
+    // Apps de test dont les suites sont jouées (liste explicite : une app oubliée dans Cases doit faire échouer AllCasesCovered)
+    public static TheoryData<string> Apps => ["Runtime", "Reactive", "Donnees", "TestStudio", "Dataverse", "Connecteurs", "ConnecteurPerso", "SharePoint", "Tabulaire"];
+
     // Tous les cas des apps de test ont un statut attendu ; aucune suite en erreur (OnTestSuiteComplete)
-    [Theory, InlineData("Runtime"), InlineData("Reactive"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso"), InlineData("SharePoint"), InlineData("Tabulaire")]
+    [Theory, MemberData(nameof(Apps))]
     public async Task AllCasesCovered(string app)
     {
         var expected = Cases.Select(row => (object[])row).Where(d => (string)d[0] == app).Select(d => (string)d[1]);
@@ -155,7 +158,7 @@ public class TestStudioTests
     }
 
     // Toute valeur en cache est celle d'une évaluation complète, sans cache
-    [Theory, InlineData("Runtime"), InlineData("Reactive"), InlineData("Donnees"), InlineData("TestStudio"), InlineData("Dataverse"), InlineData("Connecteurs"), InlineData("ConnecteurPerso"), InlineData("SharePoint"), InlineData("Tabulaire")]
+    [Theory, MemberData(nameof(Apps))]
     public async Task CacheMatchesFullEvaluation(string app) => Assert.Empty((await Run(app)).Inconsistencies);
 
     // _app.yaml : OnTestCaseStart et OnTestCaseComplete encadrent chaque cas

@@ -5,7 +5,7 @@ import { Client } from './client';
 import { parseCellKey } from './keys';
 import { RuntimeProvider } from './runtime';
 import { Store } from './store';
-import { PROPS, START, SYNTHETIC } from './testdata';
+import { COMPONENTS, ELEMENTS, PROPS, START, SYNTHETIC } from './testdata';
 
 // Bout d'essai réel : un `Client` branché sur `pp-canvas dev` de la fixture `Runtime`, puis la
 // projection du lot reçu et d'un clic. Sans `PP_DEV_WS`, le serveur de dev n'est pas lancé : la
@@ -60,20 +60,30 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
 
   // Le lot figé des tests du front (`testdata.ts`) est recopié de ce que publie le runtime : il doit
   // coller, sinon les tests du front assertent une fiction. Sauf les contrôles écrits pour eux.
-  it('les valeurs figées de testdata sont celles du runtime', async () => {
+  it('le lot figé de testdata est celui du runtime', async () => {
     const store = new Store();
     const client = new Client(store, url as string);
     client.start();
-    await waitFor('écran publié', () => store.getStatus().screen !== null);
+    try {
+      await waitFor('écran publié', () => store.getStatus().screen !== null);
+      const real = (control: string | undefined) => !control || !SYNTHETIC.includes(control);
 
-    const pinned = Object.entries(PROPS).filter(([key]) => {
-      const control = parseCellKey(key)?.control;
-      return !control || !SYNTHETIC.includes(control);
-    });
-    expect(pinned.length).toBeGreaterThan(60);
-    for (const [key, value] of pinned) expect(store.get(key), key).toEqual(value);
-    expect(store.getStatus().layout).toEqual(START.app);
+      // Arbre : chaque élément figé (type, parent, composant) tel que publié ; le lot figé n'en garde qu'une partie.
+      const screen = store.getStatus().screen!;
+      expect(screen.name).toBe(START.screen!.name);
+      for (const element of ELEMENTS.filter((e) => real(e.name)))
+        expect(screen.elements.find((e) => e.name === element.name), element.name).toEqual(element);
+      for (const [component, elements] of Object.entries(COMPONENTS))
+        for (const element of elements)
+          expect(screen.components[component]?.find((e) => e.name === element.name), `${component}/${element.name}`).toEqual(element);
 
-    client.close();
+      // Valeurs et layout.
+      const pinned = Object.entries(PROPS).filter(([key]) => real(parseCellKey(key)?.control));
+      expect(pinned.length).toBeGreaterThan(60);
+      for (const [key, value] of pinned) expect(store.get(key), key).toEqual(value);
+      expect(store.getStatus().layout).toEqual(START.app);
+    } finally {
+      client.close();
+    }
   }, 30_000);
 });

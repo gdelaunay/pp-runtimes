@@ -17,8 +17,9 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'txtDiffere', control: 'Classic/TextInput', parent: 'Accueil', component: null },
 ];
 
-// Deux contrôles de ce lot ne sont pas dans la fixture : ils servent à tester `Visible` faux et
-// l'emprise d'un type non rendu. Le garde-fou de `live.test.tsx` les exclut de la comparaison.
+// Deux contrôles de ce lot ne sont pas sur l'écran Accueil de la fixture (`galItems` vit sur Galeries) :
+// ils servent à tester `Visible` faux et l'emprise d'un type non rendu. Le garde-fou de `live.test.tsx`
+// les exclut de la comparaison.
 export const SYNTHETIC = ['lblCache', 'galItems'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {

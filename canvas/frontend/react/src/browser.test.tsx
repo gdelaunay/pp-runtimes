@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { Client } from './client';
 import { RuntimeProvider } from './runtime';
@@ -73,6 +73,13 @@ class FakeResizeObserver {
 
 type Size = { width: number; height: number };
 
+// Montages du test en cours, démontés après lui : sinon leurs ids (`#Accueil`, `#txtNom`) restent dans
+// `document` et un `getElementById` des tests suivants lirait le mauvais élément.
+const mounted: (() => void)[] = [];
+afterEach(() => {
+  for (const unmount of mounted.splice(0)) unmount();
+});
+
 // Monte l'app sur un socket factice avec le lot donné (layout compris).
 async function mount(batch: Batch) {
   const socket = new FakeSocket();
@@ -81,6 +88,11 @@ async function mount(batch: Batch) {
   const root = document.createElement('div');
   document.body.append(root);
   const tree = createRoot(root);
+  mounted.push(() => {
+    client.close();
+    tree.unmount();
+    root.remove();
+  });
   tree.render(<RuntimeProvider runtime={{ store, client }}><App /></RuntimeProvider>);
   client.start();
   socket.onopen?.();
@@ -88,12 +100,12 @@ async function mount(batch: Batch) {
   await until('cadre monté', () => root.innerHTML.includes('conception'));
   const resizes = () => socket.sent.filter((message) => 'resize' in message);
   const lastResize = () => resizes().at(-1)?.resize as Size | undefined;
-  return { root, tree, seen: (text: string) => root.innerHTML.includes(text), lastResize, socket };
+  return { root, seen: (text: string) => root.innerHTML.includes(text), lastResize, socket };
 }
 
 describe('montage dans le DOM', () => {
   it('rend l écran, envoie le clic, et suit les valeurs', async () => {
-    const { root, tree, seen, socket } = await mount(START);
+    const { root, seen, socket } = await mount(START);
     const field = () => document.getElementById('txtNom') as HTMLInputElement; // le chrome a ses propres champs, et txtDiffere est un autre texte
     await until('écran rendu', () => seen('Tâches (2)'));
     expect(field().value).toBe('Nouvelle');
@@ -191,15 +203,12 @@ describe('montage dans le DOM', () => {
     // Runtime relancé : nouveau layout, même taille ; elle est renvoyée (le moteur l'a oubliée).
     socket.emit({ ack: 0, busy: false, app: { ...responsive } });
     await until('resize renvoyé', () => resizes().length === 2);
-
-    tree.unmount();
-    root.remove();
   });
 });
 
 describe('sous-fenêtre de l app', () => {
   it('preset : la sous-fenêtre change et le canvas de conception est mis à l échelle', async () => {
-    const { root, tree, seen, socket } = await mount(START);
+    const { root, seen, socket } = await mount(START);
     expect(seen('640 × 1136')).toBe(true); // la taille part des dimensions de conception
     const canvas = (document.getElementById('Accueil') as HTMLElement).parentElement as HTMLElement;
     expect(canvas.style.transform).toBe(''); // sous-fenêtre = conception : pas d échelle
@@ -223,7 +232,7 @@ describe('sous-fenêtre de l app', () => {
     (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
     FakeResizeObserver.instances = [];
     try {
-      const { tree, root, seen, lastResize } = await mount({
+      const { seen, lastResize } = await mount({
         ...START,
         app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false },
       });
@@ -233,9 +242,6 @@ describe('sous-fenêtre de l app', () => {
       FakeResizeObserver.instances[0]?.resize(500, 900);
       await until('taille observée reprise', () => seen('500 × 900'));
       await until('nouvelle taille rapportée', () => lastResize()?.width === 500 && lastResize()?.height === 900);
-
-      tree.unmount();
-      root.remove();
     } finally {
       (globalThis as Record<string, unknown>).ResizeObserver = real;
     }
