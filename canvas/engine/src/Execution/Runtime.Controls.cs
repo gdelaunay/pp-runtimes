@@ -2,6 +2,7 @@
 // de saisie (sortie initialisée par une entrée) et listes de choix (sélection dans Items). Comportements relevés dans la doc Microsoft.
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
+using PpCanvas.Typing;
 
 namespace PpCanvas.Execution;
 
@@ -51,8 +52,14 @@ sealed partial class Runtime
     public async Task<FormulaValue> PropertyAsync(Element e, string property, FormulaType type)
     {
         var key = await KeyAsync(e, property);
-        return await CellAsync(key, type, ScopedRows(e, property), () => ComputePropertyAsync(e, property, type, key));
+        return Media(await CellAsync(key, type, ScopedRows(e, property), () => ComputePropertyAsync(e, property, type, key)), type);
     }
+
+    // Image d'une app : le nom d'un média de l'app devient l'URL que lui donne l'hôte (RunContext.MediaUrl) ; une URL ou une
+    // data URI reste telle quelle, et sans hôte le nom est publié tel quel
+    FormulaValue Media(FormulaValue value, FormulaType type) =>
+        type == Types.Image && value is StringValue text && _context.MediaUrl is { } url && _media.ContainsKey(text.Value)
+            ? FormulaValue.New(url(text.Value)) : value;
 
     // Calculée (composant, timer, écran courant, galerie, formulaire, carte, sélection), sinon valeur saisie, formule, entrée
     // qui l'initialise, défaut du catalogue
@@ -66,14 +73,13 @@ sealed partial class Runtime
             return CurrentScreen != null && type is RecordType screen ? new ControlRecord(this, _elements[CurrentScreen], screen) : FormulaValue.NewBlank(type);
         }
         if (e.Kind == ElementKind.Screen && property == "Name") return FormulaValue.New(e.Name);
-        // Dimensions de l'app et de l'écran sans formule : le layout du .msapr, la taille rapportée par l'hôte en Réactif
+        // Dimensions de l'app sans formule : le layout du .msapr, la taille rapportée par l'hôte en Réactif (l'écran le suit
+        // par ses formules par défaut)
         if (Formula(e, property) == null && LayoutValue(e, property) is { } size)
         {
             Track("layout");
             return FormulaValue.New(size);
         }
-        // Taille et orientation de l'écran, d'après ses dimensions
-        if (await ScreenMeasureAsync(e, property, type) is { } measure) return measure;
         // Thème de l'app sans formule : le thème par défaut
         if (e.Kind == ElementKind.App && property == "Theme" && Formula(e, property) == null) return _types.ThemeValue("PowerAppsTheme");
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;

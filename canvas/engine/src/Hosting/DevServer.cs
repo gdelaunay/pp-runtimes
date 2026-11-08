@@ -1,4 +1,5 @@
-// Runtime de dev : serveur local (Kestrel), une session par WebSocket sur /ws (DevSession : chaque UI a l'état de son app)
+// Runtime de dev : serveur local (Kestrel), une session par WebSocket sur /ws (DevSession : chaque UI a l'état de son app),
+// et les médias de l'app sur GET /media/<nom>
 using System.Net.WebSockets;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
@@ -14,12 +15,16 @@ static class DevServer
 {
     public static async Task RunAsync(CanvasApp app, RunContext context, int port)
     {
+        // L'hôte sert les médias et leur donne une URL ; le moteur ne connaît qu'elle
+        context = context with { MediaUrl = name => MediaUrl(port, name) };
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls($"http://localhost:{port}");
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         var web = builder.Build();
         web.UseWebSockets();
         web.MapGet("/", () => "pp-canvas dev : WebSocket sur /ws");
+        web.MapGet("/media/{name}", (string name) => Find(app, name) is { } media
+            ? Results.File(media.Content, media.ContentType) : Results.NotFound());
         web.Map("/ws", async http =>
         {
             if (!http.WebSockets.IsWebSocketRequest)
@@ -33,6 +38,13 @@ static class DevServer
         Console.WriteLine($"pp-canvas dev : ws://localhost:{port}/ws (Ctrl+C pour arrêter)");
         await web.RunAsync();
     }
+
+    // URL d'un média sur ce serveur : le chemin que sert GET /media/<nom> (nom encodé)
+    public static string MediaUrl(int port, string name) => $"http://localhost:{port}/media/{Uri.EscapeDataString(name)}";
+
+    // Média servi par GET /media/<nom> : par nom, insensible à la casse ; null : inconnu (404)
+    public static Media? Find(CanvasApp app, string name) =>
+        app.Media.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
 
     // Messages de l'UI reçus pendant que la session les traite ; fin à la fermeture du WebSocket
     static async Task ServeAsync(WebSocket socket, CanvasApp app, RunContext context, CancellationToken aborted)

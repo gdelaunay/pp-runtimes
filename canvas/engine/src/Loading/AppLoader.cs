@@ -1,6 +1,7 @@
 // Lecture d'une canvas app (Src/*.pa.yaml, *.msapr) : éléments (App, écrans, composants, contrôles) avec leurs
 // propriétés typées d'après le catalogue et leurs formules, sources de données, enums du catalogue. Les composants des
 // bibliothèques importées (libraries/<Lib>/Src/Components) sont lus comme des composants locaux.
+using System.Globalization;
 using PpCanvas.Model;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
@@ -25,6 +26,7 @@ sealed class AppLoader
 
     static readonly IReadOnlyDictionary<string, ComponentFunction> NoFunctions = new Dictionary<string, ComponentFunction>();
     static readonly IReadOnlyDictionary<string, PropertyDef> NoInputs = new Dictionary<string, PropertyDef>();
+    static readonly IReadOnlyDictionary<string, PropertyDef> NoOutputs = new Dictionary<string, PropertyDef>();
 
     sealed record ComponentDef(
         Dictionary<string, string> Props,
@@ -58,9 +60,31 @@ sealed class AppLoader
         var editorState = files.FirstOrDefault(f => f.File.EndsWith("_EditorState.pa.yaml", StringComparison.OrdinalIgnoreCase)).Root;
         var screens = loader._elements.Where(e => e.Kind == ElementKind.Screen).Select(e => e.Name).ToList();
         var msapr = Msapr.Find(appDir);
+        var layout = msapr?.Layout() ?? AppLayout.Default;
+        if (!loader._elements.Any(e => e.Kind == ElementKind.App)) loader.App(null, loader._catalog.App);
+        loader.ApplyAppDefaults(layout);
         return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), msapr?.Data() ?? AppData.Empty, loader._catalog.Enums(),
-            msapr?.Layout() ?? AppLayout.Default);
+            layout, msapr?.Media() ?? []);
     }
+
+    // Les règles que Studio pose selon le type de l'app (minima d'écran, seuils de taille) deviennent des défauts de l'App :
+    // les formules par défaut du catalogue les lisent (Screen.Width = Max(App.Width, App.MinScreenWidth), Screen.Size…).
+    // Une formule que l'app pose elle-même sur ces propriétés l'emporte (Execution.Runtime.Formula).
+    void ApplyAppDefaults(AppLayout layout)
+    {
+        var index = _elements.FindIndex(e => e.Kind == ElementKind.App);
+        if (index < 0) return;
+        var app = _elements[index];
+        var defaults = new Dictionary<string, string>(app.Defaults, StringComparer.Ordinal)
+        {
+            ["MinScreenWidth"] = Number(layout.MinScreenWidth),
+            ["MinScreenHeight"] = Number(layout.MinScreenHeight),
+            ["SizeBreakpoints"] = "[" + string.Join(", ", layout.SizeBreakpoints.Select(Number)) + "]",
+        };
+        _elements[index] = app with { Defaults = defaults };
+    }
+
+    static string Number(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     // Racines des .pa.yaml des composants des bibliothèques dont l'app, ou un composant d'une bibliothèque lue, a des instances
     // (ComponentLibraryUniqueName) ; bibliothèque absente du dossier : aucune racine, ses instances restent opaques
@@ -196,16 +220,11 @@ sealed class AppLoader
         if (library == null)
         {
             var (app, screen) = (_catalog.App, _catalog.Screen);
-            if (Get(root, "App") is YamlMappingNode appNode)
-            {
-                var props = Readable(app.Inputs, app.Outputs);
-                foreach (var (name, type) in AppOutputs) props[name] = type;
-                Add("App", ElementKind.App, "App", null, null, null, null, props, NoFunctions, Get(appNode, "Properties"), app.Inputs ?? NoInputs);
-            }
+            if (Get(root, "App") is YamlMappingNode appNode) App(Get(appNode, "Properties"), app);
             foreach (var (name, node) in Pairs(Get(root, "Screens")))
             {
                 Add(name, ElementKind.Screen, "Screen", null, name, null, null, Readable(screen.Inputs, screen.Outputs), NoFunctions,
-                    Get(node, "Properties"), screen.Inputs ?? NoInputs);
+                    Get(node, "Properties"), screen.Inputs ?? NoInputs, screen.Outputs);
                 Children(Get(node, "Children"), new Container(name, name, null, null, null));
             }
         }
@@ -217,6 +236,16 @@ sealed class AppLoader
             Add(name, ElementKind.Component, "Component", null, name, null, null, def.Props, def.Functions, Get(node, "Properties"), def.DefinitionInputs);
             Children(Get(node, "Children"), new Container(name, name, null, null, null));
         }
+    }
+
+    // Objet App : propriétés du catalogue plus les sorties lisibles hors catalogue (App.Width…), et les formules de ses Properties.
+    // Studio écrit toujours un nœud App ; un projet qui n'en a pas en a quand même un objet : les formules par défaut des écrans
+    // lisent ses propriétés (Max(App.Width, App.MinScreenWidth), Screen.Size)
+    void App(YamlNode? properties, ControlDef app)
+    {
+        var props = Readable(app.Inputs, app.Outputs);
+        foreach (var (name, type) in AppOutputs) props[name] = type;
+        Add("App", ElementKind.App, "App", null, null, null, null, props, NoFunctions, properties, app.Inputs ?? NoInputs, app.Outputs);
     }
 
     void Children(YamlNode? seq, Container parent)
@@ -236,7 +265,7 @@ sealed class AppLoader
         if (typeName == "CanvasComponent" && _components.TryGetValue(componentName, out var component))
         {
             Add(name, ElementKind.Control, "CanvasComponent", parent.Name, parent.Screen, parent.Scope, null, component.Props, component.Functions,
-                Get(node, "Properties"), component.InstanceInputs, componentName);
+                Get(node, "Properties"), component.InstanceInputs, component: componentName);
             return;
         }
         var control = _catalog.Controls.GetValueOrDefault(typeName);
@@ -261,7 +290,7 @@ sealed class AppLoader
         // Galerie imbriquée : ses Items dans la portée de la galerie ou du formulaire qui l'englobe
         var outerScope = ownScope == name ? parent.Scope : null;
         Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs,
-            outerScope: outerScope);
+            control?.Outputs, outerScope: outerScope);
         Children(Get(node, "Children"), new Container(name, parent.Screen, childScope, control, variant));
     }
 
@@ -286,7 +315,8 @@ sealed class AppLoader
 
     void Add(string name, ElementKind kind, string? control, string? parent, string? screen, string? itemScope, string? items,
         IReadOnlyDictionary<string, string> props, IReadOnlyDictionary<string, ComponentFunction> functions,
-        YamlNode? properties, IReadOnlyDictionary<string, PropertyDef> inputs, string? component = null, string? outerScope = null)
+        YamlNode? properties, IReadOnlyDictionary<string, PropertyDef> inputs, IReadOnlyDictionary<string, PropertyDef>? outputs = null,
+        string? component = null, string? outerScope = null)
     {
         var formulas = new Dictionary<string, Formula>();
         foreach (var (property, node) in Pairs(properties))
@@ -297,7 +327,10 @@ sealed class AppLoader
             var behavior = def?.Type == "Behavior" || IsEvent(property);
             formulas[property] = new Formula(value[1..], behavior, def?.Params?.ToDictionary(p => p.Name, p => p.Type));
         }
-        var defaults = inputs.Where(p => p.Value.Default != null && !formulas.ContainsKey(p.Key)).ToDictionary(p => p.Key, p => p.Value.Default!);
+        // Formules par défaut du catalogue (entrées et sorties : Screen.Size et Screen.Orientation sont des sorties)
+        var defaults = new Dictionary<string, string>();
+        foreach (var (property, def) in inputs.Concat(outputs ?? NoOutputs))
+            if (def.Default != null && !formulas.ContainsKey(property)) defaults.TryAdd(property, def.Default);
         _elements.Add(new Element(name, kind, control, parent, screen, itemScope, items, props, formulas, defaults, functions, component, outerScope));
     }
 

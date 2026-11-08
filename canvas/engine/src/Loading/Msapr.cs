@@ -1,5 +1,5 @@
 // Archive .msapr d'une app (zip écrit par Studio) : sources de données (colonnes, contraintes, défauts ; listes : Loading/Cdp),
-// connecteurs (Loading/Wadl), choix Dataverse, thèmes modernes, layout de l'app (AppLayout)
+// connecteurs (Loading/Wadl), choix Dataverse, thèmes modernes, layout de l'app (AppLayout), médias (Resources/Images)
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -24,7 +24,8 @@ sealed class Msapr(string file)
     }
 
     // Layout de l'app (msapp/Properties.json) : DocumentLayoutScaleToFit à true = Fixe ; dimensions de conception ; ratio,
-    // barre de statut et type d'app (DocumentAppType). Une clé absente vaut son défaut d'app neuve.
+    // barre de statut et type d'app (DocumentAppType), qui pose les minima d'écran et les seuils de taille. Une clé absente
+    // vaut son défaut d'app neuve.
     public AppLayout Layout()
     {
         var p = Read("Properties.json");
@@ -33,14 +34,49 @@ sealed class Msapr(string file)
             JsonValueKind.True => true, JsonValueKind.False => false, _ => fallback,
         };
         double Size(string name, double fallback) => Number(p?[name]) ?? fallback;
+        var (minWidth, minHeight, breakpoints) = AppLayout.ByAppType(Str(p?["DocumentAppType"]));
         return new AppLayout(
             Responsive: Flag("DocumentLayoutScaleToFit", true) == false,
             Width: Size("DocumentLayoutWidth", AppLayout.Default.Width),
             Height: Size("DocumentLayoutHeight", AppLayout.Default.Height),
             MaintainAspectRatio: Flag("DocumentLayoutMaintainAspectRatio", true),
             ShowStatusBar: Flag("ShowStatusBar", false),
-            AppType: Str(p?["DocumentAppType"]) ?? AppLayout.Default.AppType);
+            MinScreenWidth: minWidth, MinScreenHeight: minHeight, SizeBreakpoints: breakpoints);
     }
+
+    const string ImagesFolder = "Resources/Images/";
+
+    // Médias de l'app : les entrées Resources/Images/* de l'archive. Nom = le nom du fichier sans extension (doc Microsoft,
+    // control-image.md : « set its Image property to the name of the file that you added »), type de contenu d'après l'extension.
+    // Un nom déjà pris (deux fichiers du même nom) : le premier reste, le suivant n'est pas lu.
+    public IReadOnlyList<Media> Media()
+    {
+        using var zip = ZipFile.OpenRead(file);
+        var media = new List<Media>();
+        foreach (var entry in zip.Entries)
+        {
+            var path = entry.FullName.Replace('\\', '/');
+            var cut = path.LastIndexOf(ImagesFolder, StringComparison.OrdinalIgnoreCase);
+            if (cut < 0) continue;
+            var leaf = path[(cut + ImagesFolder.Length)..];
+            var dot = leaf.LastIndexOf('.');
+            // Sans extension, ou fichier masqué : pas un média
+            if (dot <= 0 || !ContentTypes.TryGetValue(leaf[(dot + 1)..], out var contentType)) continue;
+            var stem = leaf[..dot];
+            if (media.Any(m => string.Equals(m.Name, stem, StringComparison.OrdinalIgnoreCase))) continue;
+            using var stream = entry.Open();
+            using var bytes = new MemoryStream();
+            stream.CopyTo(bytes);
+            media.Add(new Media(stem, contentType, bytes.ToArray()));
+        }
+        return media;
+    }
+
+    static readonly IReadOnlyDictionary<string, string> ContentTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["png"] = "image/png", ["jpg"] = "image/jpeg", ["jpeg"] = "image/jpeg", ["gif"] = "image/gif", ["bmp"] = "image/bmp",
+        ["webp"] = "image/webp", ["svg"] = "image/svg+xml", ["ico"] = "image/x-icon",
+    };
 
     // Sources de données (References/DataSources.json, au format écrit par Studio) et thèmes modernes
     public AppData Data()

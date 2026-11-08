@@ -10,7 +10,7 @@
 | `Execution/Runtime.Recalc.cs` | réactivité : cellules, dépendances, invalidation, vérification |
 | `Execution/Runtime.Publish.cs` | UI à l'écoute : lot publié après chaque action |
 | `Execution/Runtime.Events.cs` | événements de l'UI : saisie, `OnChange`, clic, `resize` |
-| `Execution/Runtime.Layout.cs` | dimensions de l'app et de l'écran : layout du `.msapr`, taille rapportée par l'hôte en Réactif, taille et orientation de l'écran d'après ses dimensions |
+| `Execution/Runtime.Layout.cs` | dimensions de l'app : layout du `.msapr`, taille rapportée par l'hôte en Réactif (l'écran les suit par ses formules par défaut) |
 | `Execution/Lines.cs` | lignes d'une galerie : identités et positions |
 | `Execution/Runtime.Functions.cs` | `InvokeMoreAsync` : autres fonctions canvas |
 | `Execution/ControlRecord.cs` | valeur d'un contrôle dans les formules |
@@ -34,6 +34,7 @@ Réglages d'une exécution, fournis par [testing](testing.md) ou `Program` :
 | `Params` | valeurs de `Param(nom)` |
 | `Store` | `Func<DataSource, ITableStore?>` : source des lignes ; absente, ou `null` pour une table : `MemoryStore` sur `Data` |
 | `Connectors` | `IConnectorService` ; absent : `SimulatedConnectors.Empty` (tout appel en erreur) |
+| `MediaUrl` | URL d'un média de l'app pour l'UI (une valeur d'`Image` qui nomme un média) ; absente : le nom reste le nom |
 
 ## État
 
@@ -69,7 +70,7 @@ Réinitialisé par `Reset()` (à chaque cas de test) : valeurs en cache, `_globa
 8. sortie d'un contrôle de saisie → formule de l'entrée qui l'initialise (`Inputs`)
 9. vide
 
-Le résultat passe par `Coerce` : valeur simple → texte, record et table ramenés aux colonnes du type (`Conform` : nom, sinon nom d'affichage ; champs absents vides).
+Le résultat passe par `Coerce` : valeur simple → texte, record et table ramenés aux colonnes du type (`Conform` : nom, sinon nom d'affichage ; champs absents vides). Une valeur d'une propriété de type `Image` qui nomme un média de l'app est ensuite remplacée par l'URL que l'hôte lui donne (`RunContext.MediaUrl`) : le moteur ne construit aucune URL.
 
 ## Réactivité
 
@@ -90,7 +91,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 | `t:<timer>` | `Value` | avancée des timers, `Reset` |
 | `e:<table>` | `Errors` | écriture en échec ou réussie, `Revert` |
 | `screen` | `App.ActiveScreen`, formules de l'App | `Navigate`, `Back` |
-| `layout` | dimensions de l'app et de l'écran (`Runtime.Layout`) | `ResizeAsync` (taille rapportée par l'hôte, en Réactif) |
+| `layout` | dimensions de l'app (`Runtime.Layout`), dont celles de l'écran dépendent par ses formules par défaut | `ResizeAsync` (taille rapportée par l'hôte, en Réactif) |
 
 - **Défauts constants** : un défaut du catalogue qui ne cite ni `Self`, `Parent`, `ThisItem`, élément, variable ou objet global, ni fonction volatile (`Now`, `Rand`, `User`…) vaut la même chose partout (`4`, `RGBA(0, 0, 0, 0)`, `Align.Left`). Calculé une fois par type et texte (`ConstantAsync`), partagé par toutes les cellules (valeurs simples seulement). Les défauts du catalogue font l'essentiel des évaluations d'un écran.
 - **Formules nommées** : cellules `v:<nom>`, dont la valeur est rangée dans la variable que lit le moteur ; recalculées avant toute formule qui les cite, si elles sont invalidées.

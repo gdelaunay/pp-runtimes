@@ -81,6 +81,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | date / date-heure / heure | `"yyyy-MM-dd"` / ISO 8601 / `"hh:mm:ss"` |
 | enum, choix | sa valeur (`"Left"`, `"Edit"`) |
 | contrôle, écran | son nom |
+| image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<nom>` en dev) ; sans hôte, son nom |
 | record / table | objet / tableau (profondeur 3) |
 
 Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire, `App.Theme`), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null` (dont les tailles d'écran, voir [Limites actuelles](#limites-actuelles)).
@@ -139,7 +140,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 
 ## Limites actuelles
 
-- Images : la valeur de la propriété telle quelle (URL ou texte), pas encore servie par le runtime.
+- Images : les médias de l'app sont chargés du `.msapr` et servis par l'hôte de dev (`GET /media/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Restent : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues, et le contrôle `Image` n'est pas rendu ([ROADMAP, étape 4](../ROADMAP.md#étapes-dans-lordre)).
 - Thème : valeurs fixes (rampe de marque par défaut de Fluent UI, police Segoe UI), pas celles du thème de l'app.
-- Tailles d'écran : `Screen.Size` et `Screen.Orientation` arrivent calculés (rang de `Screen.Width` dans les seuils d'`App.SizeBreakpoints`, `Width > Height`). Restent à `null` : `App.Size` et `App.MinScreenWidth/Height` (non documentés) ; `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
+- Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés (formules par défaut relevées des exports Studio). Reste à `null` : `App.Size` (non documenté) ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
 - Sources lues au lancement du runtime : le relancer après une modification.

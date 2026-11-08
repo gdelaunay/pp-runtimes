@@ -6,7 +6,8 @@ namespace PpCanvas.Tests;
 public class LoaderTests
 {
     // Layout de l'app : les clés DocumentLayout*, ShowStatusBar et DocumentAppType de msapp/Properties.json du .msapr ; une app
-    // sans ces clés prend les défauts d'une app neuve (Fixe, téléphone portrait)
+    // sans ces clés prend les défauts d'une app neuve (Fixe, téléphone portrait). Le type d'app pose les minima d'écran et les
+    // seuils de taille que Studio écrit dans les règles de l'App
     [Fact]
     public void Layout()
     {
@@ -16,14 +17,16 @@ public class LoaderTests
         Assert.Equal(1136d, runtime.Height);
         Assert.True(runtime.MaintainAspectRatio);
         Assert.False(runtime.ShowStatusBar);
-        Assert.Equal("Phone", runtime.AppType);
+        Assert.Equal(640d, runtime.MinScreenWidth);
+        Assert.Equal([1200d, 1800d, 2400d], runtime.SizeBreakpoints);
 
-        // App de test en paysage, relevée de Studio
+        // App de test en paysage, relevée de Studio : tablette ou web → minima 320, seuils [600, 900, 1200]
         var sharepoint = Fixtures.Load("SharePoint").Layout;
         Assert.False(sharepoint.Responsive);
         Assert.Equal(1366d, sharepoint.Width);
         Assert.Equal(768d, sharepoint.Height);
-        Assert.Equal("DesktopOrTablet", sharepoint.AppType);
+        Assert.Equal(320d, sharepoint.MinScreenWidth);
+        Assert.Equal([600d, 900d, 1200d], sharepoint.SizeBreakpoints);
 
         // Fixture Réactive : DocumentLayoutScaleToFit à false, ratio libre, app pour tablette ou web
         var reactive = Fixtures.Load("Reactive").Layout;
@@ -31,7 +34,31 @@ public class LoaderTests
         Assert.Equal(640d, reactive.Width);
         Assert.Equal(900d, reactive.Height);
         Assert.False(reactive.MaintainAspectRatio);
-        Assert.Equal("DesktopOrTablet", reactive.AppType);
+        Assert.Equal(320d, reactive.MinScreenHeight);
+    }
+
+    // Les minima et seuils du type d'app arrivent dans le modèle comme défauts de l'App, lus par les formules par défaut du
+    // catalogue ; une formule que l'app pose sur SizeBreakpoints les remplace à l'évaluation (RecalcTests.LayoutPublished)
+    [Fact]
+    public void AppDisplayDefaults()
+    {
+        var app = Fixtures.Load("Dataverse").Element("App");
+        Assert.Equal("640", app.Defaults["MinScreenWidth"]);
+        Assert.Equal("[1200, 1800, 2400]", app.Defaults["SizeBreakpoints"]);
+        Assert.Equal("[600, 900, 1200]", Fixtures.Load("TestStudio").Element("App").Defaults["SizeBreakpoints"]);
+        Assert.Equal("[300, 500, 640]", Fixtures.Load("Runtime").Element("App").Formulas["SizeBreakpoints"].Text);
+    }
+
+    // Médias de l'app : les entrées Resources/Images du .msapr, nommées d'après le fichier sans extension ; une app sans images
+    // n'a aucun média
+    [Fact]
+    public void Media()
+    {
+        var logo = Assert.Single(Fixtures.Load("Runtime").Media);
+        Assert.Equal("logo", logo.Name);
+        Assert.Equal("image/png", logo.ContentType);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, logo.Content[..4]);
+        Assert.Empty(Fixtures.Load("Reactive").Media);
     }
 
     [Fact]

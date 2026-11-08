@@ -4,25 +4,39 @@
 namespace PpCanvas.Model;
 
 // Screens : écrans dans l'ordre de Studio, le premier est l'écran de départ à défaut de App.StartScreen.
-// Enums : valeurs des enums du catalogue. Layout : réglages d'affichage du .msapr (AppLayout).
+// Enums : valeurs des enums du catalogue. Layout : réglages d'affichage du .msapr (AppLayout). Media : images de l'app.
 sealed record CanvasApp(
     IReadOnlyList<Element> Elements,
     IReadOnlyList<string> Screens,
     AppData Data,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Enums,
-    AppLayout Layout);
+    AppLayout Layout,
+    IReadOnlyList<Media> Media);
+
+// Média de l'app (fichier dans Resources/Images du .msapr) : nom dans les formules (nom du fichier sans extension), octets et
+// type de contenu d'après l'extension. Le moteur les expose ; l'hôte les sert et leur donne une URL (RunContext.MediaUrl).
+sealed record Media(string Name, string ContentType, byte[] Content);
 
 // Layout de l'app (msapp/Properties.json du .msapr, correspondance Studio : pp-toolkit reference/app-settings.md).
 // Responsive : disposition Réactive, les dimensions de l'app suivent la fenêtre de l'hôte ; sinon Fixe, ce sont les dimensions
 // de conception (Width, Height) qui comptent et l'hôte met à l'échelle. MaintainAspectRatio : letterbox à l'échelle.
-// ShowStatusBar : zone de notifications de l'appareil au-dessus du canvas. AppType : DocumentAppType de l'app (« Phone » ou
-// « DesktopOrTablet », seules valeurs vues dans les exports), d'après lequel Studio pose les seuils de Screen.Size.
-// Orientation et LockOrientation ne sont pas lues : Studio permute Width et Height selon l'orientation, et le verrouillage
-// regarde l'appareil, pas le rendu.
+// ShowStatusBar : zone de notifications de l'appareil au-dessus du canvas. Orientation et LockOrientation ne sont pas lues :
+// Studio permute Width et Height selon l'orientation, et le verrouillage regarde l'appareil, pas le rendu.
+// MinScreenWidth/Height et SizeBreakpoints : les valeurs que Studio pose selon le type d'app (DocumentAppType), relevées des
+// contrôles publiés des exports. Elles alimentent les formules par défaut de l'App et de ses écrans (AppLoader.ApplyAppDefaults).
 // Défauts : app neuve en Fixe, téléphone portrait (sans .msapr, ou sans clés).
-sealed record AppLayout(bool Responsive, double Width, double Height, bool MaintainAspectRatio, bool ShowStatusBar, string AppType)
+sealed record AppLayout(bool Responsive, double Width, double Height, bool MaintainAspectRatio, bool ShowStatusBar,
+    double MinScreenWidth, double MinScreenHeight, IReadOnlyList<double> SizeBreakpoints)
 {
-    public static readonly AppLayout Default = new(false, 640, 1136, true, false, "Phone");
+    public static readonly AppLayout Default = new(false, 640, 1136, true, false, 640, 640, [1200, 1800, 2400]);
+
+    // Seuils et minima d'une app neuve selon son type, relevés des exports (DocumentAppType) : les coordonnées d'une app
+    // téléphone sont doublées, ceux de la doc Microsoft. Un type hors de ces deux-là : les défauts connus (téléphone).
+    public static (double MinWidth, double MinHeight, IReadOnlyList<double> Breakpoints) ByAppType(string? appType) => appType switch
+    {
+        "DesktopOrTablet" => (320, 320, [600, 900, 1200]),
+        _ => (640, 640, [1200, 1800, 2400]),
+    };
 }
 
 enum ElementKind { App, Screen, Component, Control }

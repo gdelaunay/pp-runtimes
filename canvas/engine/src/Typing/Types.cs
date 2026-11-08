@@ -31,6 +31,9 @@ static class Types
         "Blob" => FormulaType.Blob,
         _ when type.StartsWith("Enum:") && enums.TryGetValue(type[5..], out var os) => os.FormulaType,
         "Enum:ErrorKind" => ErrorKindType,
+        // Table d'une colonne (vocabulaire étendu localement pour App.SizeBreakpoints, que le catalogue ne type pas)
+        _ when type.StartsWith("Table(") && type.EndsWith(")") && type[6..^1].Split(": ") is [var column, var field]
+            => TableType.Empty().Add(column, Property(field, enums)),
         "Theme" => Theme(enums),
         _ => Opaque,
     };

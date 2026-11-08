@@ -204,6 +204,10 @@ sealed class AppTypes
         }
         foreach (var theme in Themes) TryAdd(g, theme, Types.Theme(_enums));
         foreach (var e in _app.Elements) TryAdd(g, e.Symbol, Record(e));
+        // Médias de l'app : un nom par image (un élément du même nom l'emporte). Le moteur refuse DType.Image comme type de
+        // variable globale (UnsupportedType) : le nom est un texte, et c'est le type de la propriété qui dit si une valeur
+        // désigne un média (Runtime.Controls.Media)
+        foreach (var media in _app.Media) TryAdd(g, media.Name, FormulaType.String);
         Declare(g, _named, final);
         Declare(g, _globals, final, mutable: true);
         Declare(g, _collections, final, mutable: true);

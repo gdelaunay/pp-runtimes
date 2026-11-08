@@ -21,13 +21,15 @@ sealed record Trace(string Message, DateTime Timestamp);
 // DateTime, Guid, liste de libellés pour un choix multiple ; choix en libellé, lookup en Guid de la ligne visée), champs de
 // User(), valeurs de Param(). Store : source des lignes de chaque table (Data/Dataverse ou Data/TabularStore en direct) ; sans
 // elle, ou si elle renvoie null pour une table, en mémoire avec Data. Connectors : appels des connecteurs (simulés par les
-// données de test, ou en direct) ; sans lui, aucun appel simulé
+// données de test, ou en direct) ; sans lui, aucun appel simulé. MediaUrl : l'URL d'un média de l'app pour l'UI (Hosting en dev,
+// autre selon l'hôte) ; sans elle, la valeur d'une image nommée reste son nom : le moteur ne construit pas d'URL
 sealed record RunContext(
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Data,
     IReadOnlyDictionary<string, string> User,
     IReadOnlyDictionary<string, string> Params,
     Func<DataSource, ITableStore?>? Store = null,
-    IConnectorService? Connectors = null)
+    IConnectorService? Connectors = null,
+    Func<string, string>? MediaUrl = null)
 {
     public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
         new Dictionary<string, string>(), new Dictionary<string, string>());
@@ -51,6 +53,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
     readonly Dictionary<string, Element> _elements;
     // Élément de chaque symbole (App pour l'élément App)
     readonly Dictionary<string, Element> _symbols;
+    // Médias de l'app par nom (le nom de la clé vient du chargement, insensible à la casse)
+    readonly Dictionary<string, Media> _media = new(StringComparer.OrdinalIgnoreCase);
     // Formules compilées, avec la table des enregistrements locaux à laquelle leurs valeurs doivent se lier et les atomes qu'elles
     // lisent (Runtime.Recalc) ; Error : formule invalide
     readonly Dictionary<string, (IExpressionEvaluator? Evaluator, ReadOnlySymbolTable? Locals, string[] Reads, string? Error)> _compiled = new(StringComparer.Ordinal);
@@ -87,6 +91,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             (collection, gallery) => _types.Globals.TryLookupSlot(collection, out var slot) && _types.Globals.GetTypeFromSlot(slot) is TableType t
                 && _types.TemplateControls(_elements[gallery]).Any(c => t.ToRecord().FieldNames.Contains(c.Name)));
         _symbols = _elements.Values.GroupBy(e => e.Symbol).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        foreach (var media in app.Media) _media[media.Name] = media;
         _appElement = app.Elements.FirstOrDefault(e => e.Kind == ElementKind.App);
         DeclareNamedFormulas();
         Reset();
@@ -104,6 +109,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             var type = globals.GetTypeFromSlot(slot);
             _globalValues.Set(slot, _symbols.TryGetValue(name, out var e) ? new ControlRecord(this, e, (RecordType)type)
                 : _types.Themes.Contains(name) ? _types.ThemeValue(name)
+                : _media.ContainsKey(name) ? FormulaValue.New(name)
                 : type is TableType table ? _types.Tables.ContainsKey(name) ? DataTable(name, table) : new Collection(this, "v:" + name, table.ToRecord(), [])
                 : FormulaValue.NewBlank(type));
         }

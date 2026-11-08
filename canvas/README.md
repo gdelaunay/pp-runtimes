@@ -62,7 +62,7 @@ Projets
 | `… -- test <app> --env https://<org>.crm.dynamics.com` | tables, listes et connecteurs en direct |
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
-| `… -- dev <app> [--port 5180]` | runtime de dev : une UI par WebSocket sur `/ws` (`--env`, `--dataverse`, `--libraries` comme pour `test`) |
+| `… -- dev <app> [--port 5180]` | runtime de dev : une UI par WebSocket sur `/ws`, les médias de l'app sur `GET /media/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`) |
 | `cd frontend/react && npm install && npm run dev` | front sur `http://localhost:5173`, branché sur le runtime de dev (`VITE_WS_URL` pour un autre) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
 | `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK, dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>` |

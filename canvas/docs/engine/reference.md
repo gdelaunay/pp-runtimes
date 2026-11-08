@@ -16,6 +16,7 @@ Les deux sont embarqués dans l'assembly (`EmbeddedResource`, nom logique `refer
 - **`controls.json`** : sorties de `describe_control` du serveur MCP `canvas-authoring` de Studio (une par contrôle, `raw/*.md` dans pp-toolkit), parsées par `scripts/controls-parse.mjs`. Version : la dernière proposée par Studio à l'extraction. Descriptions dans la langue de Studio (français).
 - **`app-screen.json`** : le MCP ne décrit ni `App` ni `Screen`. Noms des propriétés vérifiés par `compile_canvas` (toute autre propriété : « Unknown property ») ; types, enums et descriptions de la doc officielle (`object-app.md`, `control-screen.md`) ; propriété sans type : non documentée. La clé `_source` du fichier le rappelle.
 - Dans le dépôt, un instantané de pp-toolkit se trouve dans `_upstream/pp-toolkit/` ; ses `reference/controls/README.md` et `scripts/controls-*.mjs` font foi pour la génération.
+- Vocabulaire étendu localement dans `app-screen.json` : `Table(Value: Number)` (table d'une colonne, là où le MCP ne type pas `App.SizeBreakpoints`), compris par `Typing/Types.Property`. Les `default` d'`App` et de `Screen` sont des relevés des contrôles publiés des exports Studio (`msapp/Controls/<id>.json`), pas de la doc : la clé `_source` du fichier le rappelle.
 
 ## Format
 
@@ -25,8 +26,8 @@ Les deux sont embarqués dans l'assembly (`EmbeddedResource`, nom logique `refer
 |---|---|---|
 | `name` | nom du contrôle (`Button`, `Classic/TextInput`, `ModernTextInput`…) | oui |
 | `nesting.replicates` | le contrôle réplique ses enfants (galerie, formulaire) : ouvre une portée `ThisItem` | oui |
-| `inputs` | propriétés d'entrée | oui |
-| `outputs` | propriétés de sortie | oui |
+| `inputs`, `outputs` | propriétés d'entrée, de sortie — les deux sont lisibles, seules les entrées se saisissent | oui |
+| `inputs.<p>.default`, `outputs.<p>.default` | formule par défaut de la propriété, tenue pour sa valeur quand l'app n'en pose pas | oui (`Element.Defaults`) |
 | `variantInputs.<variante>` | entrées propres à une variante | oui |
 | `autoLayoutInputs`, `gridLayoutInputs` | entrées d'un enfant de `GroupContainer` (disposition automatique, grille) | oui |
 | `family`, `variant`, `layout`, `nesting.supports` / `yamlChildren` / `componentDescendants` | | non |

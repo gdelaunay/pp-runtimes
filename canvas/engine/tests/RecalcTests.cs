@@ -58,8 +58,9 @@ public class RecalcTests
     }
 
     // Layout publié : dimensions de l'app et de l'écran, qui remplit l'app. En Fixe, une taille rapportée par l'hôte ne change
-    // rien (c'est lui qui met à l'échelle). La fixture pose ses seuils (App.SizeBreakpoints = [300, 500]) : Accueil, 640 × 1136,
-    // est à la troisième taille et en Vertical. App.Size reste sans valeur : non documenté
+    // rien (c'est lui qui met à l'échelle). La fixture pose [300, 500, 640] et son écran fait 640 de large : un seuil exactement
+    // à la largeur compte comme au-dessus (Screen.Size = 1 + CountRows − CountIf(Value >= Width)), donc 3. App.Size reste sans
+    // valeur : non documenté
     [Fact]
     public async Task LayoutPublished()
     {
@@ -72,14 +73,17 @@ public class RecalcTests
         Assert.Equal("3", start["Accueil.Size"]);
         Assert.Equal("Vertical", start["Accueil.Orientation"]);
         Assert.Equal("", start["App.Size"]);
+        // Les seuils du type d'app, ou ceux que l'app pose, sont lisibles dans les formules (une colonne Value)
+        Assert.Equal(3d, ((NumberValue)await fixe.EvalAsync(null, "CountRows(App.SizeBreakpoints)", true, null)).Value);
         Assert.Empty(await Updates(fixe, () => fixe.ResizeAsync(1000, 700)));
     }
 
-    // Seuils par défaut d'après le type d'app (DocumentAppType de l'export) : tablette ou web [600, 900, 1200] — 1366 × 768 à
-    // ExtraLarge et Horizontal ; téléphone [1200, 1800, 2400], doublés car ses coordonnées le sont — 640 × 1136 à Small et Vertical
+    // Seuils par défaut d'après le type d'app (DocumentAppType de l'export, valeurs relevées des contrôles publiés) : tablette ou
+    // web [600, 900, 1200] — 1366 × 768 à ExtraLarge et Horizontal ; téléphone [1200, 1800, 2400], doublés car ses coordonnées le
+    // sont — 640 × 1136 à Small et Vertical
     [Theory]
     [InlineData("SharePoint", "4", "Horizontal")]
-    [InlineData("Donnees", "1", "Vertical")]
+    [InlineData("Dataverse", "1", "Vertical")]
     public async Task DefaultBreakpointsByAppType(string app, string size, string orientation)
     {
         var runtime = new Runtime(Fixtures.Load(app));
@@ -88,8 +92,20 @@ public class RecalcTests
         Assert.Equal(orientation, start[$"{runtime.CurrentScreen}.Orientation"]);
     }
 
-    // En Réactif (fixture Reactive, 640 × 900 pour tablette ou web), App.Width/Height suivent l'hôte, Screen.Width/Height avec,
-    // et ce qui en dépend est republié — ici la taille et l'orientation de l'écran, qui changent de seuil
+    // Égalité des dimensions (Carre, 800 × 800 en Fixe) : la formule par défaut d'un export Studio rend Horizontal quand
+    // Width = Height, là où la doc (« Horizontal si Width > Height ») dirait Vertical ; seuils [600, 900, 1200] → taille 2
+    [Fact]
+    public async Task SquareScreen()
+    {
+        var square = new Runtime(Fixtures.Load("Carre"));
+        var start = await Updates(square, () => square.StartAsync());
+        Assert.Equal("800", start["Ecran.Width"]);
+        Assert.Equal("Horizontal", start["Ecran.Orientation"]);
+        Assert.Equal("2", start["Ecran.Size"]);
+    }
+
+    // En Réactif (fixture Reactive, 640 × 900 pour tablette ou web), App.Width/Height suivent l'hôte, Screen.Width/Height avec
+    // par Max(App.Width, App.MinScreenWidth), et ce qui en dépend est republié : taille et orientation de l'écran
     [Fact]
     public async Task ResponsiveResize()
     {
@@ -108,6 +124,29 @@ public class RecalcTests
         Assert.Equal(3d, resized.Props["Ecran.Size"].ToObject());
         Assert.Equal("Horizontal", ((OptionSetValue)resized.Props["Ecran.Orientation"]).Option);
         Assert.DoesNotContain("App.DesignWidth", resized.Props.Keys);
+
+        // Sous le minimum de l'app (320 pour une app pour tablette ou web) : App.Width suit l'hôte, l'écran s'arrête au minimum
+        var narrow = Assert.Single(await Batches(runtime, () => runtime.ResizeAsync(200, 600)));
+        Assert.Equal(200d, narrow.Props["App.Width"].ToObject());
+        Assert.Equal(320d, narrow.Props["Ecran.Width"].ToObject());
+        Assert.Equal(1d, narrow.Props["Ecran.Size"].ToObject());
+    }
+
+    // Image d'une app : le nom d'un média de l'app est publié tel quel sans hôte, et comme l'URL que l'hôte lui donne (le moteur
+    // ne construit pas d'URL, il applique RunContext.MediaUrl) ; une URL passe telle quelle
+    [Fact]
+    public async Task MediaPublished()
+    {
+        var app = Fixtures.Load("Runtime");
+        var sansHote = new Runtime(app);
+        var brut = await Updates(sansHote, () => sansHote.StartAsync());
+        Assert.Equal("logo", brut["imgLogo.Image"]);
+        Assert.Equal("https://example.com/logo.png", brut["imgSite.Image"]);
+
+        var avecHote = new Runtime(app, null, RunContext.Empty with { MediaUrl = name => $"http://localhost:5180/media/{name}" });
+        var hosted = await Updates(avecHote, () => avecHote.StartAsync());
+        Assert.Equal("http://localhost:5180/media/logo", hosted["imgLogo.Image"]);
+        Assert.Equal("https://example.com/logo.png", hosted["imgSite.Image"]);
     }
 
     // Collect dans une collection lue par une formule nommée, elle-même lue par un libellé ; Reset d'une saisie

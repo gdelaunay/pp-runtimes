@@ -1,4 +1,5 @@
-// Runtime de dev (Hosting/DevSession) : messages de l'UI traités un à un, un message par événement avec ce qui a changé
+// Runtime de dev (Hosting/DevServer et DevSession) : messages de l'UI traités un à un, un message par événement avec ce qui a
+// changé, et médias de l'app servis par GET /media/<nom>
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using PpCanvas.Execution;
@@ -17,7 +18,7 @@ public class DevSessionTests
 
         public DevSession Session { get; }
 
-        public Ui() => Session = new DevSession(Fixtures.Load("Runtime"), RunContext.Empty, text =>
+        public Ui(RunContext? context = null) => Session = new DevSession(Fixtures.Load("Runtime"), context ?? RunContext.Empty, text =>
         {
             _sent.Writer.TryWrite((JsonObject)JsonNode.Parse(text)!);
             return Task.CompletedTask;
@@ -98,6 +99,30 @@ public class DevSessionTests
         // Taille incomplète : refusée, pas lue comme 0
         ui.Session.Receive("""{"seq": 2, "resize": {"width": 1000}}""");
         Assert.Equal("message inconnu", (await ui.NextAsync())["error"]!.GetValue<string>());
+    }
+
+    // Image d'un média de l'app : le message de démarrage porte l'URL que l'hôte lui donne
+    [Fact]
+    public async Task MediaUrlAtStart()
+    {
+        await using var ui = new Ui(RunContext.Empty with { MediaUrl = name => DevServer.MediaUrl(5180, name) });
+        ui.Start();
+        var start = await ui.NextAsync();
+        Assert.Equal("http://localhost:5180/media/logo", start["props"]!["imgLogo.Image"]!.GetValue<string>());
+        // Une URL qui n'est pas un média de l'app passe telle quelle
+        Assert.Equal("https://example.com/logo.png", start["props"]!["imgSite.Image"]!.GetValue<string>());
+    }
+
+    // Médias : GET /media/<nom> sert les octets de l'archive, par nom insensible à la casse et avec son type de contenu ;
+    // un nom inconnu n'a rien
+    [Fact]
+    public void MediaServed()
+    {
+        var app = Fixtures.Load("Runtime");
+        var logo = app.Media.Single();
+        Assert.Equal(logo.Content, DevServer.Find(app, "LOGO")?.Content);
+        Assert.Equal("image/png", DevServer.Find(app, "logo")?.ContentType);
+        Assert.Null(DevServer.Find(app, "absent"));
     }
 
     // Frappes en attente de la même cible : seule la dernière est jouée

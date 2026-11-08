@@ -113,3 +113,21 @@ Screens:
             Y: =530
             Width: =600
             Height: =50
+      - imgLogo:
+          Control: Image
+          Properties:
+            # média nommé de l'app (Resources/Images/logo.png dans Runtime.msapr)
+            Image: =logo
+            X: =20
+            Y: =600
+            Width: =100
+            Height: =100
+      - imgSite:
+          Control: Image
+          Properties:
+            # une URL passe telle quelle
+            Image: ="https://example.com/logo.png"
+            X: =140
+            Y: =600
+            Width: =100
+            Height: =100
