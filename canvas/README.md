@@ -12,7 +12,7 @@ Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formu
 - Fonctions canvas à effets (`Patch`, `Collect`, `SubmitForm`, `Navigate`, `Errors`, `Validate`…).
 - Réactivité : valeurs des propriétés en cache avec leurs dépendances, `OnUpdate` pour une UI à l'écoute ([détail](docs/engine/runtime.md#réactivité)).
 - Rapport JUnit pour la CI.
-- Rendu dans un navigateur (runtime de dev + front React) : écran courant, contrôles modernes et cinq classiques, clic et saisie, thème de l'app, sous-fenêtre à l'échelle (Fixe) ou à sa taille (Réactif).
+- Rendu dans un navigateur (runtime de dev + front React) : écran courant, contrôles modernes et cinq classiques, clic, saisie et focus (`SetFocus`, tabulation, noms accessibles), thème de l'app, sous-fenêtre à l'échelle (Fixe) ou à sa taille (Réactif).
 
 Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : [détail et limites](docs/support.md).
 

@@ -1,5 +1,7 @@
 # Fiche clavier et accessibilité — relevés Studio et player
 
+**Relevés faits** (09/11/2026, player publié) : [rapport-clavier.md](rapport-clavier.md), et les verdicts tenus à jour dans [canvas/docs/support.md](canvas/docs/support.md#focus-et-noms-accessibles) — cablés côté front et moteur ([ROADMAP](canvas/ROADMAP.md)). Cette fiche reste la méthode pour un prochain relevé (terrain, outils, format du rapport) ; ses questions sont closes, sauf ce qui dépend d'une galerie rendue (groupe B) et les « Non établi » du rapport.
+
 Fiche de travail pour un relevé **sans contexte du dépôt** : tout ce qu'il faut savoir est ici. Objet : établir le comportement réel de Power Apps sur la navigation clavier et le nom accessible des contrôles, pour que le front d'un runtime local puisse le reproduire. Avancement : [canvas/ROADMAP.md](canvas/ROADMAP.md) (« Frontend à rendre » → Clavier et accessible), état actuel : [canvas/docs/support.md](canvas/docs/support.md#rendu).
 
 Le produit **n'est pas documenté** sur ces points (la doc Microsoft donne des descriptions de propriétés, pas le comportement du rendu). Rien ne doit être déduit de la doc ni supposé : chaque réponse vient d'une mesure, sinon elle est marquée « non établi ».

@@ -10,6 +10,7 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 | `src/controls.tsx` | vues classiques : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView` |
 | `src/modern.tsx` | vues modernes (Fluent v9) : `ModernButtonView`, `ModernTextInputView`, `ModernCheckboxView`, `ModernToggleView`, `ModernDropdownView`, `ModernComboboxView`, `ModernRadioView`, `ModernSliderView`, `ModernTextView`, `ModernSpinnerView`, `ModernProgressBarView`, `ModernBadgeView`, `ModernRatingView`, `ModernTabListView`, `ModernIconView`, `ModernNumberInputView`, `ModernDatePickerView`, `ModernCardView`, `ModernLinkView`, `ModernInformationButtonView`, `ModernAvatarView` (et `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` pour la famille FluentV9) |
 | `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, curseurs modernes |
+| `src/a11y.ts` | focus et noms accessibles d'après les propriétés publiées : `tabIndex`, `nameProps` (`aria-label`, `lang`), `focusRing` (variables de l'anneau), `classicFocus` (classe) |
 | `src/icons.ts` | `CLASSIC_ICONS` : valeur de `Classic/Icon` → icône Fluent |
 | `src/input.ts` | `keystrokes` : rythme d'envoi de la saisie (`DelayOutput` classique, `TriggerOutput` moderne) |
 | `src/index.css` | repère sans marge, `box-sizing`, police héritée par les champs |
@@ -33,6 +34,17 @@ Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (
 - `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
 - `DisplayMode` : bouton `disabled` en `View` comme en `Disabled` ; champ `disabled` seulement en `Disabled`, `readOnly` en `View` (comme dans le player, relevé).
 
+## Focus et noms accessibles
+
+Le front ne connaît ni le catalogue ni les contrôles ici : il lit des valeurs publiées. Relevés et règles complètes : [support](../support.md#focus-et-noms-accessibles).
+
+- **Tabulation** (`tabIndex`) : `TabIndex` publié ≥ 0 → `tabindex="0"`, négatif → `"-1"`, absent → rien n'est posé. Les modernes n'ont pas la propriété : leurs composants Fluent règlent le focus (tabster), le front ne s'en mêle pas. L'ordre de tabulation suit donc l'ordre du DOM, celui des sources publiées par le moteur — rien n'est trié.
+- **Nom et langue** (`nameProps`) : `aria-label` seulement si `AccessibleLabel` est rempli, sur l'élément interactif du contrôle (l'`<input>`, le `<button>`, le nœud que Fluent désigne) ; `lang` seulement si `ContentLanguage` est rempli. L'écran porte `aria-label` avec son nom, sans rôle.
+- **Élément sans sémantique propre** : un `div` rendu atteignable prend `role="button"` (le player le pose sur un libellé dont `TabIndex` est ≥ 0) ; un titre n'a pas de rôle à poser, sa balise le porte. Seulement deux vues concernées aujourd'hui : `Label` (rôle) et les formes et icônes (`div` nus).
+- **Libellé** : `Role` choisit la balise (`h1`…`h4`, sinon `div`), `Live` pose `aria-live` et `aria-atomic="true"` (`Off` : rien). Le player emballe le texte dans un nœud `role="presentation"` et met l'annonce sur le nœud intérieur : ici une seule boîte, même attributs.
+- **Anneau** (`focusRing` + classe `classicFocus`) : `FocusedBorderThickness` en `FocusedBorderColor` passés en variables CSS, `index.css` les pose sur `:focus` et coupe l'anneau du navigateur. Le moderne garde l'anneau Fluent, sans propriété qui le modifie.
+- **Focus demandé** : le lot porte `focus`, `Store` le garde dans `Status`, et l'effet de `App` appelle `getElementById(cible)?.focus()` après le rendu. Cible hors de l'écran : rien ne se pose, aucune erreur — comme au player.
+
 ## Style
 
 - `cssColor` : `#rrggbbaa` → `rgb()` / `rgba()`.
@@ -50,4 +62,5 @@ Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (
 - **Contrôle moderne** : une vue dans `modern.tsx`, un composant Fluent v9 câblé sur les propriétés publiées, une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
 - **Contrôle conteneur** : la vue rend `children` dans sa boîte.
 - **Icône** : une entrée dans `CLASSIC_ICONS`.
-- **Focus et tabulation** : `TabIndex` publié sans usage, `AccessibleLabel` et les attributs `role`/`aria-live` non posés — à câbler avec l'interaction ([ROADMAP](../../ROADMAP.md#frontend-à-rendre)).
+- **Focus et noms** : `a11y.ts` (valeurs publiées → attributs) et `index.css` (la classe `classicFocus`) ; une vue qui rend un élément interactif étale `nameProps(read)`, une vue classique prend `tabIndex`, `focusRing` et la classe.
+- **Focus et tabulation** : cablés ([#focus-et-noms-accessibles](#focus-et-noms-accessibles)). Reste avec les galeries rendues : les arrêts ligne par ligne, l'arrêt de la galerie défilante (`role="list"`, `aria-label`), les lignes (`role="listitem"`, `aria-posinset`, `aria-setsize`), et le nom composé des listes de choix classiques (« étiquette. valeur ») avec leur contrôle.

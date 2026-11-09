@@ -23,7 +23,7 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 | Membre | Rôle |
 |---|---|
 | `apply(lot)` | applique un message du runtime en une fois, puis notifie |
-| `getStatus()` | `Status` : `connected`, `busy`, `ack`, `error`, `screen`, `layout`, `theme` ; nouvel objet à chaque lot |
+| `getStatus()` | `Status` : `connected`, `busy`, `ack`, `error`, `screen`, `layout`, `theme`, `focus` ; nouvel objet à chaque lot |
 | `get(clé)` | valeur d'une cellule |
 | `rowsOf(clé)`, `selectedOf(clé)` | lignes et sélection d'une galerie ou d'une liste |
 | `version(cible)` | numéro du dernier lot qui a touché la cible (0 : jamais) |
@@ -34,6 +34,7 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 - `screen` présent : valeurs, lignes, sélections et numéros vidés (les valeurs de l'écran précédent ne comptent plus).
 - Chaque valeur, liste de lignes ou sélection reçue est rangée, et sa cible prend le numéro du lot.
 - `ack` numérique : retenu ; `null` (timer) : le précédent reste. `error` : celle du lot, sinon `null`. `screen` et `app` : gardés jusqu'au suivant.
+- `focus` : `{ batch, target }` quand le lot porte `focus`, `null` sinon — un lot suivant qui n'en porte pas n'en pose plus, et la même cible dans deux lots donne deux objets (deux focus posés). Le front le lit par `useStatus` et pose le focus sur l'`id` du contrôle ([App.tsx](../../frontend/react/src/App.tsx)).
 
 ## Hooks
 

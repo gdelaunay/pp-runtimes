@@ -73,7 +73,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 
 | App | Origine / contenu |
 |---|---|
-| `Runtime` | écrite pour le moteur : saisie, collections, navigation, contexte, galeries, formulaires, listes de choix, composants, timers, fonctions canvas |
+| `Runtime` | écrite pour le moteur : saisie, collections, navigation, contexte, galeries, formulaires, listes de choix, composants, timers, fonctions canvas ; son `Accueil.OnVisible` joue `SetFocus(txtNom)`, ce qui exerce le champ `focus` du lot |
 | `Donnees` | tables Dataverse et données de test, écritures, `Errors`, `Defaults`, `DataSourceInfo`, `Validate` |
 | `TestStudio` | suites multiples, `_app.yaml` |
 | `Dataverse` | tables et choix, composant d'une bibliothèque absente des fixtures (instance opaque) |
@@ -87,7 +87,8 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | Fichier de tests | Couvre |
 |---|---|
 | `TestStudioTests` | statut attendu de chaque cas des apps ; cache des valeurs vérifié tout au long (`CacheMatchesFullEvaluation`) |
-| `RecalcTests` | valeurs envoyées à l'UI à l'écoute, coût d'une action en évaluations |
+| `RecalcTests` | valeurs envoyées à l'UI à l'écoute, coût d'une action en évaluations, cible choisie par `SetFocus` (classique atteignable, dernier appel gagne, galerie et `-1` et autre écran : sans lot) |
+| `DevSessionTests` | messages du runtime de dev : écran de démarrage (avec `focus`), saisie, clic, cible inconnue, médias |
 | `LoaderTests` | éléments, tables, choix, erreurs de chargement |
 | `TypingTests` | formules refusées au typage |
 | `TestDataTests` | données de test, erreurs |

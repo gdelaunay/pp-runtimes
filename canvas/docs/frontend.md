@@ -19,7 +19,7 @@ vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change /
 | Module | Fichiers | Doc |
 |---|---|---|
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
-| Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `icons.ts`, `input.ts` | [rendering](frontend/rendering.md) |
+| Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `theme.ts` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
@@ -47,6 +47,7 @@ Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws
 |---|---|
 | Nouveau contrôle | composant dans `controls.tsx` (ou un fichier par famille), entrée dans `REGISTRY` (`render.tsx`) |
 | Style commun à des contrôles | `style.ts` |
+| Focus, nom accessible, langue, anneau | `a11y.ts` (valeurs publiées → attributs) et `index.css` (`classicFocus`) |
 | Icône classique | `CLASSIC_ICONS` (`icons.ts`) |
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
 | Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |

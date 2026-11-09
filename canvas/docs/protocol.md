@@ -20,6 +20,7 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 | `busy` | toujours | `false` ; un message `{"busy": true}` seul est envoyé quand une action dure plus de 150 ms |
 | `app` | démarrage | réglages d'affichage de l'app : mode (`Fixed` : le canvas de conception est mis à l'échelle ; `Responsive` : il suit la sous-fenêtre), dimensions de conception, ratio verrouillé, barre de statut, nom d'affichage (`name`, Properties.json) |
 | `theme` | démarrage, puis thème changé | thème moderne de l'app : le record `App.Theme` tel quel — `Name`, `Font` (liste CSS) et `Colors` (les 16 teintes `Darker70`…`Lighter80` et `PrimaryForeground`) |
+| `focus` | action ayant joué `SetFocus` | cible du focus : clé de contrôle (`txtNom`, `btnOk#@3`, `cmpA/txtSaisie`) — le front la designe et y pose le focus |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
 | `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
 | `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes chargées, dans l'ordre de `Items` ([paquets de 100](#ce-que-lui-doit-faire) pour une galerie sur une table) |
@@ -31,6 +32,7 @@ Démarrage (app de test `Runtime`, extrait) :
 ```json
 { "ack": 0, "busy": false,
   "app": { "mode": "Fixed", "width": 640, "height": 1136, "maintainAspectRatio": true, "showStatusBar": false, "name": "PP Runtime - Canvas" },
+  "focus": "txtNom",
   "theme": { "Name": "PowerAppsTheme",
     "Font": "'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif",
     "Colors": { "Darker70": "#061724ff", …, "Primary": "#0f6cbdff", …, "Lighter80": "#ebf3fcff", "PrimaryForeground": "#ffffffff" } },
@@ -90,6 +92,8 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 
 Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire) — le thème de l'app, record lui aussi, a son propre champ `theme` — sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null` (dont les tailles d'écran, voir [Limites actuelles](#limites-actuelles)).
 
+Le front utilise les valeurs publiées pour le focus et les noms accessibles : `TabIndex` (les classiques seulement — les modernes ne l'ont pas), `AccessibleLabel`, `ContentLanguage`, `Live` et `Role` (le seul `Label`), `FocusedBorderColor` et `FocusedBorderThickness` ([rendering](frontend/rendering.md#focus-et-noms-accessibles)).
+
 ## Messages de l'UI
 
 `seq` : numéro croissant, renvoyé dans `ack`.
@@ -134,6 +138,7 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
   Le runtime ne joue `OnChange` que si la sortie a changé depuis le dernier `OnChange` (ou depuis l'entrée) : `change` peut partir à chaque Entrée et chaque sortie. Une entrée (`Default`) changée par l'app remplace la saisie, sans `OnChange` ; la nouvelle valeur arrive dans `props`.
 - **Sous-fenêtre de l'app** : le viewport de l'app est une sous-fenêtre de la page, pas la fenêtre du navigateur. En `Fixed`, le canvas des dimensions de conception est mis à l'échelle dedans (comportement relevé dans le player : uniforme avec bandes gris foncé si `maintainAspectRatio`, étiré sinon, centré horizontalement ; le player ne recalcule pas l'échelle au redimensionnement de la fenêtre). En `Responsive`, pas d'échelle : le canvas prend la taille de la sous-fenêtre et l'envoie en `resize` à chaque changement, au plus un envoi par image (le player suit `App.Width` en continu pendant le geste, relevé) ; le player compte en pixels physiques, le rapport d'échelle de son rendu interne compris — notre hôte rapporte des pixels CSS.
 - **Champ qui a le focus** : il garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un message dont l'`ack` est antérieur à son dernier `seq` (sinon le texte saute pendant la frappe).
+- **Focus demandé** : un lot qui porte `focus` pose le focus sur la cible nommée (les deux identifiants sont les mêmes : `[instance/]nom[#ligne…]`). Le moteur ne désigne que ce qui peut le recevoir — le player ne pose le focus sur une galerie, un contrôle hors tabulation (`TabIndex` négatif), un contrôle invisible ou d'un autre écran, et n'y met aucun modernes ([support](support.md#interaction)). `Navigate` ne le déplace pas ; au démarrage de l'app, aucun contrôle n'en est doté s'il n'y a pas de `SetFocus`.
 - **Pas d'affichage anticipé** : un clic n'a d'effet qu'à la réponse ; le moteur est la seule source de l'état.
 - `busy` : indicateur de chargement ; `error` : à journaliser (console).
 

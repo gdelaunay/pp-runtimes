@@ -16,6 +16,7 @@ Le JS servi par le player d'une app publiée :
 - Contrôles classiques en WinJS (`WinJS.Class.define`), propriétés réactives : `modelProperties.X.getValue()` / `setValue()`, un handler `onChangeX` par propriété.
 - Sources de données en CDP : `GetRows`, `$filter`, `$apply`, `$top`, `@odata.nextLink`, opérateurs délégables, `maxGetRowsCount`.
 - Drapeaux de fonctionnalités de l'app (`appPreviewFlags`) : `userdefinedtypes`, `errorhandling`, `fluentv9controlspreview`…
+- Focus et noms accessibles, relevés sur une app publiée (« Releve clavier », [rapport](../../rapport-clavier.md)) : l'anneau des classiques est la bordure d'une surcouche toujours présente (`appmagic-borderfill-container`), les contrôles portent `outline: none` et la classe `no-focus-outline` ; un `Classic/TextInput` rend `aria-label` sur son `<input>` et un `<button aria-label="Effacer la valeur">` interne, non rendu ici ; une galerie défilante est un arrêt `role="list"` avec ses lignes en `role="listitem"` (`aria-posinset`, `aria-setsize`) ; les modernes sont des composants `fui-*` réglés par tabster, avec un arrêt inerte (`data-tabster-dummy`) avant une `Toolbar` et en fin d'écran ; l'app tient dans `<iframe id="fullscreen-app-host" title="application">` et son écran en `<div class="a11y" aria-label="<nom>">` sans rôle.
 
 ## Fluent UI
 

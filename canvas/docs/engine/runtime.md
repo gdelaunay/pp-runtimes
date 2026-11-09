@@ -125,7 +125,8 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 | `Navigate`, `Back` | `OnHidden`, historique, contexte, `OnVisible`, timers |
 | `UpdateContext` | contexte de l'écran en cours |
 | `Notify`, `Assert` | `Notifications`, `AssertFailures` |
-| `Concurrent`, `Copy`, `Download`, `Print`, `Exit`, `SetFocus`, `RequestHide`, `Enable`, `Disable` | sans effet |
+| `SetFocus` | cible publiée dans le lot (`focus`) quand le contrôle peut recevoir le focus : `TabIndex` publié à 0 ou plus, écran courant, pas une galerie ni un contrôle de modèle hors de sa ligne ; sinon sans effet, sans erreur ([support](../support.md#focus-et-noms-accessibles)) |
+| `Concurrent`, `Copy`, `Download`, `Print`, `Exit`, `RequestHide`, `Enable`, `Disable` | sans effet |
 
 `InvokeMoreAsync` (`Runtime.Functions.cs`) :
 
