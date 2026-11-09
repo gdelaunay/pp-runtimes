@@ -100,14 +100,17 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `NotificationTests` | notification d'une écriture en échec |
 | `JUnitReportTests` | rapport |
 
-**Tests en direct** : attribut `LiveFact(variable)`, ignorés si la variable est absente.
+**Tests en direct** : attribut `LiveFact(variable)`, ignorés si la variable est absente. Chemins depuis la racine du dépôt.
 
-| Variable | Environnement requis |
-|---|---|
-| `PP_CANVAS_ENV` | tables de `Donnees` (solution `pptst_`) et ligne `DATA-001` |
-| `PP_CANVAS_CONNECTORS_ENV` | connexions actives Office 365 Users et PP Runtime Test API (solution `PPRuntimeTests`) ; liste `test_transformation_Voitures` (SharePoint) ; connexions de l'app `Tabulaire` (SQL Server, Excel) |
+| Variable | Suite | Environnement requis |
+|---|---|---|
+| `PP_CANVAS_ENV` | `DataverseTests` | tables de `Donnees` (solution `pptst_`) et ligne `DATA-001` : `dataworld serve canvas/engine/tests/fixtures/apps/Donnees/Donnees.msapr --db :memory: --data database/tests/fixtures/data` |
+| `PP_CANVAS_ENV` | `DataverseN2NTests` | rapport N-N de `N2N` et son seed (essai `E1` ↔ contact `Anne`) : `dataworld serve canvas/engine/tests/fixtures/apps/N2N/N2N.msapr --db :memory: --data canvas/engine/tests/fixtures/apps/N2N/tests/data` |
+| `PP_CANVAS_CONNECTORS_ENV` | `ConnectorTests`, `SharePointTests`, `TabularTests` | connexions actives Office 365 Users et PP Runtime Test API (solution `PPRuntimeTests`) ; liste `test_transformation_Voitures` (SharePoint) ; connexions de l'app `Tabulaire` (SQL Server, Excel) |
 
 Les tests en direct comparent les lignes et agrégats de la source réelle à ceux du `MemoryStore` : ils garantissent que la sémantique en mémoire reste celle de la source.
+
+`PP_CANVAS_ENV` ne porte qu'une URL pour deux suites qui visent deux apps : `serve` accepte plusieurs `.msapr` (les schémas fusionnent), mais les données initiales ne se chargent qu'une fois, depuis un seul `--data`, et les deux seeds ne vivent pas au même endroit. Les suites se passent donc l'une après l'autre, chacune sur son instance (`dotnet test engine --filter FullyQualifiedName~DataverseN2NTests`).
 
 ## Étendre
 

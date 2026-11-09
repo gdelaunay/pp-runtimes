@@ -47,6 +47,7 @@ Contrôles classiques à rendre (`family: Classic` de `reference/controls.json`,
 
 Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
 
+- **Relations N-N** : deux restes assumés. Ce que Power Apps rend au **niveau formule** sur les cas limites n'a pas pu être relevé (aucun player publié sur cette relation) : `Relate` d'une association déjà présente, `Unrelate` d'une association absente — le runtime applique la sémantique de la source (doublon refusé, dissociation sans objet silencieuse, mesurée en direct contre DataWorld) ; à relever dès qu'un player le permet ([support](docs/support.md#tables)). Et le filtre sur une colonne N-N n'est **pas délégable** ici alors que Dataverse le délègue (`Microsoft.Dynamics.CRM.ContainValues`) : il retombe sur les 500 lignes en cache ([délégation](docs/engine/delegation.md)). Lever ce second reste demande `ContainValues` dans DataWorld (et `$expand` d'une navigation N-N) ; jusque-là, un test sur une telle condition peut réussir à tort au-delà de 500 lignes.
 - **Thème** : les thèmes **prédéfinis du produit** (`RedTheme`…), que l'archive ne décrit que par leur nom, n'ont que la rampe statique de Fluent faute d'avoir été relevés ; les thèmes classiques (`References/Themes.json`, non lus) ; et relier la rampe de l'app au `FluentProvider` du front (contrôles modernes).
 - **Export d'app hors solution** : accepter le dossier de l'export classique (`manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`) tel quel — trouver le `.msapp`, y lire `Src/` — côté moteur (`pp-canvas dev <dossier>`, fixtures) et pp-toolkit. L'archive porte les mêmes entrées que le `.msapr`, sans le préfixe `msapp/`.
 - **Pagination SharePoint** : une liste de plus de 250 éléments (mesure abandonnée, la liste de test étant sur un autre environnement), et la mesure du défilement lui-même — qui demandent une galerie rendue (layouts composés).
@@ -90,7 +91,7 @@ Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 
 ## Pièges
 
-- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort. La sémantique de chaque source (casse, accents, colonnes vides, tri) se relève en direct (`DataverseTests`, `SharePointTests`, `TabularTests`) et s'étend avec chaque nouvelle fonction déléguée.
+- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort. La sémantique de chaque source (casse, accents, colonnes vides, tri) se relève en direct (`DataverseTests`, `SharePointTests`, `TabularTests`, `DataverseN2NTests`) et s'étend avec chaque nouvelle fonction déléguée. Écart connu : les conditions sur une colonne N-N, que Dataverse délègue et pas nous ([À combler](#à-combler)).
 - **Réponses simulées** : vérifiées d'après les types de la WADL, pas d'après le comportement du service (champs remplis, erreurs) : un test en direct (`--env`) reste la référence.
 - **Rendu des contrôles classiques** : sans Fluent, réimplémentés d'après WinJS ; la fidélité visuelle (styles, tailles, comportements du player) se vérifie contrôle par contrôle contre Studio. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
 
