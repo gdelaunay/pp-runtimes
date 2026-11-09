@@ -17,6 +17,10 @@ Le JS servi par le player d'une app publiée :
 - Sources de données en CDP : `GetRows`, `$filter`, `$apply`, `$top`, `@odata.nextLink`, opérateurs délégables, `maxGetRowsCount`.
 - Drapeaux de fonctionnalités de l'app (`appPreviewFlags`) : `userdefinedtypes`, `errorhandling`, `fluentv9controlspreview`…
 
+## Fluent UI
+
+- [microsoft/fluentui](https://github.com/microsoft/fluentui) (branche `master`) : `packages/react-components/theme-designer/src` et `packages/tokens/src`, le calcul du thème que Power Apps applique à ses thèmes modernes — relevé, expliqué et confronté au player dans [calcul du thème Fluent](fluent-theme-calcul.md), porté par `engine/src/Typing/BrandPalette.cs`.
+
 ## Power Fx dans le navigateur
 
 - [NETWORG/power-fx-wasm-demo](https://github.com/NETWORG/power-fx-wasm-demo) et [billet de J. Hajek](https://hajekj.net/2022/10/17/power-fx-in-javascript/) (2022) : Blazor WASM (.NET 7, Power Fx 0.2.3-preview), front React, appels `[JSInvokable]` (évaluation, serveur de langage) en JSON. Preuve de faisabilité, sans AOT ni mesures.

@@ -82,6 +82,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `ConnecteurPerso` | connecteur personnalisé, réponses simulées |
 | `SharePoint` | liste SharePoint, données de test |
 | `Tabulaire` | SQL Server, Excel, liste SharePoint (choix et personnes multiples, recherche) |
+| `Themes` | thèmes modernes : les entrées de `References/ModernThemes.json` relevées sur sept exports d'app (verrou, torsion et dynamisme extrêmes, teinte retouchée, `RedTheme`), un écran dont les contrôles rendent les défauts du catalogue qui citent `App.Theme` ([calcul](../fluent-theme-calcul.md#apps-de-relevé)) |
 
 | Fichier de tests | Couvre |
 |---|---|
@@ -98,6 +99,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `TabularTests` | SQL Server, Excel, colonnes tableau en direct |
 | `DelegationTests` | 600 lignes en mémoire : filtre, recherche, tri, comptage, agrégats délégués, reste plafonné |
 | `NotificationTests` | notification d'une écriture en échec |
+| `ThemeTests` | rampe de chaque thème contre les relevés au player, `PrimaryForeground`, réglages lus dans l'archive, thèmes en globaux, valeurs publiées et publication au changement du thème actif |
 | `JUnitReportTests` | rapport |
 
 **Tests en direct** : attribut `LiveFact(variable)`, ignorés si la variable est absente. Chemins depuis la racine du dépôt.
