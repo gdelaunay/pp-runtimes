@@ -171,5 +171,7 @@ describe('explorateur', () => {
     clickButton(root, 'Reprendre aux racines');
     await until('racines', () => root.textContent?.includes('/') ?? false);
     expect(root.querySelector('nav[aria-label="Chemin exploré"]')).not.toBeNull();
+    // le chemin disparu est oublié : le prochain ouverture du panneau repart des racines, sans erreur
+    expect(localStorage.getItem('pp-canvas.lastDir')).toBeNull();
   });
 });

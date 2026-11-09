@@ -26,6 +26,15 @@ const remember = (path: string): void => {
   }
 };
 
+// Aux racines, aucun dossier à retenir : on oublie le dernier, pour ne pas rejouer un chemin disparu à chaque ouverture.
+const forget = (): void => {
+  try {
+    localStorage?.removeItem(LAST_DIR_KEY);
+  } catch {
+    /* idem */
+  }
+};
+
 export interface Crumb {
   label: string;
   /** `null` : la liste des racines (au-dessus du disque courant). */
@@ -73,6 +82,7 @@ export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => 
         .then((read) => {
           setListing(read);
           if (read.path) remember(read.path);
+          else forget();
         })
         .catch((e: unknown) => {
           setUnreachable(e instanceof HostUnreachable);
