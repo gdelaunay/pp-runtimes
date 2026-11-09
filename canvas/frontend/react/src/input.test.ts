@@ -1,7 +1,36 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { keystrokes } from './input';
+import { keystrokes, triggerDelay } from './input';
 
 afterEach(() => vi.useRealTimers());
+
+describe('triggerDelay', () => {
+  it('Keypress : délai 0', () => expect(triggerDelay('Keypress')).toBe(0));
+  it('Delayed : 1000 ms', () => expect(triggerDelay('Delayed')).toBe(1000));
+  it('FocusOut : null (pas d\'envoi à la frappe)', () => expect(triggerDelay('FocusOut')).toBeNull());
+  it('indéfini : défaut Keypress', () => expect(triggerDelay(undefined)).toBe(0));
+});
+
+describe('keystrokes hold (FocusOut)', () => {
+  it('hold garde la valeur sans envoyer ; flush l\'envoie', () => {
+    const sent: string[] = [];
+    const keys = keystrokes((v) => sent.push(v));
+    keys.hold('Alph');
+    expect(sent).toEqual([]);
+    expect(keys.pending()).toBe(true);
+    keys.flush();
+    expect(sent).toEqual(['Alph']);
+    expect(keys.pending()).toBe(false);
+  });
+
+  it('hold écrase la valeur précédente', () => {
+    const sent: string[] = [];
+    const keys = keystrokes((v) => sent.push(v));
+    keys.hold('A');
+    keys.hold('AB');
+    keys.flush();
+    expect(sent).toEqual(['AB']);
+  });
+});
 
 describe('envoi de la saisie', () => {
   it('à chaque frappe quand DelayOutput est faux', () => {

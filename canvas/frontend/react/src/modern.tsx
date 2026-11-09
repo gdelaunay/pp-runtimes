@@ -1,0 +1,462 @@
+import { useState, useEffect, useRef, useMemo } from 'react';
+import type { ChangeEvent, CSSProperties } from 'react';
+import { Badge, Button, Checkbox, Combobox, Dropdown, Input, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Textarea } from '@fluentui/react-components';
+import { cellKey } from './keys';
+import { keystrokes, triggerDelay } from './input';
+import { isError, type Value } from './protocol';
+import { useRuntime, useStatus } from './runtime';
+import type { ViewProps } from './controls';
+import {
+  bool,
+  cssColor,
+  displayMode,
+  isDisabled,
+  modernButtonCursor,
+  modernCheckCursor,
+  modernFieldCursor,
+  num,
+  word,
+  type Read,
+} from './style';
+
+function textOf(v: Value | undefined): string {
+  if (isError(v)) return `⚠ ${v.error}`;
+  if (v === undefined || v === null) return '';
+  return typeof v === 'string' ? v : String(v);
+}
+
+/** Style inline minimal : couleur et taille si le moteur les publie (override du thème Fluent). */
+function fontOverride(read: Read): CSSProperties {
+  const style: CSSProperties = {};
+  const color = cssColor(read('Color'));
+  const size = num(read('Size'));
+  if (color) style.color = color;
+  if (size) style.fontSize = size;
+  return style;
+}
+
+// ─── ModernButton ────────────────────────────────────────────────────────────
+
+const APPEARANCE: Record<string, 'primary' | 'secondary' | 'outline' | 'subtle' | 'transparent'> = {
+  Primary: 'primary',
+  Secondary: 'secondary',
+  Outline: 'outline',
+  Subtle: 'subtle',
+  Transparent: 'transparent',
+};
+
+export function ModernButtonView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const mode = displayMode(read);
+  const disabled = isDisabled(read) || mode === 'View';
+  const appearance = APPEARANCE[word(read('Appearance')) ?? 'Primary'] ?? 'primary';
+  const label = textOf(read('Text'));
+  const tooltip = textOf(read('Tooltip')) || undefined;
+  const style: CSSProperties = {
+    ...box,
+    ...fontOverride(read),
+    ...modernButtonCursor(read),
+  };
+
+  // View : aria-disabled (le bouton garde pointer, relevé au player)
+  if (mode === 'View') {
+    return (
+      <Button
+        id={id}
+        appearance={appearance}
+        style={style}
+        title={tooltip}
+        aria-disabled
+      >
+        {label}
+      </Button>
+    );
+  }
+
+  return (
+    <Button
+      id={id}
+      appearance={appearance}
+      style={style}
+      disabled={disabled}
+      title={tooltip}
+      onClick={() => client.select(id)}
+    >
+      {label}
+    </Button>
+  );
+}
+
+// ─── ModernTextInput ─────────────────────────────────────────────────────────
+
+export function ModernTextInputView({ id, name, instance, rows, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const key = cellKey({ instance, control: name, property: 'Text', rows });
+  const remote = textOf(read('Text'));
+  const placeholder = textOf(read('Placeholder')) || undefined;
+  const multiline = word(read('Type')) === 'Multiline';
+  const password = word(read('Type')) === 'Password';
+  const search = word(read('Type')) === 'Search';
+  const maxLength = num(read('MaxLength')) ?? 0;
+  const view = displayMode(read) === 'View';
+  const disabled = isDisabled(read);
+  const trigger = word(read('TriggerOutput'));
+  const delay = triggerDelay(trigger);
+
+  // Valeur locale tant que nos événements sont en vol ou en attente
+  const [draft, setDraft] = useState<string | null>(null);
+  const sent = useRef(0);
+  const ack = useStatus((s) => s.ack);
+  const screen = useStatus((s) => s.screen);
+  const keys = useMemo(() => keystrokes((value) => (sent.current = client.input(key, value))), [key, client]);
+  useEffect(() => () => keys.stop(), [keys]);
+  useEffect(() => {
+    if (ack >= sent.current && !keys.pending()) setDraft(null);
+  }, [ack, keys]);
+  useEffect(() => {
+    keys.stop();
+    setDraft(null);
+    sent.current = 0;
+  }, [screen, keys]);
+
+  const value = draft ?? remote;
+
+  const send = (next: string) => {
+    setDraft(next);
+    if (delay === null) {
+      // FocusOut : on garde juste la valeur locale, rien n'est envoyé avant le blur
+      keys.hold(next);
+    } else {
+      keys.type(next, delay);
+    }
+  };
+
+  const commit = () => {
+    keys.flush();
+    sent.current = client.change(id);
+  };
+
+  const onBlur = () => commit();
+
+  // Moderne : Entrée ne fait PAS change (contrairement au classique)
+  const style: CSSProperties = {
+    ...box,
+    ...fontOverride(read),
+    ...modernFieldCursor(read),
+  };
+
+  if (multiline) {
+    return (
+      <Textarea
+        id={id}
+        value={value}
+        placeholder={placeholder}
+        disabled={disabled}
+        readOnly={view}
+        maxLength={maxLength || undefined}
+        style={style}
+        onChange={(e: ChangeEvent<HTMLTextAreaElement>) => send(e.target.value)}
+        onBlur={onBlur}
+      />
+    );
+  }
+
+  const type = password ? 'password' : search ? 'search' : 'text';
+  return (
+    <Input
+      id={id}
+      type={type}
+      value={value}
+      placeholder={placeholder}
+      disabled={disabled}
+      readOnly={view}
+      maxLength={maxLength || undefined}
+      style={style}
+      onChange={(e: ChangeEvent<HTMLInputElement>) => send(e.target.value)}
+      onBlur={onBlur}
+    />
+  );
+}
+
+// ─── ModernCheckbox ──────────────────────────────────────────────────────────
+
+export function ModernCheckboxView({ id, name, instance, rows, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const key = cellKey({ instance, control: name, property: 'Checked', rows });
+  const checked = bool(read('Checked')) ?? false;
+  const label = textOf(read('Label'));
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const style: CSSProperties = {
+    ...box,
+    ...modernCheckCursor(read),
+  };
+
+  const onChange = () => {
+    if (disabled) return;
+    client.input(key, !checked);
+    client.change(id);
+  };
+
+  return (
+    <Checkbox
+      id={id}
+      checked={checked}
+      label={label}
+      disabled={disabled}
+      style={style}
+      onChange={onChange}
+    />
+  );
+}
+
+// ─── ModernToggle ────────────────────────────────────────────────────────────
+
+export function ModernToggleView({ id, name, instance, rows, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const key = cellKey({ instance, control: name, property: 'Checked', rows });
+  const checked = bool(read('Checked')) ?? false;
+  const label = textOf(read('Label'));
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const style: CSSProperties = {
+    ...box,
+    ...modernCheckCursor(read),
+  };
+
+  const onChange = () => {
+    if (disabled) return;
+    client.input(key, !checked);
+    client.change(id);
+  };
+
+  return (
+    <Switch
+      id={id}
+      checked={checked}
+      label={label}
+      disabled={disabled}
+      style={style}
+      onChange={onChange}
+    />
+  );
+}
+
+// ─── ModernDropdown ──────────────────────────────────────────────────────────────
+
+/** Extrait le texte d’affichage d’une ligne d’Items : colonne `Value`, sinon première colonne scalaire. */
+function itemText(row: unknown): string {
+  if (row === null || row === undefined || typeof row !== 'object') return String(row ?? '');
+  const rec = row as Record<string, unknown>;
+  if ('Value' in rec && (typeof rec.Value === 'string' || typeof rec.Value === 'number')) return String(rec.Value);
+  const first = Object.values(rec).find((v) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean');
+  return first !== undefined ? String(first) : '';
+}
+
+export function ModernDropdownView({ id, read, box }: ViewProps) {
+  const { store, client } = useRuntime();
+  const items = read('Items');
+  const rowIds = store.rowsOf(id) ?? [];
+  const selectedIds = store.selectedOf(id) ?? [];
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const placeholder = textOf(read('Placeholder')) || undefined;
+  const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
+
+  // Texte affiche : SelectedText (publie par le moteur), sinon derive de la ligne selectionnee
+  const table = Array.isArray(items) ? items : [];
+  const selectedText = textOf(read('SelectedText'))
+    || (selectedIds.length > 0 && rowIds.length > 0 ? itemText(table[rowIds.indexOf(selectedIds[0]!)] ?? '') : '');
+
+  const selectedOptions = selectedIds.length > 0 ? [String(rowIds.indexOf(selectedIds[0]!))] : [];
+
+  const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; optionText: string | undefined }) => {
+    if (disabled || data.optionValue === undefined) return;
+    const idx = Number(data.optionValue);
+    if (idx >= 0 && idx < rowIds.length) client.pick(id, [rowIds[idx]!]);
+  };
+
+  return (
+    <Dropdown
+      id={id}
+      style={style}
+      disabled={disabled}
+      placeholder={placeholder}
+      value={selectedText}
+      selectedOptions={selectedOptions}
+      onOptionSelect={onOptionSelect}
+    >
+      {rowIds.map((rid, i) => (
+        <Option key={rid} value={String(i)}>{itemText(table[i])}</Option>
+      ))}
+    </Dropdown>
+  );
+}
+
+// ─── ModernCombobox ──────────────────────────────────────────────────────────────
+
+export function ModernComboboxView({ id, read, box }: ViewProps) {
+  const { store, client } = useRuntime();
+  const items = read('Items');
+  const rowIds = store.rowsOf(id) ?? [];
+  const selectedIds = store.selectedOf(id) ?? [];
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const placeholder = textOf(read('InputTextPlaceholder')) || undefined;
+  const multi = bool(read('SelectMultiple')) ?? false;
+  const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
+
+  const table = Array.isArray(items) ? items : [];
+  const selectedOptions = selectedIds.map((sid) => String(rowIds.indexOf(sid))).filter((s) => s !== '-1');
+  const value = selectedOptions.length === 1 ? itemText(table[Number(selectedOptions[0])]) : '';
+
+  const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; selectedOptions: string[] }) => {
+    if (disabled) return;
+    const idxs = (multi ? data.selectedOptions : [data.optionValue]).map(Number).filter((n) => n >= 0 && n < rowIds.length);
+    client.pick(id, idxs.map((i) => rowIds[i]!));
+  };
+
+  return (
+    <Combobox
+      id={id}
+      style={style}
+      disabled={disabled}
+      placeholder={placeholder}
+      value={value}
+      selectedOptions={selectedOptions}
+      multiselect={multi}
+      onOptionSelect={onOptionSelect}
+    >
+      {rowIds.map((rid, i) => (
+        <Option key={rid} value={String(i)}>{itemText(table[i])}</Option>
+      ))}
+    </Combobox>
+  );
+}
+
+// ─── ModernRadio ─────────────────────────────────────────────────────────────────
+
+export function ModernRadioView({ id, read, box }: ViewProps) {
+  const { store, client } = useRuntime();
+  const items = read('Items');
+  const rowIds = store.rowsOf(id) ?? [];
+  const selectedIds = store.selectedOf(id) ?? [];
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const vertical = word(read('Layout')) !== 'Horizontal';
+  const style: CSSProperties = {
+    ...box,
+    display: 'flex',
+    flexDirection: vertical ? 'column' : 'row',
+    gap: 4,
+    ...modernCheckCursor(read),
+  };
+
+  const table = Array.isArray(items) ? items : [];
+  const checkedValue = selectedIds.length > 0 ? String(rowIds.indexOf(selectedIds[0]!)) : undefined;
+
+  const onChange = (_: unknown, data: { value: string }) => {
+    if (disabled) return;
+    const idx = Number(data.value);
+    if (idx >= 0 && idx < rowIds.length) client.pick(id, [rowIds[idx]!]);
+  };
+
+  return (
+    <RadioGroup id={id} style={style} disabled={disabled} value={checkedValue} onChange={onChange} name={id}>
+      {rowIds.map((rid, i) => (
+        <Radio key={rid} value={String(i)} label={itemText(table[i])} />
+      ))}
+    </RadioGroup>
+  );
+}
+
+// ─── ModernSlider ────────────────────────────────────────────────────────────────
+
+export function ModernSliderView({ id, name, instance, rows, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const key = cellKey({ instance, control: name, property: 'Value', rows });
+  const value = num(read('Value')) ?? num(read('Default')) ?? 0;
+  const min = num(read('Min')) ?? 0;
+  const max = num(read('Max')) ?? 100;
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const vertical = word(read('LayoutDirection')) === 'Vertical';
+  const style: CSSProperties = { ...box };
+
+  const onChange = (_: unknown, data: { value: number }) => {
+    if (disabled) return;
+    client.input(key, data.value);
+    client.change(id);
+  };
+
+  return (
+    <Slider
+      id={id}
+      style={style}
+      value={value}
+      min={min}
+      max={max}
+      disabled={disabled}
+      vertical={vertical}
+      onChange={onChange}
+    />
+  );
+}
+
+// ─── ModernText ──────────────────────────────────────────────────────────────────
+
+const ALIGN_CSS: Record<string, CSSProperties['textAlign']> = { Left: 'left', Center: 'center', Right: 'right' };
+
+export function ModernTextView({ id, read, box }: ViewProps) {
+  const color = cssColor(read('Color'));
+  const size = num(read('Size'));
+  const style: CSSProperties = {
+    ...box,
+    color,
+    fontSize: size,
+    textAlign: ALIGN_CSS[word(read('Align')) ?? 'Left'],
+    whiteSpace: bool(read('Wrap')) ?? true ? 'normal' : 'nowrap',
+    overflow: 'hidden',
+  };
+  return <div id={id} style={style}>{textOf(read('Text'))}</div>;
+}
+
+// ─── ModernSpinner ───────────────────────────────────────────────────────────────
+
+export function ModernSpinnerView({ id, read, box }: ViewProps) {
+  const label = textOf(read('Label')) || undefined;
+  const style: CSSProperties = box;
+  return <Spinner id={id} style={style} label={label} />
+}
+
+// ─── ModernProgressBar ───────────────────────────────────────────────────────────
+
+export function ModernProgressBarView({ id, read, box }: ViewProps) {
+  const min = num(read('Min')) ?? 0;
+  const max = num(read('Max')) ?? 100;
+  const value = num(read('Value')) ?? 0;
+  const display = max > min ? (value - min) / (max - min) : 0;
+  const style: CSSProperties = box;
+  return <ProgressBar id={id} style={style} value={display} />
+}
+
+// ─── ModernBadge ─────────────────────────────────────────────────────────────────
+
+export function ModernBadgeView({ id, read, box }: ViewProps) {
+  const text = textOf(read('Text'));
+  const style: CSSProperties = { ...box, display: 'flex', alignItems: 'center', justifyContent: 'center' };
+  return <Badge id={id} style={style} appearance="tint">{text}</Badge>
+}
+
+// ─── ModernRating ────────────────────────────────────────────────────────────────
+
+export function ModernRatingView({ id, name, instance, rows, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const key = cellKey({ instance, control: name, property: 'Value', rows });
+  const value = num(read('Value')) ?? 0;
+  const max = num(read('Max')) ?? 5;
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const style: CSSProperties = box;
+
+  const onChange = (_: unknown, data: { value: number }) => {
+    if (disabled) return;
+    client.input(key, data.value);
+    client.change(id);
+  };
+
+  return <Rating id={id} style={style} value={value} max={max} onChange={disabled ? undefined : onChange} />;
+}

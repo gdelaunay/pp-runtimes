@@ -1,0 +1,90 @@
+# Epic : Contrôles modernes — registre Fluent v9
+
+Objectif : rendre les contrôles modernes (`family: React` nommés `Modern*`, `family: FluentV9`) avec des composants Fluent v9 câblés sur les propriétés publiées par le moteur.
+
+Prérequis acquis : le moteur résout déjà les valeurs (thème, couleurs, DisplayMode, TriggerOutput publié), le transport pousse les lots, `keystrokes` existe. Le front a un `FluentProvider` pour le chrome et six vues classiques.
+
+---
+
+## 1. TriggerOutput et curseurs modernes (socle d'interaction)
+
+À faire avant les vues, pour que chaque vue arrive avec ses règles de saisie et ses curseurs déjà en place.
+
+- [x] `input.ts` : étendre `keystrokes` pour gérer les trois règles modernes (`Keypress` = delay 0, `Delayed` = ~1 s, `FocusOut` = pas d'input pendant la frappe, tout au blur).
+- [x] Règle commit : moderne → `change` seulement à la sortie du champ, Entrée **ne** fait **pas** `change` (contrairement au classique).
+- [x] `style.ts` : ajouter les curseurs modernes — `modernButtonCursor` (`not-allowed` en Disabled, `pointer` sinon), `modernFieldCursor` (`not-allowed` en Disabled, `text` en Edit/View), `modernCheckCursor` (`default` en Disabled, `pointer` sinon, pour checkbox et toggle).
+- [x] Composants Fluent forcent `not-allowed` nativement en `disabled` ; nos helpers ajoutent le curseur sur le wrapper.
+
+---
+
+## 2. Premières vues (registre + controls.tsx)
+
+Mapping direct vers les composants `@fluentui/react-components` déjà importés.
+
+- [x] `ModernButton` → `Button` (appearance, disabled, aria-disabled en View, onClick → `client.select`)
+- [x] `ModernTextInput` → `Input` / `Textarea` (value, placeholder, maxLength, disabled/readOnly, TriggerOutput, curseur)
+- [x] `ModernCheckbox` → `Checkbox` (checked, label, disabled, onChange → `client.input` + `client.change`)
+- [x] `ModernToggle` → `Switch` (checked, label, disabled, onChange → `client.input` + `client.change`)
+- [x] Entrées correspondantes dans `REGISTRY` (`render.tsx`)
+- [x] Test de rendu (projette `testdata.ts`, DOM HTML vérifié)
+
+---
+
+## 3. Listes et sélection
+
+- [x] `ModernDropdown` → `Dropdown` + `Option` (Items lues du moteur, pick, curseur `not-allowed` en Disabled)
+- [x] `ModernCombobox` → `Combobox` (Items, SelectMultiple, pick, curseur)
+- [x] `ModernRadio` → `RadioGroup` + `Radio` (Items, Layout vertical/horizontal, pick, curseur `default` en Disabled)
+- [ ] `ModernTabList` → `TabList` + `Tab` (Items, onChange, sélection)
+
+---
+
+## 4. Affichage et feedback
+
+- [x] `ModernText` → div stylé (Text, Color, Size, Align, Wrap)
+- [ ] `ModernIcon` → rendu d'une icône Fluent par son nom (mapping `MODERN_ICONS`, analogue à `CLASSIC_ICONS`)
+- [x] `ModernSpinner` → `Spinner` (label)
+- [x] `ModernProgressBar` → `ProgressBar` (value, min, max → ratio 0..1)
+- [x] `ModernBadge` → `Badge` (text)
+- [ ] `ModernCard` → `Card` (children via le conteneur, header, footer)
+
+---
+
+## 5. Saisie avancée
+
+- [ ] `ModernDatePicker` → vérifier la disponibilité (`@fluentui/react-datepicker` ou composer un `Input` avec `formatDate` ; le paquet Fluent natif est instable). Au pire : un `Input` text + le parse côté moteur suffit pour démarrer.
+- [x] `ModernSlider` → `Slider` (min, max, value, onChange → `client.input` + `client.change`)
+- [ ] `ModernNumberInput` → `Input type="number"` ou `SpinButton` (min, max, value, onChange)
+- [x] `ModernRating` → `Rating` (max, value, onChange)
+
+---
+
+## 6. Divers et conteneurs
+
+- [ ] `Switch` (FluentV9 family) → alias ou variante de `ModernToggle`
+- [ ] `Header` → `Text` heading / `Title3`
+- [ ] `Breadcrumb` → `Breadcrumb`
+- [ ] `Toolbar` → `Toolbar` + `ToolbarButton` (conteneur avec enfants)
+- [ ] `InteractiveText` → `span` avec `onClick` → `client.select` (hyperlien inline)
+- [ ] `SpinButton` → `SpinButton` (min, max, value, onChange)
+
+---
+
+## 7. Thème de l'app dans son propre `FluentProvider`
+
+Dernier : le thème ne devient visible que quand des composants Fluent rendent dans l'app (avant, les vues se câblaient en style inline ou héritaient du chrome).
+
+- [ ] Vérifier si le protocole pousse déjà la rampe complète (`App.Theme.Colors` 16 teintes) ou s'il faut ajouter un champ au lot global.
+- [ ] Construire un `BrandVariants` (clés 10–160) depuis les valeurs du moteur.
+- [ ] `createLightTheme(brand)` (ou `createDarkTheme` si l'app est en thème sombre — à déterminer d'après la luminance de `Primary`).
+- [ ] Monter un second `<FluentProvider theme={appTheme}>` autour de `<CurrentScreen />` dans `frame.tsx`, séparé de celui du chrome.
+- [ ] Repli : pas de thème custom → brand du chrome (ou neutre Fluent par défaut).
+
+---
+
+## Critères de fin
+
+- Chaque vue rendue : la fixture l'exerce, le clic/saisie part sur le fil, le curseur et `DisplayMode` sont conformes aux relevés du protocole.
+- Le registre couvre au moins les contrôles réellement utilisés dans les apps de test existantes.
+- TriggerOutput câblé sur tous les champs modernes (TextInput, Combobox, NumberInput).
+- Pas de régression sur les vues classiques.

@@ -7,10 +7,11 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 | Fichier | Rôle |
 |---|---|
 | `src/render.tsx` | `REGISTRY`, `CurrentScreen`, `ControlNode`, emprise des contrôles non rendus |
-| `src/controls.tsx` | vues : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView` |
-| `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle` |
+| `src/controls.tsx` | vues classiques : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView` |
+| `src/modern.tsx` | vues modernes (Fluent v9) : `ModernButtonView`, `ModernTextInputView`, `ModernCheckboxView`, `ModernToggleView`, `ModernDropdownView`, `ModernComboboxView`, `ModernRadioView`, `ModernSliderView`, `ModernTextView`, `ModernSpinnerView`, `ModernProgressBarView`, `ModernBadgeView`, `ModernRatingView` |
+| `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, curseurs modernes |
 | `src/icons.ts` | `CLASSIC_ICONS` : valeur de `Classic/Icon` → icône Fluent |
-| `src/input.ts` | `keystrokes` : rythme d'envoi de la saisie (immédiat ou après pause) |
+| `src/input.ts` | `keystrokes` : rythme d'envoi de la saisie (`DelayOutput` classique, `TriggerOutput` moderne) |
 | `src/index.css` | repère sans marge, `box-sizing`, police héritée par les champs |
 
 ## Arbre
@@ -39,13 +40,14 @@ Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (
 - `tone` : couleur d'une propriété, ou de sa variante `Disabled*` en `Disabled`.
 - `boxStyle` : fond, bordure, rayons (label, rectangle…) ; en `View`, la bordure n'est pas dessinée (relevé).
 - `chromeStyle` : `boxStyle` + couleur ; `View` garde les couleurs normales, sans atténuation (relevé) ; replis de fond et de couleur passés par la vue.
-- `buttonCursor`, `fieldCursor` : curseurs relevés dans le player — le bouton classique garde `pointer` dans les trois modes, le champ a `text` en `Edit` et `default` sinon. Aucun `not-allowed` sur les classiques (les modernes en ont un en `Disabled`, non rendus).
+- `buttonCursor`, `fieldCursor` : curseurs relevés dans le player — le bouton classique garde `pointer` dans les trois modes, le champ a `text` en `Edit` et `default` sinon.
+- `modernButtonCursor`, `modernFieldCursor`, `modernCheckCursor` : curseurs des contrôles modernes — `not-allowed` en `Disabled` pour boutons et champs, `default` pour checkbox et toggle.
 - `displayMode` : `Edit` par défaut.
 
 ## Étendre
 
 - **Contrôle classique** : une vue dans `controls.tsx` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
-- **Contrôle moderne** : même chemin, la vue rend un composant Fluent v9 câblé sur les propriétés publiées.
+- **Contrôle moderne** : une vue dans `modern.tsx`, un composant Fluent v9 câblé sur les propriétés publiées, une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
 - **Contrôle conteneur** : la vue rend `children` dans sa boîte.
 - **Icône** : une entrée dans `CLASSIC_ICONS`.
 - **Focus et tabulation** : `TabIndex` publié sans usage, `AccessibleLabel` et les attributs `role`/`aria-live` non posés — à câbler avec l'interaction ([ROADMAP](../../ROADMAP.md#frontend-à-rendre)).

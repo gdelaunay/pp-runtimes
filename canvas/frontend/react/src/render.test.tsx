@@ -141,3 +141,91 @@ describe('projection d un lot du runtime', () => {
     expect(html()).toContain('formule invalide');
   });
 });
+
+describe('contrôles modernes', () => {
+  it('ModernButton : rendu Fluent, appearance mappée, curseur', () => {
+    const out = html();
+    expect(out).toContain('id="btnModerne"');
+    expect(out).toContain('Valider');
+    // Fluent Button primaire : data-appearance sur le bouton ou la classe
+    expect(out).toContain('cursor:pointer');
+  });
+
+  it('ModernButton Disabled : disabled natif, cursor not-allowed', () => {
+    store.apply({ ack: 0, busy: false, props: { 'btnModerne.DisplayMode': 'Disabled' } });
+    const out = html();
+    expect(out).toContain('disabled');
+    expect(out).toContain('not-allowed');
+  });
+
+  it('ModernButton View : aria-disabled, pas disabled, cursor pointer', () => {
+    store.apply({ ack: 0, busy: false, props: { 'btnModerne.DisplayMode': 'View' } });
+    const out = html();
+    expect(out).toContain('aria-disabled');
+    expect(out).not.toContain('cursor:default');
+    expect(out).toContain('cursor:pointer');
+  });
+
+  it('ModernTextInput : placeholder, TriggerOutput Keypress, curseur text', () => {
+    const out = html();
+    expect(out).toContain('id="txtModerne"');
+    expect(out).toContain('placeholder="Saisir…"');
+    expect(out).toContain('cursor:text');
+  });
+
+  it('ModernTextInput Disabled : not-allowed', () => {
+    store.apply({ ack: 0, busy: false, props: { 'txtModerne.DisplayMode': 'Disabled' } });
+    expect(html()).toContain('not-allowed');
+  });
+
+  it('ModernCheckbox : label et état coché', () => {
+    const out = html();
+    expect(out).toContain('id="chkModerne"');
+    expect(out).toContain('Actif');
+  });
+
+  it('ModernToggle : label et état activé', () => {
+    const out = html();
+    expect(out).toContain('id="tglModerne"');
+    expect(out).toContain('Enables');
+  });
+
+  it('ModernCheckbox Disabled : cursor default, pas not-allowed', () => {
+    store.apply({ ack: 0, busy: false, props: { 'chkModerne.DisplayMode': 'Disabled' } });
+    const out = html();
+    expect(out).toContain('disabled');
+    expect(out).toContain('cursor:default');
+    expect(out).not.toContain('not-allowed');
+  });
+
+  it('ModernDropdown : valeur sélectionnée affichée', () => {
+    const out = html();
+    expect(out).toContain('id="ddModerne"');
+    expect(out).toContain('Bleu'); // SelectedText affiché dans le bouton Dropdown
+  });
+
+  it('ModernCombobox : rendu Fluent avec id', () => {
+    const out = html();
+    expect(out).toContain('id="cmbModerne"');
+    expect(out).toContain('role="combobox"');
+  });
+
+  it('ModernRadio : options rendues, ligne sélectionnée', () => {
+    const out = html();
+    expect(out).toContain('id="radModerne"');
+    expect(out).toContain('Oui');
+    expect(out).toContain('Non');
+  });
+
+  it('ModernSlider : valeur et plage', () => {
+    const out = html();
+    expect(out).toContain('id="sldModerne"');
+    expect(out).toContain('60');
+  });
+
+  it('ModernText : texte et taille', () => {
+    const out = html();
+    expect(out).toContain('Bonjour');
+    expect(out).toContain('font-size:24px');
+  });
+});

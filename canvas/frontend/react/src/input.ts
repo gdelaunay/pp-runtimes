@@ -1,7 +1,7 @@
 /**
- * Envoi de la saisie d'un champ : à chaque frappe (`delay` à 0), ou après une pause (règle
- * `DelayOutput` du protocole, 0,5 s en classique). Le délai est passé à chaque frappe : s'il change,
- * rien n'est perdu. Le différé se vide avant un `change` : la valeur doit être chez le moteur quand
+ * Envoi de la saisie d'un champ : à chaque frappe (`delay` à 0), après une pause (`DelayOutput`
+ * classique 0,5 s, `TriggerOutput.Delayed` moderne ~1 s), ou seulement à la sortie du champ
+ * (`FocusOut`). Le différé se vide avant un `change` : la valeur doit être chez le moteur quand
  * `OnChange` part.
  */
 export function keystrokes(send: (value: string) => void) {
@@ -28,6 +28,10 @@ export function keystrokes(send: (value: string) => void) {
       if (delay) timer = setTimeout(flush, delay);
       else flush();
     },
+    /** FocusOut : la valeur est gardée en attente, rien n'est envoyé tant que `flush` n'est pas appelé. */
+    hold(value: string): void {
+      pending = value;
+    },
     flush,
     /** Une valeur attend la fin de la pause. */
     pending: () => pending !== null,
@@ -36,4 +40,18 @@ export function keystrokes(send: (value: string) => void) {
       pending = null;
     },
   };
+}
+
+/**
+ * Règle de saisie d'un champ moderne d'après `TriggerOutput` (enum publiée par le moteur).
+ * Retourne le délai en ms pour `keystrokes.type`, ou `null` si le mode est `FocusOut` (utiliser
+ * `keystrokes.hold` + `flush`).
+ */
+export function triggerDelay(triggerOutput: string | undefined): number | null {
+  switch (triggerOutput) {
+    case 'Delayed': return 1000;
+    case 'FocusOut': return null;
+    case 'Keypress': return 0;
+    default: return 0; // défaut du catalogue
+  }
 }

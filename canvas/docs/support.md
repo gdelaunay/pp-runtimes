@@ -222,11 +222,24 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | |
 | `Rectangle` | fond et bordure | |
 | `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, réduit à la taille de la boîte moins les marges, plus petit côté, centré (confirmé au relevé ; le glyphe classique garde environ 11 % de marge propre de chaque côté, non reproduit) ; les autres s'affichent par leur nom |
+| `ModernButton` | `Text`, `Appearance` (Primary/Secondary/Outline/Subtle/Transparent), `Tooltip`, `DisplayMode` ; clic → `select` | `Icon`/`Layout` non rendus |
+| `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
+| `ModernCheckbox` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
+| `ModernToggle` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
+| `ModernDropdown` | `Items` (table publiée), `SelectedText`, `Placeholder`, `DisplayMode` ; sélection → `pick` | |
+| `ModernCombobox` | `Items`, `SelectMultiple`, `InputTextPlaceholder`, `DisplayMode` ; sélection → `pick` | |
+| `ModernRadio` | `Items`, `Layout` (Vertical/Horizontal), `DisplayMode` ; sélection → `pick` | |
+| `ModernSlider` | `Value`, `Min`, `Max`, `LayoutDirection`, `DisplayMode` ; changement → `input` + `change` | |
+| `ModernText` | `Text`, `Color`, `Size`, `Align`, `Wrap` | |
+| `ModernSpinner` | `Label` | |
+| `ModernProgressBar` | `Value`, `Min`, `Max` (ratio calculé) | |
+| `ModernBadge` | `Text` | |
+| `ModernRating` | `Value`, `Max` ; changement → `input` + `change` | |
 
 - **Texte** : `Color`, `Font`, `Size`, `FontWeight` (`Lighter`, `Normal`, `Semibold`, `Bold`), `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
 - **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None`, `Solid`, `Dashed`, `Dotted`), `Radius*`.
 - **`DisplayMode`** (relevé dans le player) : `Disabled` : couleurs `Disabled*`, bordure rendue, contrôle inerte ; `View` : inerte, couleurs normales, bordure **non dessinée**, pas d'atténuation d'intensité. Le survol ne change rien dans ces deux modes. Un champ en `View` n'est pas `disabled`, seulement non éditable (`readOnly`), comme dans le player ; un bouton l'est dans les deux modes.
-- **Curseurs** (relevés dans le player, console DevTools) : classiques — le bouton garde `pointer` dans les trois modes (son `<button>` natif `disabled` compris), le champ `text` en `Edit` et `default` en `View` et `Disabled`, le libellé `default` ; aucun `not-allowed`. Modernes (non rendus, à appliquer aux contrôles modernes) — `Disabled` : `not-allowed` sur le bouton, le champ texte et la liste déroulante, `default` sur la case à cocher et la bascule ; `View` : mêmes curseurs qu'`Edit` (le bouton garde `pointer` malgré `aria-disabled`, le champ `text`), seul le chevron de la liste disparaît. Limites du relevé : ordre des modes supposé (boutons `bEdit`, `bView`, `bDis`), descendants du contrôle lus tels quels ; le bouton interne du champ classique (effacement, liste) garde `pointer` dans les trois modes, non rendu.
+- **Curseurs** (relevés dans le player, console DevTools) : classiques — le bouton garde `pointer` dans les trois modes (son `<button>` natif `disabled` compris), le champ `text` en `Edit` et `default` en `View` et `Disabled`, le libellé `default` ; aucun `not-allowed`. Modernes (rendus) — `Disabled` : `not-allowed` sur le bouton, le champ texte et la liste déroulante, `default` sur la case à cocher, la bascule et le radio ; `View` : mêmes curseurs qu’`Edit` (le bouton garde `pointer` malgré `aria-disabled`, le champ `text`), seul le chevron de la liste disparaît. Limites du relevé : ordre des modes supposé (boutons `bEdit`, `bView`, `bDis`), descendants du contrôle lus tels quels ; le bouton interne du champ classique (effacement, liste) garde `pointer` dans les trois modes, non rendu.
 - **États de survol et d'appui** : `HoverFill`, `HoverColor`, `HoverBorderColor`, `PressedFill`, `FocusedBorderColor`, `FocusedBorderThickness`… sont publiés par le moteur et rendus par aucun contrôle.
 - **Clavier et accessible** : `TabIndex` publié, exploitation nulle part — ni tabulation, ni raccourcis, ni ordre de focus. `AccessibleLabel` des contrôles n'est posé sur aucun élément ; le nom accessible d'un contrôle vient de son texte affiché. À prendre avec l'interaction ([ROADMAP](../ROADMAP.md#frontend-à-rendre)).
 
@@ -238,8 +251,9 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 ### Interaction
 
 - **Clic** : `select` de la cible ; aucun effet avant la réponse du runtime.
-- **Saisie** : `input` à chaque frappe, ou après une pause de 0,5 s quand `DelayOutput` est vrai (la valeur en attente part avant le `change`) ; `change` à la sortie du champ et à Entrée (champ d'une ligne). Le champ garde sa valeur locale tant qu'une réponse ne couvre pas son dernier envoi ; une valeur changée par l'app (`Reset`, `Default`) la remplace ensuite. Le brouillon est abandonné quand le runtime renvoie un écran (reconnexion : plus rien n'attend de réponse).
-- Limites : `TriggerOutput` (contrôles modernes) pas encore appliqué ([protocole](protocol.md#ce-que-lui-doit-faire)) ; `pick` et `viewport` existent dans le client, sans contrôle qui les envoie.
+- **Saisie** : `input` à chaque frappe, ou après une pause de 0,5 s quand `DelayOutput` est vrai (classique) ; moderne : `TriggerOutput` régit le rythme (`Keypress` = immédiat, `Delayed` = 1 s, `FocusOut` = au blur uniquement). `change` à la sortie du champ (les deux familles), et aussi à Entrée (classique seulement). Le champ garde sa valeur locale tant qu’une réponse ne couvre pas son dernier envoi ; une valeur changée par l’app (`Reset`, `Default`) la remplace ensuite. Le brouillon est abandonné quand le runtime renvoie un écran (reconnexion : plus rien n’attend de réponse).
+- **Sélection de liste** : `pick` avec les identités des lignes choisies (dropdown, combobox, radio).
+- Limites : `viewport` existe dans le client, sans contrôle qui l’envoie (galeries non rendues).
 
 ### Connexion
 
@@ -248,7 +262,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 
 ### Non rendu
 
-Galeries, formulaires et cartes, conteneurs (`GroupContainer`, auto-layout), listes (`DropDown`, `ComboBox`, `Radio`, `ListBox`), `Timer` (ses propriétés arrivent pourtant), autres classiques, contrôles modernes, thème de l'app, images de l'app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
+Galeries, formulaires et cartes, conteneurs (`GroupContainer`, auto-layout), `Timer` (ses propriétés arrivent pourtant), autres classiques, `ModernCard`, `ModernIcon`, `ModernTabList`, `ModernDatePicker`, `ModernNumberInput`, thème de l’app, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
 
 ## Moteur Power Fx
 

@@ -89,14 +89,26 @@ export function chromeStyle(read: Read, defaults: { fill?: string; color?: strin
   };
 }
 
-// Curseurs des contrôles classiques, relevés dans le player (console DevTools). `not-allowed` n'existe que sur les
-// modernes en `Disabled` (bouton, champ texte, liste déroulante ; case à cocher et bascule perdent seulement `pointer`).
+// Curseurs relevés dans le player (console DevTools) : le classique ne connaît pas `not-allowed`,
+// le moderne en a en `Disabled` (sauf checkbox et toggle, qui perdent seulement `pointer`).
 
 /** Bouton classique : `pointer` dans les trois modes, son `<button>` natif `disabled` compris. */
 export const buttonCursor: CSSProperties = { cursor: 'pointer' };
 
 /** Champ classique : `text` en `Edit`, `default` en `View` et `Disabled`. */
 export const fieldCursor = (read: Read): CSSProperties => ({ cursor: displayMode(read) === 'Edit' ? 'text' : 'default' });
+
+/** Bouton moderne : `not-allowed` en `Disabled`, `pointer` sinon (même en `View`). */
+export const modernButtonCursor = (read: Read): CSSProperties =>
+  ({ cursor: isDisabled(read) ? 'not-allowed' : 'pointer' });
+
+/** Champ moderne : `not-allowed` en `Disabled`, `text` en `Edit` et `View`. */
+export const modernFieldCursor = (read: Read): CSSProperties =>
+  ({ cursor: isDisabled(read) ? 'not-allowed' : 'text' });
+
+/** Checkbox / toggle modernes : `default` en `Disabled`, `pointer` sinon. */
+export const modernCheckCursor = (read: Read): CSSProperties =>
+  ({ cursor: isDisabled(read) ? 'default' : 'pointer' });
 
 /** Padding public (`PaddingLeft`…) ; Power Apps les publie pour les contrôles qui en ont. */
 export function paddingStyle(read: Read): CSSProperties {

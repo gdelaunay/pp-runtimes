@@ -1,5 +1,20 @@
 import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { ButtonView, IconView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';
+import {
+  ModernBadgeView,
+  ModernButtonView,
+  ModernCheckboxView,
+  ModernComboboxView,
+  ModernDropdownView,
+  ModernProgressBarView,
+  ModernRadioView,
+  ModernRatingView,
+  ModernSliderView,
+  ModernSpinnerView,
+  ModernTextView,
+  ModernTextInputView,
+  ModernToggleView,
+} from './modern';
 import { cellKey, targetKey } from './keys';
 import type { ScreenElement } from './protocol';
 import { useRuntime, useStatus, useTarget } from './runtime';
@@ -13,6 +28,19 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   'Classic/TextInput': TextView,
   'Classic/Icon': IconView,
   Rectangle: RectangleView,
+  ModernButton: ModernButtonView,
+  ModernTextInput: ModernTextInputView,
+  ModernCheckbox: ModernCheckboxView,
+  ModernToggle: ModernToggleView,
+  ModernDropdown: ModernDropdownView,
+  ModernCombobox: ModernComboboxView,
+  ModernRadio: ModernRadioView,
+  ModernSlider: ModernSliderView,
+  ModernText: ModernTextView,
+  ModernSpinner: ModernSpinnerView,
+  ModernProgressBar: ModernProgressBarView,
+  ModernBadge: ModernBadgeView,
+  ModernRating: ModernRatingView,
 };
 
 const NO_ROWS: string[] = [];
