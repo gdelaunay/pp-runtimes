@@ -238,11 +238,17 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernTabList` | `Items`, sélection → `pick` | |
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` | |
 | `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | |
-| `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | |
+| `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | `<input type="date">` natif du navigateur, pas de composant Fluent |
 | `ModernCard` | `Title` et `Subtitle` dans son `CardHeader`, `Description` dans le corps (couleurs et tailles de chacun), `Fill`, `BorderRadius`, `DropShadow`, `LayoutDirection` ; conteneur (`children`), `DisplayMode` | `Image` et `HeaderImage` non rendus (comme partout) |
-| `ModernLink` | `Text`, `URL`, `Type` (Default/Subtle), `DisplayMode` | | |
+| `ModernLink` | `Text`, `URL`, `Type` (Default/Subtle), `DisplayMode` | |
 | `ModernInformationButton` | `Content` (tooltip), `DisplayMode` ; clic → `select` | pas de composant Fluent dédié, bouton subtil circulaire |
 | `ModernAvatar` | `Name`, `Image`, `Appearance`, `Shape`, `Tooltip`, `DisplayMode` ; clic → `select` | |
+| `Switch` (FluentV9) | alias de la vue de `ModernToggle` : `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
+| `Header` | `Title`, `UserName` ou `UserEmail`, `Fill`, `FontColor`, `Font`, `TitleFontSize` | div flex, pas un composant Fluent ; `Logo`, `UserImage`, `IsLogoVisible`, `Style` et les marges non rendus |
+| `Breadcrumb` | `Items` (table publiée), sélection → `pick` | |
+| `Toolbar` | conteneur `role="toolbar"` avec ses `children` | `Items` non lu (le contrôle porte ses propres boutons d'outils, avec icône, infobulle et désactivation) |
+| `InteractiveText` | `Text`, `FontColor`, `FontUnderline`, `Wrap` ; clic → `select` | |
+| `SpinButton` | `Value`, `Min`, `Max`, `Step`, `DisplayMode` ; changement → `input` + `change` | |
 
 - **Texte** : `Color`, `Font`, `Size`, `FontWeight` (`Lighter`, `Normal`, `Semibold`, `Bold`), `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
 - **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None`, `Solid`, `Dashed`, `Dotted`), `Radius*`.
