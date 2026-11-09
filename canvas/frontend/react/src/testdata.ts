@@ -33,12 +33,15 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'hdrApp', control: 'Header', parent: 'Accueil', component: null },
   { name: 'lnkInteractif', control: 'InteractiveText', parent: 'Accueil', component: null },
   { name: 'spnFamille', control: 'SpinButton', parent: 'Accueil', component: null },
+  { name: 'lnkModerne', control: 'ModernLink', parent: 'Accueil', component: null },
+  { name: 'infoModerne', control: 'ModernInformationButton', parent: 'Accueil', component: null },
+  { name: 'avtModerne', control: 'ModernAvatar', parent: 'Accueil', component: null },
 ];
 
 // Deux contrôles de ce lot ne sont pas sur l'écran Accueil de la fixture (`galItems` vit sur Galeries) :
 // ils servent à tester `Visible` faux et l'emprise d'un type non rendu. Le garde-fou de `live.test.tsx`
 // les exclut de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -215,6 +218,20 @@ export const PROPS: Record<string, unknown> = {
   'spnFamille.Step': 1,
   'spnFamille.DisplayMode': 'Edit',
   'spnFamille.Visible': true,
+  ...geometry('lnkModerne', 340, 1350, 200, 30),
+  'lnkModerne.Text': 'Documentation',
+  'lnkModerne.URL': 'https://learn.microsoft.com',
+  'lnkModerne.Type': 'Default',
+  'lnkModerne.Visible': true,
+  ...geometry('infoModerne', 340, 1390, 32, 32),
+  'infoModerne.Content': 'Aide',
+  'infoModerne.DisplayMode': 'Edit',
+  'infoModerne.Visible': true,
+  ...geometry('avtModerne', 380, 1390, 40, 40),
+  'avtModerne.Name': 'Ana',
+  'avtModerne.Appearance': 'Brand',
+  'avtModerne.Shape': 'Circular',
+  'avtModerne.Visible': true,
 };
 
 export const START: Batch = {

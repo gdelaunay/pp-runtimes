@@ -4,6 +4,7 @@ import {
   BreadcrumbView,
   HeaderView,
   InteractiveTextView,
+  ModernAvatarView,
   ModernBadgeView,
   ModernButtonView,
   ModernCardView,
@@ -12,6 +13,8 @@ import {
   ModernDatePickerView,
   ModernDropdownView,
   ModernIconView,
+  ModernInformationButtonView,
+  ModernLinkView,
   ModernNumberInputView,
   ModernProgressBarView,
   ModernRadioView,
@@ -62,6 +65,9 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   Breadcrumb: BreadcrumbView,
   Toolbar: ToolbarView,
   SpinButton: SpinButtonView,
+  ModernLink: ModernLinkView,
+  ModernInformationButton: ModernInformationButtonView,
+  ModernAvatar: ModernAvatarView,
 };
 
 const NO_ROWS: string[] = [];

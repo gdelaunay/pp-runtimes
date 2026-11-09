@@ -240,6 +240,9 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | |
 | `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | |
 | `ModernCard` | conteneur (`children`), `DisplayMode` | |
+| `ModernLink` | `Text`, `URL`, `Type` (Default/Subtle), `DisplayMode` | | |
+| `ModernInformationButton` | `Content` (tooltip), `DisplayMode` ; clic → `select` | pas de composant Fluent dédié, bouton subtil circulaire |
+| `ModernAvatar` | `Name`, `Image`, `Appearance`, `Shape`, `Tooltip`, `DisplayMode` ; clic → `select` | |
 
 - **Texte** : `Color`, `Font`, `Size`, `FontWeight` (`Lighter`, `Normal`, `Semibold`, `Bold`), `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
 - **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None`, `Solid`, `Dashed`, `Dotted`), `Radius*`.

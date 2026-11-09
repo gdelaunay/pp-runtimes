@@ -68,6 +68,9 @@ Mapping direct vers les composants `@fluentui/react-components` déjà importés
 - [x] `Toolbar` → conteneur `role="toolbar"` avec `children`
 - [x] `InteractiveText` → texte cliquable souligné, `client.select`
 - [x] `SpinButton` → `SpinButton` (value, min, max, step, onChange → `input` + `change`)
+- [x] `ModernLink` → `Link` Fluent avec URL
+- [x] `ModernInformationButton` → bouton `subtle` `circular` avec `title` (tooltip)
+- [x] `ModernAvatar` → `Avatar` Fluent (Name, Image, Appearance, Shape)
 
 ---
 

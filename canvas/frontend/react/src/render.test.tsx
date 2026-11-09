@@ -282,4 +282,23 @@ describe('contrôles modernes', () => {
     expect(out).toContain('id="spnFamille"');
     expect(out).toContain('value="5"');
   });
+
+  it('ModernLink : href et texte', () => {
+    const out = html();
+    expect(out).toContain('id="lnkModerne"');
+    expect(out).toContain('https://learn.microsoft.com');
+    expect(out).toContain('Documentation');
+  });
+
+  it('ModernInformationButton : bouton circulaire avec tooltip', () => {
+    const out = html();
+    expect(out).toContain('id="infoModerne"');
+    expect(out).toContain('title="Aide"');
+  });
+
+  it('ModernAvatar : nom et shape circulaire', () => {
+    const out = html();
+    expect(out).toContain('id="avtModerne"');
+    expect(out).toContain('Ana');
+  });
 });

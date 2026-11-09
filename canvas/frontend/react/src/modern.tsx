@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
-import { Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, Checkbox, Combobox, Dropdown, Input, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton } from '@fluentui/react-components';
+import { Avatar, Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton } from '@fluentui/react-components';
 import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
 import { keystrokes, triggerDelay } from './input';
@@ -736,6 +736,76 @@ export function SpinButtonView({ id, name, instance, rows, read, box }: ViewProp
       disabled={disabled}
       style={style}
       onChange={onChange}
+    />
+  );
+}
+
+// ─── ModernLink ──────────────────────────────────────────────────────────────────
+
+export function ModernLinkView({ id, read, box }: ViewProps) {
+  const text = textOf(read('Text'));
+  const url = textOf(read('URL'));
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const style: CSSProperties = { ...box, ...fontOverride(read) };
+  if (disabled || !url) {
+    return <span id={id} style={style}>{text}</span>;
+  }
+  return (
+    <Link id={id} href={url} target="_blank" style={style} disabled={disabled}>
+      {text}
+    </Link>
+  );
+}
+
+// ─── ModernInformationButton ─────────────────────────────────────────────────────
+// Pas de composant Fluent dédié ; un bouton subtle circulaire avec tooltip.
+
+export function ModernInformationButtonView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const content = textOf(read('Content')) || undefined;
+  const style: CSSProperties = { ...box, ...modernButtonCursor(read), display: 'flex', alignItems: 'center', justifyContent: 'center' };
+  return (
+    <Button
+      id={id}
+      appearance="subtle"
+      shape="circular"
+      icon={<span aria-hidden="true">ⓘ</span>}
+      title={content}
+      disabled={disabled}
+      style={style}
+      onClick={() => !disabled && client.select(id)}
+    />
+  );
+}
+
+// ─── ModernAvatar ────────────────────────────────────────────────────────────────
+
+export function ModernAvatarView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const name = textOf(read('Name')) || undefined;
+  const tooltip = textOf(read('Tooltip')) || undefined;
+  const appearance = word(read('Appearance'));
+  const shape = word(read('Shape')) === 'Square' ? 'square' : 'circular';
+  const style: CSSProperties = { ...box };
+
+  const image = read('Image');
+  // `Image` d’un enregistrement arrive comme une URL (le moteur résout les médias)
+  const src = typeof image === 'string' && image ? image : undefined;
+
+  const color = appearance === 'Brand' ? 'brand' : appearance === 'Anchor' ? 'neutral' : 'colorful';
+
+  return (
+    <Avatar
+      id={id}
+      name={name}
+      image={src ? { src } : undefined}
+      color={color}
+      shape={shape}
+      title={tooltip}
+      style={style}
+      onClick={disabled ? undefined : () => client.select(id)}
     />
   );
 }
