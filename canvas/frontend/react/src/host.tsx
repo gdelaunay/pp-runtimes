@@ -64,6 +64,14 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
     };
   }, [api, branch]);
 
+  // Une notice d'hôte (moteur injoignable, rechargement refusé) est un moment, pas un état : elle s'efface
+  // après coup ; la prochaine erreur la fait reparaître
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 8000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   // Le socket vit le temps du couple : recharger ou changer d'app en refait un (un client sans app ne fait rien)
   useEffect(() => {
     runtime.client.start();

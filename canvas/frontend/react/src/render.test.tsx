@@ -117,16 +117,17 @@ describe('projection d un lot du runtime', () => {
     expect(html()).toContain('background:#ffffff');
   });
 
-  it('la sous-fenêtre porte le layout publié au démarrage', () => {
-    expect(html()).toContain('Fixe');
-    expect(html()).toContain('640 × 1136');
+  it('la sous-fenêtre part de la taille du layout publié', () => {
+    // Le panneau de réglages ne montre plus les dimensions en texte : les entrées Largeur/Hauteur les portent
+    expect(html()).toContain('value="640"');
+    expect(html()).toContain('value="1136"');
     store.apply({
       ack: 0,
       busy: false,
       app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false },
     });
-    expect(html()).toContain('Réactif');
-    expect(html()).toContain('800 × 600');
+    expect(html()).toContain('value="800"');
+    expect(html()).toContain('value="600"');
   });
 
   it('label : fond et bordure', () => {

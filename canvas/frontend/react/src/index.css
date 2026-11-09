@@ -65,8 +65,8 @@ textarea {
   min-height: 0;
 }
 
-/* Panneau de réglages de la sous-fenêtre : rectangle flottant en haut à droite de la scène, trois lignes
-   séparées (dimensions, presets, largeur/hauteur). */
+/* Panneau de réglages de la sous-fenêtre : rectangle flottant en haut à droite de la scène, deux lignes
+   séparées (presets, largeur/hauteur). */
 .devpanel {
   position: absolute;
   top: var(--spacingVerticalM);
@@ -83,12 +83,29 @@ textarea {
   box-shadow: var(--shadow2Medium);
 }
 
-.devpanel .dims,
+/* Le % du ratio est posé dans le champ (un nombre HTML ne porte pas de suffixe). */
+.zoom-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.zoom-suffix {
+  position: absolute;
+  right: 7px;
+  pointer-events: none;
+}
+
 .devpanel .presets,
-.devpanel .sizes {
+.devpanel .sizes,
+.devpanel .zoom {
   display: flex;
   align-items: center;
   gap: var(--spacingHorizontalXS);
+}
+
+.devpanel input {
+  font-weight: var(--fontWeightSemibold);
 }
 
 .zone {
@@ -136,14 +153,21 @@ textarea {
 /* Sous-fenêtre : poignées natives, et le fond qui reste visible autour du canvas (letterbox). Le liseré est
    un `outline`, hors de la boîte : sa taille reste celle de l'app (une bordure lui volerait 2 px). Rayon petit,
    cosmétique : il rogne un peu les coins du rendu, le suivi de l'outline suit le rayon. */
+/* Empreinte à l'écran de la sous-fenêtre : taille physique (virtuel × ratio), la boîte étant descendue par
+   transform sans que sa taille de mise en page — la taille virtuelle — change. */
+.phys {
+  flex: none;
+}
+
 .box {
   position: relative;
   flex: none;
   overflow: hidden;
   resize: both;
   outline: 1px solid var(--colorNeutralStroke1);
-  border-radius: var(--borderRadiusSmall);
+  border-radius: var(--borderRadiusMedium);
   background: var(--colorNeutralBackground5);
+  transform-origin: top left;
 }
 
 /* Boîte sans app : le message centré, à la taille du cadre (réglable comme une app). */

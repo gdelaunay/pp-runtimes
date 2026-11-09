@@ -100,7 +100,9 @@ async function mount(batch: Batch) {
   await until('cadre monté', () => root.querySelector('.box') !== null);
   const resizes = () => socket.sent.filter((message) => 'resize' in message);
   const lastResize = () => resizes().at(-1)?.resize as Size | undefined;
-  return { root, seen: (text: string) => root.innerHTML.includes(text), lastResize, socket };
+  // Les entrées Largeur/Hauteur portent la taille courante (le texte « l × h px » n'existe plus dans le panneau)
+  const sizeInputs = () => [...root.querySelectorAll('.sizes input')].map((input) => (input as HTMLInputElement).value);
+  return { root, seen: (text: string) => root.innerHTML.includes(text), lastResize, sizeInputs, socket };
 }
 
 describe('montage dans le DOM', () => {
@@ -208,14 +210,14 @@ describe('montage dans le DOM', () => {
 
 describe('sous-fenêtre de l app', () => {
   it('preset : la sous-fenêtre change et le canvas de conception est mis à l échelle', async () => {
-    const { root, seen, socket } = await mount(START);
-    expect(seen('640 × 1136')).toBe(true); // la taille part des dimensions de conception
+    const { root, socket, sizeInputs } = await mount(START);
+    expect(sizeInputs()).toEqual(['640', '1136']); // la taille part des dimensions de conception
     const canvas = document.querySelector('.canvas') as HTMLElement; // l'écran est dans le `FluentProvider` de l'app, lui dans le canvas
     expect(canvas.style.transform).toBe(''); // sous-fenêtre = conception : pas d échelle
 
     const phone = [...root.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === 'Téléphone');
     phone?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await until('preset appliqué', () => seen('375 × 667'));
+    await until('preset appliqué', () => sizeInputs().join('×') === '375×667');
     // Échelle uniforme (ratio verrouillé) : un seul facteur, le plus petit des deux. La valeur exacte
     // se teste dans scale.test.ts ; ici, ce que le DOM pose vraiment (jsdom arrondit la sérialisation).
     const uniform = /^scale\(([\d.]+)\)$/.exec(canvas.style.transform);
@@ -232,7 +234,7 @@ describe('sous-fenêtre de l app', () => {
     (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
     FakeResizeObserver.instances = [];
     try {
-      const { seen, lastResize } = await mount({
+      const { sizeInputs, lastResize } = await mount({
         ...START,
         app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false },
       });
@@ -240,7 +242,7 @@ describe('sous-fenêtre de l app', () => {
       expect(FakeResizeObserver.instances.length).toBeGreaterThan(0); // le cadre est bien observé
 
       FakeResizeObserver.instances[0]?.resize(500, 900);
-      await until('taille observée reprise', () => seen('500 × 900'));
+      await until('taille observée reprise', () => sizeInputs().join('×') === '500×900');
       await until('nouvelle taille rapportée', () => lastResize()?.width === 500 && lastResize()?.height === 900);
 
       // Plusieurs tailles dans le même tour : React les regroupe, la dernière part — au plus un envoi par image, sans

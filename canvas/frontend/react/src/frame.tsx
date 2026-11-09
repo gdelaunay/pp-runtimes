@@ -1,9 +1,19 @@
-import { Badge, Divider, Label, Input, Text, ToggleButton } from '@fluentui/react-components';
-import { AppGeneric20Regular, Desktop20Regular, Phone20Regular, Tablet20Regular } from '@fluentui/react-icons';
+import { Badge, Button, Divider, Label, Input, Text, ToggleButton } from '@fluentui/react-components';
+import {
+  Add20Regular,
+  AppGeneric20Regular,
+  Desktop20Regular,
+  Phone20Regular,
+  Subtract20Regular,
+  Tablet20Regular,
+} from '@fluentui/react-icons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Layout } from './protocol';
 import { useRuntime } from './runtime';
 import { center, clamp, fit, type Size } from './scale';
+
+/** Taille du cadre vide (aucune app) : sa base de référence, comme la conception pour une app. */
+const BLANK: Size = { width: 1280, height: 800 };
 
 const DEVICES: { label: string; size: Size; icon: typeof Phone20Regular }[] = [
   { label: 'Téléphone', size: { width: 375, height: 667 }, icon: Phone20Regular },
@@ -21,7 +31,7 @@ const DEVICES: { label: string; size: Size; icon: typeof Phone20Regular }[] = [
 export function AppFrame({ layout: design, picker, children }: { layout?: Layout | null; picker?: ReactNode; children: ReactNode }) {
   const responsive = design?.mode === 'Responsive';
   const { client } = useRuntime();
-  const [frame, setFrame] = useState<Size>({ width: design?.width ?? 1280, height: design?.height ?? 800 });
+  const [frame, setFrame] = useState<Size>(() => design ?? BLANK);
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef<Size>({ width: 0, height: 0 });
 
@@ -53,6 +63,19 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
   const drawn = { width: logical.width * scale.x, height: logical.height * scale.y };
   const offset = center(frame, drawn);
   const scaled = scale.x !== 1 || scale.y !== 1;
+
+  // Ratio d'affichage : zoom visuel pur, comme une planche Figma. Inputs et poignées portent la taille VIRTUELLE
+  // de l'app — celle que le moteur voit (`resize` en Réactif, breakpoints compris) ; le ratio ne la change jamais.
+  // La boîte affichée = virtuel × ratio : à 50 %, une app de 1000 rend 1000 et occupe 500 px à l'écran. Les ±
+  // accrochent les multiples de 5 (61 → + → 65, 61 → − → 60) ; la valeur s'écrit aussi directement.
+  const [zoomPct, setZoomPct] = useState(100);
+  // Brouillon de la saisie directe : « 5 » en cours de frappe ne se fait pas clumper sous les yeux ; à la sortie
+  // du champ (ou au ±), l'affichage reprend la valeur normalisée
+  const [zoomDraft, setZoomDraft] = useState<string | null>(null);
+  const stepZoom = (up: boolean): void =>
+    setZoomPct(Math.min(400, Math.max(10, (up ? Math.floor(zoomPct / 5) + 1 : Math.ceil(zoomPct / 5) - 1) * 5)));
+  const view = zoomPct / 100;
+  const phys = { width: Math.round(frame.width * view), height: Math.round(frame.height * view) };
   const presets = [
     ...(design ? [{ label: 'Conception', size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }] : []),
     ...DEVICES,
@@ -60,16 +83,11 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
 
   return (
     <div className="frame">
-      {/* Panneau de réglages flottant en haut à droite : dimensions, presets, largeur/hauteur. Il ne bouge pas
+      {/* Panneau de réglages flottant en haut à droite : presets, puis largeur/hauteur. Il ne bouge pas
           quand le sélecteur d'app prend la place de la sous-fenêtre. */}
       <div className="devpanel" role="group" aria-label="Réglages de la sous-fenêtre">
-        <div className="dims">
-          {design && <Badge appearance="tint" color="informative">{responsive ? 'Réactif' : 'Fixe'}</Badge>}
-          <Text weight="semibold">{`${frame.width} × ${frame.height} px`}</Text>
-          {scaled && <Text>{`Échelle ${percent(scale.x)}${scale.y === scale.x ? '' : ` × ${percent(scale.y)}`}`}</Text>}
-        </div>
-        <Divider />
         <div className="presets">
+          {design && <Badge appearance="tint" color="informative">{responsive ? 'Réactif' : 'Fixe'}</Badge>}
           {presets.map((preset) => {
             const Icon = preset.icon;
             return (
@@ -90,33 +108,55 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
         <div className="sizes">
           <span className="pair">
             <Label size="small">Largeur</Label>
-            <Input size="small" type="number" min={120} value={String(frame.width)} style={{ width: 72 }} onChange={(_, data) => setFrame({ ...frame, width: clamp(Number(data.value)) })} />
+            <Input size="small" type="number" min={120} value={String(frame.width)} style={{ width: 60 }} onChange={(_, data) => setFrame({ ...frame, width: clamp(Number(data.value)) })} />
           </span>
           <span className="pair">
             <Label size="small">Hauteur</Label>
-            <Input size="small" type="number" min={120} value={String(frame.height)} style={{ width: 72 }} onChange={(_, data) => setFrame({ ...frame, height: clamp(Number(data.value)) })} />
+            <Input size="small" type="number" min={120} value={String(frame.height)} style={{ width: 60 }} onChange={(_, data) => setFrame({ ...frame, height: clamp(Number(data.value)) })} />
           </span>
+        </div>
+        <Divider />
+        <div className="zoom">
+          <Button size="small" appearance="subtle" icon={<Subtract20Regular />} aria-label="Diminuer le ratio" title="Diminuer le ratio (multiple de 5 inférieur)" disabled={zoomPct <= 10} onClick={() => stepZoom(false)} />
+          <span className="zoom-field">
+            <Input
+              size="small"
+              type="text"
+              inputMode="numeric"
+              aria-label="Ratio d'affichage"
+              value={zoomDraft ?? String(zoomPct)}
+              style={{ width: 56, paddingRight: 16 }}
+              onChange={(_, data) => {
+                setZoomDraft(data.value);
+                const n = Math.round(Number(data.value));
+                if (data.value.trim() !== '' && Number.isFinite(n)) setZoomPct(Math.min(400, Math.max(10, n)));
+              }}
+              onBlur={() => setZoomDraft(null)}
+            />
+            <Text weight="semibold" className="zoom-suffix">%</Text>
+          </span>
+          <Button size="small" appearance="subtle" icon={<Add20Regular />} aria-label="Augmenter le ratio" title="Augmenter le ratio (multiple de 5 supérieur)" disabled={zoomPct >= 400} onClick={() => stepZoom(true)} />
         </div>
       </div>
       {picker ?? (
       <div className="boxwrap">
-        <div ref={box} className="box" style={{ width: frame.width, height: frame.height }}>
-          {design ? (
-            <div
-              className="canvas"
-              style={{
-                left: offset.x,
-                top: offset.y,
-                width: logical.width,
-                height: logical.height,
-                transform: scaled ? `scale(${scale.x},${scale.y})` : undefined,
-              }}
-            >
-              {children}
-            </div>
-          ) : (
-            <div className="blank">{children}</div>
-          )}
+        {/* Empreinte à l'écran = taille physique ; la boîte garde sa taille virtuelle et est descendue au ratio */}
+        <div className="phys" style={{ width: phys.width, height: phys.height }}>
+        <div ref={box} className="box" style={{ width: frame.width, height: frame.height, transform: view !== 1 ? `scale(${view})` : undefined }}>
+          {/* À vide aussi le canvas suit le ratio : le message est dessiné à l'échelle, pas le cadre */}
+          <div
+            className={design ? 'canvas' : 'canvas blank'}
+            style={{
+              left: offset.x,
+              top: offset.y,
+              width: logical.width,
+              height: logical.height,
+              transform: scaled ? `scale(${scale.x},${scale.y})` : undefined,
+            }}
+          >
+            {children}
+          </div>
+        </div>
         </div>
       </div>
       )}
@@ -125,4 +165,3 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
 }
 
 
-const percent = (value: number) => `${Math.round(value * 100)} %`;
