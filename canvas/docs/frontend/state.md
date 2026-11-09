@@ -6,11 +6,24 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 
 | Fichier | Rôle |
 |---|---|
+| `src/api.ts` | l'HTTP de l'hôte : ouvrir une app, lister celles qui sont ouvertes, explorer les dossiers ; `HostError` porte le message du moteur |
+| `src/host.tsx` | `Host` : l'app branchée (ou l'accueil), le couple `Store`/`Client` qui va avec, le rechargement |
+| `src/accueil.tsx` | l'accueil : champ chemin, apps ouvertes, récents, erreurs |
+| `src/explorer.tsx` | l'explorateur de dossiers : un `Tree` Fluent alimenté par `GET /fs` à l'ouverture d'un nœud |
 | `src/protocol.ts` | types des messages : `Batch` (descendant), `EventFields` / `Event` (montant), `Layout`, `ScreenTree`, `Value` |
 | `src/keys.ts` | clés de cellule et cibles d'événement : formatage et lecture |
 | `src/store.ts` | `Store` : miroir de l'état, `Status` |
 | `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget` |
 | `src/client.ts` | `Client` : WebSocket, `seq`, reconnexion |
+
+## Hôte : choisir une app
+
+Ce que la page fait avant et autour du protocole ([hosting](../engine/hosting.md#http-de-lhôte) pour les routes) :
+
+- `api.ts` : `apps()`, `open(path)`, `reload(id)`, `close(id)`, `browse(path)`. Un refus arrive en `HostError` avec le message du moteur, affiché tel quel. `fetch` est injectable (tests).
+- `host.tsx` : au démarrage, l'app de `?app=<id>`, sinon la seule ouverte (`dev <app>`), sinon l'accueil. Brancher une app fabrique un couple `Store`/`Client` neuf sur `/ws/<id>` et écrit l'id dans l'URL ; le socket vit le temps de la session. Recharger relit les sources sous le même id, donc refait un couple neuf ; un échec ramène à l'accueil avec le message.
+- `accueil.tsx` : le chemin se colle, se choisit dans l'explorateur, ou se reprend des apps ouvertes et des récents (gardés par le navigateur, `localStorage` — rien côté moteur). Un chemin refusé s'affiche en `MessageBar`, et ne devient pas un récent.
+- `explorer.tsx` : les niveaux arrivent à la demande (`openItems` + `onOpenChange`) ; un dossier qui contient `Src/*.pa.yaml` porte son bouton « Ouvrir ». Le navigateur ne donnant aucun chemin de système de fichiers, c'est le moteur qui liste les siens — noms seulement.
 
 ## Clés
 

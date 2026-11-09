@@ -2,7 +2,7 @@
 
 Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interpréteur Power Fx open source (MIT).
 
-Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formules comme Studio, et joue ses **tests Test Studio** dans un terminal ou une CI, avec des données de test en mémoire ou celles d'un environnement réel. Le runtime de dev sert l'état de l'app par WebSocket à un front React qu'il rend dans un navigateur, et lui sert sa page à la même origine ; suite : [ROADMAP](ROADMAP.md).
+Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formules comme Studio, et joue ses **tests Test Studio** dans un terminal ou une CI, avec des données de test en mémoire ou celles d'un environnement réel. Le runtime de dev sert sa page à un navigateur, y laisse choisir l'app à ouvrir, et lui en sert l'état par WebSocket, à la même origine ; suite : [ROADMAP](ROADMAP.md).
 
 ## Ce que ça fait
 
@@ -24,10 +24,10 @@ Faire tourner une app dans un navigateur (prérequis : SDK .NET 10 ; Node.js une
 
 ```
 cd frontend/react && npm install && npm run build   # une fois : produit dist/, embarqué au build du moteur
-dotnet run --project engine/src -- dev MonApp
+dotnet run --project engine/src -- dev              # ou : dev MonApp, pour l'ouvrir directement
 ```
 
-L'app est sur `http://localhost:5180` (une commande, une URL : le moteur sert le front et son WebSocket). Sans `dist` construit, `dev` démarre et dit comment le construire.
+Le moteur sert sa page sur `http://localhost:5180` : sans app sur la ligne de commande, elle propose d'en ouvrir une — chemin collé, explorateur de dossiers, ou app déjà ouverte. Avec `dev MonApp`, l'app est ouverte au démarrage et la page l'affiche directement. Sans `dist` construit, `dev` démarre et dit comment le construire.
 
 Jouer ses tests Test Studio :
 
@@ -83,7 +83,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 | `… -- test <app> --env https://<org>.crm.dynamics.com` | tables, listes et connecteurs en direct |
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
-| `… -- dev <app> [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son WebSocket `/ws`, une UI par WebSocket, les médias de l'app sur `GET /media/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`) |
+| `… -- dev [<app>] [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son HTTP et son WebSocket. Sans `<app>`, la page sert d'accueil pour ouvrir une app par son chemin (`POST /app`, explorateur `GET /fs`), la recharger (`POST /app/<id>/reload`) ou la fermer ; avec `<app>`, elle est ouverte au démarrage. Une UI par WebSocket (`/ws/<id>`), les médias de l'app sur `GET /media/<id>/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`, pour toute app ouverte) |
 | `cd frontend/react && npm install && npm run build` | construit le front (`dist/`) ; embarqué au build du moteur, il est servi par `dev` à son origine — une seule fois, prérequis : Node.js |
 | `cd frontend/react && npm run dev` | développement du front seul : serveur Vite sur `http://localhost:5173`, rechargement à chaud, proxy `/ws` vers le runtime de dev (`VITE_WS_URL` pour une autre URL) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
@@ -130,7 +130,8 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 
 ## Limites principales
 
-- Rendu à ses débuts : six contrôles (écran, label, bouton, saisie, rectangle, icône) et la sous-fenêtre de l'app (échelle en Fixe, taille rapportée en Réactif) ; galeries, formulaires, listes et contrôles modernes ne sont pas rendus. Le thème de l'app arrive bien dans les valeurs publiées (moteur), mais le front monte son `FluentProvider` avec la rampe du chrome : rien ne relie encore les deux.
+- Une app s'ouvre **dépaquetée** (`Src/*.pa.yaml`) : un `.msapp` demande d'abord `pac unpack`.
+- Rendu à ses débuts : cinq contrôles classiques (label, bouton, saisie, icône, rectangle) plus l'écran, et les 27 contrôles modernes (Fluent v9), avec le thème de l'app ; galeries, formulaires, listes, DataTable et conteneurs ne sont pas rendus ([ROADMAP](ROADMAP.md#frontend-à-rendre)).
 - Opérations de connecteur à corps binaire : non prises en charge.
 - Composants de bibliothèque : définitions lues dans leurs sources, pas dans la copie publiée du `.msapr` ; bibliothèque introuvable : instance opaque.
 - Le moteur Power Fx 1.8.1 diffère de Studio sur quelques cas (ex. `Patch` d'une ligne introuvable réussit sans rien écrire).

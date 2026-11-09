@@ -132,16 +132,17 @@ public class DevSessionTests
         Assert.False((await ui.NextAsync()).ContainsKey("theme"));
     }
 
-    // Image d'un média de l'app : le message de démarrage porte l'URL que l'hôte lui donne
+    // Image d'un média de l'app : le message de démarrage porte l'URL que l'hôte lui donne (l'id de l'app ouverte y
+    // tient sa place : plusieurs apps peuvent être servies par le même processus)
     [Fact]
     public async Task MediaUrlAtStart()
     {
-        await using var ui = new Ui(context: RunContext.Empty with { MediaUrl = name => DevServer.MediaUrl(5180, name) });
+        await using var ui = new Ui(context: RunContext.Empty with { MediaUrl = name => DevServer.MediaUrl(5180, "abc123", name) });
         ui.Start();
         var start = await ui.NextAsync();
-        Assert.Equal("http://localhost:5180/media/logo", start["props"]!["imgLogo.Image"]!.GetValue<string>());
+        Assert.Equal("http://localhost:5180/media/abc123/logo", start["props"]!["imgLogo.Image"]!.GetValue<string>());
         // Nom encodé dans l'URL (espace, accent)
-        Assert.Equal("http://localhost:5180/media/Mon%20Logo%20%C3%A9t%C3%A9", start["props"]!["imgAccent.Image"]!.GetValue<string>());
+        Assert.Equal("http://localhost:5180/media/abc123/Mon%20Logo%20%C3%A9t%C3%A9", start["props"]!["imgAccent.Image"]!.GetValue<string>());
         // Une URL qui n'est pas un média de l'app passe telle quelle
         Assert.Equal("https://example.com/logo.png", start["props"]!["imgSite.Image"]!.GetValue<string>());
     }

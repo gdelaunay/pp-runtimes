@@ -2,41 +2,45 @@
 
 Projette l'état d'une app servie par le runtime de dev, et renvoie les événements de l'utilisateur. Vite + React 19 + TypeScript, `frontend/react/` ; les chemins ci-dessous en partent. Ce qui est rendu : [support](support.md#rendu).
 
-Deux voies, une origine pour le front : `npm run build` produit `dist/`, embarqué dans le moteur et servi par `pp-canvas dev` à la même origine que `/ws` ; `npm run dev` (Vite, 5173) tient la page en développement à chaud et proxie `/ws` vers le moteur.
+Deux voies, une origine pour le front : `npm run build` produit `dist/`, embarqué dans le moteur et servi par `pp-canvas dev` à la même origine que son HTTP (`/app`, `/fs`, `/media`) et son WebSocket ; `npm run dev` (Vite, 5173) tient la page en développement à chaud et proxie ces mêmes chemins vers le moteur.
 
 Dépendances : `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-icons` ; tests : `vitest`, `jsdom`.
 
 ## Flux
 
 ```
-WebSocket ──▶ Client.onmessage ──▶ Store.apply(lot)
+WebSocket /ws/<id> ─▶ Client.onmessage ─▶ Store.apply(lot)
                                      │ statut (écran, layout, ack…) ; valeurs ; numéro de lot par cible
                                      ▼
               useStatus / useTarget ──▶ App ─ AppFrame ─ CurrentScreen ─ ControlNode ─▶ REGISTRY[type] ─▶ vue
 vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change / resize ──▶ WebSocket
 ```
 
+L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) : sans app, la page affiche l'accueil.
+
 ## Modules
 
 | Module | Fichiers | Doc |
 |---|---|---|
+| Hôte (choisir une app) | `api.ts`, `host.tsx`, `accueil.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `theme.ts` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
-Entrée : `main.tsx` crée un `Store` et un `Client` (branché sur sa propre origine, `ws(s)://location.host/ws` ; `VITE_WS_URL` en surcharge explicite), démarre le client et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome).
+Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la seule ouverte, sinon l'accueil), puis crée un `Store` et un `Client` branchés sur `/ws/<id>` et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome). `VITE_WS_URL` surcharge explicitement la base du WebSocket.
 
 ## Dépendances entre modules
 
-- `protocol.ts`, `keys.ts`, `scale.ts`, `style.ts` : aucune dépendance (sauf types de `protocol.ts`).
+- `protocol.ts`, `keys.ts`, `scale.ts`, `style.ts`, `api.ts` : aucune dépendance (sauf types de `protocol.ts`).
 - `store.ts` : `protocol`, `keys`. `client.ts` : `protocol`, `store`.
+- `explorer.tsx`, `accueil.tsx` : `api`. `host.tsx` : `api`, `store`, `client`, `accueil`, `App`.
 - `runtime.tsx` : `store`, `client` ; seul accès des composants au store et au client.
 - `render.tsx`, `controls.tsx`, `frame.tsx` : `runtime`, `keys`, `style` ou `scale`.
 
 ## Conventions
 
-- Le moteur est la seule source de l'état : pas d'affichage anticipé, pas d'évaluation, pas de catalogue ; seule exception, la valeur locale d'un champ pendant la frappe.
+- Le moteur est la seule source de l'état : pas d'affichage anticipé, pas d'évaluation, pas de catalogue ; seule exception, la valeur locale d'un champ pendant la frappe. Le choix de l'app est hors de là : c'est l'hôte qui le traite (`api.ts`), pas le protocole.
 - Rien n'est singleton : store et client viennent du `RuntimeProvider`.
 - Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` puis `store.get(clé)` (valeurs d'un contrôle), jamais en s'abonnant à tout.
 - Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.
@@ -52,6 +56,7 @@ Entrée : `main.tsx` crée un `Store` et un `Client` (branché sur sa propre ori
 | Focus, nom accessible, langue, anneau | `a11y.ts` (valeurs publiées → attributs) et `index.css` (`classicFocus`) |
 | Icône classique | `CLASSIC_ICONS` (`icons.ts`) |
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
+| Nouvel appel à l'hôte (ouvrir, explorer) | `api.ts` (route et types), `accueil.tsx` ou `explorer.tsx` (l'UI qui s'en sert), [hosting](engine/hosting.md#http-de-lhôte) |
 | Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |
 | Sous-fenêtre, échelle, presets | `frame.tsx`, `scale.ts` |
 | Thème du chrome (clair/sombre/auto) | `useTheme` (`theme.ts`) |

@@ -13,7 +13,8 @@ CanvasApp + scripts     ──Typing (AppTypes)──▶ Config, Globals, Contex
 Runtime(app, scripts, RunContext)  : évalue chaque formule, valeurs en cache avec leurs dépendances (Execution)
                                      ◀── Data : ITableStore, IConnectorService
 TestRunner ──▶ SuiteReport ──▶ console (Program) / JUnitReport
-DevServer ──WebSocket──▶ DevSession : un Runtime par UI, événements ──▶ Runtime ──▶ Publication ──▶ JSON
+Apps.LoadAsync(chemin) ──▶ CanvasApp + RunContext   (CLI, ou accueil de la page via AppRegistry)
+DevServer ──WebSocket /ws/<id>──▶ DevSession : un Runtime par UI, événements ──▶ Runtime ──▶ Publication ──▶ JSON
 ```
 
 ## Modules
@@ -30,7 +31,7 @@ DevServer ──WebSocket──▶ DevSession : un Runtime par UI, événements 
 | Délégation | `Execution/Runtime.Delegation` | [delegation](engine/delegation.md) |
 | Connecteurs | `Loading/Wadl`, `Typing/ConnectorFunction`, `Execution/Runtime.Connectors`, `Data/{IConnectorService,ConnectorClient}` | [connectors](engine/connectors.md) |
 | Sources de lignes | `Data/` | [stores](engine/stores.md) |
-| Tests et CLI | `Testing/`, `Program.cs` | [testing](engine/testing.md) |
+| Tests et CLI | `Testing/`, `Program.cs`, `Apps.cs` | [testing](engine/testing.md) |
 | Runtime de dev | `Hosting/` | [hosting](engine/hosting.md) |
 
 Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](engine/testing.md#tests-du-moteur).
@@ -80,7 +81,7 @@ Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](eng
 | Type de colonne | `Model.Column`, `Msapr.ColumnType` / `Cdp.Column`, `Types.Record`, `Runtime.Data` (`Value`, `Raw`), `TestData.Convert`, stores |
 | Fonction déléguée | `Runtime.Delegation` : `Rewriter.Visit`, `Builder` |
 | Nouvelle source de lignes | `ITableStore` + classe dans `Data/`, branchée par `RunContext.Store` |
-| Option de la CLI | `Program.cs` |
+| Option de la CLI | `Program.cs` (lecture), `Apps.cs` (effet sur le contexte) |
 | Format de `tests/` | `TestLoader`, `TestData`, `ConnectorData` |
 
 ## Tenir la doc à jour

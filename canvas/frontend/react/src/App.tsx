@@ -1,5 +1,12 @@
 import { Badge, Button, FluentProvider, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components';
-import { DarkTheme20Regular, WeatherMoon20Regular, WeatherSunny20Regular, Window20Regular } from '@fluentui/react-icons';
+import {
+  ArrowClockwise20Regular,
+  DarkTheme20Regular,
+  FolderOpen20Regular,
+  WeatherMoon20Regular,
+  WeatherSunny20Regular,
+  Window20Regular,
+} from '@fluentui/react-icons';
 import { useEffect } from 'react';
 import { AppFrame } from './frame';
 import { CurrentScreen } from './render';
@@ -12,7 +19,17 @@ const THEME_ICON: Record<ThemeMode, typeof DarkTheme20Regular> = {
   dark: WeatherMoon20Regular,
 };
 
-export function App() {
+/**
+ * Ce que la page peut faire de l'app ouverte : la recharger depuis le disque et en choisir une autre. Absent quand
+ * `App` est monté seul (tests, bout d'essai) : le bandeau n'affiche alors que l'état du runtime.
+ */
+export interface HostActions {
+  path: string;
+  reload: () => void;
+  change: () => void;
+}
+
+export function App({ host }: { host?: HostActions } = {}) {
   const connected = useStatus((s) => s.connected);
   const screen = useStatus((s) => s.screen?.name);
   const busy = useStatus((s) => s.busy);
@@ -43,7 +60,9 @@ export function App() {
       <div className="host">
         <div className="bar" role="toolbar" aria-label="État du runtime">
           <div className="zone left">
-            <Text weight="semibold">{appName ?? 'Canvas'}</Text>
+            <Text weight="semibold" title={host?.path}>
+              {appName ?? 'Canvas'}
+            </Text>
             <Badge appearance="tint" color={connected ? 'success' : 'danger'}>
               {connected ? 'Connectée' : 'Déconnectée'}
             </Badge>
@@ -60,6 +79,24 @@ export function App() {
             )}
           </div>
           <div className="zone right">
+            {host && (
+              <>
+                <Button
+                  appearance="subtle"
+                  icon={<ArrowClockwise20Regular />}
+                  aria-label="Recharger l'app"
+                  title={`Relire les sources de ${host.path}`}
+                  onClick={host.reload}
+                />
+                <Button
+                  appearance="subtle"
+                  icon={<FolderOpen20Regular />}
+                  aria-label="Changer d'app"
+                  title="Ouvrir une autre app"
+                  onClick={host.change}
+                />
+              </>
+            )}
             <Button appearance="subtle" icon={<ThemeIcon />} aria-label={THEME_LABEL[mode]} title={THEME_LABEL[mode]} onClick={cycle} />
           </div>
         </div>

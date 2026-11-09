@@ -5,14 +5,14 @@ Contrat entre une UI et le runtime de dev ([hosting](engine/hosting.md)), le mê
 ## Connexion
 
 ```
-dotnet run --project engine/src -- dev <dossier de l'app> [--port 5180]
+dotnet run --project engine/src -- dev [<dossier de l'app>] [--port 5180]
 ```
 
-WebSocket sur `ws://localhost:5180/ws`, messages texte en JSON. Chaque connexion a son propre état de l'app (deux onglets : deux apps). À la connexion, le runtime démarre l'app (`App.OnStart`, écran de départ) et envoie tout l'écran.
+WebSocket sur `ws://localhost:5180/ws/<id>`, messages texte en JSON. L'id est celui de l'app ouverte : la page la choisit par HTTP (`POST /app`) avant de se brancher ([hosting](engine/hosting.md#http-de-lhôte)) ; `/ws` sans id ne répond que s'il n'y a qu'une app ouverte. Chaque connexion a son propre état de l'app (deux onglets : deux états, éventuellement deux apps différentes). À la connexion, le runtime démarre l'app (`App.OnStart`, écran de départ) et envoie tout l'écran.
 
 ## Une origine
 
-`pp-canvas dev` sert le front **et** son WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](engine/hosting.md#front-servi)) et `/ws`. Le front se branche sur sa propre origine (`ws(s)://location.host/ws`). En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie `/ws` vers 5180 : voie équivalente, une seule origine pour le front.
+`pp-canvas dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](engine/hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
 
 ## Messages du runtime
 
@@ -91,7 +91,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | date / date-heure / heure | `"yyyy-MM-dd"` / ISO 8601 / `"hh:mm:ss"` |
 | enum, choix | sa valeur (`"Left"`, `"Edit"`) |
 | contrôle, écran | son nom |
-| image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<nom>` en dev), `null` pour un média sans fichier (`SampleImage`) ; sans hôte, son nom |
+| image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<id>/<nom>` en dev), `null` pour un média sans fichier (`SampleImage`) ; sans hôte, son nom |
 | record / table | objet / tableau (profondeur 3) |
 
 Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire) — le thème de l'app, record lui aussi, a son propre champ `theme` — sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null` (dont les tailles d'écran, voir [Limites actuelles](#limites-actuelles)).
@@ -154,7 +154,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 
 ## Limites actuelles
 
-- Images : les médias de l'app sont chargés du `.msapr` et servis par l'hôte de dev (`GET /media/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Restent : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues (moteur), et le contrôle `Image` n'est pas rendu ([ROADMAP](../ROADMAP.md#frontend-à-rendre)).
+- Images : les médias de l'app sont chargés du `.msapr` et servis par l'hôte de dev (`GET /media/<id>/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Restent : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues (moteur), et le contrôle `Image` n'est pas rendu ([ROADMAP](../ROADMAP.md#frontend-à-rendre)).
 - Thème : le champ `theme` porte le record `App.Theme` complet (rampe calculée par le moteur), que l'UI monte en thème Fluent pour l'app — voir [frontend/layout](frontend/layout.md). Restent : les thèmes **prédéfinis du produit** (`RedTheme`…), que l'archive ne décrit que par leur nom, n'ont que la rampe statique de Fluent ([À combler](../ROADMAP.md#à-combler)) ; les thèmes classiques (`References/Themes.json`) ne sont pas lus.
 - Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés (formules par défaut relevées des exports Studio, valeurs téléphone confirmées au player). `App.Size` n'existe pas dans Power Apps (relevé), le protocole ne la porte pas ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
-- Sources lues au lancement du runtime : le relancer après une modification.
+- Sources lues à l'ouverture de l'app : le bouton « Recharger » de la page les relit (`POST /app/<id>/reload`), sans relancer le runtime.

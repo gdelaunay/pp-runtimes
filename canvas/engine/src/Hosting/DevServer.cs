@@ -1,7 +1,10 @@
-// Runtime de dev : serveur local (Kestrel), le front construit sur GET / et ses ressources (WebAssets, embarqué dans
-// l'assembly), une session par WebSocket sur /ws (DevSession : chaque UI a l'état de son app), et les médias de l'app sur GET /media/<nom>
+// Runtime de dev : serveur local (Kestrel) qui sert le front construit sur GET / et ses ressources (WebAssets,
+// embarqué dans l'assembly), les apps ouvertes depuis la page (AppRegistry : GET/POST /app, GET /fs pour les choisir),
+// une session par WebSocket sur /ws/<id> (DevSession), et les médias d'une app sur /media/<id>/<nom>.
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -13,43 +16,62 @@ namespace PpCanvas.Hosting;
 
 static class DevServer
 {
-    public static async Task RunAsync(CanvasApp app, RunContext context, int port)
+    public static async Task RunAsync(AppRegistry registry, int port)
     {
-        // L'hôte sert les médias et leur donne une URL ; le moteur ne connaît qu'elle
-        context = context with { MediaUrl = name => MediaUrl(port, name) };
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls($"http://localhost:{port}");
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         var web = builder.Build();
         web.UseWebSockets();
-        web.MapGet("/", (HttpContext http) => ServeIndex(http));
-        // Ressources du front (assets/… et autres sous-dossiers de dist) : seule la table répond ; plus bas que les routes
-        // littérales /media/{nom} et /ws, qui gardent la main sur leurs chemins. Pas de fallback SPA : le front n'a pas de routage client, / suffit.
-        web.MapGet("/{**path}", (HttpContext http) => ServeAsset(http));
-        web.MapGet("/media/{name}", (string name) => Find(app, name) is { } media
-            ? Results.File(media.Content!, media.ContentType) : Results.NotFound());
-        web.Map("/ws", async http =>
+        // Une page d'un autre site ne doit pas piloter le runtime local : elle n'y parvient pas si l'origine n'est pas
+        // la boucle locale (un WebSocket n'est pas soumis à la politique de même origine, et /app fait lire le disque)
+        web.Use(async (http, next) =>
         {
-            if (!http.WebSockets.IsWebSocketRequest)
-            {
-                http.Response.StatusCode = StatusCodes.Status400BadRequest;
-                return;
-            }
-            using var socket = await http.WebSockets.AcceptWebSocketAsync();
-            await ServeAsync(socket, app, context, http.RequestAborted);
+            if (!Allowed(http, port)) { http.Response.StatusCode = StatusCodes.Status403Forbidden; return; }
+            await next();
         });
+        web.MapGet("/", (HttpContext http) => ServeIndex(http));
+        // Accueil de la page : les apps ouvertes, l'ouverture d'un chemin, le rechargement, et les dossiers du disque
+        web.MapGet("/app", () => Json(List(registry)));
+        web.MapPost("/app", async Task<IResult> (HttpContext http) => await OpenAsync(http, registry));
+        web.MapPost("/app/{id}/reload", async Task<IResult> (HttpContext http, string id) => await ReloadAsync(http, registry, id));
+        web.MapDelete("/app/{id}", (string id) => registry.Close(id) ? Results.NoContent() : Results.NotFound());
+        web.MapGet("/fs", (HttpContext http) => Browse(http));
+        // Ressources du front (assets/… et autres sous-dossiers de dist) : seule la table répond ; plus bas que les routes
+        // littérales /app, /fs, /media/{id}/{nom} et /ws, qui gardent la main sur leurs chemins. Pas de fallback SPA :
+        // le front n'a pas de routage client, / suffit.
+        web.MapGet("/{**path}", (HttpContext http) => ServeAsset(http));
+        web.MapGet("/media/{id}/{name}", (string id, string name) =>
+            registry.Find(id) is { } entry && Find(entry.App, name) is { } media
+                ? Results.File(media.Content!, media.ContentType) : Results.NotFound());
+        web.Map("/ws/{id}", async (HttpContext http, string id) => await ConnectAsync(http, registry.Find(id)));
+        // /ws sans id : la seule app ouverte (dev <app>, bouts d'essai) ; à zéro ou plusieurs, l'id est requis
+        web.Map("/ws", async http => await ConnectAsync(http, registry.Sole));
         Console.WriteLine($"pp-canvas dev : http://localhost:{port} (Ctrl+C pour arrêter)");
+        foreach (var entry in registry.Entries) Console.WriteLine($"  app : {entry.Path}");
+        if (registry.Entries.Count == 0) Console.WriteLine("  aucune app : la page propose d'en ouvrir une");
         if (!WebAssets.HasFront) Console.WriteLine("  front non embarqué : lancer « npm install && npm run build » dans frontend/react");
         await web.RunAsync();
     }
 
-    // GET / : la page du front embarqué (à la même origine que /ws), sinon une page d'une ligne qui dit quoi construire
+    // Origine admise : la page servie ici, ou le Vite du front en développement (5173). Pas d'Origin : ce n'est pas un
+    // navigateur (curl, bout d'essai). Host hors boucle locale : DNS rebinding, refusé.
+    static bool Allowed(HttpContext http, int port)
+    {
+        if (http.Request.Host.Host is not ("localhost" or "127.0.0.1" or "::1" or "[::1]")) return false;
+        var origin = http.Request.Headers.Origin.ToString();
+        return origin.Length == 0
+            || (Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback && (uri.Port == port || uri.Port == 5173));
+    }
+
+    // GET / : la page du front embarqué (à la même origine que l'HTTP de l'hôte et que /ws), sinon une page d'une
+    // ligne qui dit quoi construire
     static async Task ServeIndex(HttpContext http)
     {
         http.Response.Headers.CacheControl = "no-store"; // la page de garde suit toujours le binaire
         if (WebAssets.Index is { } index) { await Write(http, index); return; }
         http.Response.ContentType = "text/html; charset=utf-8";
-        await http.Response.WriteAsync("<pre>pp-canvas dev : front non embarqué. Lancer « cd frontend/react && npm install && npm run build », puis recompiler. WebSocket sur /ws.</pre>");
+        await http.Response.WriteAsync("<pre>pp-canvas dev : front non embarqué. Lancer « cd frontend/react && npm install && npm run build », puis recompiler. L'hôte répond sur /app et /fs, le WebSocket sur /ws/&lt;id&gt;.</pre>");
     }
 
     // GET <chemin> : une ressource du front, par son chemin exact dans la table (octets bruts, nom hashe donc cache immuable) ; inconnu : 404
@@ -67,12 +89,96 @@ static class DevServer
         await http.Response.Body.WriteAsync(asset.Content);
     }
 
-    // URL d'un média sur ce serveur : le chemin que sert GET /media/<nom> (nom encodé)
-    public static string MediaUrl(int port, string name) => $"http://localhost:{port}/media/{Uri.EscapeDataString(name)}";
+    // Les apps ouvertes, pour l'accueil de la page : l'id à passer à /ws/<id>, le nom et le chemin
+    static JsonArray List(AppRegistry registry) => [.. registry.Entries.Select(entry => Describe(entry))];
 
-    // Média servi par GET /media/<nom> : par nom exact, avec ses octets ; null : inconnu ou sans fichier (404)
+    static JsonObject Describe(AppRegistry.Entry entry) => new()
+    {
+        ["id"] = entry.Id,
+        ["name"] = entry.Name,
+        ["path"] = entry.Path,
+        ["loaded"] = entry.Opened.ToString("O"),
+    };
+
+    // POST /app {"path": …} : charge l'app de ce chemin (ou retrouve celle déjà chargée) ; 400 et le message du moteur
+    // si ce n'est pas une app, si le YAML est invalide, si le dossier est illisible
+    static async Task<IResult> OpenAsync(HttpContext http, AppRegistry registry)
+    {
+        if (await Body(http) is not { } body || string.IsNullOrWhiteSpace(body)) return Fail("path : le chemin d'une app est attendu");
+        try { return Json(Describe(await registry.OpenAsync(body))); }
+        catch (Exception e) when (LoadFailure(e)) { return Fail(e.Message); }
+    }
+
+    // POST /app/<id>/reload : relit le disque, même id ; les onglets ouverts gardent leur état jusqu'à reconnexion
+    static async Task<IResult> ReloadAsync(HttpContext http, AppRegistry registry, string id)
+    {
+        try
+        {
+            return await registry.ReloadAsync(id) is { } entry ? Json(Describe(entry)) : Results.NotFound();
+        }
+        catch (Exception e) when (LoadFailure(e)) { return Fail(e.Message); }
+    }
+
+    // GET /fs?path=… : les dossiers de ce chemin (ou les racines), chacun marqué « app » s'il contient Src/*.pa.yaml
+    static IResult Browse(HttpContext http)
+    {
+        try
+        {
+            var listing = Folders.Read(http.Request.Query["path"].ToString());
+            return Json(new JsonObject
+            {
+                ["path"] = listing.Path,
+                ["parent"] = listing.Parent,
+                ["folders"] = new JsonArray([.. listing.Folders.Select(f => (JsonNode)new JsonObject
+                {
+                    ["name"] = f.Name, ["path"] = f.Path, ["app"] = f.App,
+                })]),
+            });
+        }
+        catch (Exception e) when (LoadFailure(e)) { return Fail(e.Message); }
+    }
+
+    static bool LoadFailure(Exception e) =>
+        e is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException;
+
+    static IResult Fail(string message) => Results.Json(new JsonObject { ["error"] = message }, statusCode: 400);
+
+    static IResult Json(JsonNode node) => Results.Content(node.ToJsonString(), "application/json; charset=utf-8");
+
+    // Le chemin demandé dans le corps JSON ; null si le corps est absent ou illisible
+    static async Task<string?> Body(HttpContext http)
+    {
+        try
+        {
+            return await JsonNode.ParseAsync(http.Request.Body) is JsonObject body && body["path"]?.GetValue<string>() is { } path ? path : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    // URL d'un média sur ce serveur : le chemin que sert GET /media/<id>/<nom> (nom encodé)
+    public static string MediaUrl(int port, string id, string name) =>
+        $"http://localhost:{port}/media/{id}/{Uri.EscapeDataString(name)}";
+
+    // Média servi par GET /media/<id>/<nom> : par nom exact, avec ses octets ; null : inconnu ou sans fichier (404)
     public static Media? Find(CanvasApp app, string name) =>
         app.Media.FirstOrDefault(m => m.Name == name && m.Content != null);
+
+    // Poignée de main WebSocket : app inconnue → 404 avant l'upgrade, pas de session
+    static async Task ConnectAsync(HttpContext http, AppRegistry.Entry? entry)
+    {
+        if (entry == null)
+        {
+            http.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        if (!http.WebSockets.IsWebSocketRequest)
+        {
+            http.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+        using var socket = await http.WebSockets.AcceptWebSocketAsync();
+        await ServeAsync(socket, entry.App, entry.Context, http.RequestAborted);
+    }
 
     // Messages de l'UI reçus pendant que la session les traite ; fin à la fermeture du WebSocket
     static async Task ServeAsync(WebSocket socket, CanvasApp app, RunContext context, CancellationToken aborted)

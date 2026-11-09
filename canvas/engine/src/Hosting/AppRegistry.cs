@@ -1,0 +1,76 @@
+// Apps ouvertes dans le runtime de dev : un id opaque par chemin (il vaut capacité — /ws/<id> et /media/<id>/<nom>
+// ne répondent que pour un id donné), une app chargée une fois et partagée par les onglets qui l'ouvrent, chaque
+// onglet gardant son propre état (DevSession). Le chargement est celui de la CLI (Apps.LoadAsync) : mêmes options,
+// mêmes erreurs.
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using PpCanvas.Execution;
+using PpCanvas.Model;
+
+namespace PpCanvas.Hosting;
+
+sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaUrl)
+{
+    // Une app ouverte : son id, le chemin d'où elle vient, ce que le moteur en a fait, et l'heure d'ouverture.
+    // Context : celui du chargement, avec l'URL des médias de cette app (RunContext.MediaUrl, portée par l'id).
+    // Name : le nom d'affichage de l'archive (Properties.json), sinon le nom du dossier.
+    public sealed record Entry(string Id, string Path, CanvasApp App, RunContext Context, DateTime Opened, string Name);
+
+    readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
+    // Chemin résolu → id : ouvrir deux fois le même chemin ne recharge pas
+    readonly ConcurrentDictionary<string, string> _ids = new(StringComparer.OrdinalIgnoreCase);
+    // Un chargement à la fois : le moteur lit le disque et type toutes les formules, deux ouvertures simultanées du
+    // même chemin ne doivent pas le faire deux fois
+    readonly SemaphoreSlim _loading = new(1, 1);
+
+    public IReadOnlyList<Entry> Entries => [.. _entries.Values.OrderBy(e => e.Opened)];
+
+    public Entry? Find(string id) => _entries.GetValueOrDefault(id);
+
+    // L'app d'une URL sans id (/ws) : la seule ouverte ; aucune ou plusieurs → null (400, l'id est requis)
+    public Entry? Sole => _entries.Count == 1 ? _entries.Values.First() : null;
+
+    // Ouvre un chemin : l'app déjà chargée pour ce chemin, sinon son chargement. Erreur de chargement : l'exception
+    // d'Apps.LoadAsync, que la route traduit en 400 avec son message.
+    public async Task<Entry> OpenAsync(string path)
+    {
+        var full = Path.GetFullPath(path);
+        await _loading.WaitAsync();
+        try
+        {
+            if (_ids.TryGetValue(full, out var known) && _entries.TryGetValue(known, out var loaded)) return loaded;
+            return Register(full, await Apps.LoadAsync(full, options));
+        }
+        finally { _loading.Release(); }
+    }
+
+    // Relit le disque et remplace l'app chargée, sous le même id : les onglets ouverts gardent leur état jusqu'à ce
+    // qu'ils se reconnectent, les nouveaux partent des sources du moment.
+    public async Task<Entry?> ReloadAsync(string id)
+    {
+        if (!_entries.TryGetValue(id, out var entry)) return null;
+        await _loading.WaitAsync();
+        try { return Register(entry.Path, await Apps.LoadAsync(entry.Path, options)); }
+        finally { _loading.Release(); }
+    }
+
+    public bool Close(string id)
+    {
+        if (!_entries.TryRemove(id, out var entry)) return false;
+        _ids.TryRemove(entry.Path, out _);
+        return true;
+    }
+
+    // Range une app chargée sous un id (le sien si elle est déjà ouverte, un id neuf sinon)
+    Entry Register(string path, LoadedApp app)
+    {
+        var id = _ids.TryGetValue(path, out var known) ? known : NewId();
+        var entry = new Entry(id, path, app.App, app.Context with { MediaUrl = name => mediaUrl(id, name) },
+            DateTime.UtcNow, app.App.Layout.Name ?? Path.GetFileName(path));
+        _entries[id] = entry;
+        _ids[path] = id;
+        return entry;
+    }
+
+    static string NewId() => Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
+}

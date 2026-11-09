@@ -1,15 +1,38 @@
 # Runtime de dev
 
-Serveur local qui sert une app à une UI : il rend le front construit (page et ressources, à la même origine) et pousse l'état par WebSocket. `pp-canvas dev <app> [--port 5180] [--env <url> | --dataverse <url>] [--libraries <dossier>]`. Protocole : [protocol](../protocol.md). [Retour](../engine.md)
+Serveur local qui sert des apps à une UI : il rend le front construit (page et ressources, à la même origine), ouvre les apps qu'on lui donne — sur la ligne de commande ou depuis la page — et pousse l'état de chacune par WebSocket. `pp-canvas dev [<app>] [--port 5180] [--env <url> | --dataverse <url>] [--libraries <dossier>]`. Sans `<app>`, la page sert un accueil où l'on ouvre une app par son chemin. Protocole : [protocol](../protocol.md). [Retour](../engine.md)
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `Hosting/DevServer.cs` | Kestrel ; sert le front (`GET /` et ses ressources, via `WebAssets`) à la même origine que le WebSocket `/ws` ; médias de l'app sur `GET /media/<nom>` ; une session par connexion |
+| `Apps.cs` | un chemin → l'app et son contexte d'exécution : le même chargement pour `test`, pour `dev <app>` et pour une app ouverte depuis la page |
+| `Hosting/DevServer.cs` | Kestrel ; sert le front (`GET /` et ses ressources, via `WebAssets`), l'HTTP de l'hôte (`/app`, `/fs`), une session par WebSocket sur `/ws/<id>` (`DevSession`), et les médias d'une app sur `GET /media/<id>/<nom>` ; garde-fou d'origine |
+| `Hosting/AppRegistry.cs` | les apps ouvertes : un id opaque par chemin, une app chargée une fois, rechargée sous le même id, fermée sur demande |
+| `Hosting/Folders.cs` | l'explorateur de la page (`GET /fs`) : les dossiers d'un chemin, marqués « app » quand `Src/*.pa.yaml` s'y trouve |
 | `Hosting/WebAssets.cs` | front construit (`dist`), embarqué dans l'assembly sous `web/…` : table fermée chemin → octets, type de contenu par extension ; rien n'est lu du disque ni de l'URL telle quelle (aucune traversée de chemin possible) |
 | `Hosting/DevSession.cs` | un `Runtime` par UI, file d'événements, messages descendants |
 | `Hosting/JsonValues.cs` | valeurs Power Fx ↔ JSON |
+
+## HTTP de l'hôte
+
+Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HTTP, et le protocole WebSocket ([protocol](../protocol.md)) reste celui de l'état d'une app.
+
+| Route | Effet |
+|---|---|
+| `GET /app` | les apps ouvertes : `id`, `name`, `path`, `loaded` |
+| `POST /app` `{"path": …}` | charge ce chemin (ou retrouve l'app déjà ouverte pour ce chemin) → son `id` ; refus → 400 et le message du moteur (`dossier Src absent`, YAML invalide avec fichier et ligne, dossier illisible) |
+| `POST /app/<id>/reload` | relit le disque sous le même id ; les sessions ouvertes gardent leur état jusqu'à reconnexion |
+| `DELETE /app/<id>` | décharge l'app |
+| `GET /fs?path=…` | les dossiers de ce chemin (les racines sans `path`), chacun marqué `app` ; noms et chemins seulement, jamais de contenu |
+| `GET /media/<id>/<nom>` | les octets d'un média de cette app |
+| `/ws/<id>` | la session d'une UI sur cette app ; `/ws` sans id ne répond que s'il n'y a qu'une app ouverte |
+
+**Identifiants.** Un id est aléatoire (8 octets en hexadécimal) et vaut capacité : sans lui, ni session ni média. Deux apps ouvertes ne se partagent donc rien, et le chemin d'une app ne circule pas dans les URL.
+
+**Chargement.** `AppRegistry` passe par `Apps.LoadAsync`, c'est-à-dire exactement ce que fait la CLI : `AppLoader`, `TestLoader` (données de test, réponses simulées), puis les sources en direct si `--env` / `--dataverse` sont donnés — ces options valent pour toute app ouverte par le processus. Un chargement à la fois (sémaphore) : deux ouvertures du même chemin ne lisent pas le disque deux fois. Le chemin est résolu une fois pour toutes ; une app déjà ouverte pour ce chemin est rendue telle quelle.
+
+**Garde-fou.** Le serveur n'écoute que la boucle locale, mais un WebSocket n'est pas soumis à la politique de même origine : n'importe quelle page du navigateur pourrait s'y connecter et, depuis l'accueil, faire lire au processus le chemin de son choix. Toute requête dont le `Host` n'est pas la boucle locale (DNS rebinding), ou dont l'`Origin` n'est ni cette page ni le Vite du front (5173), est refusée (403). Une requête sans `Origin` n'est pas un navigateur (curl, bout d'essai) : elle passe.
 
 ## Front servi
 
@@ -17,16 +40,16 @@ Serveur local qui sert une app à une UI : il rend le front construit (page et r
 
 - `GET /` → `web/index.html` (`text/html; charset=utf-8`, `Cache-Control: no-store` : la page suit le binaire).
 - `GET <ressource>` (ex. `/assets/index-<hash>.js`) → les octets, type calculé par extension, `Cache-Control: public, max-age=31536000, immutable` (les noms sont hashés par le build du front).
-- La table est fermée : un chemin inconnu, ou une traversée (`/assets/../…`), répond 404 — la requête n'est jamais lue comme un chemin. Pas de fallback SPA : le front n'a pas de routage client, `/` suffit.
-- Le front se branche sur sa propre origine (`ws(s)://location.host/ws`) : servi par `dev`, c'est le même port que `/ws` ; en développement du front, Vite (`npm run dev`, 5173) tient la page et proxie `/ws` vers le moteur — deux voies égales une origine.
+- La table est fermée : un chemin inconnu, ou une traversée (`/assets/../…`), répond 404 — la requête n'est jamais lue comme un chemin. Les routes littérales de l'hôte gardent la main sur leurs chemins. Pas de fallback SPA : le front n'a pas de routage client, `/` suffit (l'app ouverte est dans `?app=<id>`, que la page lit au démarrage).
+- Le front se branche sur sa propre origine : servi par `dev`, la page, l'HTTP de l'hôte et le WebSocket sont sur son port ; en développement du front, Vite (`npm run dev`, 5173) tient la page et proxie `/app`, `/fs`, `/media` et `/ws` vers le moteur — deux voies égales une origine.
 
 ## Session
 
-- Un `Runtime` par UI (chaque onglet a l'état de son app), données de `RunContext` comme pour `test` : données de test et réponses simulées, ou en direct.
+- Un `Runtime` par UI (chaque onglet a l'état de son app), données de `RunContext` comme pour `test` : données de test et réponses simulées, ou en direct. Deux onglets peuvent porter deux apps différentes.
 - Démarrage : `StartAsync`, puis un message avec le layout de l'app (`app`), son thème moderne (`theme`) et tout l'écran (`ack` 0).
 - File : événements traités un à un (le moteur n'est pas thread-safe). Une saisie qui suit une saisie en attente de la même cible la remplace.
 - Un message par événement traité : lots publiés pendant l'action (`Runtime.OnUpdate`) fusionnés ; nouvel écran : seulement ce qui suit. `error` : erreur renvoyée par l'événement.
-- Médias de l'app : servis sur `GET /media/<nom>` (octets et type de contenu du `.msapr`, nom exact ; 404 pour un média sans fichier, comme `SampleImage`). L'hôte donne au `Runtime` une fonction d'URL (`RunContext.MediaUrl`) : une valeur d'`Image` qui nomme un média arrive sur le fil comme cette URL (blank pour un média sans fichier), une URL ou une data URI telle quelle. Le moteur ne construit aucune URL et ne lit aucun fichier : un autre hôte (WebAssembly en prod) sert les médias comme il veut, ou s'en passe et publie les noms.
+- Médias de l'app : servis sur `GET /media/<id>/<nom>` (octets et type de contenu du `.msapr`, nom exact ; 404 pour un média sans fichier, comme `SampleImage`). L'hôte donne au `Runtime` une fonction d'URL (`RunContext.MediaUrl`), posée à l'ouverture de l'app avec son id : une valeur d'`Image` qui nomme un média arrive sur le fil comme cette URL (blank pour un média sans fichier), une URL ou une data URI telle quelle. Le moteur ne construit aucune URL et ne lit aucun fichier : un autre hôte (WebAssembly en prod) sert les médias comme il veut, ou s'en passe et publie les noms.
 - `resize` : la taille de la sous-fenêtre rapportée par l'hôte alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent par la formule par défaut de l'écran, `Max(App.Width, App.MinScreenWidth)` (`Runtime.Layout`, atome `layout` ; dimensions de conception en Fixe, où le message est sans effet).
 - Thème : `App.Theme` est un record, il n'entre donc pas dans `props` ; sa valeur complète part dans `theme` au premier lot qui la publie, puis seulement quand elle change (une règle `App.Theme` de l'app, par exemple).
 - `{"busy": true}` quand une action dure plus de 150 ms.
@@ -38,6 +61,8 @@ Vers l'UI : vide → `null`, erreur → `{"error": …}`, texte, nombre, boolée
 
 ## Limites
 
-- Le rendu reste hors moteur : le front (servi par le runtime de dev, ou Vite en développement) se branche sur `/ws` et projette l'état ([frontend](../frontend.md)).
+- Le rendu reste hors moteur : le front (servi par le runtime de dev, ou Vite en développement) se branche sur `/ws/<id>` et projette l'état ([frontend](../frontend.md)).
 - Front servi depuis l'assembly : après une modification du front, reconstruire `dist` (`npm run build`) et recompiler le moteur pour l'embarquer.
-- Sources lues au lancement : relancer après une modification.
+- Seules les apps **dépaquetées** s'ouvrent (`Src/*.pa.yaml`) : un `.msapp` demande d'abord `pac unpack` ([ROADMAP](../../ROADMAP.md)).
+- Une session garde l'app telle qu'elle était à sa connexion : après `reload`, les onglets ouverts doivent se reconnecter (le bouton « Recharger » de la page le fait).
+- Les apps ouvertes restent chargées jusqu'à `DELETE /app/<id>` ou l'arrêt du processus : leurs médias pèsent en mémoire.

@@ -27,7 +27,8 @@ sealed record ControlDef(
 sealed class Catalog
 {
     static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
-    static Catalog? _instance;
+    // Un catalogue pour le processus, construit une fois : deux apps peuvent se charger en même temps (Hosting/AppRegistry)
+    static readonly Lazy<Catalog> Shared = new(() => new Catalog());
 
     public IReadOnlyDictionary<string, ControlDef> Controls { get; }
     public ControlDef App { get; }
@@ -41,7 +42,7 @@ sealed class Catalog
         Screen = appScreen["Screen"].Deserialize<ControlDef>(Options)! with { Name = "Screen" };
     }
 
-    public static Catalog Instance => _instance ??= new Catalog();
+    public static Catalog Instance => Shared.Value;
 
     static T Read<T>(string file)
     {
