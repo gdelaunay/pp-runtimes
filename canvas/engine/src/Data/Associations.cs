@@ -24,11 +24,18 @@ sealed class Associations
     public void Unrelate(ManyToMany relation, Guid key, Guid other) =>
         Set(relation.Intersect).Remove(One(relation, key, other));
 
-    // Clés de l'autre table associées à cette ligne, vues d'un côté (ThisIsEntity1 : cette table est-elle Entity1 ?)
+    // Clés de l'autre table associées à cette ligne, vues du côté de la relation (relation.ThisIsEntity1)
     public IEnumerable<Guid> Linked(ManyToMany relation, Guid key) =>
         _byIntersect.TryGetValue(relation.Intersect, out var pairs)
             ? relation.ThisIsEntity1 ? pairs.Where(p => p.One == key).Select(p => p.Two) : pairs.Where(p => p.Two == key).Select(p => p.One)
             : [];
+
+    // Suppression d'une ligne : ses associations disparaissent, comme côté serveur
+    public void RemoveRow(ManyToMany relation, Guid key)
+    {
+        if (_byIntersect.TryGetValue(relation.Intersect, out var pairs))
+            pairs.RemoveWhere(p => (relation.ThisIsEntity1 ? p.One : p.Two) == key);
+    }
 
     // Paire canonique (Entity1, Entity2) d'un rapport, selon le côté d'où l'on écrit
     static (Guid, Guid) One(ManyToMany relation, Guid key, Guid other) =>

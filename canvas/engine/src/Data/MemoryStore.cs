@@ -84,6 +84,8 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     {
         if (Find(id) is not { } row) return Task.FromResult(false);
         _rows.Remove(row);
+        if (associations != null && id is Guid key)
+            foreach (var relation in source.Columns!.Select(c => c.NtoN).OfType<ManyToMany>()) associations.RemoveRow(relation, key);
         return Task.FromResult(true);
     }
 
@@ -102,8 +104,8 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     public Task RelateAsync(string navigation, object key, object relatedKey)
     {
         var relation = Relation(navigation);
-        if (associations == null || !associations.Relate(relation, (Guid)key, (Guid)relatedKey))
-            throw new RejectedException("Cannot insert duplicate key.");
+        if (associations == null) throw new NotSupportedException($"{source.Name} : pas de suivi des associations N-N");
+        if (!associations.Relate(relation, (Guid)key, (Guid)relatedKey)) throw new RejectedException("Cannot insert duplicate key.");
         return Task.CompletedTask;
     }
 

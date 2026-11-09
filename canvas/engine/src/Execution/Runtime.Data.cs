@@ -231,9 +231,9 @@ sealed partial class Runtime
                 : EmptyOf(type);
         // Relation N-N : lignes de l'autre table associées à cette ligne (navigation côté source)
         if (column?.Type == "ManyToMany")
-            return type is TableType many && column.Targets is [var other] && SourceOf(other) is { } related2
-                && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid self
-                ? new RelatedManyTable(this, source, related2, self, many.ToRecord(), column.Name)
+            return type is TableType many && column.Targets is [var otherName] && SourceOf(otherName) is { } linked
+                && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid rowKey
+                ? new RelatedManyTable(this, source, linked, rowKey, many.ToRecord(), column.Name)
                 : EmptyOf(type);
         return column != null && row.TryGetValue(name, out var value) ? Value(column, value, type) : EmptyOf(type);
     }
@@ -659,6 +659,7 @@ sealed partial class Runtime
 
     static FormulaValue NotFound(string message, FormulaType type) =>
         FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = message }, type);
+
     // Message du Remove d'une ligne introuvable, relevé dans Studio : réponse du serveur Dataverse (nom logique de l'entité, le
     // nom de schéma n'étant pas dans le .msapr), première phrase seule sans table Dataverse ni clé
     static string RemoveNotFound(DataSource? source = null, object? key = null) =>

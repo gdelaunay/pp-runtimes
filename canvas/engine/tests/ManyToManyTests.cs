@@ -75,4 +75,16 @@ public class ManyToManyTests
         Assert.Equal([Anne], registry.Linked(fromEssai, Essai));
         Assert.Equal([Essai], registry.Linked(fromContact, Anne));
     }
+
+    // Supprimer une ligne retire ses associations des deux côtés (comme le serveur)
+    [Fact]
+    public void RemovingARowDropsItsAssociations()
+    {
+        var registry = new Associations();
+        registry.Seed(Intersect, Essai, Anne);
+        var fromEssai = new ManyToMany(Intersect, ThisIsEntity1: true, "pptst_ppessai_contact");
+        var fromContact = new ManyToMany(Intersect, ThisIsEntity1: false, "pptst_ppessai_contact");
+        registry.RemoveRow(fromContact, Anne);
+        Assert.Empty(registry.Linked(fromEssai, Essai));
+    }
 }
