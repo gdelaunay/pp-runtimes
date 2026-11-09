@@ -18,13 +18,26 @@ Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou v�
 
 ## Quickstart
 
-Prérequis : SDK .NET 10 (sauf pour le binaire publié).
+`MonApp` est le chemin (depuis `canvas/`, ou absolu) d'une app **dépaquetée** : `Src/*.pa.yaml`, produit par `pac unpack` sur le `.msapp` exporté de Studio ([format](#lapp)).
+
+Faire tourner une app dans un navigateur (prérequis : SDK .NET 10, Node.js) :
 
 ```
-dotnet run --project engine/src -- test <dossier de l'app>
+dotnet run --project engine/src -- dev MonApp
+cd frontend/react && npm install && npm run dev
 ```
 
-Une app est un dossier avec ses sources et ses tests :
+L'app est sur `http://localhost:5173`.
+
+Jouer ses tests Test Studio :
+
+```
+dotnet run --project engine/src -- test MonApp
+```
+
+## L'app
+
+Une app est un dossier dépaqueté (`pac unpack monapp.msapp`) avec ses sources et ses tests :
 
 ```
 MonApp/
@@ -37,6 +50,8 @@ MonApp/
 ```
 
 Les composants de bibliothèque d'une app sont lus dans `<app>/../../libraries/<Lib>/Src/Components/*.pa.yaml` (structure d'un projet pp-toolkit), ou dans le dossier de `--libraries`.
+
+## Tests
 
 ```yaml
 # tests/projets.yaml
@@ -56,6 +71,12 @@ Projets
 1 réussi(s), 0 échoué(s)
 ```
 
+Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/tests.md](docs/tests.md).
+
+## Commandes
+
+Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --project engine/src` (ou le binaire `pp-canvas`).
+
 | Commande | Effet |
 |---|---|
 | `… -- test <app> --junit rapport.xml` | + rapport JUnit |
@@ -68,18 +89,22 @@ Projets
 | `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK : single file, self-contained, compressé, symboles embarqués (~52 Mo sur win-x64), dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>`. Trimming désactivé : la réflexion de Power Fx, YamlDotNet et Publicizer l'interdit (le rouvrir, ciblé, reste à tenter) |
 | `npm test` (dans `frontend/react`) | tests du front ([détail](docs/frontend/testing.md)) |
 
-Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/tests.md](docs/tests.md).
-
 ## Architecture
 
 ```
-Src/*.pa.yaml + libraries/<Lib> + *.msapr ──Loading──▶ CanvasApp (Model)
-tests/                  ──Testing──▶ suites, données, réponses simulées
-CanvasApp               ──Typing───▶ types inférés comme Studio
-Runtime                 : évalue les formules, état, fonctions canvas
-                          ◀── Data : lignes (mémoire, Dataverse, connecteurs), appels de connecteurs
-TestRunner              ──▶ console / rapport JUnit
-DevServer ◀──WebSocket──▶ frontend/react : rend l'écran, renvoie clics et saisies
+  sources de l'app                      données
+  Src/*.pa.yaml, .msapr, libraries    mémoire, Dataverse/DataWorld, connecteurs
+                │                               │
+                ▼                               ▼
+    ┌──────────────────────────────────────────────────────────┐
+    │            moteur pp-canvas : charger → typer → évaluer  │
+    └───────────┬───────────────────────────┬──────────────────┘
+                `test`                      `dev`
+                │                           │
+                ▼                           ▼
+   tests Test Studio de l'app :   l'app dans un navigateur
+   résultats en console           (front React, via WebSocket)
+   (+ rapport JUnit pour la CI)
 ```
 
 | Dossier | Rôle |
