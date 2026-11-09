@@ -321,3 +321,69 @@ describe('contrôles modernes', () => {
     expect(out).toContain('Ana');
   });
 });
+
+// ─── Focus, noms accessibles, annonces (rapport des relevés clavier) ───────────
+
+describe('focus et accessible', () => {
+  // La balise ouvrante d'un contrôle rendu, pour lire ses attributs
+  const tag = (id: string, out = html()) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(out)?.[0] ?? '';
+
+  it('TabIndex du classique : atteint par Tabulation à 0, hors tabulation au-dessous', () => {
+    expect(tag('txtNom')).toContain('tabindex="0"'); // Classic/TextInput, défaut 0
+    expect(tag('btnAjouter')).toContain('tabindex="0"');
+    expect(tag('lblTitre')).toContain('tabindex="-1"'); // Label, défaut -1 : sauté au clavier (A2)
+    expect(tag('rectFond')).toContain('tabindex="-1"');
+    expect(tag('icoNom')).toContain('tabindex="-1"');
+  });
+
+  it('TabIndex positif : ramené à 0, l ordre vient du DOM (A1, A3)', () => {
+    store.apply({ ack: 0, busy: false, props: { 'btnDetail.TabIndex': 100 } });
+    expect(tag('btnDetail')).toContain('tabindex="0"');
+  });
+
+  it('TabIndex 0 sur un libellé : le player en fait un bouton (A5)', () => {
+    store.apply({ ack: 0, busy: false, props: { 'lblTitre.TabIndex': 0 } });
+    expect(tag('lblTitre')).toContain('tabindex="0"');
+    expect(tag('lblTitre')).toContain('role="button"');
+  });
+
+  it('un moderne n a pas de TabIndex : rien n est posé (C1)', () => {
+    expect(tag('btnModerne')).not.toMatch(/tabindex/);
+    expect(tag('txtModerne')).not.toMatch(/tabindex/);
+  });
+
+  it('AccessibleLabel : aria-label sur l élément interactif, vide sinon (D1, D3)', () => {
+    expect(tag('txtModerne')).toContain('aria-label="Nom de la tâche"');
+    expect(tag('btnModerne')).toContain('aria-label="Valider la saisie"'); // l étiquette prime sur le texte (D6)
+    expect(tag('txtNom')).not.toMatch(/aria-label/); // publié à "" : aucun attribut
+    store.apply({ ack: 0, busy: false, props: { 'txtNom.AccessibleLabel': 'Nom de la tâche' } });
+    expect(tag('txtNom')).toContain('aria-label="Nom de la tâche"');
+  });
+
+  it('ContentLanguage : lang sur l écran et sur le contrôle (H1)', () => {
+    expect(tag('Accueil')).not.toMatch(/lang=/); // publié à null
+    store.apply({ ack: 0, busy: false, props: { 'Accueil.ContentLanguage': 'en-US', 'txtNom.ContentLanguage': 'en-US' } });
+    expect(tag('Accueil')).toContain('lang="en-US"');
+    expect(tag('txtNom')).toContain('lang="en-US"');
+  });
+
+  it('l écran est nommé par son nom, sans rôle (A10)', () => {
+    expect(tag('Accueil')).toContain('aria-label="Accueil"');
+    expect(tag('Accueil')).not.toMatch(/role=/);
+  });
+
+  it('Live et Role du libellé : aria-live et balise de titre réelle (E1 à E3)', () => {
+    expect(tag('lblTitre')).not.toMatch(/aria-live/); // Off : rien
+    store.apply({ ack: 0, busy: false, props: { 'lblTitre.Live': 'Polite', 'lblTitre.Role': 'Heading2' } });
+    const out = tag('lblTitre');
+    expect(out).toContain('<h2'); // la balise porte le niveau, sans role ni aria-level
+    expect(out).toContain('aria-live="polite"');
+    expect(out).toContain('aria-atomic="true"');
+  });
+
+  it('anneau de focus classique : l épaisseur publiée, en variables (F1 à F5)', () => {
+    expect(tag('txtNom')).toContain('class="pp-classic"');
+    expect(html()).toContain('--pp-focus-ring:4px solid rgb(12,59,94)'); // FocusedBorderThickness, FocusedBorderColor
+    expect(tag('lblTitre')).not.toMatch(/--pp-focus-ring/); // épaisseur 0 au défaut : aucun anneau (F4)
+  });
+});

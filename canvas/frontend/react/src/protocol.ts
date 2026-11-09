@@ -56,6 +56,8 @@ export interface Batch {
   error?: string;
   app?: Layout;
   theme?: AppTheme;
+  /** Cible de `SetFocus` jouée pendant l'action (clé de contrôle, `txtNom`, `btnOk#@3`) ; le front y pose le focus. */
+  focus?: string;
   screen?: ScreenTree;
   rows?: Record<string, string[]>;
   selected?: Record<string, string[]>;

@@ -252,4 +252,33 @@ describe('sous-fenêtre de l app', () => {
       (globalThis as Record<string, unknown>).ResizeObserver = real;
     }
   });
+  it('SetFocus : le lot porte la cible, le front la pose (G1, G6)', async () => {
+    const { socket } = await mount(START);
+    await until('écran rendu', () => document.getElementById('txtNom') !== null);
+    const target = () => (document.activeElement === document.body ? 'body' : document.activeElement?.id);
+
+    // Le lot de démarrage joue déjà `SetFocus(txtNom)` (la fixture) ; un lot sans `focus` n'en pose plus
+    await until('focus du démarrage posé', () => target() === 'txtNom');
+    socket.emit({ ack: 1, busy: false, focus: 'btnAjouter' });
+    await until('focus posé', () => target() === 'btnAjouter');
+
+    // La même cible dans un lot suivant : le focus y retourne (un SetFocus qui suit un autre jeu)
+    document.getElementById('lblTitre')?.focus();
+    socket.emit({ ack: 2, busy: false, focus: 'btnAjouter' });
+    await until('focus reposé', () => target() === 'btnAjouter');
+
+    // Hors de l écran rendu : sans effet, pas d erreur (G4)
+    socket.emit({ ack: 3, busy: false, focus: 'inconnu' });
+    await wait();
+    expect(target()).toBe('btnAjouter');
+  });
+
+  it('ciblés par SetFocus : les classiques atteignables portent tabindex 0', async () => {
+    const { root } = await mount(START);
+    await until('écran rendu', () => root.querySelector('#Accueil') !== null);
+    expect((root.querySelector('#txtNom') as HTMLElement).tabIndex).toBe(0);
+    expect((root.querySelector('#lblTitre') as HTMLElement).tabIndex).toBe(-1); // le moteur publie -1 : hors tabulation (A2)
+    // les modernes n ont pas de TabIndex : rien n est posé, Fluent règle le focus (C1, C2)
+    expect(root.querySelector('#btnModerne')?.hasAttribute('tabindex')).toBe(false);
+  });
 });

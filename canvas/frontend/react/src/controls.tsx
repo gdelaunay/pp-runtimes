@@ -1,6 +1,7 @@
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cellKey } from './keys';
+import { classicFocus, focusRing, nameProps, tabIndex } from './a11y';
 import { CLASSIC_ICONS } from './icons';
 import { keystrokes } from './input';
 import { isError, type Value } from './protocol';
@@ -34,10 +35,11 @@ function textOf(v: Value | undefined): string {
   return typeof v === 'string' ? v : String(v);
 }
 
-export function ScreenView({ id, read, box, children }: ViewProps) {
+export function ScreenView({ id, name, read, box, children }: ViewProps) {
   // `Screen.Width`, `Screen.Height` et `Screen.Fill` arrivent à `null` tant que le moteur ne publie
   // pas le layout de l'app (ROADMAP, « À combler ») : l'écran occupe le viewport de l'app. Sans ce
   // repli, la boîte est à hauteur 0 et `overflow: hidden` rogne tous les contrôles.
+  // Le player nomme l'écran par son nom Power Apps, sans rôle (A10) ; `ContentLanguage` y pose `lang` (H1).
   const style: CSSProperties = {
     ...box,
     width: box.width ?? '100%',
@@ -45,8 +47,15 @@ export function ScreenView({ id, read, box, children }: ViewProps) {
     background: cssColor(read('Fill')) ?? '#ffffff',
     overflow: 'hidden',
   };
-  return <div id={id} style={style}>{children}</div>;
+  return <div id={id} style={style} aria-label={name} {...nameProps(read)}>{children}</div>;
 }
+
+// `Role` et `Live` d'un libellé, relevés au player : les niveaux de titre sont des balises réelles
+// (`h1`…`h4`), sans `role` ni `aria-level`, et sans effet sur la taille du texte (E3, E4) ; un texte
+// `Polite` ou `Assertive` pose `aria-live` et `aria-atomic="true"` sur le nœud du texte, `Off` ne pose
+// rien (E1, E2). Ces deux propriétés n'existent que sur `Label` (E5).
+const HEADING: Record<string, 'h1' | 'h2' | 'h3' | 'h4'> = { Heading1: 'h1', Heading2: 'h2', Heading3: 'h3', Heading4: 'h4' };
+const LIVE: Record<string, 'polite' | 'assertive'> = { Polite: 'polite', Assertive: 'assertive' };
 
 export function LabelView({ id, read, box }: ViewProps) {
   const style: CSSProperties = {
@@ -56,13 +65,31 @@ export function LabelView({ id, read, box }: ViewProps) {
     color: tone(read, 'Color', 'DisabledColor'),
     ...paddingStyle(read),
     ...valignStyle(read),
+    ...focusRing(read),
     display: 'flex',
     flexDirection: 'column',
     height: bool(read('AutoHeight')) ? undefined : box.height,
     whiteSpace: bool(read('Wrap')) ?? true ? 'normal' : 'nowrap',
     overflow: word(read('Overflow')) === 'Scroll' ? 'auto' : 'hidden',
   };
-  return <div id={id} style={style}>{textOf(read('Text'))}</div>;
+  const Tag = HEADING[word(read('Role')) ?? ''] ?? 'div';
+  const live = LIVE[word(read('Live')) ?? ''];
+  const index = tabIndex(read);
+  return (
+    <Tag
+      id={id}
+      className={classicFocus}
+      style={style}
+      {...nameProps(read)}
+      tabIndex={index}
+      // Un libellé rendu atteignable prend un rôle de bouton (A5) ; un titre a déjà le sien par sa balise (E3)
+      role={Tag === 'div' && index === 0 ? 'button' : undefined}
+      aria-live={live}
+      aria-atomic={live ? true : undefined}
+    >
+      {textOf(read('Text'))}
+    </Tag>
+  );
 }
 
 export function ButtonView({ id, read, box }: ViewProps) {
@@ -75,6 +102,7 @@ export function ButtonView({ id, read, box }: ViewProps) {
     ...textStyle(read),
     ...paddingStyle(read),
     ...justifyContent(read),
+    ...focusRing(read),
     display: 'flex',
     alignItems: 'center',
     overflow: 'hidden',
@@ -83,9 +111,13 @@ export function ButtonView({ id, read, box }: ViewProps) {
     <button
       id={id}
       type="button"
+      className={classicFocus}
       style={style}
       disabled={inert}
-      title={textOf(read('Tooltip')) || undefined}
+      // Le player pose `title` même vide (D4) ; `AccessibleLabel` n'existe pas sur ce contrôle (D4)
+      title={textOf(read('Tooltip'))}
+      tabIndex={tabIndex(read)}
+      {...nameProps(read)}
       onClick={() => client.select(id)}
     >
       {textOf(read('Text'))}
@@ -141,6 +173,7 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
     ...fieldCursor(read),
     ...textStyle(read),
     ...paddingStyle(read),
+    ...focusRing(read),
     resize: 'none',
   };
 
@@ -153,10 +186,13 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
   const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && (!multiline || e.ctrlKey)) (e.target as HTMLInputElement).blur();
   };
+  // `AccessibleLabel` devient `aria-label` sur l'`<input>` lui-même, `Tooltip` son `title` (D1, D2) ; vide, aucun `aria-label` (D3)
+  const a11y = { tabIndex: tabIndex(read), ...nameProps(read) };
 
   return multiline ? (
     <textarea
       id={id}
+      className={classicFocus}
       style={style}
       value={value}
       placeholder={hint}
@@ -166,10 +202,12 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
       onChange={(e: ChangeEvent<HTMLTextAreaElement>) => send(e.target.value)}
       onBlur={onBlur}
       title={textOf(read('Tooltip')) || undefined}
+      {...a11y}
     />
   ) : (
     <input
       id={id}
+      className={classicFocus}
       style={style}
       type={password ? 'password' : 'text'}
       value={value}
@@ -181,6 +219,7 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
       onBlur={onBlur}
       onKeyDown={onKeyDown}
       title={textOf(read('Tooltip')) || undefined}
+      {...a11y}
     />
   );
 }
@@ -189,8 +228,9 @@ export function RectangleView({ id, read, box }: ViewProps) {
   const style: CSSProperties = {
     ...box,
     ...chromeStyle(read, { fill: '#0f6cbd' }),
+    ...focusRing(read),
   };
-  return <div id={id} style={style} />;
+  return <div id={id} className={classicFocus} style={style} {...nameProps(read)} tabIndex={tabIndex(read)} />;
 }
 
 export function IconView({ id, read, box }: ViewProps) {
@@ -206,6 +246,7 @@ export function IconView({ id, read, box }: ViewProps) {
   const style: CSSProperties = {
     ...box,
     ...padding,
+    ...focusRing(read),
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -215,5 +256,9 @@ export function IconView({ id, read, box }: ViewProps) {
     overflow: 'hidden',
   };
   // Sans correspondance dans `icons.ts`, le nom s'affiche : ce qui reste à cartographier est visible.
-  return <div id={id} style={style}>{Icon ? <Icon style={{ width: size, height: size }} /> : name ? name : textOf(read('Icon'))}</div>;
+  return (
+    <div id={id} className={classicFocus} style={style} {...nameProps(read)} tabIndex={tabIndex(read)}>
+      {Icon ? <Icon style={{ width: size, height: size }} /> : name ? name : textOf(read('Icon'))}
+    </div>
+  );
 }

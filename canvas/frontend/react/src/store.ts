@@ -1,6 +1,12 @@
 import { targetOfCellKey } from './keys';
 import type { AppTheme, Batch, Layout, ScreenTree, Value } from './protocol';
 
+/** Cible de `SetFocus` d'un lot : la cible et le numéro du lot qui l'apporte (deux lots sur la même cible : deux focus). */
+export interface Focus {
+  batch: number;
+  target: string;
+}
+
 /** État global du runtime : ce qui ne dépend pas d'un contrôle. */
 export interface Status {
   connected: boolean;
@@ -13,6 +19,8 @@ export interface Status {
   layout: Layout | null;
   /** Thème moderne de l'app, reçu au démarrage puis à chaque changement (null avant). */
   theme: AppTheme | null;
+  /** Focus demandé par le moteur pendant l'action traitée (null : rien à poser). */
+  focus: Focus | null;
 }
 
 /**
@@ -21,7 +29,7 @@ export interface Status {
  * touchée : un contrôle ne se re-rend que si ce numéro change.
  */
 export class Store {
-  private status: Status = { connected: false, busy: false, ack: 0, error: null, screen: null, layout: null, theme: null };
+  private status: Status = { connected: false, busy: false, ack: 0, error: null, screen: null, layout: null, theme: null, focus: null };
   private props = new Map<string, Value>();
   private rows = new Map<string, string[]>();
   private selected = new Map<string, string[]>();
@@ -75,6 +83,8 @@ export class Store {
       screen: batch.screen ?? this.status.screen,
       layout: batch.app ?? this.status.layout,
       theme: batch.theme ?? this.status.theme,
+      // Un focus par lot reçu ; un lot qui n'en porte pas n'en pose plus (le moteur n'envoie `focus` que sur l'action qui le joue)
+      focus: batch.focus === undefined ? null : { batch: n, target: batch.focus },
     };
     this.notify();
   }

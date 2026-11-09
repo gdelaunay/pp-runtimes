@@ -109,6 +109,19 @@ sealed partial class Runtime
         return CurrentInstance(e) is { } instance ? $"{instance.Name}/{key}" : key;
     }
 
+    // SetFocus : la cible du focus demandée à l'UI, en clé de contrôle. Relevé au player : sans effet et sans erreur sur
+    // une galerie (même portée à un `TabIndex` positif), sur un contrôle de modèle visé hors de sa ligne, et sur un contrôle
+    // dont le moteur ne publie pas de `TabIndex` — les modernes, que Studio refuse déjà à la formule — ou dont la valeur est
+    // négative (les libellés par défaut). Un contrôle invisible ou d'un autre écran : sans effet non plus, faute de cible rendue
+    async Task RequestFocusAsync(Element target)
+    {
+        if (target.Kind != ElementKind.Control || IsGallery(target) || target.Screen != CurrentScreen) return;
+        for (var g = GalleryOf(target); g != null; g = OuterGallery(g))
+            if (!_rows.ContainsKey(g.Name)) return;
+        if (PropertyType(target, "TabIndex") is not NumberType type) return;
+        if (await PropertyAsync(target, "TabIndex", type) is NumberValue { Value: >= 0 }) _focus = await KeyAsync(target, null);
+    }
+
     // SetProperty(Ctrl.Prop, v) : valeur saisie, puis OnChange (OnCheck / OnUncheck pour un booléen)
     async Task<FormulaValue> SetPropertyAsync(string target, FormulaValue value)
     {

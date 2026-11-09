@@ -56,6 +56,8 @@ public class DevSessionTests
         Assert.Equal("Accueil", start["screen"]!["name"]!.GetValue<string>());
         Assert.Contains(start["screen"]!["elements"]!.AsArray(), e => e!["name"]!.GetValue<string>() == "lblTitre");
         Assert.Equal("Nouvelle", start["props"]!["txtNom.Text"]!.GetValue<string>());
+        // L'écran de démarrage joue `SetFocus(txtNom)` : la cible arrive avec le lot
+        Assert.Equal("txtNom", start["focus"]!.GetValue<string>());
 
         ui.Session.Receive("""{"seq": 1, "input": "txtNom.Text", "value": "Alpha"}""");
         var input = await ui.NextAsync();

@@ -44,14 +44,14 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
     expect(html).toContain('Ajouter'); // btnAjouter.Text
     expect(html).toContain('10'); // l'instance cmpA de cmpCompteur, clé « cmpA/lblValeur.Text »
     expect(html).toContain('<svg'); // icoNom.Icon = Icon.Search
-    expect(html).toContain('écran Accueil');
+    expect(html).toContain('Écran Accueil');
 
     // Un clic part par le même chemin que `Select(btnDetail)` dans les tests, et change d'écran.
     const acked = store.getStatus().ack;
     client.select('btnDetail');
     await waitFor('navigation', () => store.getStatus().ack > acked && store.getStatus().screen?.name === 'Detail');
     html = project(store, client);
-    expect(html).toContain('écran Detail');
+    expect(html).toContain('Écran Detail');
     expect(html).toContain('Écrire'); // lblTache = tache, le contexte passé par Navigate
     expect(html).toContain('tmrAuto · Timer'); // pas encore rendu : l'emprise le signale
 
@@ -84,6 +84,8 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
       expect(store.getStatus().layout).toEqual(START.app);
       // Le thème de l'app a son champ : la rampe publiée est bien celle du moteur
       expect(store.getStatus().theme).toEqual(START.theme);
+      // `SetFocus` de l'écran de démarrage : la cible arrive avec le lot
+      expect(store.getStatus().focus?.target).toBe(START.focus);
     } finally {
       client.close();
     }

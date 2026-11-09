@@ -2,7 +2,7 @@ Screens:
   Accueil:
     Properties:
       OnVisible: |-
-        =UpdateContext({visites: visites + 1})
+        =UpdateContext({visites: visites + 1}); SetFocus(txtNom)
     Children:
       - txtNom:
           Control: Classic/TextInput@2.3.2

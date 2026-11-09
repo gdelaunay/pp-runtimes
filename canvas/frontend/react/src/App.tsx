@@ -18,6 +18,7 @@ export function App() {
   const busy = useStatus((s) => s.busy);
   const error = useStatus((s) => s.error);
   const layout = useStatus((s) => s.layout);
+  const focus = useStatus((s) => s.focus);
   const appName = useStatus((s) => s.layout?.name);
   const { mode, theme, cycle } = useTheme();
   const appTheme = useAppTheme();
@@ -30,6 +31,12 @@ export function App() {
   useEffect(() => {
     document.title = `${appName ?? 'Canvas'} — Preview`;
   }, [appName]);
+
+  // `SetFocus` : le moteur a choisi la cible (il n'envoie que les contrôles qui reçoivent le focus), le front la pose.
+  // Effet après le rendu du lot : la cible existe, ou n'existe pas (contrôle invisible ou d'un autre écran : sans effet, relevé).
+  useEffect(() => {
+    if (focus) document.getElementById(focus.target)?.focus();
+  }, [focus]);
 
   return (
     <FluentProvider theme={theme}>

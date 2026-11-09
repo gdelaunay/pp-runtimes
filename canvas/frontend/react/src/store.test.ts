@@ -116,4 +116,15 @@ describe('store miroir', () => {
     apply(store, { ack: 1, busy: false, props: { 'txtNom.Text': 'c' } });
     expect(calls).toBe(1);
   });
+  it('focus d un lot : la cible posée, rien de persistant', () => {
+    const store = new Store();
+    expect(store.getStatus().focus).toBeNull();
+    apply(store, { ack: 1, busy: false, focus: 'btnOk#@3' });
+    expect(store.getStatus().focus).toEqual({ batch: 1, target: 'btnOk#@3' });
+    apply(store, { ack: 2, busy: false, props: { 'txtNom.Text': 'a' } });
+    expect(store.getStatus().focus).toBeNull(); // un lot sans `focus` n en pose plus
+    apply(store, { ack: 3, busy: false, focus: 'txtNom' });
+    apply(store, { ack: 4, busy: false, focus: 'txtNom' }); // la même cible, un autre lot : un autre objet
+    expect(store.getStatus().focus?.batch).toBe(4);
+  });
 });

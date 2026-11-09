@@ -346,7 +346,10 @@ sealed partial class Runtime : ICanvasHost, ITracer
                     AssertFailures.Add(args.Count > 1 ? Text(args[1]) : args[0] is ErrorValue err ? Errors(err) : "Assert");
                 return ok;
             // Enable, Disable : signaux aux valeurs fixes, sans capteur
-            case "Concurrent" or "Copy" or "Download" or "Print" or "Exit" or "SetFocus" or "RequestHide" or "Enable" or "Disable":
+            case "Concurrent" or "Copy" or "Download" or "Print" or "Exit" or "RequestHide" or "Enable" or "Disable":
+                return ok;
+            case "SetFocus" when args is [ControlRecord { Element: { } target }]:
+                await RequestFocusAsync(target);
                 return ok;
         }
         if (await InvokeMoreAsync(name, args, returnType) is { } more) return more;

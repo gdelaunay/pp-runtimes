@@ -17,6 +17,19 @@ textarea {
   font: inherit;
 }
 
+/* Anneau de focus des contrôles classiques (relevé au player, F1-F5) : le navigateur n'en dessine
+   pas, celui du contrôle vient de ses propriétés publiées — `FocusedBorderThickness` en
+   `FocusedBorderColor`, posés par `focusRing` (`a11y.ts`) en variables et ramené dans la boîte, comme
+   la surcouche du player. */
+.pp-classic {
+  outline: none;
+}
+
+.pp-classic:focus {
+  outline: var(--pp-focus-ring, none);
+  outline-offset: var(--pp-focus-offset, 0);
+}
+
 /* Chrome de la page hôte : mise en page seulement. Couleurs et espacements viennent des tokens posés
    par `FluentProvider`, donc le thème clair/sombre suit sans rien changer ici. L'app rendue garde ses
    propres styles (moteur). */

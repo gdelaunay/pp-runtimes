@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
 import { Avatar, Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton, tokens } from '@fluentui/react-components';
+import { nameProps } from './a11y';
 import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
 import { keystrokes, triggerDelay } from './input';
@@ -65,6 +66,7 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
     return (
       <Button
         id={id}
+        {...nameProps(read)}
         appearance={appearance}
         style={style}
         title={tooltip}
@@ -78,6 +80,7 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
   return (
     <Button
       id={id}
+      {...nameProps(read)}
       appearance={appearance}
       style={style}
       disabled={disabled}
@@ -151,6 +154,7 @@ export function ModernTextInputView({ id, name, instance, rows, read, box }: Vie
     return (
       <Textarea
         id={id}
+        {...nameProps(read)}
         value={value}
         placeholder={placeholder}
         disabled={disabled}
@@ -167,6 +171,7 @@ export function ModernTextInputView({ id, name, instance, rows, read, box }: Vie
   return (
     <Input
       id={id}
+      {...nameProps(read)}
       type={type}
       value={value}
       placeholder={placeholder}
@@ -202,6 +207,7 @@ export function ModernCheckboxView({ id, name, instance, rows, read, box }: View
   return (
     <Checkbox
       id={id}
+      {...nameProps(read)}
       checked={checked}
       label={label}
       disabled={disabled}
@@ -233,6 +239,7 @@ export function ModernToggleView({ id, name, instance, rows, read, box }: ViewPr
   return (
     <Switch
       id={id}
+      {...nameProps(read)}
       checked={checked}
       label={label}
       disabled={disabled}
@@ -278,6 +285,7 @@ export function ModernDropdownView({ id, read, box }: ViewProps) {
   return (
     <Dropdown
       id={id}
+      {...nameProps(read)}
       style={style}
       disabled={disabled}
       placeholder={placeholder}
@@ -317,6 +325,7 @@ export function ModernComboboxView({ id, read, box }: ViewProps) {
   return (
     <Combobox
       id={id}
+      {...nameProps(read)}
       style={style}
       disabled={disabled}
       placeholder={placeholder}
@@ -359,7 +368,7 @@ export function ModernRadioView({ id, read, box }: ViewProps) {
   };
 
   return (
-    <RadioGroup id={id} style={style} disabled={disabled} value={checkedValue} onChange={onChange} name={id}>
+    <RadioGroup id={id} {...nameProps(read)} style={style} disabled={disabled} value={checkedValue} onChange={onChange} name={id}>
       {rowIds.map((rid, i) => (
         <Radio key={rid} value={String(i)} label={itemText(table[i])} />
       ))}
@@ -388,6 +397,7 @@ export function ModernSliderView({ id, name, instance, rows, read, box }: ViewPr
   return (
     <Slider
       id={id}
+      {...nameProps(read)}
       style={style}
       value={value}
       min={min}
@@ -414,7 +424,7 @@ export function ModernTextView({ id, read, box }: ViewProps) {
     whiteSpace: bool(read('Wrap')) ?? true ? 'normal' : 'nowrap',
     overflow: 'hidden',
   };
-  return <div id={id} style={style}>{textOf(read('Text'))}</div>;
+  return <div id={id} {...nameProps(read)} style={style}>{textOf(read('Text'))}</div>;
 }
 
 // ─── ModernSpinner ───────────────────────────────────────────────────────────────
@@ -422,7 +432,7 @@ export function ModernTextView({ id, read, box }: ViewProps) {
 export function ModernSpinnerView({ id, read, box }: ViewProps) {
   const label = textOf(read('Label')) || undefined;
   const style: CSSProperties = box;
-  return <Spinner id={id} style={style} label={label} />
+  return <Spinner id={id} {...nameProps(read)} style={style} label={label} />
 }
 
 // ─── ModernProgressBar ───────────────────────────────────────────────────────────
@@ -433,7 +443,7 @@ export function ModernProgressBarView({ id, read, box }: ViewProps) {
   const value = num(read('Value')) ?? 0;
   const display = max > min ? (value - min) / (max - min) : 0;
   const style: CSSProperties = box;
-  return <ProgressBar id={id} style={style} value={display} />
+  return <ProgressBar id={id} {...nameProps(read)} style={style} value={display} />
 }
 
 // ─── ModernBadge ─────────────────────────────────────────────────────────────────
@@ -441,7 +451,7 @@ export function ModernProgressBarView({ id, read, box }: ViewProps) {
 export function ModernBadgeView({ id, read, box }: ViewProps) {
   const text = textOf(read('Text'));
   const style: CSSProperties = { ...box, display: 'flex', alignItems: 'center', justifyContent: 'center' };
-  return <Badge id={id} style={style} appearance="tint">{text}</Badge>
+  return <Badge id={id} {...nameProps(read)} style={style} appearance="tint">{text}</Badge>
 }
 
 // ─── ModernRating ────────────────────────────────────────────────────────────────
@@ -460,7 +470,7 @@ export function ModernRatingView({ id, name, instance, rows, read, box }: ViewPr
     client.change(id);
   };
 
-  return <Rating id={id} style={style} value={value} max={max} onChange={disabled ? undefined : onChange} />;
+  return <Rating id={id} {...nameProps(read)} style={style} value={value} max={max} onChange={disabled ? undefined : onChange} />;
 }
 
 // ─── ModernTabList ────────────────────────────────────────────────────────────────
@@ -483,7 +493,7 @@ export function ModernTabListView({ id, read, box }: ViewProps) {
   };
 
   return (
-    <TabList id={id} style={style} disabled={disabled} selectedValue={selectedIdx >= 0 ? String(selectedIdx) : undefined} onTabSelect={onTabSelect}>
+    <TabList id={id} {...nameProps(read)} style={style} disabled={disabled} selectedValue={selectedIdx >= 0 ? String(selectedIdx) : undefined} onTabSelect={onTabSelect}>
       {rowIds.map((rid, i) => (
         <Tab key={rid} value={String(i)}>{itemText(table[i])}</Tab>
       ))}
@@ -512,7 +522,7 @@ export function ModernIconView({ id, read, box }: ViewProps) {
     transform: rotation ? `rotate(${rotation}deg)` : undefined,
     overflow: 'hidden',
   };
-  return <div id={id} style={style}>{Icon ? <Icon style={{ width: size, height: size }} /> : name ?? textOf(read('Icon'))}</div>;
+  return <div id={id} {...nameProps(read)} style={style}>{Icon ? <Icon style={{ width: size, height: size }} /> : name ?? textOf(read('Icon'))}</div>;
 }
 
 // ─── ModernNumberInput ────────────────────────────────────────────────────────────
@@ -555,6 +565,7 @@ export function ModernNumberInputView({ id, name, instance, rows, read, box }: V
   return (
     <Input
       id={id}
+      {...nameProps(read)}
       type="text"
       inputMode="decimal"
       value={display}
@@ -592,6 +603,7 @@ export function ModernDatePickerView({ id, name, instance, rows, read, box }: Vi
   return (
     <input
       id={id}
+      {...nameProps(read)}
       type="date"
       value={remote}
       placeholder={placeholder}
@@ -635,6 +647,7 @@ export function ModernCardView({ id, read, box, children }: ViewProps) {
   return (
     <Card
       id={id}
+      {...nameProps(read)}
       style={style}
       disabled={disabled}
       orientation={word(read('LayoutDirection')) === 'Horizontal' ? 'horizontal' : 'vertical'}
@@ -718,8 +731,10 @@ export function BreadcrumbView({ id, read, box }: ViewProps) {
     client.pick(id, [rowIds[idx]!]);
   };
 
+  // Le player nomme le groupe de navigation ; sans `AccessibleLabel` publié, on garde « Breadcrumb »
+  const a11y = nameProps(read);
   return (
-    <nav id={id} aria-label="Breadcrumb">
+    <nav id={id} aria-label={a11y['aria-label'] ?? 'Breadcrumb'} lang={a11y.lang}>
       <Breadcrumb>
         {rowIds.map((rid, i) => (
           <BreadcrumbItem key={rid}>
@@ -741,7 +756,7 @@ export function BreadcrumbView({ id, read, box }: ViewProps) {
 
 export function ToolbarView({ id, read, box, children }: ViewProps) {
   const style: CSSProperties = { ...box, display: 'flex' };
-  return <div id={id} role="toolbar" style={style}>{children}</div>;
+  return <div id={id} role="toolbar" {...nameProps(read)} style={style}>{children}</div>;
 }
 
 // ─── SpinButton (FluentV9) ───────────────────────────────────────────────────────
@@ -765,6 +780,7 @@ export function SpinButtonView({ id, name, instance, rows, read, box }: ViewProp
   return (
     <SpinButton
       id={id}
+      {...nameProps(read)}
       value={value}
       min={min}
       max={max}
@@ -784,10 +800,10 @@ export function ModernLinkView({ id, read, box }: ViewProps) {
   const disabled = isDisabled(read) || displayMode(read) === 'View';
   const style: CSSProperties = { ...box, ...fontOverride(read) };
   if (disabled || !url) {
-    return <span id={id} style={style}>{text}</span>;
+    return <span id={id} {...nameProps(read)} style={style}>{text}</span>;
   }
   return (
-    <Link id={id} href={url} target="_blank" style={style} disabled={disabled}>
+    <Link id={id} {...nameProps(read)} href={url} target="_blank" style={style} disabled={disabled}>
       {text}
     </Link>
   );
@@ -804,6 +820,7 @@ export function ModernInformationButtonView({ id, read, box }: ViewProps) {
   return (
     <Button
       id={id}
+      {...nameProps(read)}
       appearance="subtle"
       shape="circular"
       icon={<span aria-hidden="true">ⓘ</span>}
@@ -835,6 +852,7 @@ export function ModernAvatarView({ id, read, box }: ViewProps) {
   return (
     <Avatar
       id={id}
+      {...nameProps(read)}
       name={name}
       image={src ? { src } : undefined}
       color={color}

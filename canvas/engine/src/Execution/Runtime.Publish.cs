@@ -13,11 +13,12 @@ namespace PpCanvas.Execution;
 // chaque galerie et de chaque liste dans l'ordre de Items (clé : galerie ou liste, et lignes des galeries englobantes,
 // galSous#@1). Selected : identités des lignes sélectionnées (une pour une galerie, plusieurs pour une liste à choix
 // multiple). Props : valeurs des propriétés qui se rendent, par clé de cellule (lblNom.Text#@3). Theme : thème moderne de
-// l'app, quand il vient de changer — son record complet a son propre champ, les records n'entrant pas dans Props
+// l'app, quand il vient de changer — son record complet a son propre champ, les records n'entrant pas dans Props. Focus : cible
+// de SetFocus jouée pendant l'action, en clé de contrôle (txtNom, btnOk#@3) ; le front y pose le focus, sans rien évaluer
 sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string[]> Selected,
-    Dictionary<string, FormulaValue> Props, FormulaValue? Theme = null)
+    Dictionary<string, FormulaValue> Props, FormulaValue? Theme = null, string? Focus = null)
 {
-    public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0 && Theme == null;
+    public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0 && Theme == null && Focus == null;
 }
 
 sealed partial class Runtime
@@ -53,6 +54,8 @@ sealed partial class Runtime
     string? _publishedScreen;
     // Thème de l'app déjà publié (`theme` du message) : renvoyé seulement quand il change
     string? _publishedTheme;
+    // Cible de `SetFocus` de l'action en cours : un focus par lot, la dernière cible demandée (relevé au player)
+    string? _focus;
     // Fenêtre de chaque galerie (clé : celle de Rows) : première ligne (0 = la première) et nombre de lignes
     readonly Dictionary<string, (int From, int Count)> _windows = new(StringComparer.Ordinal);
     // Lignes des galeries englobantes pendant un parcours
@@ -63,6 +66,7 @@ sealed partial class Runtime
         _published.Clear();
         _publishedScreen = null;
         _publishedTheme = null;
+        _focus = null;
         _windows.Clear();
     }
 
@@ -120,7 +124,9 @@ sealed partial class Runtime
                 batch = batch with { Theme = theme };
             }
         }
+        if (_focus != null) batch = batch with { Focus = _focus };
         if (!batch.IsEmpty) OnUpdate?.Invoke(batch);
+        _focus = null;
     }
 
     // Cellule de la valeur toujours en cache : rien n'a changé. Sans cellule (sélection, valeur non gardée) : toujours relue

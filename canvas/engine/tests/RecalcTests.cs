@@ -509,6 +509,26 @@ public class RecalcTests
         Assert.Equal(2150, runtime.NextTimerEnd);
     }
 
+    // SetFocus (relevé au player) : le lot porte la cible quand le contrôle peut prendre le focus — un `TabIndex`
+    // publié à 0 ou plus. Sans effet, et sans erreur : sur une galerie (même portée à un `TabIndex` positif), sur un
+    // libellé ou une forme (`-1` par défaut), sur un contrôle d'un autre écran, sur un contrôle de modèle hors de sa
+    // ligne. La dernière cible demandée pendant l'action gagne
+    [Fact]
+    public async Task SetFocusChoosesItsTarget()
+    {
+        var runtime = await Started();
+        Assert.Equal("btnAjouter", Assert.Single(await Batches(runtime, () => Step(runtime, "SetFocus(btnAjouter)"))).Focus);
+        Assert.Equal("txtNom", Assert.Single(await Batches(runtime, () => Step(runtime, "SetFocus(btnAjouter); SetFocus(txtNom)"))).Focus);
+
+        // Rien d'autre ne change : pas de lot du tout
+        foreach (var formula in new[] { "SetFocus(lblTitre)", "SetFocus(rectFond)", "SetFocus(icoNom)", "SetFocus(txtDefaut)" })
+            Assert.Empty(await Batches(runtime, () => Step(runtime, formula)));
+
+        await Step(runtime, "Navigate(Galeries)");
+        Assert.Empty(await Batches(runtime, () => Step(runtime, "SetFocus(galItems)")));
+        Assert.Equal("txtDefaut", Assert.Single(await Batches(runtime, () => Step(runtime, "SetFocus(txtDefaut)"))).Focus);
+    }
+
     // Coût en évaluations de formules : un écran affiché la première fois, puis revisité (valeurs en cache), une saisie (seulement
     // ce qui en dépend)
     [Fact]
