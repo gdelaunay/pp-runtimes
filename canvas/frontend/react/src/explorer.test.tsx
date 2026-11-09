@@ -129,6 +129,22 @@ describe('explorateur', () => {
     expect(picked).toEqual(['C:\\MonApp']);
   });
 
+  // un .msapp (package) : un fichier, on n'y descend pas — un clic sur la ligne ouvre
+  it("un package s'ouvre au clic de sa ligne", async () => {
+    const browsed: (string | null | undefined)[] = [];
+    const api = {
+      browse: async (path?: string | null) => {
+        browsed.push(path);
+        return listing(null, [{ name: 'MaApp.msapp', path: 'C:\\MaApp.msapp', app: true, package: true }]);
+      },
+    } as unknown as Api;
+    const { root, picked } = await mount(api);
+    clickButton(root, 'MaApp.msapp');
+    await wait();
+    expect(picked).toEqual(['C:\\MaApp.msapp']);
+    expect(browsed).toEqual([null]); // on n'a pas cherché à descendre dans le fichier
+  });
+
   it('repart du dernier dossier visité', async () => {
     localStorage.setItem('pp-canvas.lastDir', 'D:\\MesApps');
     const browsed: (string | null | undefined)[] = [];

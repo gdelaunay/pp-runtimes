@@ -119,7 +119,8 @@ static class DevServer
         catch (Exception e) when (LoadFailure(e)) { return Fail(e.Message); }
     }
 
-    // GET /fs?path=… : les dossiers de ce chemin (ou les racines), chacun marqué « app » s'il contient Src/*.pa.yaml
+    // GET /fs?path=… : les dossiers de ce chemin (ou les racines), marqués « app » s'ils sont ouvrables —
+    // dossier dépaqueté (Src/*.pa.yaml) ou archive .msapp (package vrai)
     static IResult Browse(HttpContext http)
     {
         try
@@ -131,7 +132,7 @@ static class DevServer
                 ["parent"] = listing.Parent,
                 ["folders"] = new JsonArray([.. listing.Folders.Select(f => (JsonNode)new JsonObject
                 {
-                    ["name"] = f.Name, ["path"] = f.Path, ["app"] = f.App,
+                    ["name"] = f.Name, ["path"] = f.Path, ["app"] = f.App, ["package"] = f.Package,
                 })]),
             });
         }

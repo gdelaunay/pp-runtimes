@@ -11,11 +11,13 @@ export interface AppInfo {
   loaded: string;
 }
 
-/** Un dossier de l'explorateur ; `app` : le moteur sait le charger (il contient `Src/*.pa.yaml`). */
+/** Un dossier de l'explorateur ; `app` : le moteur sait l'ouvrir (dossier avec `Src/*.pa.yaml`, ou fichier
+ * `.msapp` — alors `package` vrai : on n'y descend pas, on l'ouvre). */
 export interface Folder {
   name: string;
   path: string;
   app: boolean;
+  package?: boolean;
 }
 
 /** Un niveau de l'explorateur : `path` nul pour la liste des racines. */

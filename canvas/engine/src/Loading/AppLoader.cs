@@ -2,6 +2,7 @@
 // propriétés typées d'après le catalogue et leurs formules, sources de données, enums du catalogue. Les composants des
 // bibliothèques importées (libraries/<Lib>/Src/Components) sont lus comme des composants locaux.
 using System.Globalization;
+using System.IO.Compression;
 using PpCanvas.Model;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
@@ -41,30 +42,74 @@ sealed class AppLoader
     readonly List<Element> _elements = [];
     readonly Dictionary<string, ComponentDef> _components = new(StringComparer.Ordinal);
 
-    public static CanvasApp Load(string appDir, string? libraries = null)
+    // App lue depuis un chemin : dossier dépaqueté (Src/*.pa.yaml, *.msapr), dossier d'export classique (manifest.json +
+    // un seul .msapp rangé quelque part dessous), ou archive .msapp — mêmes entrées que le .msapr, sans le préfixe msapp/.
+    // Une app en archive ne porte ni tests/ ni libraries/ : les bibliothèques ne passent alors que par --libraries.
+    public static CanvasApp Load(string path, string? libraries = null)
     {
-        var src = Path.Combine(appDir, "Src");
-        if (!Directory.Exists(src)) throw new DirectoryNotFoundException($"{appDir} : dossier Src absent, ce n'est pas une canvas app");
-        var files = Directory.EnumerateFiles(src, "*.pa.yaml", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
-            .Select(f => (File: f, Root: Parse(f))).ToList();
+        var full = Path.GetFullPath(path);
+        if (full.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase)) return LoadArchive(full, libraries);
+        var src = Path.Combine(full, "Src");
+        if (Directory.Exists(src))
+        {
+            var files = Directory.EnumerateFiles(src, "*.pa.yaml", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+                .Select(f => (File: f, Root: Parse(f))).ToList();
+            using var msapr = Msapr.Find(full);
+            return Build(files, msapr, libraries ?? Path.Combine(full, "..", "..", "libraries"));
+        }
+        if (FindMsapp(full) is { } msapp) return LoadArchive(msapp, libraries);
+        throw new DirectoryNotFoundException($"{full} : dossier Src absent, ce n'est pas une canvas app");
+    }
 
+    // Archive .msapp : Src/*.pa.yaml en tête d'entrée, Msapr ouvert sur l'archive elle-même (les lectures Msapr finissent
+    // par suffixe, le préfixe msapp/ du .msapr n'est pas nécessaire)
+    static CanvasApp LoadArchive(string msapp, string? libraries)
+    {
+        using var zip = ZipFile.OpenRead(msapp);
+        var files = zip.Entries
+            .Where(e => IsSource(e.FullName))
+            .OrderBy(e => e.FullName.Replace('\\', '/'), StringComparer.Ordinal)
+            .Select(e => (File: $"{Path.GetFileName(msapp)}!{e.FullName.Replace('\\', '/')}", Root: Parse(e, msapp)))
+            .ToList();
+        if (files.Count == 0) throw new InvalidDataException($"{msapp} : aucun Src/*.pa.yaml dans l'archive, ce n'est pas une canvas app");
+        return Build(files, new Msapr(zip), libraries);
+    }
+
+    // Pièce commune des deux voies : définitions de composants d'abord (les bibliothèques s'y ajoutent), fichiers de l'app
+    // ensuite, puis App défaut, règles de type et rendu
+    static CanvasApp Build(List<(string File, YamlMappingNode? Root)> files, Msapr? msapr, string? librariesDir)
+    {
         var loader = new AppLoader();
         foreach (var (_, root) in files) loader.ComponentDefinitions(root);
         // Composants des bibliothèques importées (libraries/<Lib>/Src/Components, structure d'un projet pp-toolkit) : chargés
         // comme des composants locaux. Une définition de l'app du même nom l'emporte
-        var library = LibraryRoots(libraries ?? Path.Combine(appDir, "..", "..", "libraries"), files.Select(f => f.Root))
-            .Select(root => (Root: root, Names: loader.ComponentDefinitions(root, unique: true))).ToList();
+        var library = librariesDir == null ? []
+            : LibraryRoots(librariesDir, files.Select(f => f.Root))
+                .Select(root => (Root: root, Names: loader.ComponentDefinitions(root, unique: true))).ToList();
         foreach (var (_, root) in files) loader.AddFile(root);
         foreach (var (root, names) in library) loader.AddFile(root, names);
 
         var editorState = files.FirstOrDefault(f => f.File.EndsWith("_EditorState.pa.yaml", StringComparison.OrdinalIgnoreCase)).Root;
         var screens = loader._elements.Where(e => e.Kind == ElementKind.Screen).Select(e => e.Name).ToList();
-        using var msapr = Msapr.Find(appDir);
         var layout = msapr?.Layout() ?? AppLayout.Default;
         if (!loader._elements.Any(e => e.Kind == ElementKind.App)) loader.App(null, loader._catalog.App);
         loader.ApplyAppDefaults(layout.Screens);
         return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), msapr?.Data() ?? AppData.Empty, loader._catalog.Enums(),
             layout, msapr?.Media() ?? []);
+    }
+
+    // Source d'un fichier pa.yaml dans l'archive : sous Src/, l'un ou l'autre des séparateurs
+    static bool IsSource(string entry)
+    {
+        var path = entry.Replace('\\', '/');
+        return path.StartsWith("Src/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".pa.yaml", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Dossier d'export classique : le .msapp s'il n'y en a qu'un ; deux, on ne devine pas
+    static string? FindMsapp(string dir)
+    {
+        var found = Directory.EnumerateFiles(dir, "*.msapp", SearchOption.AllDirectories).Take(2).ToList();
+        return found.Count == 1 ? found[0] : null;
     }
 
     // Les règles que Studio pose selon le type de l'app (minima d'écran, seuils de taille) deviennent des défauts de l'App :
@@ -114,16 +159,20 @@ sealed class AppLoader
         _ => [],
     };
 
-    static YamlMappingNode? Parse(string file)
+    static YamlMappingNode? Parse(string file) => Parse(() => new StreamReader(file), file);
+
+    static YamlMappingNode? Parse(ZipArchiveEntry entry, string archive) => Parse(() => new StreamReader(entry.Open()), $"{archive}!{entry.FullName}");
+
+    static YamlMappingNode? Parse(Func<StreamReader> open, string display)
     {
         try
         {
             var stream = new YamlStream();
-            using var reader = new StreamReader(file);
+            using var reader = open();
             stream.Load(reader);
             return stream.Documents.FirstOrDefault()?.RootNode as YamlMappingNode;
         }
-        catch (YamlException e) { throw InvalidYaml(file, e); }
+        catch (YamlException e) { throw InvalidYaml(display, e); }
     }
 
     public static InvalidDataException InvalidYaml(string file, YamlException e) =>

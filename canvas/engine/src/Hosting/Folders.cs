@@ -1,11 +1,13 @@
 // Exploration du disque pour la page (GET /fs) : les dossiers d'un chemin, marqués « app » quand ils
-// contiennent Src/*.pa.yaml. Noms et chemins seulement, jamais de contenu de fichier — le chargement, lui, passe par
-// POST /app et ne lit que ce qu'AppLoader lit déjà.
+// contiennent Src/*.pa.yaml, et les fichiers .msapp, ouvrables tels quels (Package). Noms et chemins seulement,
+// jamais de contenu de fichier — le chargement, lui, passe par POST /app et ne lit que ce qu'AppLoader lit déjà.
 namespace PpCanvas.Hosting;
 
 static class Folders
 {
-    public sealed record Folder(string Name, string Path, bool App);
+    // Dossier ordinaire : App et Package faux. Dossier dépaqueté : App. Archive .msapp : App et Package — un fichier,
+    // on n'y descend pas, on l'ouvre.
+    public sealed record Folder(string Name, string Path, bool App, bool Package = false);
 
     // Path null : la liste des racines (les lecteurs, sur Windows). Parent null : on est à une racine.
     public sealed record Listing(string? Path, string? Parent, IReadOnlyList<Folder> Folders);
@@ -36,22 +38,32 @@ static class Folders
     static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
     static readonly StringComparison Comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    // Sous-dossiers triés, les apps d'abord ; les dossiers cachés et ceux qui se dérobent (accès refusé, lien cassé)
-    // sont sautés plutôt que de faire échouer tout le listing
+    // Sous-dossiers et .msapp triés, les ouvrables d'abord ; ce qui est caché et ce qui se dérobe (accès refusé, lien
+    // cassé) sont sautés plutôt que de faire échouer tout le listing
     static IReadOnlyList<Folder> Children(string dir)
     {
-        var folders = new List<Folder>();
-        foreach (var child in Directory.EnumerateDirectories(dir).Order(StringComparer.OrdinalIgnoreCase))
+        var entries = new List<Folder>();
+        foreach (var child in Directory.EnumerateDirectories(dir))
         {
             try
             {
                 var info = new DirectoryInfo(child);
                 if (info.Attributes.HasFlag(FileAttributes.Hidden) || info.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-                folders.Add(new Folder(info.Name, child, IsApp(child)));
+                entries.Add(new Folder(info.Name, child, IsApp(child)));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        return [.. folders.OrderByDescending(f => f.App).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)];
+        foreach (var file in Directory.EnumerateFiles(dir, "*.msapp"))
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                if (info.Attributes.HasFlag(FileAttributes.Hidden) || info.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                entries.Add(new Folder(info.Name, file, App: true, Package: true));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return [.. entries.OrderByDescending(f => f.App).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     // Une app dépaquetée : le dossier que lit AppLoader (Src/*.pa.yaml)

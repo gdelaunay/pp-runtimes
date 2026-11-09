@@ -60,7 +60,9 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         {
             if (Str(r?["Content"]) != "Image" || Str(r?["Name"]) is not { } name || media.Any(m => m.Name == name)) continue;
             var path = Str(r?["Path"])?.Replace('\\', '/').TrimStart('/');
-            var file = Str(r?["ResourceKind"]) == "LocalFile" && path != null ? Entry("/" + path) : null;
+            // suffixe sans barre tête : le chemin relatif tombe sur « msapp/Assets/… » d'un .msapr comme sur
+            // « Assets/… » d'un .msapp, qui n'ont pas de préfixe commun
+            var file = Str(r?["ResourceKind"]) == "LocalFile" && path != null ? Entry(path) : null;
             media.Add(new Media(name, ContentType(path), file == null ? null : Bytes(file)));
         }
         return media;

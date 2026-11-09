@@ -100,6 +100,16 @@ public class FoldersTests
         Assert.Equal(children, [.. children.OrderByDescending(f => f.App).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)]);
     }
 
+    // Les fichiers .msapp sont des entrées ouvrables : app et package vrais, aux côtés des dossiers dépaquetés ;
+    // un package n'est pas un dossier, on n'y descend pas
+    [Fact]
+    public void ListsMsappFiles()
+    {
+        var children = Folders.Read(Path.Combine(Root, "apps")).Folders;
+        Assert.Contains(children, f => f.Name == "Runtime.msapp" && f.App && f.Package);
+        Assert.DoesNotContain(children, f => f.Name == "Runtime" && f.Package);
+    }
+
     // Sans chemin : les racines (les lecteurs sur Windows) ; chemin inconnu : le message qui ira à la page
     [Fact]
     public void RootsAndUnknown()

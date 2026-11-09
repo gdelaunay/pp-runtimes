@@ -66,11 +66,15 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
     {
         var id = _ids.TryGetValue(path, out var known) ? known : NewId();
         var entry = new Entry(id, path, app.App, app.Context with { MediaUrl = name => mediaUrl(id, name) },
-            DateTime.UtcNow, app.App.Layout.Name ?? Path.GetFileName(path));
+            DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path));
         _entries[id] = entry;
         _ids[path] = id;
         return entry;
     }
+
+    // Nom d'affichage : celui de l'archive (Properties.json), sinon le nom du dossier, sans l'extension pour un .msapp
+    static string DisplayName(string path) =>
+        File.Exists(path) ? Path.GetFileNameWithoutExtension(path) : Path.GetFileName(path);
 
     static string NewId() => Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
 }
