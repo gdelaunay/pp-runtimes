@@ -253,10 +253,16 @@ describe('contrôles modernes', () => {
     expect(out).toContain('value="2025-06-15"');
   });
 
-  it('ModernCard : conteneur Fluent', () => {
+  it('ModernCard : conteneur Fluent avec son en-tête et son corps', () => {
     const out = html();
     expect(out).toContain('id="cardModerne"');
     expect(out).toContain('fui-Card');
+    expect(out).toContain('fui-CardHeader');
+    expect(out).toContain('Compteur');
+    expect(out).toContain('Trois dernières');
+    expect(out).toContain('Deux ouvertes');
+    expect(out).toContain('border-radius:12px');
+    expect(out).toContain('box-shadow:var(--shadow8)'); // DropShadow.Regular
   });
 
   it('Switch (FluentV9) : alias de ModernToggle, rendu identique', () => {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
-import { Avatar, Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton } from '@fluentui/react-components';
+import { Avatar, Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton, tokens } from '@fluentui/react-components';
 import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
 import { keystrokes, triggerDelay } from './input';
@@ -604,12 +604,48 @@ export function ModernDatePickerView({ id, name, instance, rows, read, box }: Vi
 }
 
 // ─── ModernCard ───────────────────────────────────────────────────────────────────
+// En-tête et corps viennent des propriétés publiées : `Title` et `Subtitle` dans l'en-tête, `Description` dans le corps.
+// Rien de plus ne se monte : Power Apps ne donne à la carte ni pied dédié (aucune propriété) ni enfants (`nesting` non
+// pris en charge) ; `children` reste rendu, comme dans tout conteneur.
+
+const SHADOWS: Record<string, string> = {
+  None: 'none',
+  Semilight: tokens.shadow2,
+  Light: tokens.shadow4,
+  Regular: tokens.shadow8,
+  Semibold: tokens.shadow16,
+  Bold: tokens.shadow28,
+  ExtraBold: tokens.shadow64,
+};
 
 export function ModernCardView({ id, read, box, children }: ViewProps) {
   const disabled = isDisabled(read);
-  const style: CSSProperties = { ...box };
+  const title = textOf(read('Title'));
+  const subtitle = textOf(read('Subtitle'));
+  const description = textOf(read('Description'));
+  const style: CSSProperties = {
+    ...box,
+    background: cssColor(read('Fill')),
+    borderRadius: num(read('BorderRadius')) ?? 12,
+    boxShadow: SHADOWS[word(read('DropShadow')) ?? 'Regular'],
+    // Ce qui dépasse la boîte publiée est rogné
+    overflow: 'hidden',
+  };
+
   return (
-    <Card id={id} style={style} disabled={disabled}>
+    <Card
+      id={id}
+      style={style}
+      disabled={disabled}
+      orientation={word(read('LayoutDirection')) === 'Horizontal' ? 'horizontal' : 'vertical'}
+    >
+      {(title || subtitle) && (
+        <CardHeader
+          header={<span style={{ color: cssColor(read('TitleColor')), fontSize: num(read('TitleSize')) ?? 16 }}>{title}</span>}
+          description={<span style={{ color: cssColor(read('SubtitleColor')), fontSize: num(read('SubtitleSize')) ?? 14 }}>{subtitle}</span>}
+        />
+      )}
+      {description && <span style={{ color: cssColor(read('DescriptionColor')), fontSize: num(read('DescriptionSize')) ?? 12 }}>{description}</span>}
       {children}
     </Card>
   );

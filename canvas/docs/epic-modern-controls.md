@@ -43,11 +43,10 @@ Mapping direct vers les composants `@fluentui/react-components` déjà importés
 
 - [x] `ModernText` → div stylé (Text, Color, Size, Align, Wrap)
 - [x] `ModernIcon` → rendu d'une icône Fluent par son nom (réutilise `CLASSIC_ICONS`, même mapping que le contrôle classique)
-- [x] `ModernCard` → `Card` (children via le conteneur, disabled en Disabled)
+- [x] `ModernCard` → `Card` (children via le conteneur, `CardHeader` avec `Title` et `Subtitle`, `Description` dans le corps, `Fill`, `BorderRadius`, `DropShadow`, `LayoutDirection`, disabled en Disabled)
 - [x] `ModernSpinner` → `Spinner` (label)
 - [x] `ModernProgressBar` → `ProgressBar` (value, min, max → ratio 0..1)
 - [x] `ModernBadge` → `Badge` (text)
-- [ ] `ModernCard` → `Card` (children via le conteneur, header, footer)
 
 ---
 

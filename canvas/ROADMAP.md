@@ -30,14 +30,14 @@ Le front ne fait que projeter l'état du moteur : rien d'évalué, pas de catalo
 Le moteur tient déjà l'état et le publie ; le front ne rend encore que six contrôles et la sous-fenêtre. Dans l'ordre :
 
 - **Clavier et accessible** : `TabIndex`, `AccessibleLabel`, `Live` et `Role` sont publiés sans usage — tabulation, raccourcis, ordre de focus et nom accessible à câbler.
-- **Layouts composés** : GroupContainer (auto-layout horizontal/vertical/stack/grid, `autoLayoutInputs`/`gridLayoutInputs` du catalogue), Gallery (hauteur variable), Form/DataCard (colonnes, FluidGrid), DataTable. Le rendu d'une galerie emporte l'interaction qui l'accompagne : sélection de ligne, `viewport` au défilement, remise en haut au rechargement ([protocole](docs/protocol.md)). Relevés dans Studio au fur et à mesure.
-- **Contrôles modernes** : registre Fluent v9 ; `TriggerOutput` (règles de saisie), curseurs relevés (`not-allowed` en `Disabled`) ; thème de l'app monté dans son propre `FluentProvider`.
+- **Layouts composés** : GroupContainer (auto-layout horizontal/vertical/stack/grid, `autoLayoutInputs`/`gridLayoutInputs` du catalogue), Gallery (hauteur variable), Form/DataCard (colonnes, FluidGrid), DataTable et sa grille moderne (`ModernDataGrid`, `ModernDataGridColumn`). Le rendu d'une galerie emporte l'interaction qui l'accompagne : sélection de ligne, `viewport` au défilement, remise en haut au rechargement ([protocole](docs/protocol.md)). Relevés dans Studio au fur et à mesure.
+- **Contrôles modernes** : thème de l'app monté dans son propre `FluentProvider` (champ `theme` à poser au protocole).
 - **Classiques restants** : rendre chaque contrôle, relever son look contre le player, CSS au plus près des mesures ; table complète des 180 icônes (27 ont un équivalent Fluent, les autres s'affichent par leur nom).
 - **Intégration** : le front servi par le runtime de dev (commande `preview`).
 
 Contrôles classiques à rendre (`family: Classic` de `reference/controls.json`, liste indicative à ajuster selon les apps visées) : Classic/DropDown, Classic/CheckBox, Classic/Radio, Classic/Toggle, Classic/Slider, Classic/DatePicker, Classic/ComboBox, Image, Circle, Arrow, HtmlViewer, Timer, Rating, Gallery, Form/FormViewer (+ DataCard/TypedDataCard, FluidGrid), DataTable (+ DataTableColumn), DataGrid, ListBox, Lookup, GroupContainer, Attachments, AddMedia.
 
-Écartés pour l'instant : Camera, Barcode, BarcodeScanner, Microphone, Audio, Video, Classic/StreamVideo, PowerBI, PDFViewer, FormsPro, Export, Import, charts (BarChart, LineChart, PieChart, Legend), formes (Triangle, Pentagon, Hexagon, Octagon, Star, PartialCircle), PenInput, RichTextEditor, SpeechControl, SalesNavigatorAccount, SalesNavigatorLead, EntityForm.
+Écartés pour l'instant : Camera, Barcode, BarcodeScanner, Microphone, Audio, Video, Classic/StreamVideo, PowerBI, PDFViewer, FormsPro, Export, Import, charts (BarChart, LineChart, PieChart, Legend), formes (Triangle, Pentagon, Hexagon, Octagon, Star, PartialCircle), PenInput, RichTextEditor, SpeechControl, SalesNavigatorAccount, SalesNavigatorLead, EntityForm ; et les modernes de même nature, hors données (ModernAttachments, Geolocation, DataWedgeScanner, IoTDeviceManager, NativePdfViewer, NativePenInput, PowerVirtualAgentsChat, StreamVideo).
 
 ## Distribution
 

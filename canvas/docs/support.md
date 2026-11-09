@@ -239,8 +239,8 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` | |
 | `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | |
 | `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | |
-| `ModernCard` | conteneur (`children`), `DisplayMode` | |
-| `ModernLink` | `Text`, `URL`, `Type` (Default/Subtle), `DisplayMode` | | |
+| `ModernCard` | `Title` et `Subtitle` dans son `CardHeader`, `Description` dans le corps (couleurs et tailles de chacun), `Fill`, `BorderRadius`, `DropShadow`, `LayoutDirection` ; conteneur (`children`), `DisplayMode` | `Image` et `HeaderImage` non rendus (comme partout) |
+| `ModernLink` | `Text`, `URL`, `Type` (Default/Subtle), `DisplayMode` | |
 | `ModernInformationButton` | `Content` (tooltip), `DisplayMode` ; clic → `select` | pas de composant Fluent dédié, bouton subtil circulaire |
 | `ModernAvatar` | `Name`, `Image`, `Appearance`, `Shape`, `Tooltip`, `DisplayMode` ; clic → `select` | |
 
