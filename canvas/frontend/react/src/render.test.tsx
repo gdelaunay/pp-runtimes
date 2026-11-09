@@ -258,4 +258,28 @@ describe('contrôles modernes', () => {
     expect(out).toContain('id="cardModerne"');
     expect(out).toContain('fui-Card');
   });
+
+  it('Switch (FluentV9) : alias de ModernToggle, rendu identique', () => {
+    const out = html();
+    expect(out).toContain('id="swFamille"');
+    expect(out).toContain('Actif');
+  });
+
+  it('Header : titre affiché', () => {
+    const out = html();
+    expect(out).toContain('id="hdrApp"');
+    expect(out).toContain('Mon App');
+  });
+
+  it('InteractiveText : lien cliquable', () => {
+    const out = html();
+    expect(out).toContain('Cliquez ici');
+    expect(out).toContain('cursor:pointer');
+  });
+
+  it('SpinButton : valeur numérique', () => {
+    const out = html();
+    expect(out).toContain('id="spnFamille"');
+    expect(out).toContain('value="5"');
+  });
 });

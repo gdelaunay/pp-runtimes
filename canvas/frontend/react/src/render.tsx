@@ -1,6 +1,9 @@
 import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { ButtonView, IconView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';
 import {
+  BreadcrumbView,
+  HeaderView,
+  InteractiveTextView,
   ModernBadgeView,
   ModernButtonView,
   ModernCardView,
@@ -19,6 +22,8 @@ import {
   ModernTextView,
   ModernTextInputView,
   ModernToggleView,
+  SpinButtonView,
+  ToolbarView,
 } from './modern';
 import { cellKey, targetKey } from './keys';
 import type { ScreenElement } from './protocol';
@@ -51,6 +56,12 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   ModernNumberInput: ModernNumberInputView,
   ModernDatePicker: ModernDatePickerView,
   ModernCard: ModernCardView,
+  Switch: ModernToggleView,
+  Header: HeaderView,
+  InteractiveText: InteractiveTextView,
+  Breadcrumb: BreadcrumbView,
+  Toolbar: ToolbarView,
+  SpinButton: SpinButtonView,
 };
 
 const NO_ROWS: string[] = [];

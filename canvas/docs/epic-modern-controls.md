@@ -62,12 +62,12 @@ Mapping direct vers les composants `@fluentui/react-components` déjà importés
 
 ## 6. Divers et conteneurs
 
-- [ ] `Switch` (FluentV9 family) → alias ou variante de `ModernToggle`
-- [ ] `Header` → `Text` heading / `Title3`
-- [ ] `Breadcrumb` → `Breadcrumb`
-- [ ] `Toolbar` → `Toolbar` + `ToolbarButton` (conteneur avec enfants)
-- [ ] `InteractiveText` → `span` avec `onClick` → `client.select` (hyperlien inline)
-- [ ] `SpinButton` → `SpinButton` (min, max, value, onChange)
+- [x] `Switch` (FluentV9 family) → alias de `ModernToggleView` dans le REGISTRY
+- [x] `Header` → div flex avec titre, nom utilisateur
+- [x] `Breadcrumb` → `Breadcrumb` + `BreadcrumbButton` (Items, pick)
+- [x] `Toolbar` → conteneur `role="toolbar"` avec `children`
+- [x] `InteractiveText` → texte cliquable souligné, `client.select`
+- [x] `SpinButton` → `SpinButton` (value, min, max, step, onChange → `input` + `change`)
 
 ---
 

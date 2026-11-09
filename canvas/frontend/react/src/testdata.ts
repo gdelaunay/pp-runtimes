@@ -29,12 +29,16 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'numModerne', control: 'ModernNumberInput', parent: 'Accueil', component: null },
   { name: 'dateModerne', control: 'ModernDatePicker', parent: 'Accueil', component: null },
   { name: 'cardModerne', control: 'ModernCard', parent: 'Accueil', component: null },
+  { name: 'swFamille', control: 'Switch', parent: 'Accueil', component: null },
+  { name: 'hdrApp', control: 'Header', parent: 'Accueil', component: null },
+  { name: 'lnkInteractif', control: 'InteractiveText', parent: 'Accueil', component: null },
+  { name: 'spnFamille', control: 'SpinButton', parent: 'Accueil', component: null },
 ];
 
 // Deux contrôles de ce lot ne sont pas sur l'écran Accueil de la fixture (`galItems` vit sur Galeries) :
 // ils servent à tester `Visible` faux et l'emprise d'un type non rendu. Le garde-fou de `live.test.tsx`
 // les exclut de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -193,6 +197,24 @@ export const PROPS: Record<string, unknown> = {
   'dateModerne.Visible': true,
   ...geometry('cardModerne', 20, 1200, 300, 120),
   'cardModerne.Visible': true,
+  ...geometry('swFamille', 340, 1200, 200, 42),
+  'swFamille.Checked': false,
+  'swFamille.Label': 'Actif',
+  'swFamille.DisplayMode': 'Edit',
+  'swFamille.Visible': true,
+  ...geometry('hdrApp', 0, 0, 640, 48),
+  'hdrApp.Title': 'Mon App',
+  'hdrApp.Visible': true,
+  ...geometry('lnkInteractif', 340, 1260, 200, 30),
+  'lnkInteractif.Text': 'Cliquez ici',
+  'lnkInteractif.Visible': true,
+  ...geometry('spnFamille', 340, 1300, 120, 32),
+  'spnFamille.Value': 5,
+  'spnFamille.Min': 0,
+  'spnFamille.Max': 10,
+  'spnFamille.Step': 1,
+  'spnFamille.DisplayMode': 'Edit',
+  'spnFamille.Visible': true,
 };
 
 export const START: Batch = {

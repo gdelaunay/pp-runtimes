@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
-import { Badge, Button, Card, Checkbox, Combobox, Dropdown, Input, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea } from '@fluentui/react-components';
+import { Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, Checkbox, Combobox, Dropdown, Input, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton } from '@fluentui/react-components';
 import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
 import { keystrokes, triggerDelay } from './input';
@@ -612,5 +612,130 @@ export function ModernCardView({ id, read, box, children }: ViewProps) {
     <Card id={id} style={style} disabled={disabled}>
       {children}
     </Card>
+  );
+}
+
+// ─── Switch (FluentV9) ───────────────────────────────────────────────────────────
+// Mêmes propriétés que ModernToggle (Checked, Label, LabelPosition, DisplayMode).
+// Enregistré dans REGISTRY comme alias de ModernToggleView.
+
+// ─── Header (FluentV9) ───────────────────────────────────────────────────────────
+
+export function HeaderView({ id, read, box }: ViewProps) {
+  const title = textOf(read('Title'));
+  const userName = textOf(read('UserName'));
+  const userEmail = textOf(read('UserEmail'));
+  const fontColor = cssColor(read('FontColor'));
+  const style: CSSProperties = {
+    ...box,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '0 16px',
+    background: cssColor(read('Fill')) ?? '#2564b0',
+    color: fontColor ?? '#ffffff',
+    fontFamily: word(read('Font')),
+    fontSize: num(read('TitleFontSize')) ?? 18,
+  };
+  return (
+    <div id={id} style={style}>
+      <span>{title}</span>
+      {(userName || userEmail) && <span style={{ fontSize: 14 }}>{userName || userEmail}</span>}
+    </div>
+  );
+}
+
+// ─── InteractiveText (FluentV9) ──────────────────────────────────────────────────
+
+export function InteractiveTextView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const text = textOf(read('Text'));
+  const underline = bool(read('FontUnderline')) ?? true;
+  const style: CSSProperties = {
+    ...box,
+    color: cssColor(read('FontColor')) ?? '#0078d4',
+    textDecoration: underline ? 'underline' : undefined,
+    cursor: disabled ? 'default' : 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    whiteSpace: bool(read('Wrap')) ?? false ? 'normal' : 'nowrap',
+    overflow: 'hidden',
+  };
+  return <div id={id} style={style} onClick={() => !disabled && client.select(id)}>{text}</div>;
+}
+
+// ─── Breadcrumb (FluentV9) ───────────────────────────────────────────────────────
+
+export function BreadcrumbView({ id, read, box }: ViewProps) {
+  const { store, client } = useRuntime();
+  const items = read('Items');
+  const rowIds = store.rowsOf(id) ?? [];
+  const selectedIds = store.selectedOf(id) ?? [];
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const style: CSSProperties = { ...box, display: 'flex', alignItems: 'center' };
+
+  const table = Array.isArray(items) ? items : [];
+
+  const onClick = (idx: number) => {
+    if (disabled) return;
+    client.pick(id, [rowIds[idx]!]);
+  };
+
+  return (
+    <nav id={id} aria-label="Breadcrumb">
+      <Breadcrumb>
+        {rowIds.map((rid, i) => (
+          <BreadcrumbItem key={rid}>
+            {i > 0 && <BreadcrumbDivider />}
+            <BreadcrumbButton
+              onClick={() => onClick(i)}
+              disabled={disabled || (selectedIds.length > 0 && selectedIds.includes(rid))}
+            >
+              {itemText(table[i])}
+            </BreadcrumbButton>
+          </BreadcrumbItem>
+        ))}
+      </Breadcrumb>
+    </nav>
+  );
+}
+
+// ─── Toolbar (FluentV9) ──────────────────────────────────────────────────────────
+
+export function ToolbarView({ id, read, box, children }: ViewProps) {
+  const style: CSSProperties = { ...box, display: 'flex' };
+  return <div id={id} role="toolbar" style={style}>{children}</div>;
+}
+
+// ─── SpinButton (FluentV9) ───────────────────────────────────────────────────────
+
+export function SpinButtonView({ id, name, instance, rows, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const key = cellKey({ instance, control: name, property: 'Value', rows });
+  const value = num(read('Value')) ?? 0;
+  const min = num(read('Min')) ?? 0;
+  const max = num(read('Max')) ?? 100;
+  const step = num(read('Step')) ?? 1;
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const style: CSSProperties = { ...box, ...modernFieldCursor(read) };
+
+  const onChange = (_: unknown, data: { value?: number | null }) => {
+    if (disabled || data.value == null) return;
+    client.input(key, data.value);
+    client.change(id);
+  };
+
+  return (
+    <SpinButton
+      id={id}
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      disabled={disabled}
+      style={style}
+      onChange={onChange}
+    />
   );
 }
