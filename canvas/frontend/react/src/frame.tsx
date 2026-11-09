@@ -28,7 +28,7 @@ const DEVICES: { label: string; size: Size; icon: typeof Phone20Regular }[] = [
  * La taille part de celle de conception : à monter avec une clé sur ces dimensions. Sans conception (aucune app
  * branchée), la boîte existe quand même, vide et réglable — la barre d'outils est la seule, toujours active.
  */
-export function AppFrame({ layout: design, explorer, children }: { layout?: Layout | null; explorer?: ReactNode; children: ReactNode }) {
+export function AppFrame({ layout: design, explorer, dropping, children }: { layout?: Layout | null; explorer?: ReactNode; dropping?: boolean; children: ReactNode }) {
   const responsive = design?.mode === 'Responsive';
   const { client } = useRuntime();
   const [frame, setFrame] = useState<Size>(() => design ?? BLANK);
@@ -175,6 +175,13 @@ export function AppFrame({ layout: design, explorer, children }: { layout?: Layo
       {/* Panneau d'exploration à gauche, du même style que les réglages à droite : il se pose sur la scène, le
           cadre reste visible et vivant dessous */}
       {explorer && <div className="explorerpanel">{explorer}</div>}
+      {/* Le dépôt se pose en bas à gauche, carte courte : lâcher ici poste les octets au moteur (host.tsx) */}
+      {dropping && (
+        <div className="droppanel" role="presentation">
+          <Text weight="semibold" size={400}>Déposez pour ouvrir</Text>
+          <Text size={200} className="hint">Un fichier .msapp ; le moteur le lit et la page le branche.</Text>
+        </div>
+      )}
       <div className="boxwrap" ref={wrap}>
         {/* Empreinte à l'écran = taille physique ; la boîte garde sa taille virtuelle et est descendue au ratio */}
         <div className="phys" style={{ width: phys.width, height: phys.height }}>

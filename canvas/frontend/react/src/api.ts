@@ -36,6 +36,8 @@ export class HostUnreachable extends HostError {}
 export interface Api {
   apps(): Promise<AppInfo[]>;
   open(path: string): Promise<AppInfo>;
+  /** .msapp déposé : octets bruts au moteur, nom dans X-File-Name. */
+  upload(file: File): Promise<AppInfo>;
   reload(id: string): Promise<AppInfo>;
   close(id: string): Promise<void>;
   browse(path?: string | null): Promise<Listing>;
@@ -60,6 +62,12 @@ export function createApi(impl: typeof fetch = fetch): Api {
   return {
     apps: () => call<AppInfo[]>('/app'),
     open: (path) => call<AppInfo>('/app', { method: 'POST', ...json, body: JSON.stringify({ path }) }),
+    upload: (file) =>
+      call<AppInfo>('/app/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+        body: file,
+      }),
     reload: (id) => call<AppInfo>(`/app/${encodeURIComponent(id)}/reload`, { method: 'POST' }),
     close: (id) => call<void>(`/app/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     browse: (path) => call<Listing>(path ? `/fs?path=${encodeURIComponent(path)}` : '/fs'),

@@ -54,8 +54,12 @@ function host(list: unknown[]): { api: Api; calls: string[] } {
   const calls: string[] = [];
   const api = createApi((async (url: string) => {
     calls.push(String(url));
-    // les miettes du panneau attendent un listing, pas la liste d'apps
-    const body = String(url).startsWith('/fs') ? { path: null, parent: null, folders: [] } : list;
+    // les miettes du panneau attendent un listing ; un dépôt poste les octets et reçoit l'app ouverte
+    const body = String(url).startsWith('/fs')
+      ? { path: null, parent: null, folders: [] }
+      : String(url) === '/app/upload'
+        ? { id: 'up1', name: 'Deposee', path: 'temp/Deposee.msapp', loaded: '' }
+        : list;
     return { ok: true, status: 200, statusText: '', text: async () => JSON.stringify(body) } as unknown as Response;
   }) as unknown as typeof fetch);
   return { api, calls };
@@ -108,5 +112,33 @@ describe('host', () => {
     change?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await until('panneau refermé', () => root.querySelector('.explorerpanel') === null);
     expect(calls).toEqual(['/app', '/fs']);
+  });
+
+  // Le survol d'un fichier fait apparaître la carte de dépôt ; le lâcher poste les octets et branche l'app
+  it('déposer un .msapp ouvre la page dessus', async () => {
+    const { api, calls } = host([]);
+    const root = await mount(api);
+    // attendre que le montage ait eu lieu et que les écouteurs de dépôt soient en place
+    await until('hôte prêt', () => calls.length > 0);
+    const drag = (type: string, files: { name: string }[] = []) => {
+      const event = new Event(type);
+      Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files } });
+      window.dispatchEvent(event);
+    };
+    drag('dragenter');
+    await until('carte de dépôt', () => root.querySelector('.droppanel') !== null);
+    drag('dragleave');
+    await until('carte refermée', () => root.querySelector('.droppanel') === null);
+
+    // hors cible : un dépôt sans .msapp se dit, ne branche rien
+    drag('dragenter');
+    drag('drop', [{ name: 'note.txt' }]);
+    await until('refus', () => root.textContent?.includes('.msapp est attendu') ?? false);
+    expect(FakeSocket.urls).toEqual([]);
+
+    drag('dragenter');
+    drag('drop', [{ name: 'Deposee.msapp' }]);
+    await until('app déposée branchée', () => FakeSocket.urls.length > 0);
+    expect(FakeSocket.urls).toEqual(['ws://test/ws/up1']);
   });
 });

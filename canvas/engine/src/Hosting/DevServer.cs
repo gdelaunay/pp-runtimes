@@ -34,6 +34,7 @@ static class DevServer
         // Accueil de la page : les apps ouvertes, l'ouverture d'un chemin, le rechargement, et les dossiers du disque
         web.MapGet("/app", () => Json(List(registry)));
         web.MapPost("/app", async Task<IResult> (HttpContext http) => await OpenAsync(http, registry));
+        web.MapPost("/app/upload", async Task<IResult> (HttpContext http) => await UploadAsync(http, registry));
         web.MapPost("/app/{id}/reload", async Task<IResult> (HttpContext http, string id) => await ReloadAsync(http, registry, id));
         web.MapDelete("/app/{id}", (string id) => registry.Close(id) ? Results.NoContent() : Results.NotFound());
         web.MapGet("/fs", (HttpContext http) => Browse(http));
@@ -107,6 +108,23 @@ static class DevServer
         if (await Body(http) is not { } body || string.IsNullOrWhiteSpace(body)) return Fail("path : le chemin d'une app est attendu");
         try { return Json(Describe(await registry.OpenAsync(body))); }
         catch (Exception e) when (LoadFailure(e)) { return Fail(e.Message); }
+    }
+
+    // POST /app/upload : .msapp en octets bruts, nom dans X-File-Name (encodé). L'archive est posée dans le cache
+    // d'empreinte (Upload) puis chargée comme n'importe quel chemin : redéposer le même fichier = la même app.
+    static async Task<IResult> UploadAsync(HttpContext http, AppRegistry registry)
+    {
+        var name = Uri.UnescapeDataString(http.Request.Headers["X-File-Name"].ToString());
+        if (!name.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase)) return Fail("X-File-Name : un fichier .msapp est attendu");
+        if (http.Request.ContentLength is null or > Upload.MaxBytes)
+            return Results.Json(new JsonObject { ["error"] = $"fichier trop lourd ou taille inconnue (max {Upload.MaxBytes / 1024 / 1024} Mo)" }, statusCode: 413);
+        try
+        {
+            using var bytes = new MemoryStream();
+            await http.Request.Body.CopyToAsync(bytes);
+            return Json(Describe(await registry.OpenAsync(Upload.Stage(bytes.ToArray(), name))));
+        }
+        catch (Exception e) when (LoadFailure(e) || e is OutOfMemoryException) { return Fail(e.Message); }
     }
 
     // POST /app/<id>/reload : relit le disque, même id ; les onglets ouverts gardent leur état jusqu'à reconnexion

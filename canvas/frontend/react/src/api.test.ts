@@ -28,6 +28,22 @@ describe('api', () => {
     expect(JSON.parse(String(init?.body))).toEqual({ path: 'C:/Dev/MonApp' });
   });
 
+  // .msapp déposé : octets bruts au corps, nom encodé dans X-File-Name (le moteur ne reçoit aucun chemin)
+  it('poste les octets d un depot', async () => {
+    const seen: { url: string; init?: RequestInit }[] = [];
+    const api = apiOf(async (url, init) => {
+      seen.push({ url, init });
+      return response(200, { id: 'u1', name: 'Deposee', path: '/tmp/x/Deposee.msapp', loaded: '' });
+    });
+    const file = new File(['..'], 'Déposee.msapp');
+    const app = await api.upload(file);
+    expect(app.id).toBe('u1');
+    expect(seen[0]!.url).toBe('/app/upload');
+    expect(seen[0]!.init?.method).toBe('POST');
+    expect((seen[0]!.init?.headers as Record<string, string>)['X-File-Name']).toBe(encodeURIComponent('Déposee.msapp'));
+    expect(seen[0]!.init?.body).toBe(file);
+  });
+
   // L'id tient sa place dans l'URL, encodé : c'est lui qui sépare les apps sur /ws et /media
   it('les URL portent l id et le chemin', async () => {
     const urls: string[] = [];

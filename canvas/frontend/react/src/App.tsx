@@ -34,7 +34,8 @@ export interface HostActions {
   change: () => void;
 }
 
-export function App({ host, explorer }: { host?: HostActions; explorer?: ReactNode } = {}) {
+/** `dropping` : un fichier est traîné sur la page, le panneau de dépôt se pose en bas à gauche. */
+export function App({ host, explorer, dropping }: { host?: HostActions; explorer?: ReactNode; dropping?: boolean } = {}) {
   const connected = useStatus((s) => s.connected);
   const screen = useStatus((s) => s.screen?.name);
   const busy = useStatus((s) => s.busy);
@@ -115,6 +116,7 @@ export function App({ host, explorer }: { host?: HostActions; explorer?: ReactNo
             key={layout ? `${layout.width}x${layout.height}` : 'blank'}
             layout={layout}
             explorer={explorer}
+            dropping={dropping}
           >
             {layout ? (
               /* Les tokens de l'app (survol, anneau de focus, fonds) suivent son thème, pas celui du chrome */
