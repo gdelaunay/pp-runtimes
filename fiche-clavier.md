@@ -147,3 +147,37 @@ Un fichier `rapport-clavier.md`, avec :
 5. **Non établi** : la liste des questions sans réponse, avec la raison (droits, contrôle absent, comportement non reproductible). Ne pas combler par une supposition.
 
 Règles : une réponse = une mesure. Pas d'extrapolation d'un contrôle à l'autre (« les autres modernes font pareil » ne vaut pas). Ne pas citer la documentation Microsoft comme preuve. Si un comportement dépend d'un réglage de l'app (thèmes modernes, taille d'écran, mode téléphone), l'écrire dans le verdict.
+
+## Suite du relevé (nouvelle session)
+
+État : [rapport-clavier.md](rapport-clavier.md) contient tous les verdicts (Player). Il reste les points de sa section « Non établi ». App de relevé : « Releve clavier » (`0bff9c7a-2742-4376-9bbe-37f2cd75a42b`), solution `PpTestPush`, environnement « Développement », écrans 1 à 9 déjà construits, boutons de navigation `< Sn` / `Sn >` en bas de chaque écran. Méthode de construction par collage YAML et ses pièges : mémoire `studio-yaml-paste`.
+
+**Contrainte d'outillage** : l'app tourne dans une iframe d'une autre origine (`runtime-app.powerplatform.com`) ; l'outil JS de Chrome ne l'atteint pas. Les relevés DOM se font par l'utilisateur dans la console du player : F12, onglet Console, sélecteur de contexte en haut à gauche (« top ») sur l'iframe de l'app. Les scripts doivent utiliser `console.log` (pas `copy`, qui affiche `undefined`). Les écouteurs disparaissent au rechargement.
+
+**1. Traceur de focus** (A9, G, vérifications) : à coller une fois, puis tabuler ; une ligne par élément focusé (`control` donne le nom du contrôle).
+```js
+document.addEventListener('focusin', e => { const t=e.target, cs=getComputedStyle(t); console.log(JSON.stringify({tag:t.tagName,control:t.getAttribute('appmagic-control'),tabindex:t.getAttribute('tabindex'),role:t.getAttribute('role'),disabled:t.disabled,aria:[...t.attributes].filter(a=>a.name.startsWith('aria-')).map(a=>a.name+'='+a.value),outline:cs.outline,boxShadow:cs.boxShadow,html:t.outerHTML.slice(0,250)})) }, true)
+```
+- **A9** (`btnDis` / `btnView`) : sur `Screen2`, tabuler de `btn5` à `btnBig` ; la ligne qui s'intercale entre les deux indique le bouton focusable. En parallèle : `console.log([...document.querySelectorAll('button')].map(b=>b.textContent.trim()+':'+b.disabled+':'+b.getAttribute('aria-disabled')+':'+b.getAttribute('tabindex')).join(' | '))`.
+
+**2. Nœud de l'anneau de focus** (F2 pour `Classic/TextInput` et bouton au défaut) : coller, puis dans les 8 s cliquer dans l'app et tabuler sur le contrôle voulu (`txtFocus`, `btnFocus`, `btnFin`, `btnZero`, `btnBord` sur `Screen5`) ; répéter pour chaque contrôle.
+```js
+setTimeout(()=>console.log('RING',JSON.stringify([...document.querySelectorAll('.appmagic-borderfill-container')].map(x=>{const c=getComputedStyle(x),r=x.getBoundingClientRect();return {border:c.border,outline:c.outline,shadow:c.boxShadow,x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)}}))),8000)
+```
+Comparer avec la même requête sans focus (existence de la surcouche hors focus).
+
+**3. `lang` avec `ContentLanguage`** (H1) : dans Studio, mettre `ContentLanguage="en-US"` sur un contrôle et sur l'écran, publier, actualiser le player, puis :
+```js
+console.log(JSON.stringify({htmlLang:document.documentElement.lang,lang:[...document.querySelectorAll('[lang]')].map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,40),lang:e.getAttribute('lang')}))}))
+```
+
+**4. Nom accessible calculé** (D2) : dans DevTools, onglet Éléments, sélectionner l'`<input>` de `txtLib` (`Screen4`), panneau Accessibilité, relever « Name » et sa source ; idem `txtVide` (`AccessibleLabel=""`, `HintText="vide"`), `mbtn` (`Screen6`, « Nom accessible » contre « Bouton visible »), `btnChanger`. Noter aussi si le `title` entre dans le nom.
+
+**5. Position de l'instance de composant dans le DOM** (B5) : sur `Screen9` :
+```js
+console.log([...document.querySelectorAll('[appmagic-control]')].map(e=>e.getAttribute('appmagic-control')).join(' > '))
+```
+
+**6. Rendu de valeurs limites** (A8) : dans Studio, mettre `TabIndex` à `99999` sur `btnBig` et à `-7` sur `btnNeg` (Écran 2), publier, actualiser, tabuler avec Entrée à chaque arrêt et lire `lblTrace` (ou utiliser le traceur 1 : `tabindex` relevé).
+
+**7. Non faisables par touches ou à reprendre ailleurs** : H2 (raccourcis réservés du player : Échap, F5, `Ctrl +/-`) à tester à la main ; E5 `ModernText` (ajouter le contrôle dans l'app puis lister ses propriétés dans Studio) ; C3 (moyen d'imposer l'ordre de focus d'un moderne : essayer un conteneur, `SetFocus`) ; écarts Studio ↔ player (rejouer les suites de tabulation en aperçu Studio, `F5`).
