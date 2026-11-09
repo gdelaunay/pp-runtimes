@@ -205,18 +205,27 @@ textarea {
   box-shadow: var(--shadow2Medium);
 }
 
-/* Carte de dépôt : panneau court en bas à gauche, liseré pointillé de marque comme une cible de lâcher. */
+/* Voile léger pendant le dépôt : toute la scène se grise, rien d'autre ne bouge. */
+.dropscrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+/* Carte de dépôt : la centrée de la scène, exactement le style des autres panneaux. */
 .droppanel {
   position: absolute;
-  left: var(--spacingHorizontalM);
-  bottom: var(--spacingVerticalM);
-  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: var(--spacingVerticalXXS);
-  width: min(22rem, calc(100vw - 4rem));
-  padding: var(--spacingVerticalM) var(--spacingHorizontalL);
-  border: 2px dashed var(--colorBrandStroke1);
+  align-items: center;
+  gap: var(--spacingVerticalS);
+  padding: var(--spacingVerticalXL) var(--spacingHorizontalXXL);
+  border: 2px dashed var(--colorNeutralStroke2);
   border-radius: var(--borderRadiusMedium);
   background: var(--colorNeutralBackground1);
   box-shadow: var(--shadow2Medium);

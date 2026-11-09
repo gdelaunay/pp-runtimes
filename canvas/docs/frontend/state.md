@@ -7,7 +7,7 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 | Fichier | Rôle |
 |---|---|
 | `src/api.ts` | l'HTTP de l'hôte : ouvrir une app, lister celles qui sont ouvertes, explorer les dossiers ; `HostError` porte le message du moteur |
-| `src/host.tsx` | `Host` : l'app branchée (ou la vue app vide), le couple `Store`/`Client` qui va avec, le rechargement, le panneau d'exploration, et l'écoute du dépôt d'un `.msapp` (carte de dépôt en bas à gauche, `POST /app/upload`) |
+| `src/host.tsx` | `Host` : l'app branchée (ou la vue app vide), le couple `Store`/`Client` qui va avec, le rechargement, le panneau d'exploration, et l'écoute du dépôt d'un `.msapp` ou `.zip` (scène voilée, carte centrée au style des panneaux, `POST /app/upload`) |
 | `src/explorer.tsx` | le panneau d'exploration : liste des dossiers et fichiers `.msapp` du moteur (GET /fs) niveau par niveau, miettes cliquables, dernier dossier visité en localStorage ; les ouvrables portent un bouton Ouvrir, un clic sur un `.msapp` ouvre sans descendre |
 | `src/protocol.ts` | types des messages : `Batch` (descendant), `EventFields` / `Event` (montant), `Layout`, `ScreenTree`, `Value` |
 | `src/keys.ts` | clés de cellule et cibles d'événement : formatage et lecture |

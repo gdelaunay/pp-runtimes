@@ -175,12 +175,16 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
       {/* Panneau d'exploration à gauche, du même style que les réglages à droite : il se pose sur la scène, le
           cadre reste visible et vivant dessous */}
       {explorer && <div className="explorerpanel">{explorer}</div>}
-      {/* Le dépôt se pose en bas à gauche, carte courte : lâcher ici poste les octets au moteur (host.tsx) */}
+      {/* Le dépôt voilé la scène et pose sa carte au centre, au style des autres panneaux : lâcher ici poste les
+          octets au moteur (host.tsx) */}
       {dropping && (
-        <div className="droppanel" role="presentation">
-          <Text weight="semibold" size={400}>Déposez pour ouvrir</Text>
-          <Text size={200} className="hint">Un .msapp ou un .zip d’export ; le moteur lit l’un et l’autre, la page branche.</Text>
-        </div>
+        <>
+          <div className="dropscrim" />
+          <div className="droppanel" role="presentation">
+            <Text weight="semibold" size={400}>Déposez pour ouvrir</Text>
+            <Text size={200} className="hint">Déposer le fichier d’export de Studio : .msapp ou .zip.</Text>
+          </div>
+        </>
       )}
       <div className="boxwrap" ref={wrap}>
         {/* Empreinte à l'écran = taille physique ; la boîte garde sa taille virtuelle et est descendue au ratio */}

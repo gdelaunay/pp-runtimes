@@ -127,7 +127,7 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
       setDropping(false);
       const file = Array.from(transfer?.files ?? []).find((each) => /\.(msapp|zip)$/i.test(each.name));
       if (!file) {
-        setNotice('déposer un .msapp ou un .zip d’export');
+        setNotice('Déposer un .msapp ou un .zip d’export');
         return;
       }
       void (async () => {
