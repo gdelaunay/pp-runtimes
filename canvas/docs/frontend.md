@@ -16,7 +16,7 @@ WebSocket /ws/<id> ─▶ Client.onmessage ─▶ Store.apply(lot)
 vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change / resize ──▶ WebSocket
 ```
 
-L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) : sans app, la page affiche l'accueil.
+L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) : sans app, la vue app s'affiche vide ; l'accueil s'ouvre par « Changer d'app ».
 
 ## Modules
 
@@ -28,7 +28,7 @@ L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) :
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `theme.ts` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
-Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la seule ouverte, sinon l'accueil), puis crée un `Store` et un `Client` branchés sur `/ws/<id>` et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome). `VITE_WS_URL` surcharge explicitement la base du WebSocket.
+Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la seule ouverte, sinon vue app vide), puis crée un `Store` et un `Client` branchés sur `/ws/<id>` et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome). `VITE_WS_URL` surcharge explicitement la base du WebSocket.
 
 ## Dépendances entre modules
 

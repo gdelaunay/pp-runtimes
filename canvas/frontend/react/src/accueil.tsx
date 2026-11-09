@@ -1,5 +1,6 @@
-// Accueil de la page : aucune app n'est branchée, il en faut une. Le navigateur ne pouvant pas donner un chemin de
-// système de fichiers, on le colle dans le champ, on le choisit dans l'explorateur du moteur (`explorer.tsx`), ou on
+// Sélecteur d'app, posé dans la scène sous la barre (« Changer d'app ») : une app y est ouverte par son chemin.
+// Le navigateur ne pouvant pas donner un chemin de système de fichiers, on le colle dans le champ, on le choisit
+// dans l'explorateur du moteur (`explorer.tsx`), ou on
 // reprend une app déjà ouverte / récemment ouverte. Le chargement lui-même est au moteur : POST /app.
 import {
   Button,
@@ -11,14 +12,13 @@ import {
   FluentProvider,
   Input,
   Label,
-  MessageBar,
-  MessageBarBody,
   Spinner,
   Text,
 } from '@fluentui/react-components';
 import { Delete20Regular, FolderOpen20Regular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import type { Api, AppInfo } from './api';
+import { ErrorBar } from './errorbar';
 import { Explorer } from './explorer';
 import { useTheme } from './theme';
 
@@ -83,13 +83,7 @@ export function Accueil({
   return (
     <FluentProvider theme={theme}>
       <div className="accueil">
-        {notice && (
-          <MessageBar intent="error">
-            <MessageBarBody className="error" title={notice}>
-              {notice}
-            </MessageBarBody>
-          </MessageBar>
-        )}
+        {notice && <ErrorBar message={notice} />}
         <Card className="picker">
           <CardHeader header={<Text weight="semibold" size={400}>Ouvrir une app</Text>} />
           <p className="hint">
@@ -118,13 +112,7 @@ export function Accueil({
             </div>
           </div>
           {busy && <Spinner size="extra-tiny" label="Chargement…" labelPosition="after" />}
-          {error && (
-            <MessageBar intent="error">
-              <MessageBarBody className="error" title={error}>
-                {error}
-              </MessageBarBody>
-            </MessageBar>
-          )}
+          {error && <ErrorBar message={error} />}
         </Card>
 
         {apps.length > 0 && (

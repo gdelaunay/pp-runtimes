@@ -1,4 +1,4 @@
-import { Badge, Button, FluentProvider, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components';
+import { Badge, Button, FluentProvider, Spinner, Text } from '@fluentui/react-components';
 import {
   ArrowClockwise20Regular,
   DarkTheme20Regular,
@@ -7,7 +7,8 @@ import {
   WeatherSunny20Regular,
   Window20Regular,
 } from '@fluentui/react-icons';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { ErrorBar } from './errorbar';
 import { AppFrame } from './frame';
 import { CurrentScreen } from './render';
 import { useStatus } from './runtime';
@@ -24,12 +25,16 @@ const THEME_ICON: Record<ThemeMode, typeof DarkTheme20Regular> = {
  * `App` est monté seul (tests, bout d'essai) : le bandeau n'affiche alors que l'état du runtime.
  */
 export interface HostActions {
-  path: string;
+  /** Le chemin de l'app branchée ; nul tant qu'aucune ne l'est (la scène le dit et propose d'en ouvrir une). */
+  path: string | null;
+  /** Ce que l'hôte a à dire (moteur injoignable, rechargement refusé), à part de l'erreur du runtime. */
+  notice: string | null;
   reload: () => void;
   change: () => void;
 }
 
-export function App({ host }: { host?: HostActions } = {}) {
+/** Contenu de la scène à la place de la sous-fenêtre : le sélecteur d'app, barre d'outils visible au-dessus. */
+export function App({ host, picker }: { host?: HostActions; picker?: ReactNode } = {}) {
   const connected = useStatus((s) => s.connected);
   const screen = useStatus((s) => s.screen?.name);
   const busy = useStatus((s) => s.busy);
@@ -60,7 +65,27 @@ export function App({ host }: { host?: HostActions } = {}) {
       <div className="host">
         <div className="bar" role="toolbar" aria-label="État du runtime">
           <div className="zone left">
-            <Text weight="semibold" title={host?.path}>
+            {/* Les gestes de l'hôte avant l'identité de l'app : changer d'app, puis relire ses sources */}
+            {host && (
+              <>
+                <Button
+                  appearance="subtle"
+                  icon={<FolderOpen20Regular />}
+                  aria-label="Changer d'app"
+                  title="Ouvrir une autre app"
+                  onClick={host.change}
+                />
+                <Button
+                  appearance="subtle"
+                  icon={<ArrowClockwise20Regular />}
+                  aria-label="Recharger l'app"
+                  title={host.path ? `Relire les sources de ${host.path}` : 'Aucune app à recharger'}
+                  disabled={!host.path}
+                  onClick={host.reload}
+                />
+              </>
+            )}
+            <Text weight="semibold" title={host?.path ?? undefined}>
               {appName ?? 'Canvas'}
             </Text>
             <Badge appearance="tint" color={connected ? 'success' : 'danger'}>
@@ -79,47 +104,32 @@ export function App({ host }: { host?: HostActions } = {}) {
             )}
           </div>
           <div className="zone right">
-            {host && (
-              <>
-                <Button
-                  appearance="subtle"
-                  icon={<ArrowClockwise20Regular />}
-                  aria-label="Recharger l'app"
-                  title={`Relire les sources de ${host.path}`}
-                  onClick={host.reload}
-                />
-                <Button
-                  appearance="subtle"
-                  icon={<FolderOpen20Regular />}
-                  aria-label="Changer d'app"
-                  title="Ouvrir une autre app"
-                  onClick={host.change}
-                />
-              </>
-            )}
             <Button appearance="subtle" icon={<ThemeIcon />} aria-label={THEME_LABEL[mode]} title={THEME_LABEL[mode]} onClick={cycle} />
           </div>
         </div>
-        {error && (
-          <MessageBar intent="error">
-            <MessageBarBody className="error" title={error}>
-              {error}
-            </MessageBarBody>
-          </MessageBar>
-        )}
+        {/* Sans app déjà, la boîte de l'app est là, vide et réglable : une seule barre d'outils, la même.
+            Les messages d'erreur tombent sous la barre d'outils : ils ne la déplacent pas. */}
         <main className="stage">
-          {layout ? (
-            <AppFrame key={`${layout.width}x${layout.height}`} layout={layout}>
-              {/* Les tokens de l'app (survol, anneau de focus, fonds) suivent son thème, pas celui du chrome */}
+          <AppFrame
+            key={layout ? `${layout.width}x${layout.height}` : 'blank'}
+            layout={layout}
+            picker={picker}
+            messages={
+              <>
+                {host?.notice && <ErrorBar message={host.notice} singleLine />}
+                {error && <ErrorBar message={error} singleLine />}
+              </>
+            }
+          >
+            {layout ? (
+              /* Les tokens de l'app (survol, anneau de focus, fonds) suivent son thème, pas celui du chrome */
               <FluentProvider theme={appTheme}>
                 <CurrentScreen />
               </FluentProvider>
-            </AppFrame>
-          ) : (
-            <div className="boxwrap">
-              <Text>En attente du runtime…</Text>
-            </div>
-          )}
+            ) : (
+              <Text>{host && !host.path ? 'Aucune app ouverte' : 'En attente du runtime…'}</Text>
+            )}
+          </AppFrame>
         </main>
       </div>
     </FluentProvider>

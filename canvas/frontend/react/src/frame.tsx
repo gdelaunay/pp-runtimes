@@ -15,12 +15,13 @@ const DEVICES: { label: string; size: Size; icon: typeof Phone20Regular }[] = [
  * Sous-fenêtre de l'app : redimensionnable à la souris (poignées natives) ou en px, avec des presets d'appareils.
  * Fixe : le canvas de conception est mis à l'échelle dedans. Réactif : le canvas prend la taille de la sous-fenêtre,
  * qui est envoyée au moteur (`resize`) — c'est lui qui tient `App.Width/Height`, dont `Screen.Width/Height` dérivent.
- * La taille part de celle de conception : à monter avec une clé sur ces dimensions.
+ * La taille part de celle de conception : à monter avec une clé sur ces dimensions. Sans conception (aucune app
+ * branchée), la boîte existe quand même, vide et réglable — la barre d'outils est la seule, toujours active.
  */
-export function AppFrame({ layout: design, children }: { layout: Layout; children: ReactNode }) {
-  const responsive = design.mode === 'Responsive';
+export function AppFrame({ layout: design, picker, messages, children }: { layout?: Layout | null; picker?: ReactNode; messages?: ReactNode; children: ReactNode }) {
+  const responsive = design?.mode === 'Responsive';
   const { client } = useRuntime();
-  const [frame, setFrame] = useState<Size>({ width: design.width, height: design.height });
+  const [frame, setFrame] = useState<Size>({ width: design?.width ?? 1280, height: design?.height ?? 800 });
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef<Size>({ width: 0, height: 0 });
 
@@ -47,18 +48,21 @@ export function AppFrame({ layout: design, children }: { layout: Layout; childre
     client.resize(frame.width, frame.height);
   }, [design, responsive, frame.width, frame.height, client]);
 
-  const logical = responsive ? frame : { width: design.width, height: design.height };
-  const scale = responsive ? { x: 1, y: 1 } : fit(frame, design, design.maintainAspectRatio);
+  const logical = responsive || !design ? frame : { width: design.width, height: design.height };
+  const scale = responsive || !design ? { x: 1, y: 1 } : fit(frame, design, design.maintainAspectRatio);
   const drawn = { width: logical.width * scale.x, height: logical.height * scale.y };
   const offset = center(frame, drawn);
   const scaled = scale.x !== 1 || scale.y !== 1;
-  const presets = [{ label: 'Conception', size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }, ...DEVICES];
+  const presets = [
+    ...(design ? [{ label: 'Conception', size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }] : []),
+    ...DEVICES,
+  ];
 
   return (
     <div className="frame">
       <div className="toolbar" role="toolbar" aria-label="Sous-fenêtre de l'app">
         <div className="zone left">
-          <Badge appearance="tint" color="informative">{responsive ? 'Réactif' : 'Fixe'}</Badge>
+          {design && <Badge appearance="tint" color="informative">{responsive ? 'Réactif' : 'Fixe'}</Badge>}
           <Text weight="semibold">{`${frame.width} × ${frame.height} px`}</Text>
           {scaled && <Text>{`· Échelle ${percent(scale.x)}${scale.y === scale.x ? '' : ` × ${percent(scale.y)}`}`}</Text>}
           <Divider vertical />
@@ -92,24 +96,33 @@ export function AppFrame({ layout: design, children }: { layout: Layout; childre
           </span>
         </div>
       </div>
+      {messages}
+      {/* Le sélecteur d'app prend la place de la sous-fenêtre, jamais de la barre d'outils */}
+      {picker ?? (
       <div className="boxwrap">
         <div ref={box} className="box" style={{ width: frame.width, height: frame.height }}>
-          <div
-            className="canvas"
-            style={{
-              left: offset.x,
-              top: offset.y,
-              width: logical.width,
-              height: logical.height,
-              transform: scaled ? `scale(${scale.x},${scale.y})` : undefined,
-            }}
-          >
-            {children}
-          </div>
+          {design ? (
+            <div
+              className="canvas"
+              style={{
+                left: offset.x,
+                top: offset.y,
+                width: logical.width,
+                height: logical.height,
+                transform: scaled ? `scale(${scale.x},${scale.y})` : undefined,
+              }}
+            >
+              {children}
+            </div>
+          ) : (
+            <div className="blank">{children}</div>
+          )}
         </div>
       </div>
+      )}
     </div>
   );
 }
+
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;

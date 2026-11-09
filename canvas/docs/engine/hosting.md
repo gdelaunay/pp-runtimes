@@ -1,6 +1,6 @@
 # Runtime de dev
 
-Serveur local qui sert des apps à une UI : il rend le front construit (page et ressources, à la même origine), ouvre les apps qu'on lui donne — sur la ligne de commande ou depuis la page — et pousse l'état de chacune par WebSocket. `pp-canvas dev [<app>] [--port 5180] [--env <url> | --dataverse <url>] [--libraries <dossier>]`. Sans `<app>`, la page sert un accueil où l'on ouvre une app par son chemin. Protocole : [protocol](../protocol.md). [Retour](../engine.md)
+Serveur local qui sert des apps à une UI : il rend le front construit (page et ressources, à la même origine), ouvre les apps qu'on lui donne — sur la ligne de commande ou depuis la page — et pousse l'état de chacune par WebSocket. `pp-canvas dev [<app>] [--port 5180] [--env <url> | --dataverse <url>] [--libraries <dossier>]`. Sans `<app>`, la page s'ouvre sur la vue app vide, où « Changer d'app » mène à l'accueil pour ouvrir une app par son chemin. Protocole : [protocol](../protocol.md). [Retour](../engine.md)
 
 ## Fichiers
 

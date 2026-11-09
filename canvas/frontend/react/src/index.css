@@ -103,7 +103,7 @@ textarea {
   justify-self: end;
 }
 
-/* Erreur du runtime : une ligne, le texte complet au survol et dans la console. */
+/* Bandeau d'erreur sur une ligne (`ErrorBar singleLine`) : le texte complet au survol et dans la console. */
 .error {
   overflow: hidden;
   white-space: nowrap;
@@ -142,6 +142,16 @@ textarea {
   background: var(--colorNeutralBackground5);
 }
 
+/* Boîte sans app : le message centré, à la taille du cadre (réglable comme une app). */
+.blank {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--colorNeutralForeground3);
+}
+
 .canvas {
   position: absolute;
   transform-origin: top left;
@@ -149,16 +159,17 @@ textarea {
   background: #fff;
 }
 
-/* Accueil : une colonne de cartes Fluent, centrée, qui défile si elle dépasse. Couleurs et espacements viennent des
-   tokens posés par FluentProvider, le thème clair/sombre suit sans rien changer ici. */
+/* Sélecteur d'app : colonne de cartes Fluent centrée, posée dans la scène sous la barre. Couleurs et espacements
+   viennent des tokens posés par FluentProvider, le thème clair/sombre suit sans rien changer ici. Défile si elle dépasse. */
 .accueil {
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   display: flex;
   flex-direction: column;
   gap: var(--spacingVerticalM);
   align-items: center;
-  padding: var(--spacingVerticalXXL) var(--spacingHorizontalM);
+  padding: var(--spacingVerticalL) var(--spacingHorizontalM);
   background: var(--colorNeutralBackground3);
 }
 

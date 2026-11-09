@@ -14,26 +14,28 @@ export class Client {
 
   constructor(
     private store: Store,
-    private url: string,
+    /** `null` : aucune app branchée, le client est inerte (rien à connecter, les événements sont perdus). */
+    private url: string | null,
     private retryMs = 1000,
     /** Fabrique de socket, injectée par les tests. */
     private open: (url: string) => WebSocket = (url) => new WebSocket(url),
   ) {}
 
   start(): void {
+    if (!this.url) return;
     this.closed = false;
-    this.connect();
+    this.connect(this.url);
   }
 
-  private connect(): void {
-    const socket = this.open(this.url);
+  private connect(url: string): void {
+    const socket = this.open(url);
     this.socket = socket;
     socket.onopen = () => this.store.setConnected(true);
     socket.onclose = () => {
       if (this.socket !== socket) return; // remplacé par un autre start()
       this.store.setConnected(false);
       setTimeout(() => {
-        if (!this.closed && this.socket === socket) this.connect();
+        if (!this.closed && this.socket === socket) this.connect(url);
       }, this.retryMs);
     };
     socket.onerror = () => socket.close();

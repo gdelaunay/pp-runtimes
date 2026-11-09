@@ -34,8 +34,9 @@ class FakeSocket {
 
 const wait = async (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Budget large : sous Vitest parallèle, le premier rendu de Fluent (griffel, providers) dépasse aisément les 2 s
 async function until(label: string, done: () => boolean): Promise<void> {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 500; i++) {
     if (done()) return;
     await wait();
   }
@@ -83,12 +84,23 @@ describe('host', () => {
     expect(FakeSocket.urls).toHaveLength(1);
   });
 
-  it('sans app chargée, reste sur l accueil et n ouvre aucun socket', async () => {
+  // La page s'ouvre sur la vue app, vide : l'accueil est un écran à part, gagné par « Changer d'app »
+  it('sans app chargée, ouvre la vue app vide et ne connecte rien', async () => {
     const { api, calls } = host([]);
     const root = await mount(api);
-    await until('accueil', () => root.querySelector('#app-path') !== null);
+    // La vue app vide s'affiche avant même la lecture de la liste : c'est bien le `GET /app` qu'on attend
+    await until('liste lue', () => calls.length > 0);
+    await until('vue app', () => root.textContent?.includes('Aucune app ouverte') ?? false);
     expect(calls).toEqual(['/app']);
     expect(FakeSocket.urls).toEqual([]);
-    expect(root.querySelector('#app-path')).not.toBeNull();
+    expect(root.querySelector('#app-path')).toBeNull();
+
+    // « Changer d'app » : l'accueil prend la place, sans requête ni socket de plus
+    const change = [...root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === "Changer d'app");
+    change?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('accueil', () => root.querySelector('#app-path') !== null);
+    // « Changer d'app » rafraîchit la liste (deux `GET /app` au total), ne connecte rien de plus
+    expect(calls).toEqual(['/app', '/app']);
+    expect(FakeSocket.urls).toEqual([]);
   });
 });
