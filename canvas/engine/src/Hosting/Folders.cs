@@ -38,8 +38,9 @@ static class Folders
     static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
     static readonly StringComparison Comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    // Sous-dossiers et .msapp triés, les ouvrables d'abord ; ce qui est caché et ce qui se dérobe (accès refusé, lien
-    // cassé) sont sautés plutôt que de faire échouer tout le listing
+    // Sous-dossiers, .msapp et .zip d'export triés, les ouvrables d'abord ; un .zip n'est listé que s'il est ouvrable
+    // (un .msapp dedans) — sinon ce serait tout le contenu des téléchargements ; ce qui est caché et ce qui se dérobe
+    // (accès refusé, lien cassé) sont sautés plutôt que de faire échouer tout le listing
     static IReadOnlyList<Folder> Children(string dir)
     {
         var entries = new List<Folder>();
@@ -63,17 +64,38 @@ static class Folders
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
+        foreach (var file in Directory.EnumerateFiles(dir, "*.zip"))
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                if (info.Attributes.HasFlag(FileAttributes.Hidden) || info.Attributes.HasFlag(FileAttributes.ReparsePoint) || !IsZipApp(file)) continue;
+                entries.Add(new Folder(info.Name, file, App: true, Package: true));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
         return [.. entries.OrderByDescending(f => f.App).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
-    // Une app dépaquetée : le dossier que lit AppLoader (Src/*.pa.yaml)
+    // Une app : la règle du chargeur elle-même (Loading/AppLoader.LooksLikeApp) — ce qui est marqué ouvrable s'ouvre
     public static bool IsApp(string dir)
     {
-        var src = Path.Combine(dir, "Src");
         try
         {
-            return Directory.Exists(src) && Directory.EnumerateFiles(src, "*.pa.yaml").Any();
+            return PpCanvas.Loading.AppLoader.LooksLikeApp(dir);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    // Un zip ouvrable par la page : un seul .msapp sous ses entrées (lecture du répertoire central, pas des octets)
+    static bool IsZipApp(string file)
+    {
+        try
+        {
+            using var zip = System.IO.Compression.ZipFile.OpenRead(file);
+            return zip.Entries.Where(e => e.FullName.Replace('\\', '/').EndsWith(".msapp", StringComparison.OrdinalIgnoreCase))
+                .Take(2).ToList().Count == 1;
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { return false; }
     }
 }

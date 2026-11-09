@@ -9,7 +9,7 @@ Serveur local qui sert des apps à une UI : il rend le front construit (page et 
 | `Apps.cs` | un chemin → l'app et son contexte d'exécution : le même chargement pour `test`, pour `dev <app>` et pour une app ouverte depuis la page |
 | `Hosting/DevServer.cs` | Kestrel ; sert le front (`GET /` et ses ressources, via `WebAssets`), l'HTTP de l'hôte (`/app`, `/fs`), une session par WebSocket sur `/ws/<id>` (`DevSession`), et les médias d'une app sur `GET /media/<id>/<nom>` ; garde-fou d'origine |
 | `Hosting/AppRegistry.cs` | les apps ouvertes : un id opaque par chemin, une app chargée une fois, rechargée sous le même id, fermée sur demande |
-| `Hosting/Upload.cs` | le dépôt d'un `.msapp` depuis la page : octets posés dans un cache par empreinte SHA-256 sous le nom d'origine, puis voie ordinaire du registre |
+| `Hosting/Upload.cs` | le dépôt depuis la page : voie HTTP vers le cache d'empreinte du chargement (`Loading/Staging.cs`) ; le `.zip` d'export ouvre le `.msapp` unique qu'il contient |
 | `Hosting/Folders.cs` | l'explorateur de la page (`GET /fs`) : les dossiers d'un chemin, marqués « app » quand `Src/*.pa.yaml` s'y trouve, et les fichiers `.msapp` (`package`, ouvrables tels quels) |
 | `Hosting/WebAssets.cs` | front construit (`dist`), embarqué dans l'assembly sous `web/…` : table fermée chemin → octets, type de contenu par extension ; rien n'est lu du disque ni de l'URL telle quelle (aucune traversée de chemin possible) |
 | `Hosting/DevSession.cs` | un `Runtime` par UI, file d'événements, messages descendants |
@@ -22,11 +22,11 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 | Route | Effet |
 |---|---|
 | `GET /app` | les apps ouvertes : `id`, `name`, `path`, `loaded` |
-| `POST /app` `{"path": …}` | charge ce chemin (ou retrouve l'app déjà ouverte pour ce chemin) → son `id` : dossier dépaqueté, `.msapp`, ou dossier d'export classique (un seul `.msapp` dessous). Refus → 400 et le message du moteur (`dossier Src absent`, YAML invalide avec fichier et ligne, archive sans `Src`, dossier illisible) |
-| `POST /app/upload` | `.msapp` en octets bruts, nom dans `X-File-Name` : l'archive est mise en cache par empreinte (`<temp>/pp-canvas-msapp/<sha>/<nom>`) puis ouverte comme un chemin — redéposer le même fichier retrouve la même app. Garde-fous : 64 Mo sinon 413, nom sans `.msapp` → 400 |
+| `POST /app` `{"path": …}` | charge ce chemin (ou retrouve l'app déjà ouverte pour ce chemin) → son `id` : dossier dépaqueté, `.msapp`, dossier d'export (manifest.json + `.msapp` unique), ou `.zip` de ce dossier. Refus → 400 et le message du moteur (`dossier Src absent`, YAML invalide avec fichier et ligne, archive sans `Src` ni `.msapp`, plusieurs `.msapp`, dossier illisible) |
+| `POST /app/upload` | `.msapp` ou `.zip` d'export en octets bruts, nom dans `X-File-Name` : l'archive est mise en cache par empreinte (`<temp>/pp-canvas-msapp/<sha>/<nom>`, `Loading/Staging.cs`) puis ouverte comme un chemin — redéposer le même fichier retrouve la même app. Garde-fous : 64 Mo sinon 413, nom sans `.msapp` ni `.zip` → 400 |
 | `POST /app/<id>/reload` | relit le disque sous le même id ; les sessions ouvertes gardent leur état jusqu'à reconnexion |
 | `DELETE /app/<id>` | décharge l'app |
-| `GET /fs?path=…` | les dossiers de ce chemin (les racines sans `path`), marqués `app` s'ils sont ouvrables — `package` pour un `.msapp` ; noms et chemins seulement, jamais de contenu |
+| `GET /fs?path=…` | les dossiers de ce chemin (les racines sans `path`), marqués `app` s'ils sont ouvrables — `package` pour un fichier (`.msapp`, ou `.zip` **contenant** un `.msapp` unique : les autres zips ne sont pas listés) ; noms et chemins seulement, jamais le contenu |
 | `GET /media/<id>/<nom>` | les octets d'un média de cette app |
 | `/ws/<id>` | la session d'une UI sur cette app ; `/ws` sans id ne répond que s'il n'y a qu'une app ouverte |
 
@@ -65,6 +65,6 @@ Vers l'UI : vide → `null`, erreur → `{"error": …}`, texte, nombre, boolée
 
 - Le rendu reste hors moteur : le front (servi par le runtime de dev, ou Vite en développement) se branche sur `/ws/<id>` et projette l'état ([frontend](../frontend.md)).
 - Front servi depuis l'assembly : après une modification du front, reconstruire `dist` (`npm run build`) et recompiler le moteur pour l'embarquer.
-- Une app s'ouvre dépaquetée, en `.msapp` direct, ou en dossier d'export classique. L'archive ne porte **ni `tests/` ni `libraries/`** : données de test et composants de bibliothèque doivent venir à côté (`--libraries`), sinon les instances de bibliothèque restent opaques.
+- Une app s'ouvre dépaquetée, en `.msapp` direct, en dossier d'export classique ou dans son `.zip`. L'archive ne porte **ni `tests/` ni `libraries/`** : données de test et composants de bibliothèque doivent venir à côté (`--libraries`), sinon les instances de bibliothèque restent opaques.
 - Une session garde l'app telle qu'elle était à sa connexion : après `reload`, les onglets ouverts doivent se reconnecter (le bouton « Recharger » de la page le fait).
 - Les apps ouvertes restent chargées jusqu'à `DELETE /app/<id>` ou l'arrêt du processus : leurs médias pèsent en mémoire.

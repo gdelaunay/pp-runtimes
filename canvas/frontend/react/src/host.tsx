@@ -125,9 +125,9 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
       event.preventDefault();
       depth = 0;
       setDropping(false);
-      const file = Array.from(transfer?.files ?? []).find((each) => each.name.toLowerCase().endsWith('.msapp'));
+      const file = Array.from(transfer?.files ?? []).find((each) => /\.(msapp|zip)$/i.test(each.name));
       if (!file) {
-        setNotice('un fichier .msapp est attendu');
+        setNotice('déposer un .msapp ou un .zip d’export');
         return;
       }
       void (async () => {

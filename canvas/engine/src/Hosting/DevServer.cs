@@ -110,12 +110,14 @@ static class DevServer
         catch (Exception e) when (LoadFailure(e)) { return Fail(e.Message); }
     }
 
-    // POST /app/upload : .msapp en octets bruts, nom dans X-File-Name (encodé). L'archive est posée dans le cache
-    // d'empreinte (Upload) puis chargée comme n'importe quel chemin : redéposer le même fichier = la même app.
+    // POST /app/upload : .msapp ou .zip d'export en octets bruts, nom dans X-File-Name (encodé). L'archive est posée
+    // dans le cache d'empreinte (Upload) puis chargée comme n'importe quel chemin : redéposer le même fichier = la
+    // même app ; le zip suit sa voie à lui (le .msapp unique dessous est extrait).
     static async Task<IResult> UploadAsync(HttpContext http, AppRegistry registry)
     {
         var name = Uri.UnescapeDataString(http.Request.Headers["X-File-Name"].ToString());
-        if (!name.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase)) return Fail("X-File-Name : un fichier .msapp est attendu");
+        if (!name.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase) && !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            return Fail("X-File-Name : un fichier .msapp ou .zip est attendu");
         if (http.Request.ContentLength is null or > Upload.MaxBytes)
             return Results.Json(new JsonObject { ["error"] = $"fichier trop lourd ou taille inconnue (max {Upload.MaxBytes / 1024 / 1024} Mo)" }, statusCode: 413);
         try

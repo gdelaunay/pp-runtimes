@@ -18,7 +18,7 @@ Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou v�
 
 ## Quickstart
 
-`MonApp` est le chemin (depuis `canvas/`, ou absolu) d'une app : dossier **dépaqueté** (`Src/*.pa.yaml`, produit par `pac unpack`), `.msapp` exporté de Studio lu tel quel, ou dossier d'export classique ([format](#lapp)).
+`MonApp` est le chemin (depuis `canvas/`, ou absolu) d'une app : dossier **dépaqueté** (`Src/*.pa.yaml`, produit par `pac unpack`), `.msapp` exporté de Studio lu tel quel, dossier d'export classique ou son `.zip` ([format](#lapp)).
 
 Faire tourner une app dans un navigateur (prérequis : SDK .NET 10 ; Node.js une seule fois, pour construire le front que le moteur embarque) :
 
@@ -83,7 +83,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 | `… -- test <app> --env https://<org>.crm.dynamics.com` | tables, listes et connecteurs en direct |
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
-| `… -- dev [<app>] [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son HTTP et son WebSocket. Sans `<app>`, la page s'ouvre vide et « Changer d'app » pose le panneau d'exploration (`GET /fs` : dossiers et `.msapp`) pour ouvrir une app par son chemin (`POST /app`) ou la recharger (`POST /app/<id>/reload`), et glisser un `.msapp` sur la page l'ouvre aussi (`POST /app/upload`, cache par empreinte) ; avec `<app>`, elle est ouverte au démarrage. Une UI par WebSocket (`/ws/<id>`), les médias de l'app sur `GET /media/<id>/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`, pour toute app ouverte) |
+| `… -- dev [<app>] [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son HTTP et son WebSocket. Sans `<app>`, la page s'ouvre vide et « Changer d'app » pose le panneau d'exploration (`GET /fs` : dossiers et `.msapp`) pour ouvrir une app par son chemin (`POST /app`) ou la recharger (`POST /app/<id>/reload`), et glisser un `.msapp` ou un `.zip` d'export sur la page l'ouvre aussi (`POST /app/upload`, cache par empreinte) ; avec `<app>`, elle est ouverte au démarrage. Une UI par WebSocket (`/ws/<id>`), les médias de l'app sur `GET /media/<id>/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`, pour toute app ouverte) |
 | `cd frontend/react && npm install && npm run build` | construit le front (`dist/`) ; embarqué au build du moteur, il est servi par `dev` à son origine — une seule fois, prérequis : Node.js |
 | `cd frontend/react && npm run dev` | développement du front seul : serveur Vite sur `http://localhost:5173`, rechargement à chaud, proxy `/ws` vers le runtime de dev (`VITE_WS_URL` pour une autre URL) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
@@ -130,7 +130,7 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 
 ## Limites principales
 
-- Une app s'ouvre dépaquetée, en `.msapp` direct ou en dossier d'export ; l'archive ne porte ni `tests/` ni `libraries/` (données de test et bibliothèques doivent venir à côté, `--libraries`).
+- Une app s'ouvre dépaquetée, en `.msapp` direct, en dossier d'export ou dans son `.zip` ; l'archive ne porte ni `tests/` ni `libraries/` (données de test et bibliothèques doivent venir à côté, `--libraries`).
 - Rendu à ses débuts : cinq contrôles classiques (label, bouton, saisie, icône, rectangle) plus l'écran, et les 27 contrôles modernes (Fluent v9), avec le thème de l'app ; galeries, formulaires, listes, DataTable et conteneurs ne sont pas rendus ([ROADMAP](ROADMAP.md#frontend-à-rendre)).
 - Opérations de connecteur à corps binaire : non prises en charge.
 - Composants de bibliothèque : définitions lues dans leurs sources, pas dans la copie publiée du `.msapr` ; bibliothèque introuvable : instance opaque.

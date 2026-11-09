@@ -179,7 +179,7 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
       {dropping && (
         <div className="droppanel" role="presentation">
           <Text weight="semibold" size={400}>Déposez pour ouvrir</Text>
-          <Text size={200} className="hint">Un fichier .msapp ; le moteur le lit et la page le branche.</Text>
+          <Text size={200} className="hint">Un .msapp ou un .zip d’export ; le moteur lit l’un et l’autre, la page branche.</Text>
         </div>
       )}
       <div className="boxwrap" ref={wrap}>

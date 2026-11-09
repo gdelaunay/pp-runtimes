@@ -43,12 +43,14 @@ sealed class AppLoader
     readonly Dictionary<string, ComponentDef> _components = new(StringComparer.Ordinal);
 
     // App lue depuis un chemin : dossier dépaqueté (Src/*.pa.yaml, *.msapr), dossier d'export classique (manifest.json +
-    // un seul .msapp rangé quelque part dessous), ou archive .msapp — mêmes entrées que le .msapr, sans le préfixe msapp/.
+    // un seul .msapp rangé quelque part dessous), archive .msapp — mêmes entrées que le .msapr, sans le préfixe msapp/ —
+    // ou .zip d'export (le dossier classique compressé : le .msapp unique dessous est extrait puis suivi).
     // Une app en archive ne porte ni tests/ ni libraries/ : les bibliothèques ne passent alors que par --libraries.
     public static CanvasApp Load(string path, string? libraries = null)
     {
         var full = Path.GetFullPath(path);
         if (full.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase)) return LoadArchive(full, libraries);
+        if (full.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(full)) return LoadExportZip(full, libraries);
         var src = Path.Combine(full, "Src");
         if (Directory.Exists(src))
         {
@@ -73,6 +75,20 @@ sealed class AppLoader
             .ToList();
         if (files.Count == 0) throw new InvalidDataException($"{msapp} : aucun Src/*.pa.yaml dans l'archive, ce n'est pas une canvas app");
         return Build(files, new Msapr(zip), libraries);
+    }
+
+    // Zip d'export (dossier classique compressé) : manifest.json + Microsoft.PowerApps/apps/<id>/<guid>-document.msapp.
+    // Un seul .msapp comme au dossier ; extrait dans le cache d'empreinte, la voie archive ordinaire reprend.
+    static CanvasApp LoadExportZip(string zipPath, string? libraries)
+    {
+        using var outer = ZipFile.OpenRead(zipPath);
+        var found = outer.Entries.Where(e => e.FullName.Replace('\\', '/').EndsWith(".msapp", StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToList();
+        if (found.Count == 0) throw new InvalidDataException($"{zipPath} : aucun .msapp dans l'archive d'export");
+        if (found.Count > 1) throw new InvalidDataException($"{zipPath} : plusieurs .msapp dans l'archive d'export, on ne devine pas");
+        using var inner = new MemoryStream();
+        using (var stream = found[0].Open()) stream.CopyTo(inner);
+        return LoadArchive(Staging.Stage(inner.ToArray(), Path.GetFileName(found[0].FullName.Replace('\\', '/'))), libraries);
     }
 
     // Pièce commune des deux voies : définitions de composants d'abord (les bibliothèques s'y ajoutent), fichiers de l'app
@@ -105,10 +121,26 @@ sealed class AppLoader
         return path.StartsWith("Src/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".pa.yaml", StringComparison.OrdinalIgnoreCase);
     }
 
-    // Dossier d'export classique : le .msapp s'il n'y en a qu'un ; deux, on ne devine pas
+    // Un dossier que le chargeur ouvre : Src dépaqueté, .msapp seul à la racine, ou dossier d'export classique
+    // (manifest.json + un .msapp unique sous Microsoft.PowerApps/apps). Même règle pour la page (Folders.IsApp) et
+    // pour le chargement : ce que l'explorateur marque ouvrable s'ouvre, rien de plus.
+    public static bool LooksLikeApp(string dir)
+    {
+        var src = Path.Combine(dir, "Src");
+        return (Directory.Exists(src) && Directory.EnumerateFiles(src, "*.pa.yaml").Any()) || FindMsapp(dir) != null;
+    }
+
+    // Le .msapp du dossier, s'il n'y en a qu'un à la racine — sinon sous le manifeste d'export, où deux font un refus.
+    // Le balayage profond ne se paie que sur les dossiers d'export reconnus
     static string? FindMsapp(string dir)
     {
-        var found = Directory.EnumerateFiles(dir, "*.msapp", SearchOption.AllDirectories).Take(2).ToList();
+        var top = Directory.EnumerateFiles(dir, "*.msapp").Take(2).ToList();
+        if (top.Count == 1) return top[0];
+        if (top.Count > 1) return null;
+        if (!File.Exists(Path.Combine(dir, "manifest.json"))) return null;
+        var apps = Path.Combine(dir, "Microsoft.PowerApps", "apps");
+        if (!Directory.Exists(apps)) return null;
+        var found = Directory.EnumerateFiles(apps, "*.msapp", SearchOption.AllDirectories).Take(2).ToList();
         return found.Count == 1 ? found[0] : null;
     }
 

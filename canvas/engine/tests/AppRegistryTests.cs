@@ -105,9 +105,23 @@ public class FoldersTests
     [Fact]
     public void ListsMsappFiles()
     {
-        var children = Folders.Read(Path.Combine(Root, "apps")).Folders;
+        // Packaged : un dossier dont l'unique contenu est un .msapp — le dossier s'ouvre (app, pas package),
+        // le fichier aussi (app et package)
+        var children = Folders.Read(Path.Combine(Root, "apps", "Packaged")).Folders;
         Assert.Contains(children, f => f.Name == "Runtime.msapp" && f.App && f.Package);
+        Assert.True(Folders.IsApp(Path.Combine(Root, "apps", "Packaged")));
+        // un .msapp n'est jamais un dossier : pas de descente possible
         Assert.DoesNotContain(children, f => f.Name == "Runtime" && f.Package);
+    }
+
+    // Dossier d'export (manifest.json + .msapp unique) marqué app ; zip d'export marqué app+package ; un zip sans
+    // .msapp dedans n'est pas listé — sinon tout le contenu des téléchargements monterait dans le panneau
+    [Fact]
+    public void FlagsExportFoldersAndExportZips()
+    {
+        var children = Folders.Read(Path.Combine(Root, "apps")).Folders;
+        Assert.Contains(children, f => f.Name == "Exportee" && f.App && !f.Package);
+        Assert.Contains(children, f => f.Name == "Exportee.zip" && f.App && f.Package);
     }
 
     // Sans chemin : les racines (les lecteurs sur Windows) ; chemin inconnu : le message qui ira à la page

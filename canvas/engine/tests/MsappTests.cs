@@ -9,7 +9,7 @@ namespace PpCanvas.Tests;
 // un seul .msapp sous Microsoft.PowerApps/apps/<id>/). Une app en archive ne porte ni tests/ ni libraries/.
 public class MsappTests
 {
-    static string Msapp => Path.Combine(AppContext.BaseDirectory, "fixtures", "apps", "Runtime.msapp");
+    static string Msapp => Path.Combine(AppContext.BaseDirectory, "fixtures", "apps", "Packaged", "Runtime.msapp");
 
     [Fact]
     public void LoadsArchiveDirectly()
@@ -40,6 +40,36 @@ public class MsappTests
         var loaded = await Apps.LoadAsync(Msapp, new AppOptions());
         Assert.Equal("PP Runtime - Canvas", loaded.App.Layout.Name);
         Assert.Empty(loaded.Tests.Suites);
+    }
+
+    // Zip d'export (dossier classique compressé) : le .msapp unique dessous est extrait puis suivi
+    [Fact]
+    public void LoadsExportZip()
+    {
+        var app = AppLoader.Load(Path.Combine(AppContext.BaseDirectory, "fixtures", "apps", "Exportee.zip"));
+        Assert.Equal("PP Runtime - Canvas", app.Layout.Name);
+        Assert.Contains("Accueil", app.Screens);
+    }
+
+    // Un zip sans .msapp se refuse clairement ; deux, on ne devine pas
+    [Fact]
+    public void ZipsAreRefusedOnTheirContents()
+    {
+        string Make(params string[] entries)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"pp-canvas-zip-{Guid.NewGuid():N}.zip");
+            using var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create);
+            foreach (var name in entries) zip.CreateEntry($"Microsoft.PowerApps/apps/x/{name}").Open().Close();
+            return path;
+        }
+        var none = Make("manifest.json");
+        var two = Make("a.msapp", "b.msapp");
+        try
+        {
+            Assert.Contains("aucun .msapp", Assert.Throws<InvalidDataException>(() => AppLoader.Load(none)).Message);
+            Assert.Contains("plusieurs .msapp", Assert.Throws<InvalidDataException>(() => AppLoader.Load(two)).Message);
+        }
+        finally { File.Delete(none); File.Delete(two); }
     }
 
     [Fact]

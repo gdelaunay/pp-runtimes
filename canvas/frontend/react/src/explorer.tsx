@@ -2,7 +2,7 @@
 // navigue niveau par niveau (GET /fs), les miettes ramènent en arrière, et le navigateur garde en mémoire le
 // dernier dossier visité. Le Tree est tombé : une liste par niveau suffit, le reste est dans le chemin.
 import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Spinner, Text } from '@fluentui/react-components';
-import { AppGeneric20Regular, DocumentFolder20Regular, Folder20Regular, Open20Regular } from '@fluentui/react-icons';
+import { AppGeneric20Regular, Archive20Regular, DocumentFolder20Regular, Folder20Regular, Open20Regular } from '@fluentui/react-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { HostUnreachable, type Api, type Listing } from './api';
 
@@ -134,7 +134,9 @@ export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => 
                 // un package (.msapp) a sa propre icône — un fichier, pas un dossier
                 icon={
                   folder.package
-                    ? <AppGeneric20Regular style={{ color: 'var(--colorBrandForeground1)' }} />
+                    ? folder.name.toLowerCase().endsWith('.zip')
+                      ? <Archive20Regular style={{ color: 'var(--colorBrandForeground1)' }} />
+                      : <AppGeneric20Regular style={{ color: 'var(--colorBrandForeground1)' }} />
                     : folder.app
                       ? <DocumentFolder20Regular style={{ color: 'var(--colorBrandForeground1)' }} />
                       : <Folder20Regular />

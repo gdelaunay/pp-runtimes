@@ -7,7 +7,7 @@ namespace PpCanvas.Tests;
 
 public class UploadTests
 {
-    static byte[] MsappBytes() => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fixtures", "apps", "Runtime.msapp"));
+    static byte[] MsappBytes() => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fixtures", "apps", "Packaged", "Runtime.msapp"));
 
     [Fact]
     public async Task SameBytesOpenTheSameApp()

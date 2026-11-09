@@ -130,15 +130,19 @@ describe('host', () => {
     drag('dragleave');
     await until('carte refermée', () => root.querySelector('.droppanel') === null);
 
-    // hors cible : un dépôt sans .msapp se dit, ne branche rien
+    // hors cible : un dépôt sans archive se dit, ne branche rien
     drag('dragenter');
     drag('drop', [{ name: 'note.txt' }]);
-    await until('refus', () => root.textContent?.includes('.msapp est attendu') ?? false);
+    await until('refus', () => root.textContent?.includes('.zip d') ?? false);
     expect(FakeSocket.urls).toEqual([]);
 
+    // .msapp puis .zip d'export : les deux se postent, la page se rebranche à chaque dépôt
     drag('dragenter');
     drag('drop', [{ name: 'Deposee.msapp' }]);
     await until('app déposée branchée', () => FakeSocket.urls.length > 0);
-    expect(FakeSocket.urls).toEqual(['ws://test/ws/up1']);
+    drag('dragenter');
+    drag('drop', [{ name: 'Export.zip' }]);
+    await until('zip déposé branché', () => FakeSocket.urls.length > 1);
+    expect(FakeSocket.urls).toEqual(['ws://test/ws/up1', 'ws://test/ws/up1']);
   });
 });
