@@ -191,80 +191,22 @@ textarea {
   background: transparent;
 }
 
-/* Sélecteur d'app : colonne de cartes Fluent centrée, posée dans la scène sous la barre. Couleurs et espacements
-   viennent des tokens posés par FluentProvider, le thème clair/sombre suit sans rien changer ici. Défile si elle dépasse. */
-.accueil {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacingVerticalM);
-  align-items: center;
-  padding: var(--spacingVerticalL) var(--spacingHorizontalM);
-  background: var(--colorNeutralBackground3);
+/* Panneau d'exploration : flottant à gauche de la scène, même rectangle que les réglages à droite. Il se pose sur
+   la scène, le cadre reste visible et vivant dessous ; le Tree défile dans des bornes confortables. */
+.explorerpanel {
+  position: absolute;
+  top: var(--spacingVerticalM);
+  left: var(--spacingHorizontalM);
+  z-index: 1; /* au-dessus du rendu de l'app */
+  padding: var(--spacingVerticalS) var(--spacingHorizontalS);
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusMedium);
+  background: var(--colorNeutralBackground1);
+  box-shadow: var(--shadow2Medium);
 }
 
-.accueil > * {
-  width: min(46rem, 100%);
-}
-
-.picker .hint {
-  margin: 0;
-  color: var(--colorNeutralForeground3);
-}
-
-.picker .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacingVerticalXS);
-}
-
-.picker .row {
-  display: flex;
-  gap: var(--spacingHorizontalS);
-  align-items: center;
-}
-
-.picker .row > :first-child {
-  flex: 1;
-}
-
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacingVerticalXS);
-}
-
-.list .row {
-  display: flex;
-  gap: var(--spacingHorizontalXS);
-  align-items: center;
-}
-
-.list .row > :first-child {
-  flex: 1;
-  justify-content: flex-start;
-}
-
-/* Un chemin est long : il se tronque au lieu de casser la mise en page (le complet est en title). */
-.ellipsis {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-/* Explorateur : la hauteur est bornée, le Tree défile dedans */
 .explorer {
-  height: min(60vh, 30rem);
   overflow: auto;
-  min-width: min(70vw, 40rem);
-}
-
-.browser {
-  max-width: min(90vw, 50rem);
+  width: min(26rem, calc(100vw - 4rem));
+  max-height: min(60vh, 34rem);
 }

@@ -1,12 +1,13 @@
 // Ce qui relie la page à l'hôte : l'app branchée (ou aucune, la vue app s'affiche alors vide) et le couple
-// store/client qui en projette l'état. La page s'ouvre sur la vue app ; « Changer d'app » pose le sélecteur
-// (accueil) sur la scène, la barre reste visible et l'app branchée continue de tourner derrière. Le WebSocket ne s'ouvre qu'une fois l'app connue, sur /ws/<id> : choisir
-// une app passe par HTTP (api.ts), l'état de l'app par le protocole (docs/protocol.md), qui ne change pas.
+// store/client qui en projette l'état. Choisir une app ne quitte jamais la vue app : « Changer d'app » ouvre à
+// gauche le panneau d'exploration des dossiers (GET /fs), le frame reste visible. Le WebSocket ne s'ouvre qu'une
+// fois l'app connue, sur /ws/<id> : choisir une app passe par HTTP (api.ts), l'état de l'app par le protocole
+// (docs/protocol.md), qui ne change pas.
 import { useCallback, useEffect, useState } from 'react';
-import { Accueil } from './accueil';
 import { App } from './App';
 import type { Api, AppInfo } from './api';
 import { Client } from './client';
+import { Explorer } from './explorer';
 import { RuntimeProvider, type Runtime } from './runtime';
 import { Store } from './store';
 
@@ -21,11 +22,9 @@ const blank = (): Runtime => {
 // `api` vient de l'appelant et ne change pas d'identité : un objet neuf à chaque rendu relancerait l'effet de
 // démarrage en boucle — un `GET /app`, un WebSocket et un `replaceState` par tour.
 export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
-  const [apps, setApps] = useState<AppInfo[] | null>(null);
   const [app, setApp] = useState<AppInfo | null>(null);
   const [runtime, setRuntime] = useState<Runtime>(blank);
-  // Le sélecteur d'app posé sur la scène : ouvert (et refermé) par « Changer d'app », refermé par une ouverture
-  const [picking, setPicking] = useState(false);
+  const [browse, setBrowse] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // Brancher une app : un couple état/transport neuf (le précédent est fermé par l'effet ci-dessous), et l'id dans
@@ -35,7 +34,7 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
       const store = new Store();
       setRuntime({ store, client: new Client(store, `${wsBase}/${opened.id}`) });
       setApp(opened);
-      setPicking(false);
+      setBrowse(false);
       setNotice(null);
       if (typeof history !== 'undefined') history.replaceState(null, '', `?app=${encodeURIComponent(opened.id)}`);
     },
@@ -49,23 +48,20 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
       .apps()
       .then((list) => {
         if (!alive) return;
-        setApps(list);
         const wanted = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('app');
         const found = list.find((each) => each.id === wanted) ?? (list.length === 1 ? list[0] : undefined);
         if (found) branch(found);
       })
       .catch((e) => {
-        if (!alive) return;
-        setApps([]);
-        setNotice(message(e));
+        if (alive) setNotice(message(e));
       });
     return () => {
       alive = false;
     };
   }, [api, branch]);
 
-  // Une notice d'hôte (moteur injoignable, rechargement refusé) est un moment, pas un état : elle s'efface
-  // après coup ; la prochaine erreur la fait reparaître
+  // Une notice d'hôte (moteur injoignable, ouverture ou rechargement refusés) est un moment, pas un état : elle
+  // s'efface après coup ; la prochaine erreur la fait reparaître
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), 8000);
@@ -78,30 +74,20 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
     return () => runtime.client.close();
   }, [runtime]);
 
-  const refresh = useCallback(async () => {
-    try {
-      setApps(await api.apps());
-    } catch (e) {
-      setNotice(message(e));
-    }
-  }, [api]);
-
-  const open = useCallback(async (path: string) => branch(await api.open(path)), [api, branch]);
-
-  const close = useCallback(
-    async (id: string) => {
+  // Le chemin choisi dans l'explorateur est refusé ? le message de l'hôte passe sous le bandeau, la vue app reste
+  const open = useCallback(
+    async (path: string) => {
       try {
-        await api.close(id);
+        branch(await api.open(path));
       } catch (e) {
         setNotice(message(e));
       }
-      await refresh();
     },
-    [api, refresh],
+    [api, branch],
   );
 
   // Recharger : mêmes sources relues, même id, donc un WebSocket neuf sur la même URL. Un échec (sources cassées)
-  // débranche l'app : la vue app vide dit quoi faire, le message du moteur reste affiché.
+  // débranche l'app ; le message de l'hôte le dit, le panneau reste atteignable.
   const reload = useCallback(async () => {
     if (!app) return;
     try {
@@ -110,27 +96,14 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
       setApp(null);
       setRuntime(blank());
       setNotice(message(e));
-      await refresh();
     }
-  }, [api, app, branch, refresh]);
+  }, [api, app, branch]);
 
-  // Le même bouton ouvre et referme le sélecteur ; refermer ne sert à rien sans app branchée
-  const change = useCallback(() => {
-    setPicking((shown) => (app ? !shown : true));
-    void refresh();
-  }, [app, refresh]);
+  const host = { path: app?.path ?? null, notice, reload: () => void reload(), change: () => setBrowse((shown) => !shown) };
 
-  const host = { path: app?.path ?? null, notice, reload: () => void reload(), change };
-
-  // La vue app reste montée sous le sélecteur : barre visible, socket vivant, l'app branchée continue de tourner
   return (
     <RuntimeProvider runtime={runtime}>
-      <App
-        host={host}
-        picker={
-          picking ? <Accueil api={api} apps={apps ?? []} notice={notice} onOpen={open} onClose={close} /> : null
-        }
-      />
+      <App host={host} explorer={browse ? <Explorer api={api} onPick={(path) => void open(path)} /> : null} />
     </RuntimeProvider>
   );
 }

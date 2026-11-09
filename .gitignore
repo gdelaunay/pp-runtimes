@@ -3,3 +3,5 @@ obj/
 _upstream/
 desktop.ini
 AGENTS.md
+node_modules/
+canvas/node_modules/

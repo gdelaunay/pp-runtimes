@@ -27,14 +27,14 @@ const THEME_ICON: Record<ThemeMode, typeof DarkTheme20Regular> = {
 export interface HostActions {
   /** Le chemin de l'app branchée ; nul tant qu'aucune ne l'est (la scène le dit et propose d'en ouvrir une). */
   path: string | null;
-  /** Ce que l'hôte a à dire (moteur injoignable, rechargement refusé), à part de l'erreur du runtime. */
+  /** Ce que l'hôte a à dire (moteur injoignable, ouverture ou rechargement refusés), à part de l'erreur du runtime. */
   notice: string | null;
   reload: () => void;
+  /** Ouvre et referme le panneau d'exploration des dossiers. */
   change: () => void;
 }
 
-/** Contenu de la scène à la place de la sous-fenêtre : le sélecteur d'app, barre d'outils visible au-dessus. */
-export function App({ host, picker }: { host?: HostActions; picker?: ReactNode } = {}) {
+export function App({ host, explorer }: { host?: HostActions; explorer?: ReactNode } = {}) {
   const connected = useStatus((s) => s.connected);
   const screen = useStatus((s) => s.screen?.name);
   const busy = useStatus((s) => s.busy);
@@ -72,7 +72,7 @@ export function App({ host, picker }: { host?: HostActions; picker?: ReactNode }
                   appearance="subtle"
                   icon={<FolderOpen20Regular />}
                   aria-label="Changer d'app"
-                  title="Ouvrir une autre app"
+                  title="Explorer les dossiers pour ouvrir une app"
                   onClick={host.change}
                 />
                 <Button
@@ -109,12 +109,12 @@ export function App({ host, picker }: { host?: HostActions; picker?: ReactNode }
         </div>
         {host?.notice && <ErrorBar message={host.notice} singleLine />}
         {error && <ErrorBar message={error} singleLine />}
-        {/* Sans app déjà, la boîte de l'app est là, vide et réglable ; les réglages flottent en haut à droite */}
+        {/* Sans app déjà, la boîte de l'app est là, vide et réglable ; réglages à droite, exploration à gauche */}
         <main className="stage">
           <AppFrame
             key={layout ? `${layout.width}x${layout.height}` : 'blank'}
             layout={layout}
-            picker={picker}
+            explorer={explorer}
           >
             {layout ? (
               /* Les tokens de l'app (survol, anneau de focus, fonds) suivent son thème, pas celui du chrome */

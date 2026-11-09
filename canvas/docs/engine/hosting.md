@@ -1,6 +1,6 @@
 # Runtime de dev
 
-Serveur local qui sert des apps à une UI : il rend le front construit (page et ressources, à la même origine), ouvre les apps qu'on lui donne — sur la ligne de commande ou depuis la page — et pousse l'état de chacune par WebSocket. `pp-canvas dev [<app>] [--port 5180] [--env <url> | --dataverse <url>] [--libraries <dossier>]`. Sans `<app>`, la page s'ouvre sur la vue app vide, où « Changer d'app » mène à l'accueil pour ouvrir une app par son chemin. Protocole : [protocol](../protocol.md). [Retour](../engine.md)
+Serveur local qui sert des apps à une UI : il rend le front construit (page et ressources, à la même origine), ouvre les apps qu'on lui donne — sur la ligne de commande ou depuis la page — et pousse l'état de chacune par WebSocket. `pp-canvas dev [<app>] [--port 5180] [--env <url> | --dataverse <url>] [--libraries <dossier>]`. Sans `<app>`, la page s'ouvre sur la vue app vide ; « Changer d'app » pose le panneau d'exploration des dossiers (`GET /fs`) sur la scène, sans quitter le cadre. Protocole : [protocol](../protocol.md). [Retour](../engine.md)
 
 ## Fichiers
 
@@ -32,7 +32,7 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 
 **Chargement.** `AppRegistry` passe par `Apps.LoadAsync`, c'est-à-dire exactement ce que fait la CLI : `AppLoader`, `TestLoader` (données de test, réponses simulées), puis les sources en direct si `--env` / `--dataverse` sont donnés — ces options valent pour toute app ouverte par le processus. Un chargement à la fois (sémaphore) : deux ouvertures du même chemin ne lisent pas le disque deux fois. Le chemin est résolu une fois pour toutes ; une app déjà ouverte pour ce chemin est rendue telle quelle.
 
-**Garde-fou.** Le serveur n'écoute que la boucle locale, mais un WebSocket n'est pas soumis à la politique de même origine : n'importe quelle page du navigateur pourrait s'y connecter et, depuis l'accueil, faire lire au processus le chemin de son choix. Toute requête dont le `Host` n'est pas la boucle locale (DNS rebinding), ou dont l'`Origin` n'est ni cette page ni le Vite du front (5173), est refusée (403). Une requête sans `Origin` n'est pas un navigateur (curl, bout d'essai) : elle passe.
+**Garde-fou.** Le serveur n'écoute que la boucle locale, mais un WebSocket n'est pas soumis à la politique de même origine : n'importe quelle page du navigateur pourrait s'y connecter et, depuis le panneau d'exploration, faire lire au processus le chemin de son choix. Toute requête dont le `Host` n'est pas la boucle locale (DNS rebinding), ou dont l'`Origin` n'est ni cette page ni le Vite du front (5173), est refusée (403). Une requête sans `Origin` n'est pas un navigateur (curl, bout d'essai) : elle passe.
 
 ## Front servi
 

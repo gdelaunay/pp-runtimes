@@ -1,12 +1,9 @@
-// Explorateur de dossiers : un `Tree` Fluent dont les niveaux arrivent du moteur (GET /fs) à l'ouverture d'un nœud.
-// Le navigateur ne donne aucun chemin de système de fichiers — un sélecteur de fichiers ne livre que du contenu — :
-// c'est le moteur, qui tourne sur la même machine, qui liste ses propres dossiers. Noms seulement, jamais de contenu.
-// Chaque dossier qui est une app porte son bouton « Ouvrir » : la navigation et le choix restent deux gestes distincts.
+// Explorateur de dossiers, posé dans le panneau flottant à gauche de la scène (« Changer d'app » dans le bandeau) :
+// un `Tree` Fluent dont les niveaux arrivent du moteur (GET /fs) à l'ouverture d'un nœud. Le navigateur ne donne
+// aucun chemin de système de fichiers — un sélecteur de fichiers ne livre que du contenu — : c'est le moteur, qui
+// tourne sur la même machine, qui liste ses propres dossiers. Noms seulement, jamais de contenu.
 import {
   Button,
-  DialogActions,
-  DialogBody,
-  DialogContent,
   Spinner,
   Text,
   Tree,
@@ -22,7 +19,7 @@ import type { Api, Folder } from './api';
 /** La clé du niveau des racines (`Listing.path` vaut null quand le moteur liste les lecteurs). */
 const ROOTS = '';
 
-export function Explorer({ api, onPick, onClose }: { api: Api; onPick: (path: string) => void; onClose: () => void }) {
+export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => void }) {
   // Enfants lus, par chemin du parent ('' pour les racines) ; une clé absente n'a pas encore été demandée
   const [levels, setLevels] = useState<Record<string, Folder[]>>({});
   const [open, setOpen] = useState<string[]>([]);
@@ -88,23 +85,16 @@ export function Explorer({ api, onPick, onClose }: { api: Api; onPick: (path: st
   };
 
   return (
-    <DialogBody>
-      <DialogContent>
-        <div className="explorer">
-          {error ? (
-            <Text>{error}</Text>
-          ) : ROOTS in levels ? (
-            <Tree aria-label="Dossiers de la machine" size="small" openItems={open} onOpenChange={onOpenChange}>
-              {level(ROOTS)}
-            </Tree>
-          ) : (
-            <Spinner size="small" label="Lecture des dossiers…" />
-          )}
-        </div>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Fermer</Button>
-      </DialogActions>
-    </DialogBody>
+    <div className="explorer">
+      {error ? (
+        <Text>{error}</Text>
+      ) : ROOTS in levels ? (
+        <Tree aria-label="Dossiers de la machine" size="small" openItems={open} onOpenChange={onOpenChange}>
+          {level(ROOTS)}
+        </Tree>
+      ) : (
+        <Spinner size="small" label="Lecture des dossiers…" />
+      )}
+    </div>
   );
 }

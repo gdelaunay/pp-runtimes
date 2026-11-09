@@ -28,7 +28,7 @@ const DEVICES: { label: string; size: Size; icon: typeof Phone20Regular }[] = [
  * La taille part de celle de conception : à monter avec une clé sur ces dimensions. Sans conception (aucune app
  * branchée), la boîte existe quand même, vide et réglable — la barre d'outils est la seule, toujours active.
  */
-export function AppFrame({ layout: design, picker, children }: { layout?: Layout | null; picker?: ReactNode; children: ReactNode }) {
+export function AppFrame({ layout: design, explorer, children }: { layout?: Layout | null; explorer?: ReactNode; children: ReactNode }) {
   const responsive = design?.mode === 'Responsive';
   const { client } = useRuntime();
   const [frame, setFrame] = useState<Size>(() => design ?? BLANK);
@@ -172,7 +172,9 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
           <Button size="small" appearance="subtle" icon={<Add20Regular />} aria-label="Augmenter le ratio" title="Augmenter le ratio (multiple de 5 supérieur)" disabled={zoomPct >= 400} onClick={() => stepZoom(true)} />
         </div>
       </div>
-      {picker ?? (
+      {/* Panneau d'exploration à gauche, du même style que les réglages à droite : il se pose sur la scène, le
+          cadre reste visible et vivant dessous */}
+      {explorer && <div className="explorerpanel">{explorer}</div>}
       <div className="boxwrap" ref={wrap}>
         {/* Empreinte à l'écran = taille physique ; la boîte garde sa taille virtuelle et est descendue au ratio */}
         <div className="phys" style={{ width: phys.width, height: phys.height }}>
@@ -202,7 +204,6 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
         </div>
         </div>
       </div>
-      )}
     </div>
   );
 }

@@ -84,7 +84,7 @@ describe('host', () => {
     expect(FakeSocket.urls).toHaveLength(1);
   });
 
-  // La page s'ouvre sur la vue app, vide : l'accueil est un écran à part, gagné par « Changer d'app »
+  // La page s'ouvre sur la vue app, vide : « Changer d'app » pose le panneau d'exploration sur la scène, sans la quitter
   it('sans app chargée, ouvre la vue app vide et ne connecte rien', async () => {
     const { api, calls } = host([]);
     const root = await mount(api);
@@ -93,14 +93,17 @@ describe('host', () => {
     await until('vue app', () => root.textContent?.includes('Aucune app ouverte') ?? false);
     expect(calls).toEqual(['/app']);
     expect(FakeSocket.urls).toEqual([]);
-    expect(root.querySelector('#app-path')).toBeNull();
+    expect(root.querySelector('.explorerpanel')).toBeNull();
 
-    // « Changer d'app » : l'accueil prend la place, sans requête ni socket de plus
+    // « Changer d'app » ouvre le panneau (premier `GET /fs` pour les racines), referme sans requête de plus,
+    // et ne connecte rien : le cadre reste visible, vide
     const change = [...root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === "Changer d'app");
     change?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await until('accueil', () => root.querySelector('#app-path') !== null);
-    // « Changer d'app » rafraîchit la liste (deux `GET /app` au total), ne connecte rien de plus
-    expect(calls).toEqual(['/app', '/app']);
+    await until('panneau', () => root.querySelector('.explorerpanel') !== null);
+    expect(calls).toEqual(['/app', '/fs']);
     expect(FakeSocket.urls).toEqual([]);
+    change?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('panneau refermé', () => root.querySelector('.explorerpanel') === null);
+    expect(calls).toEqual(['/app', '/fs']);
   });
 });

@@ -16,13 +16,13 @@ WebSocket /ws/<id> ─▶ Client.onmessage ─▶ Store.apply(lot)
 vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change / resize ──▶ WebSocket
 ```
 
-L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) : sans app, la vue app s'affiche vide ; l'accueil s'ouvre par « Changer d'app ».
+L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) : sans app, la vue app s'affiche vide ; « Changer d'app » pose le panneau d'exploration des dossiers sur la scène, sans la quitter.
 
 ## Modules
 
 | Module | Fichiers | Doc |
 |---|---|---|
-| Hôte (choisir une app) | `api.ts`, `host.tsx`, `accueil.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
+| Hôte (choisir une app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `theme.ts` | [layout](frontend/layout.md) |
@@ -34,7 +34,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 
 - `protocol.ts`, `keys.ts`, `scale.ts`, `style.ts`, `api.ts` : aucune dépendance (sauf types de `protocol.ts`).
 - `store.ts` : `protocol`, `keys`. `client.ts` : `protocol`, `store`.
-- `explorer.tsx`, `accueil.tsx` : `api`. `host.tsx` : `api`, `store`, `client`, `accueil`, `App`.
+- `explorer.tsx` : `api`. `host.tsx` : `api`, `store`, `client`, `explorer`, `App`.
 - `runtime.tsx` : `store`, `client` ; seul accès des composants au store et au client.
 - `render.tsx`, `controls.tsx`, `frame.tsx` : `runtime`, `keys`, `style` ou `scale`.
 
@@ -56,7 +56,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 | Focus, nom accessible, langue, anneau | `a11y.ts` (valeurs publiées → attributs) et `index.css` (`classicFocus`) |
 | Icône classique | `CLASSIC_ICONS` (`icons.ts`) |
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
-| Nouvel appel à l'hôte (ouvrir, explorer) | `api.ts` (route et types), `accueil.tsx` ou `explorer.tsx` (l'UI qui s'en sert), [hosting](engine/hosting.md#http-de-lhôte) |
+| Nouvel appel à l'hôte (ouvrir, explorer) | `api.ts` (route et types), `explorer.tsx` (l'UI qui s'en sert), [hosting](engine/hosting.md#http-de-lhôte) |
 | Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |
 | Sous-fenêtre, échelle, presets | `frame.tsx`, `scale.ts` |
 | Thème du chrome (clair/sombre/auto) | `useTheme` (`theme.ts`) |

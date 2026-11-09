@@ -7,8 +7,8 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 | Fichier | Rôle |
 |---|---|
 | `src/api.ts` | l'HTTP de l'hôte : ouvrir une app, lister celles qui sont ouvertes, explorer les dossiers ; `HostError` porte le message du moteur |
-| `src/host.tsx` | `Host` : l'app branchée (ou la vue app vide, l'accueil en écran), le couple `Store`/`Client` qui va avec, le rechargement |
-| `src/accueil.tsx` | l'accueil : champ chemin, apps ouvertes, récents, erreurs |
+| `src/host.tsx` | `Host` : l'app branchée (ou la vue app vide), le couple `Store`/`Client` qui va avec, le rechargement, le panneau d'exploration |
+| `src/explorer.tsx` | le panneau d'exploration : `Tree` des dossiers du moteur (GET /fs), ceux qui sont des apps portent un bouton Ouvrir |
 | `src/explorer.tsx` | l'explorateur de dossiers : un `Tree` Fluent alimenté par `GET /fs` à l'ouverture d'un nœud |
 | `src/protocol.ts` | types des messages : `Batch` (descendant), `EventFields` / `Event` (montant), `Layout`, `ScreenTree`, `Value` |
 | `src/keys.ts` | clés de cellule et cibles d'événement : formatage et lecture |
@@ -21,8 +21,8 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 Ce que la page fait avant et autour du protocole ([hosting](../engine/hosting.md#http-de-lhôte) pour les routes) :
 
 - `api.ts` : `apps()`, `open(path)`, `reload(id)`, `close(id)`, `browse(path)`. Un refus arrive en `HostError` avec le message du moteur, affiché tel quel. `fetch` est injectable (tests).
-- `host.tsx` : au démarrage, l'app de `?app=<id>`, sinon la seule ouverte (`dev <app>`), sinon la vue app vide — « Changer d'app » pose l'accueil sur la scène, barre visible, l'app branchée continuant de tourner derrière (le même bouton la referme). Brancher une app fabrique un couple `Store`/`Client` neuf sur `/ws/<id>` et écrit l'id dans l'URL ; le socket vit le temps de la session. Recharger relit les sources sous le même id, donc refait un couple neuf ; un échec débranche et affiche le message.
-- `accueil.tsx` : le chemin se colle, se choisit dans l'explorateur, ou se reprend des apps ouvertes et des récents (gardés par le navigateur, `localStorage` — rien côté moteur). Un chemin refusé s'affiche en `MessageBar`, et ne devient pas un récent.
+- `host.tsx` : au démarrage, l'app de `?app=<id>`, sinon la seule ouverte (`dev <app>`), sinon la vue app vide — « Changer d'app » pose et referme le panneau d'exploration sur la scène, le cadre restant visible et vivant dessous. Brancher une app fabrique un couple `Store`/`Client` neuf sur `/ws/<id>` et écrit l'id dans l'URL ; le socket vit le temps de la session. Recharger relit les sources sous le même id, donc refait un couple neuf ; un échec débranche et affiche le message.
+- `explorer.tsx` : panneau flottant à gauche, du même style que les réglages à droite ; les niveaux viennent de `GET /fs` à l'ouverture d'un nœud. Un chemin refusé s'affiche en `MessageBar` sous le bandeau.
 - `explorer.tsx` : les niveaux arrivent à la demande (`openItems` + `onOpenChange`) ; un dossier qui contient `Src/*.pa.yaml` porte son bouton « Ouvrir ». Le navigateur ne donnant aucun chemin de système de fichiers, c'est le moteur qui liste les siens — noms seulement.
 
 ## Clés

@@ -13,7 +13,7 @@ CanvasApp + scripts     ──Typing (AppTypes)──▶ Config, Globals, Contex
 Runtime(app, scripts, RunContext)  : évalue chaque formule, valeurs en cache avec leurs dépendances (Execution)
                                      ◀── Data : ITableStore, IConnectorService
 TestRunner ──▶ SuiteReport ──▶ console (Program) / JUnitReport
-Apps.LoadAsync(chemin) ──▶ CanvasApp + RunContext   (CLI, ou accueil de la page via AppRegistry)
+Apps.LoadAsync(chemin) ──▶ CanvasApp + RunContext   (CLI, ou page via AppRegistry)
 DevServer ──WebSocket /ws/<id>──▶ DevSession : un Runtime par UI, événements ──▶ Runtime ──▶ Publication ──▶ JSON
 ```
 
