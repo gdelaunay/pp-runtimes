@@ -1,5 +1,5 @@
-// Runtime de dev : serveur local (Kestrel), une session par WebSocket sur /ws (DevSession : chaque UI a l'état de son app),
-// et les médias de l'app sur GET /media/<nom>
+// Runtime de dev : serveur local (Kestrel), le front construit sur GET / et ses ressources (WebAssets, embarqué dans
+// l'assembly), une session par WebSocket sur /ws (DevSession : chaque UI a l'état de son app), et les médias de l'app sur GET /media/<nom>
 using System.Net.WebSockets;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
@@ -22,7 +22,10 @@ static class DevServer
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         var web = builder.Build();
         web.UseWebSockets();
-        web.MapGet("/", () => "pp-canvas dev : WebSocket sur /ws");
+        web.MapGet("/", (HttpContext http) => ServeIndex(http));
+        // Ressources du front (assets/… et autres sous-dossiers de dist) : seule la table répond ; plus bas que les routes
+        // littérales /media/{nom} et /ws, qui gardent la main sur leurs chemins. Pas de fallback SPA : le front n'a pas de routage client, / suffit.
+        web.MapGet("/{**path}", (HttpContext http) => ServeAsset(http));
         web.MapGet("/media/{name}", (string name) => Find(app, name) is { } media
             ? Results.File(media.Content!, media.ContentType) : Results.NotFound());
         web.Map("/ws", async http =>
@@ -35,8 +38,33 @@ static class DevServer
             using var socket = await http.WebSockets.AcceptWebSocketAsync();
             await ServeAsync(socket, app, context, http.RequestAborted);
         });
-        Console.WriteLine($"pp-canvas dev : ws://localhost:{port}/ws (Ctrl+C pour arrêter)");
+        Console.WriteLine($"pp-canvas dev : http://localhost:{port} (Ctrl+C pour arrêter)");
+        if (!WebAssets.HasFront) Console.WriteLine("  front non embarqué : lancer « npm install && npm run build » dans frontend/react");
         await web.RunAsync();
+    }
+
+    // GET / : la page du front embarqué (à la même origine que /ws), sinon une page d'une ligne qui dit quoi construire
+    static async Task ServeIndex(HttpContext http)
+    {
+        http.Response.Headers.CacheControl = "no-store"; // la page de garde suit toujours le binaire
+        if (WebAssets.Index is { } index) { await Write(http, index); return; }
+        http.Response.ContentType = "text/html; charset=utf-8";
+        await http.Response.WriteAsync("<pre>pp-canvas dev : front non embarqué. Lancer « cd frontend/react && npm install && npm run build », puis recompiler. WebSocket sur /ws.</pre>");
+    }
+
+    // GET <chemin> : une ressource du front, par son chemin exact dans la table (octets bruts, nom hashe donc cache immuable) ; inconnu : 404
+    static async Task ServeAsset(HttpContext http)
+    {
+        var path = http.Request.Path.Value!.TrimStart('/');
+        if (WebAssets.Find(path) is not { } asset) { http.Response.StatusCode = StatusCodes.Status404NotFound; return; }
+        http.Response.Headers.CacheControl = "public, max-age=31536000, immutable"; // noms hashes par le build du front
+        await Write(http, asset);
+    }
+
+    static async Task Write(HttpContext http, WebAssets.Asset asset)
+    {
+        http.Response.ContentType = asset.ContentType;
+        await http.Response.Body.WriteAsync(asset.Content);
     }
 
     // URL d'un média sur ce serveur : le chemin que sert GET /media/<nom> (nom encodé)

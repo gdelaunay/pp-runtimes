@@ -44,6 +44,8 @@
   <ItemGroup>
     <!-- Catalogue des contrôles, lu par Loading/Catalog -->
     <EmbeddedResource Include="../../reference/*.json" LogicalName="reference/%(Filename)%(Extension)" />
+    <!-- Front construit (dist), embarqué sous web/ quand il existe : servi par le runtime de dev à la même origine -->
+    <EmbeddedResource Include="../../frontend/react/dist/**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('../../frontend/react/dist')" />
     <InternalsVisibleTo Include="PpCanvas.Tests" />
   </ItemGroup>
 
