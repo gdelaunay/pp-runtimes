@@ -70,7 +70,7 @@ textarea {
 .devpanel {
   position: absolute;
   top: var(--spacingVerticalM);
-  right: var(--spacingHorizontalXL); /* hors de la scrollbar de `.boxwrap` */
+  right: var(--spacingHorizontalM);
   z-index: 1; /* au-dessus du rendu de l'app */
   display: flex;
   flex-direction: column;
@@ -136,14 +136,13 @@ textarea {
   align-items: center;
 }
 
-/* Centre la sous-fenêtre tant qu'elle tient ; au-delà, `margin: auto` vaut 0 et la scène défile. */
+/* Centre la sous-fenêtre ; la boîte est plafonnée à l'espace disponible (frame.tsx), rien ne déborde ni ne défile. */
 .boxwrap {
   display: flex;
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  scrollbar-gutter: stable;
-  padding: var(--spacingVerticalXXL) var(--spacingHorizontalXXL);
+  overflow: hidden;
+  padding: var(--spacingVerticalM) var(--spacingHorizontalM);
 }
 
 .boxwrap > * {
@@ -183,8 +182,13 @@ textarea {
 .canvas {
   position: absolute;
   transform-origin: top left;
-  /* Une app canvas est claire : son fond ne suit pas le thème du chrome. */
+  /* Une app canvas est claire : son fond ne suit pas le thème du chrome. Vide, ce n'est plus l'app : le fond du
+     cadre (token themé) reparaît. */
   background: #fff;
+}
+
+.canvas.blank {
+  background: transparent;
 }
 
 /* Sélecteur d'app : colonne de cartes Fluent centrée, posée dans la scène sous la barre. Couleurs et espacements

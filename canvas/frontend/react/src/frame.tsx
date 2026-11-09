@@ -33,6 +33,7 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
   const { client } = useRuntime();
   const [frame, setFrame] = useState<Size>(() => design ?? BLANK);
   const box = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const seen = useRef<Size>({ width: 0, height: 0 });
 
   // Les poignées natives écrivent dans le DOM sans passer par React : on remet la taille observée dans l'état
@@ -44,7 +45,22 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
       const size = { width: clamp(entry.contentRect.width), height: clamp(entry.contentRect.height) };
       if (size.width === seen.current.width && size.height === seen.current.height) return;
       seen.current = size;
-      setFrame(size);
+      setFrame(capRef.current(size));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  // Espace disponible de la scène : la sous-fenêtre ne peut ni déborder ni faire scroller la page, à l'étirement
+  // des poignées comme aux inputs. Observé après celui du cadre : les tests posent la poignée sur la première
+  // instance, qui doit rester l'observateur de la boîte.
+  const [avail, setAvail] = useState<Size | null>(null);
+  useEffect(() => {
+    const element = wrap.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      setAvail({ width: Math.floor(entry.contentRect.width), height: Math.floor(entry.contentRect.height) });
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -76,6 +92,24 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
     setZoomPct(Math.min(400, Math.max(10, (up ? Math.floor(zoomPct / 5) + 1 : Math.ceil(zoomPct / 5) - 1) * 5)));
   const view = zoomPct / 100;
   const phys = { width: Math.round(frame.width * view), height: Math.round(frame.height * view) };
+
+  // Plafond de taille virtuelle : l'empreinte physique ne dépasse jamais la scène disponible — pas de débordement,
+  // pas de scroll, on réduit la boîte. Les poignées s'y arrêtent d'elles-mêmes (max CSS) ; inputs, presets et
+  // tailles observées passent par `cap`. `capRef` : les observateurs montés une fois voient le plafond du moment.
+  const maxVirtual = avail
+    ? { width: Math.max(120, Math.floor(avail.width / view)), height: Math.max(120, Math.floor(avail.height / view)) }
+    : null;
+  const cap = (size: Size): Size =>
+    maxVirtual ? { width: Math.min(size.width, maxVirtual.width), height: Math.min(size.height, maxVirtual.height) } : size;
+  const capRef = useRef(cap);
+  capRef.current = cap;
+
+  // Espace ou ratio changent : une boîte trop grande est réduite sur-le-champ
+  useEffect(() => {
+    if (!maxVirtual) return;
+    setFrame((current) => (current.width > maxVirtual.width || current.height > maxVirtual.height ? capRef.current(current) : current));
+  }, [avail?.width, avail?.height, view]);
+
   const presets = [
     ...(design ? [{ label: 'Conception', size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }] : []),
     ...DEVICES,
@@ -83,7 +117,7 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
 
   return (
     <div className="frame">
-      {/* Panneau de réglages flottant en haut à droite : presets, puis largeur/hauteur. Il ne bouge pas
+      {/* Panneau de réglages flottant en haut à droite : presets, largeur/hauteur, puis ratio. Il ne bouge pas
           quand le sélecteur d'app prend la place de la sous-fenêtre. */}
       <div className="devpanel" role="group" aria-label="Réglages de la sous-fenêtre">
         <div className="presets">
@@ -99,7 +133,7 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
                 aria-label={preset.label}
                 title={preset.label}
                 checked={frame.width === preset.size.width && frame.height === preset.size.height}
-                onClick={() => setFrame(preset.size)}
+                onClick={() => setFrame(cap(preset.size))}
               />
             );
           })}
@@ -108,11 +142,11 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
         <div className="sizes">
           <span className="pair">
             <Label size="small">Largeur</Label>
-            <Input size="small" type="number" min={120} value={String(frame.width)} style={{ width: 60 }} onChange={(_, data) => setFrame({ ...frame, width: clamp(Number(data.value)) })} />
+            <Input size="small" type="number" min={120} value={String(frame.width)} style={{ width: 60 }} onChange={(_, data) => setFrame(cap({ ...frame, width: clamp(Number(data.value)) }))} />
           </span>
           <span className="pair">
             <Label size="small">Hauteur</Label>
-            <Input size="small" type="number" min={120} value={String(frame.height)} style={{ width: 60 }} onChange={(_, data) => setFrame({ ...frame, height: clamp(Number(data.value)) })} />
+            <Input size="small" type="number" min={120} value={String(frame.height)} style={{ width: 60 }} onChange={(_, data) => setFrame(cap({ ...frame, height: clamp(Number(data.value)) }))} />
           </span>
         </div>
         <Divider />
@@ -139,10 +173,19 @@ export function AppFrame({ layout: design, picker, children }: { layout?: Layout
         </div>
       </div>
       {picker ?? (
-      <div className="boxwrap">
+      <div className="boxwrap" ref={wrap}>
         {/* Empreinte à l'écran = taille physique ; la boîte garde sa taille virtuelle et est descendue au ratio */}
         <div className="phys" style={{ width: phys.width, height: phys.height }}>
-        <div ref={box} className="box" style={{ width: frame.width, height: frame.height, transform: view !== 1 ? `scale(${view})` : undefined }}>
+        <div
+          ref={box}
+          className="box"
+          style={{
+            width: frame.width,
+            height: frame.height,
+            maxWidth: maxVirtual?.width,
+            maxHeight: maxVirtual?.height,
+            transform: view !== 1 ? `scale(${view})` : undefined,
+          }}>
           {/* À vide aussi le canvas suit le ratio : le message est dessiné à l'échelle, pas le cadre */}
           <div
             className={design ? 'canvas' : 'canvas blank'}
