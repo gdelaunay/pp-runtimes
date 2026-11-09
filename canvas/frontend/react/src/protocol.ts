@@ -36,12 +36,26 @@ export interface Layout {
   name?: string;
 }
 
+/**
+ * Thème moderne de l'app, reçu au démarrage puis à chaque changement (`theme`) : le record `App.Theme` tel quel,
+ * clés Power Fx comprises.
+ */
+export interface AppTheme {
+  /** Nom du thème actif (`PowerAppsTheme` faute de règle dans l'archive). */
+  Name: string;
+  /** Liste CSS de la famille, applicable telle quelle (le moteur publie du texte, pas un énuméré). */
+  Font: string;
+  /** Les 16 teintes de la rampe de marque (`Darker70`…`Lighter80`) et le texte sur `Primary`, en `#rrggbbaa`. */
+  Colors: Record<string, string>;
+}
+
 /** Message du runtime vers l'UI. */
 export interface Batch {
   ack: number | null;
   busy: boolean;
   error?: string;
   app?: Layout;
+  theme?: AppTheme;
   screen?: ScreenTree;
   rows?: Record<string, string[]>;
   selected?: Record<string, string[]>;

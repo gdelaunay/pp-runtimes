@@ -73,19 +73,15 @@ Mapping direct vers les composants `@fluentui/react-components` déjà importés
 
 ---
 
-## 7. Thème de l’app dans son propre `FluentProvider` — bloqué : nécessite un champ protocole
+## 7. Thème de l’app dans son propre `FluentProvider`
 
-**Bloqué côté runtime** : le moteur résout la rampe dans chaque valeur de contrôle, mais ne publie pas les 16 teintes + `PrimaryForeground` + `Font` en bloc sur le fil. Ajouter un champ `theme` au `Batch` (ou une cellule `App.Theme.*`) est nécessaire.
-
-**Travail front (une fois le champ dispo, ~15 lignes)** :
-- Lire le champ thème du status (`useStatus`).
-- Construire `BrandVariants` (clés 10–160) depuis les 16 teintes.
-- `createLightTheme(brand)` ou `createDarkTheme` selon la luminance de `Primary`.
-- Monter `<FluentProvider theme={appTheme}>` autour de `<CurrentScreen />` dans `frame.tsx`.
-
-**Bénéfice** : les tokens internes Fluent (hover, focus ring, backgrounds) suivent la couleur de l’app au lieu de celle du chrome. Visible sur un `ModernButton appearance="primary"` en thème custom.
-
-**Coût bundle/runtime** : nul (mêmes paquets, second `<style>` avec les tokens, un seul re-render quand le thème change).
+- [x] Champ `theme` du lot : le record `App.Theme` complet (`Name`, `Font`, `Colors` — les 16 teintes et `PrimaryForeground`), publié au premier lot puis seulement quand le thème change (`Runtime.Publish`, `Hosting/DevSession`). Les records n'entrent pas dans `props`, d'où le champ dédié.
+- [x] `Status.theme` lu par `useAppTheme` (`theme.ts`), mémoïsé sur la valeur publiée.
+- [x] Rampe → `BrandVariants` : `Darker70`…`Darker10` = 10…70, `Primary` = 80, `Lighter10`…`Lighter80` = 90…160 ; `#rrggbbaa` du fil → hex sans alpha de Fluent.
+- [x] `createLightTheme` toujours : un thème moderne Power Apps garde son canvas clair, quelle que soit la luminance de `Primary` (le joueur ne bascule jamais) — c'est `PrimaryForeground`, déjà calculé par le moteur, qui s'adapte. Faute de thème publié ou de rampe complète, le défaut de Fluent.
+- [x] `PrimaryForeground` sur `colorNeutralForegroundOnBrand` et `colorNeutralStrokeOnBrand`, `Font` sur `fontFamilyBase`.
+- [x] `<FluentProvider theme={thème de l’app}>` monté autour de `<CurrentScreen />` dans `App.tsx` (l'écran est l'enfant direct de ce provider, lui dans le canvas du chrome) — les tokens internes (hover, anneau de focus, fonds) suivent la couleur de l'app, visible sur un `ModernButton appearance="primary"` en thème custom.
+- [x] Coût bundle/runtime nul : mêmes paquets, un second `<style>` de tokens, un re-render quand le thème change.
 
 ---
 

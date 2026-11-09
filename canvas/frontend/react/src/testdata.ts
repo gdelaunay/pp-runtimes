@@ -1,4 +1,4 @@
-import type { Batch, ScreenElement } from './protocol';
+import type { AppTheme, Batch, ScreenElement } from './protocol';
 
 // Lot de démarrage tel que `pp-canvas dev engine/tests/fixtures/apps/Runtime` le publie (écran
 // Accueil), réduit à ce que les tests regardent ; `live.test.tsx` vérifie que ces valeurs sont bien
@@ -38,9 +38,9 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'avtModerne', control: 'ModernAvatar', parent: 'Accueil', component: null },
 ];
 
-// Deux contrôles de ce lot ne sont pas sur l'écran Accueil de la fixture (`galItems` vit sur Galeries) :
-// ils servent à tester `Visible` faux et l'emprise d'un type non rendu. Le garde-fou de `live.test.tsx`
-// les exclut de la comparaison.
+// Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
+// pour les tests de rendu, comme `lblCache` (`Visible` faux) et `galItems` (ici, emprise d'un type non rendu ; il vit sur
+// l'écran Galeries). Le garde-fou de `live.test.tsx` les exclut de la comparaison.
 export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
@@ -248,10 +248,37 @@ export const PROPS: Record<string, unknown> = {
   'avtModerne.Visible': true,
 };
 
+// Thème moderne de l'app, tel que le publie `pp-canvas dev` sur la fixture `Runtime` : aucune règle `Theme` dans
+// l'archive, donc `PowerAppsTheme` et sa rampe statique de Fluent (`docs/support.md`).
+export const THEME: AppTheme = {
+  Name: 'PowerAppsTheme',
+  Font: "'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif",
+  Colors: {
+    Darker70: '#061724ff',
+    Darker60: '#082338ff',
+    Darker50: '#0a2e4aff',
+    Darker40: '#0c3b5eff',
+    Darker30: '#0e4775ff',
+    Darker20: '#0f548cff',
+    Darker10: '#115ea3ff',
+    Primary: '#0f6cbdff',
+    Lighter10: '#2886deff',
+    Lighter20: '#479ef5ff',
+    Lighter30: '#62abf5ff',
+    Lighter40: '#77b7f7ff',
+    Lighter50: '#96c6faff',
+    Lighter60: '#b4d6faff',
+    Lighter70: '#cfe4faff',
+    Lighter80: '#ebf3fcff',
+    PrimaryForeground: '#ffffffff',
+  },
+};
+
 export const START: Batch = {
   ack: 0,
   busy: false,
   app: { mode: 'Fixed', width: 640, height: 1136, maintainAspectRatio: true, showStatusBar: false },
+  theme: THEME,
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
   rows: { ddModerne: ['@0', '@1', '@2'], cmbModerne: ['@0', '@1'], radModerne: ['@0', '@1'], tabModerne: ['@0', '@1'] },
   selected: { ddModerne: ['@1'], cmbModerne: ['@0', '@1'], radModerne: ['@1'], tabModerne: ['@0'] },

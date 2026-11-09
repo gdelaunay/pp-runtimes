@@ -82,6 +82,17 @@ describe('store miroir', () => {
     expect(store.getStatus().layout?.mode).toBe('Responsive');
   });
 
+  it('le thème de l app arrive au démarrage et reste', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, theme: { Name: 'Orange', Font: 'serif', Colors: { Primary: '#a84310ff' } } });
+    expect(store.getStatus().theme?.Name).toBe('Orange');
+    apply(store, { ack: 1, busy: false, props: { 'txtNom.Text': 'a' } });
+    expect(store.getStatus().theme?.Name).toBe('Orange');
+    // Un nouveau thème publié remplace l ancien
+    apply(store, { ack: 2, busy: false, theme: { Name: 'Locked', Font: 'serif', Colors: { Primary: '#3ec0c9ff' } } });
+    expect(store.getStatus().theme?.Name).toBe('Locked');
+  });
+
   it('numérote chaque cible au lot qui la touche', () => {
     const store = new Store();
     apply(store, { ack: 0, busy: false, screen: SCREEN, props: { 'txtNom.Text': 'a', 'cmpA/lbl.Text#@1': 'b' }, rows: { galItems: ['@1'] } });

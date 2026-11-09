@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { AppFrame } from './frame';
 import { CurrentScreen } from './render';
 import { useStatus } from './runtime';
-import { THEME_LABEL, useTheme, type ThemeMode } from './theme';
+import { THEME_LABEL, useAppTheme, useTheme, type ThemeMode } from './theme';
 
 const THEME_ICON: Record<ThemeMode, typeof DarkTheme20Regular> = {
   auto: DarkTheme20Regular,
@@ -20,6 +20,7 @@ export function App() {
   const layout = useStatus((s) => s.layout);
   const appName = useStatus((s) => s.layout?.name);
   const { mode, theme, cycle } = useTheme();
+  const appTheme = useAppTheme();
   const ThemeIcon = THEME_ICON[mode];
 
   useEffect(() => {
@@ -65,7 +66,10 @@ export function App() {
         <main className="stage">
           {layout ? (
             <AppFrame key={`${layout.width}x${layout.height}`} layout={layout}>
-              <CurrentScreen />
+              {/* Les tokens de l'app (survol, anneau de focus, fonds) suivent son thème, pas celui du chrome */}
+              <FluentProvider theme={appTheme}>
+                <CurrentScreen />
+              </FluentProvider>
             </AppFrame>
           ) : (
             <div className="boxwrap">

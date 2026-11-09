@@ -7,15 +7,16 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 | Fichier | Porte sur |
 |---|---|
 | `keys.test.ts` | clés de cellule et cibles : lecture, formatage, aller-retour |
-| `store.test.ts` | application d'un lot, nouvel écran, `ack` d'un timer, numéros par cible, layout, notifications |
+| `store.test.ts` | application d'un lot, nouvel écran, `ack` d'un timer, numéros par cible, layout et thème de l'app, notifications |
 | `client.test.ts` | reconnexion et `close()`, forme de chaque message montant |
 | `style.test.ts` | couleurs, styles de texte, bordure et fond selon `DisplayMode` |
 | `input.test.ts` | rythme d'envoi de la saisie : immédiat, après pause (une seule valeur), flush avant le `change`, stop, délai changé en cours de frappe |
 | `scale.test.ts` | échelle, centrage, bornes de la sous-fenêtre |
+| `theme.test.ts` | thème Fluent de l'app monté depuis le champ `theme` : rampe → `BrandVariants` (10…160), texte sur `Primary`, police, repli sur le défaut de Fluent |
 | `render.test.tsx` | projection d'un lot par `react-dom/server` : positions, textes, couleurs, `Visible`, `DisplayMode`, emprises, icônes, layout, erreurs |
 | `browser.test.tsx` | montage React dans jsdom, socket factice : clic, frappe, `change`, valeur locale face à un `ack` antérieur, entrée changée par l'app, saisie différée (dont un `ack` reçu pendant la pause), reconnexion, `resize` ; sous-fenêtre : preset cliqué (échelle uniforme et letterbox), poignée lue par un faux `ResizeObserver` |
-| `live.test.tsx` | bout-en-bout contre un runtime de dev réel : écran de départ, clic, navigation ; et le lot figé de `testdata.ts` (arbre, valeurs, layout) comparé à ce que le runtime publie |
-| `testdata.ts` | lot de démarrage de la fixture `Runtime` (écran Accueil), recopié du runtime et vérifié par `live.test.tsx` — sauf `SYNTHETIC`, deux contrôles écrits pour les tests (`Visible` faux, emprise d'un type non rendu) |
+| `live.test.tsx` | bout-en-bout contre un runtime de dev réel : écran de départ, clic, navigation ; et le lot figé de `testdata.ts` (arbre, valeurs, layout, thème) comparé à ce que le runtime publie |
+| `testdata.ts` | lot de démarrage de la fixture `Runtime` (écran Accueil), recopié du runtime et vérifié par `live.test.tsx` — sauf `SYNTHETIC`, les contrôles écrits pour les tests : les vues modernes et familiales FluentV9 que la fixture ne porte pas, plus `Visible` faux et l'emprise d'un type non rendu |
 
 ## Lancer
 

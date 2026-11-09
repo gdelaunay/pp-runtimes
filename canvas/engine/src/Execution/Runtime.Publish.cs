@@ -5,16 +5,19 @@
 using Microsoft.PowerFx.Syntax;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
+using PpCanvas.Typing;
 
 namespace PpCanvas.Execution;
 
 // Lot envoyé à l'UI après une action. Screen : nouvel écran (le lot porte alors tout l'écran). Rows : identités des lignes de
 // chaque galerie et de chaque liste dans l'ordre de Items (clé : galerie ou liste, et lignes des galeries englobantes,
 // galSous#@1). Selected : identités des lignes sélectionnées (une pour une galerie, plusieurs pour une liste à choix
-// multiple). Props : valeurs des propriétés qui se rendent, par clé de cellule (lblNom.Text#@3)
-sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string[]> Selected, Dictionary<string, FormulaValue> Props)
+// multiple). Props : valeurs des propriétés qui se rendent, par clé de cellule (lblNom.Text#@3). Theme : thème moderne de
+// l'app, quand il vient de changer — son record complet a son propre champ, les records n'entrant pas dans Props
+sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string[]> Selected,
+    Dictionary<string, FormulaValue> Props, FormulaValue? Theme = null)
 {
-    public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0;
+    public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0 && Theme == null;
 }
 
 sealed partial class Runtime
@@ -48,6 +51,8 @@ sealed partial class Runtime
 
     readonly Dictionary<(Part, string), Spot> _published = [];
     string? _publishedScreen;
+    // Thème de l'app déjà publié (`theme` du message) : renvoyé seulement quand il change
+    string? _publishedTheme;
     // Fenêtre de chaque galerie (clé : celle de Rows) : première ligne (0 = la première) et nombre de lignes
     readonly Dictionary<string, (int From, int Count)> _windows = new(StringComparer.Ordinal);
     // Lignes des galeries englobantes pendant un parcours
@@ -57,6 +62,7 @@ sealed partial class Runtime
     {
         _published.Clear();
         _publishedScreen = null;
+        _publishedTheme = null;
         _windows.Clear();
     }
 
@@ -102,6 +108,18 @@ sealed partial class Runtime
                 if (_published.ContainsKey((spot.Part, spot.Key)) && !Clean(spot)) await RefreshAsync(spot, batch);
         }
         if (Verify) await CheckPublicationAsync();
+        // Thème de l'app : son record complet, hors des cellules puisque les records ne se rendent pas. La valeur passe par sa
+        // cellule, relue seulement si une dépendance a changé ; renvoyée seulement si elle a changé
+        if (_appElement != null)
+        {
+            var theme = await PropertyAsync(_appElement, "Theme", Types.Theme());
+            var text = Canonical(theme);
+            if (text != _publishedTheme)
+            {
+                _publishedTheme = text;
+                batch = batch with { Theme = theme };
+            }
+        }
         if (!batch.IsEmpty) OnUpdate?.Invoke(batch);
     }
 

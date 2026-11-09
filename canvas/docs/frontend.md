@@ -39,7 +39,7 @@ Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws
 - Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` puis `store.get(clé)` (valeurs d'un contrôle), jamais en s'abonnant à tout.
 - Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.
 - Noms Power Apps conservés tels quels (types, propriétés, enums) ; commentaires et messages en français.
-- Le chrome (bandeau, sous-fenêtre) est en composants Fluent v9 avec les tokens du thème, sans style propre hors mise en page (`index.css`) ; l'app rendue garde les styles calculés par le moteur.
+- Le chrome (bandeau, sous-fenêtre) est en composants Fluent v9 avec les tokens du thème, sans style propre hors mise en page (`index.css`) ; l'app rendue garde les styles calculés par le moteur, dans son propre `FluentProvider` monté depuis le champ `theme`.
 
 ## Où toucher pour…
 
@@ -51,7 +51,8 @@ Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
 | Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |
 | Sous-fenêtre, échelle, presets | `frame.tsx`, `scale.ts` |
-| Thème du chrome (clair/sombre/auto) | `theme.ts` |
+| Thème du chrome (clair/sombre/auto) | `useTheme` (`theme.ts`) |
+| Thème de l'app (rampe publiée par le moteur) | `appTheme`, `useAppTheme` (`theme.ts`), `theme` dans `App.tsx` |
 
 ## Tenir la doc à jour
 

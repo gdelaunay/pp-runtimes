@@ -23,7 +23,7 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 | Membre | Rôle |
 |---|---|
 | `apply(lot)` | applique un message du runtime en une fois, puis notifie |
-| `getStatus()` | `Status` : `connected`, `busy`, `ack`, `error`, `screen`, `layout` ; nouvel objet à chaque lot |
+| `getStatus()` | `Status` : `connected`, `busy`, `ack`, `error`, `screen`, `layout`, `theme` ; nouvel objet à chaque lot |
 | `get(clé)` | valeur d'une cellule |
 | `rowsOf(clé)`, `selectedOf(clé)` | lignes et sélection d'une galerie ou d'une liste |
 | `version(cible)` | numéro du dernier lot qui a touché la cible (0 : jamais) |

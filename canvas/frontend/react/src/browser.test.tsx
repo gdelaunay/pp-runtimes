@@ -210,7 +210,7 @@ describe('sous-fenêtre de l app', () => {
   it('preset : la sous-fenêtre change et le canvas de conception est mis à l échelle', async () => {
     const { root, seen, socket } = await mount(START);
     expect(seen('640 × 1136')).toBe(true); // la taille part des dimensions de conception
-    const canvas = (document.getElementById('Accueil') as HTMLElement).parentElement as HTMLElement;
+    const canvas = document.querySelector('.canvas') as HTMLElement; // l'écran est dans le `FluentProvider` de l'app, lui dans le canvas
     expect(canvas.style.transform).toBe(''); // sous-fenêtre = conception : pas d échelle
 
     const phone = [...root.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === 'Téléphone');

@@ -19,6 +19,7 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 | `ack` | toujours | `seq` de l'événement traité ; 0 : démarrage ; `null` : échéance d'un timer |
 | `busy` | toujours | `false` ; un message `{"busy": true}` seul est envoyé quand une action dure plus de 150 ms |
 | `app` | démarrage | réglages d'affichage de l'app : mode (`Fixed` : le canvas de conception est mis à l'échelle ; `Responsive` : il suit la sous-fenêtre), dimensions de conception, ratio verrouillé, barre de statut, nom d'affichage (`name`, Properties.json) |
+| `theme` | démarrage, puis thème changé | thème moderne de l'app : le record `App.Theme` tel quel — `Name`, `Font` (liste CSS) et `Colors` (les 16 teintes `Darker70`…`Lighter80` et `PrimaryForeground`) |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
 | `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
 | `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes chargées, dans l'ordre de `Items` ([paquets de 100](#ce-que-lui-doit-faire) pour une galerie sur une table) |
@@ -30,6 +31,9 @@ Démarrage (app de test `Runtime`, extrait) :
 ```json
 { "ack": 0, "busy": false,
   "app": { "mode": "Fixed", "width": 640, "height": 1136, "maintainAspectRatio": true, "showStatusBar": false, "name": "PP Runtime - Canvas" },
+  "theme": { "Name": "PowerAppsTheme",
+    "Font": "'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif",
+    "Colors": { "Darker70": "#061724ff", …, "Primary": "#0f6cbdff", …, "Lighter80": "#ebf3fcff", "PrimaryForeground": "#ffffffff" } },
   "screen": { "name": "Accueil",
     "elements": [
       { "name": "Accueil", "control": "Screen", "parent": null, "component": null },
@@ -84,7 +88,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<nom>` en dev), `null` pour un média sans fichier (`SampleImage`) ; sans hôte, son nom |
 | record / table | objet / tableau (profondeur 3) |
 
-Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire, `App.Theme`), sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null` (dont les tailles d'écran, voir [Limites actuelles](#limites-actuelles)).
+Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie, `Item` d'un formulaire) — le thème de l'app, record lui aussi, a son propre champ `theme` — sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`. Une propriété sans valeur arrive à `null` (dont les tailles d'écran, voir [Limites actuelles](#limites-actuelles)).
 
 ## Messages de l'UI
 
@@ -142,6 +146,6 @@ Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et
 ## Limites actuelles
 
 - Images : les médias de l'app sont chargés du `.msapr` et servis par l'hôte de dev (`GET /media/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Restent : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues (moteur), et le contrôle `Image` n'est pas rendu ([ROADMAP](../ROADMAP.md#frontend-à-rendre)).
-- Thème : rien de nouveau sur le fil. Les valeurs du thème de l'app arrivent plates, par contrôle — teintes par les défauts du catalogue qui citent `App.Theme`, police en texte CSS sur la propriété `Font`. Le front monte donc son `FluentProvider` avec la rampe de son chrome ; le relier au thème de l'app demanderait un champ de plus ([ROADMAP, À combler](../ROADMAP.md#à-combler)).
+- Thème : le champ `theme` porte le record `App.Theme` complet (rampe calculée par le moteur), que l'UI monte en thème Fluent pour l'app — voir [frontend/layout](frontend/layout.md). Restent : les thèmes **prédéfinis du produit** (`RedTheme`…), que l'archive ne décrit que par leur nom, n'ont que la rampe statique de Fluent ([À combler](../ROADMAP.md#à-combler)) ; les thèmes classiques (`References/Themes.json`) ne sont pas lus.
 - Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés (formules par défaut relevées des exports Studio, valeurs téléphone confirmées au player). `App.Size` n'existe pas dans Power Apps (relevé), le protocole ne la porte pas ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
 - Sources lues au lancement du runtime : le relancer après une modification.

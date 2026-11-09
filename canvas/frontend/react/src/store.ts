@@ -1,5 +1,5 @@
 import { targetOfCellKey } from './keys';
-import type { Batch, Layout, ScreenTree, Value } from './protocol';
+import type { AppTheme, Batch, Layout, ScreenTree, Value } from './protocol';
 
 /** État global du runtime : ce qui ne dépend pas d'un contrôle. */
 export interface Status {
@@ -11,6 +11,8 @@ export interface Status {
   screen: ScreenTree | null;
   /** Réglages d'affichage de l'app, reçus au démarrage (null avant). */
   layout: Layout | null;
+  /** Thème moderne de l'app, reçu au démarrage puis à chaque changement (null avant). */
+  theme: AppTheme | null;
 }
 
 /**
@@ -19,7 +21,7 @@ export interface Status {
  * touchée : un contrôle ne se re-rend que si ce numéro change.
  */
 export class Store {
-  private status: Status = { connected: false, busy: false, ack: 0, error: null, screen: null, layout: null };
+  private status: Status = { connected: false, busy: false, ack: 0, error: null, screen: null, layout: null, theme: null };
   private props = new Map<string, Value>();
   private rows = new Map<string, string[]>();
   private selected = new Map<string, string[]>();
@@ -72,6 +74,7 @@ export class Store {
       error: batch.error ?? null,
       screen: batch.screen ?? this.status.screen,
       layout: batch.app ?? this.status.layout,
+      theme: batch.theme ?? this.status.theme,
     };
     this.notify();
   }

@@ -253,6 +253,19 @@ describe('contrôles modernes', () => {
     expect(out).toContain('value="2025-06-15"');
   });
 
+  it('l app a son propre FluentProvider, au thème que publie le moteur', () => {
+    const out = html();
+    // Deux providers : le chrome (accent Power Apps maison) puis l'app, dont la couleur de marque vient de sa rampe
+    const chrome = out.indexOf('--colorBrandBackground: #934792');
+    const app = out.indexOf('--colorBrandBackground: #0f6cbd'); // Primary de PowerAppsTheme, champ `theme` du moteur
+    const screen = out.indexOf('<div id="Accueil"');
+    expect(chrome).toBeGreaterThan(-1);
+    expect(app).toBeGreaterThan(-1);
+    // C'est bien celui de l app qui enveloppe l écran
+    expect(chrome).toBeLessThan(app);
+    expect(app).toBeLessThan(screen);
+  });
+
   it('ModernCard : conteneur Fluent avec son en-tête et son corps', () => {
     const out = html();
     expect(out).toContain('id="cardModerne"');

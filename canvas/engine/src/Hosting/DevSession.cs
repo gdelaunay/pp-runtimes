@@ -1,7 +1,7 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/protocol.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
-// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize: {width, height}}. Descendant : {ack, busy, error?, app?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize: {width, height}}. Descendant : {ack, busy, error?, app?, theme?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Diagnostics;
 using System.Text.Json;
@@ -113,6 +113,8 @@ sealed class DevSession
         if (ack == null && batches.Count == 0) return;
         var message = new JsonObject { ["ack"] = ack, ["busy"] = false };
         if (ack == 0) message["app"] = Layout();
+        // Thème moderne de l'app : le dernier lot qui en porte un, au démarrage et à chaque changement
+        if (batches.FindLastIndex(b => b.Theme != null) is var themeAt and >= 0) message["theme"] = JsonValues.ToJson(batches[themeAt].Theme!);
         if (error != null) message["error"] = error;
         if (batches.FirstOrDefault()?.Screen is { } screen) message["screen"] = Screen(screen);
         JsonObject Merge(Func<Publication, IEnumerable<(string Key, JsonNode? Value)>> part)

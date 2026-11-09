@@ -82,6 +82,8 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
       expect(pinned.length).toBeGreaterThan(60);
       for (const [key, value] of pinned) expect(store.get(key), key).toEqual(value);
       expect(store.getStatus().layout).toEqual(START.app);
+      // Le thème de l'app a son champ : la rampe publiée est bien celle du moteur
+      expect(store.getStatus().theme).toEqual(START.theme);
     } finally {
       client.close();
     }

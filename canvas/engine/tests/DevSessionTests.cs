@@ -9,7 +9,7 @@ namespace PpCanvas.Tests;
 
 public class DevSessionTests
 {
-    // Session sur l'app Runtime ; messages envoyés à l'UI
+    // Session sur une app de test ; messages envoyés à l'UI
     sealed class Ui : IAsyncDisposable
     {
         readonly Channel<JsonObject> _sent = Channel.CreateUnbounded<JsonObject>();
@@ -18,7 +18,7 @@ public class DevSessionTests
 
         public DevSession Session { get; }
 
-        public Ui(RunContext? context = null) => Session = new DevSession(Fixtures.Load("Runtime"), context ?? RunContext.Empty, text =>
+        public Ui(string app = "Runtime", RunContext? context = null) => Session = new DevSession(Fixtures.Load(app), context ?? RunContext.Empty, text =>
         {
             _sent.Writer.TryWrite((JsonObject)JsonNode.Parse(text)!);
             return Task.CompletedTask;
@@ -101,11 +101,40 @@ public class DevSessionTests
         Assert.Equal("message inconnu", (await ui.NextAsync())["error"]!.GetValue<string>());
     }
 
+    // Thème moderne de l'app : son record complet arrive dans le champ `theme` du message de démarrage — les teintes ne
+    // passent dans `props` que par les formules des contrôles qui les citent
+    [Theory]
+    [InlineData("Runtime", "PowerAppsTheme", "#0f6cbdff")]
+    [InlineData("Themes", "Orange", "#a84310ff")]
+    public async Task ThemeAtStart(string app, string name, string primary)
+    {
+        await using var ui = new Ui(app);
+        ui.Start();
+        var start = await ui.NextAsync();
+        Assert.Equal(name, start["theme"]!["Name"]!.GetValue<string>());
+        Assert.Equal(primary, start["theme"]!["Colors"]!["Primary"]!.GetValue<string>());
+        // Le texte sur Primary, calculé par le moteur selon le contraste (les deux thèmes sont sombres : blanc)
+        Assert.Equal("#ffffffff", start["theme"]!["Colors"]!["PrimaryForeground"]!.GetValue<string>());
+        // La police : la liste CSS du thème, applicable telle quelle
+        Assert.StartsWith("'Segoe UI'", start["theme"]!["Font"]!.GetValue<string>());
+    }
+
+    // Le thème n'est pas répété dans un message où il n'a pas changé
+    [Fact]
+    public async Task ThemeOnlyWhenItChanges()
+    {
+        await using var ui = new Ui();
+        ui.Start();
+        Assert.NotNull((await ui.NextAsync())["theme"]);
+        ui.Session.Receive("""{"seq": 1, "select": "btnAjouter"}""");
+        Assert.False((await ui.NextAsync()).ContainsKey("theme"));
+    }
+
     // Image d'un média de l'app : le message de démarrage porte l'URL que l'hôte lui donne
     [Fact]
     public async Task MediaUrlAtStart()
     {
-        await using var ui = new Ui(RunContext.Empty with { MediaUrl = name => DevServer.MediaUrl(5180, name) });
+        await using var ui = new Ui(context: RunContext.Empty with { MediaUrl = name => DevServer.MediaUrl(5180, name) });
         ui.Start();
         var start = await ui.NextAsync();
         Assert.Equal("http://localhost:5180/media/logo", start["props"]!["imgLogo.Image"]!.GetValue<string>());
