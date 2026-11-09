@@ -35,14 +35,15 @@ Mapping direct vers les composants `@fluentui/react-components` déjà importés
 - [x] `ModernDropdown` → `Dropdown` + `Option` (Items lues du moteur, pick, curseur `not-allowed` en Disabled)
 - [x] `ModernCombobox` → `Combobox` (Items, SelectMultiple, pick, curseur)
 - [x] `ModernRadio` → `RadioGroup` + `Radio` (Items, Layout vertical/horizontal, pick, curseur `default` en Disabled)
-- [ ] `ModernTabList` → `TabList` + `Tab` (Items, onChange, sélection)
+- [x] `ModernTabList` → `TabList` + `Tab` (Items, onTabSelect, sélection)
 
 ---
 
 ## 4. Affichage et feedback
 
 - [x] `ModernText` → div stylé (Text, Color, Size, Align, Wrap)
-- [ ] `ModernIcon` → rendu d'une icône Fluent par son nom (mapping `MODERN_ICONS`, analogue à `CLASSIC_ICONS`)
+- [x] `ModernIcon` → rendu d'une icône Fluent par son nom (réutilise `CLASSIC_ICONS`, même mapping que le contrôle classique)
+- [x] `ModernCard` → `Card` (children via le conteneur, disabled en Disabled)
 - [x] `ModernSpinner` → `Spinner` (label)
 - [x] `ModernProgressBar` → `ProgressBar` (value, min, max → ratio 0..1)
 - [x] `ModernBadge` → `Badge` (text)
@@ -52,9 +53,9 @@ Mapping direct vers les composants `@fluentui/react-components` déjà importés
 
 ## 5. Saisie avancée
 
-- [ ] `ModernDatePicker` → vérifier la disponibilité (`@fluentui/react-datepicker` ou composer un `Input` avec `formatDate` ; le paquet Fluent natif est instable). Au pire : un `Input` text + le parse côté moteur suffit pour démarrer.
+- [x] `ModernDatePicker` → `<input type="date">` (natif navigateur, simple et fonctionnel ; le moteur publie SelectedDate en texte ISO)
 - [x] `ModernSlider` → `Slider` (min, max, value, onChange → `client.input` + `client.change`)
-- [ ] `ModernNumberInput` → `Input type="number"` ou `SpinButton` (min, max, value, onChange)
+- [x] `ModernNumberInput` → `Input` avec `inputMode="decimal"` (min, max, value, TriggerOutput, onChange)
 - [x] `ModernRating` → `Rating` (max, value, onChange)
 
 ---

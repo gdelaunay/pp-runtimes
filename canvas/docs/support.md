@@ -235,6 +235,11 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernProgressBar` | `Value`, `Min`, `Max` (ratio calculé) | |
 | `ModernBadge` | `Text` | |
 | `ModernRating` | `Value`, `Max` ; changement → `input` + `change` | |
+| `ModernTabList` | `Items`, sélection → `pick` | |
+| `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` | |
+| `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | |
+| `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | |
+| `ModernCard` | conteneur (`children`), `DisplayMode` | |
 
 - **Texte** : `Color`, `Font`, `Size`, `FontWeight` (`Lighter`, `Normal`, `Semibold`, `Bold`), `Italic`, `Underline`, `Strikethrough`, `Align`, `LineHeight`.
 - **Fond et bordure** : `Fill`, `Color`, `BorderColor`, `BorderThickness`, `BorderStyle` (`None`, `Solid`, `Dashed`, `Dotted`), `Radius*`.
@@ -262,7 +267,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 
 ### Non rendu
 
-Galeries, formulaires et cartes, conteneurs (`GroupContainer`, auto-layout), `Timer` (ses propriétés arrivent pourtant), autres classiques, `ModernCard`, `ModernIcon`, `ModernTabList`, `ModernDatePicker`, `ModernNumberInput`, thème de l’app, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
+Galeries, formulaires et cartes, conteneurs (`GroupContainer`, auto-layout), `Timer` (ses propriétés arrivent pourtant), autres classiques, thème de l’app, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
 
 ## Moteur Power Fx
 

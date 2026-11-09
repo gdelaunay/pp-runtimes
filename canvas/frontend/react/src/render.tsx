@@ -3,14 +3,19 @@ import { ButtonView, IconView, LabelView, RectangleView, ScreenView, TextView, t
 import {
   ModernBadgeView,
   ModernButtonView,
+  ModernCardView,
   ModernCheckboxView,
   ModernComboboxView,
+  ModernDatePickerView,
   ModernDropdownView,
+  ModernIconView,
+  ModernNumberInputView,
   ModernProgressBarView,
   ModernRadioView,
   ModernRatingView,
   ModernSliderView,
   ModernSpinnerView,
+  ModernTabListView,
   ModernTextView,
   ModernTextInputView,
   ModernToggleView,
@@ -41,6 +46,11 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   ModernProgressBar: ModernProgressBarView,
   ModernBadge: ModernBadgeView,
   ModernRating: ModernRatingView,
+  ModernTabList: ModernTabListView,
+  ModernIcon: ModernIconView,
+  ModernNumberInput: ModernNumberInputView,
+  ModernDatePicker: ModernDatePickerView,
+  ModernCard: ModernCardView,
 };
 
 const NO_ROWS: string[] = [];

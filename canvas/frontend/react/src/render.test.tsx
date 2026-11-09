@@ -228,4 +228,34 @@ describe('contrôles modernes', () => {
     expect(out).toContain('Bonjour');
     expect(out).toContain('font-size:24px');
   });
+
+  it('ModernTabList : onglets rendus, sélection', () => {
+    const out = html();
+    expect(out).toContain('id="tabModerne"');
+    expect(out).toContain('Onglet 1');
+    expect(out).toContain('Onglet 2');
+  });
+
+  it('ModernIcon : svg si nom cartographié', () => {
+    const out = html();
+    expect(out).toMatch(/id="icoModerne"[\s\S]*?<svg/);
+  });
+
+  it('ModernNumberInput : valeur numérique', () => {
+    const out = html();
+    expect(out).toContain('id="numModerne"');
+    expect(out).toContain('value="42"');
+  });
+
+  it('ModernDatePicker : input date avec valeur ISO', () => {
+    const out = html();
+    expect(out).toContain('type="date"');
+    expect(out).toContain('value="2025-06-15"');
+  });
+
+  it('ModernCard : conteneur Fluent', () => {
+    const out = html();
+    expect(out).toContain('id="cardModerne"');
+    expect(out).toContain('fui-Card');
+  });
 });

@@ -24,12 +24,17 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'radModerne', control: 'ModernRadio', parent: 'Accueil', component: null },
   { name: 'sldModerne', control: 'ModernSlider', parent: 'Accueil', component: null },
   { name: 'txtTxt', control: 'ModernText', parent: 'Accueil', component: null },
+  { name: 'tabModerne', control: 'ModernTabList', parent: 'Accueil', component: null },
+  { name: 'icoModerne', control: 'ModernIcon', parent: 'Accueil', component: null },
+  { name: 'numModerne', control: 'ModernNumberInput', parent: 'Accueil', component: null },
+  { name: 'dateModerne', control: 'ModernDatePicker', parent: 'Accueil', component: null },
+  { name: 'cardModerne', control: 'ModernCard', parent: 'Accueil', component: null },
 ];
 
 // Deux contrôles de ce lot ne sont pas sur l'écran Accueil de la fixture (`galItems` vit sur Galeries) :
 // ils servent à tester `Visible` faux et l'emprise d'un type non rendu. Le garde-fou de `live.test.tsx`
 // les exclut de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -167,6 +172,27 @@ export const PROPS: Record<string, unknown> = {
   'txtTxt.Size': 24,
   'txtTxt.Color': '#333333ff',
   'txtTxt.Visible': true,
+  ...geometry('tabModerne', 20, 1100, 400, 40),
+  'tabModerne.Items': [{ Value: 'Onglet 1' }, { Value: 'Onglet 2' }],
+  'tabModerne.DisplayMode': 'Edit',
+  'tabModerne.Visible': true,
+  ...geometry('icoModerne', 430, 1100, 32, 32),
+  'icoModerne.Icon': 'Add',
+  'icoModerne.Color': '#ff0000ff',
+  'icoModerne.Visible': true,
+  ...geometry('numModerne', 480, 1100, 100, 32),
+  'numModerne.Value': 42,
+  'numModerne.Min': 0,
+  'numModerne.Max': 100,
+  'numModerne.TriggerOutput': 'Keypress',
+  'numModerne.DisplayMode': 'Edit',
+  'numModerne.Visible': true,
+  ...geometry('dateModerne', 20, 1150, 200, 32),
+  'dateModerne.SelectedDate': '2025-06-15',
+  'dateModerne.DisplayMode': 'Edit',
+  'dateModerne.Visible': true,
+  ...geometry('cardModerne', 20, 1200, 300, 120),
+  'cardModerne.Visible': true,
 };
 
 export const START: Batch = {
@@ -174,7 +200,7 @@ export const START: Batch = {
   busy: false,
   app: { mode: 'Fixed', width: 640, height: 1136, maintainAspectRatio: true, showStatusBar: false },
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
-  rows: { ddModerne: ['@0', '@1', '@2'], cmbModerne: ['@0', '@1'], radModerne: ['@0', '@1'] },
-  selected: { ddModerne: ['@1'], cmbModerne: ['@0', '@1'], radModerne: ['@1'] },
+  rows: { ddModerne: ['@0', '@1', '@2'], cmbModerne: ['@0', '@1'], radModerne: ['@0', '@1'], tabModerne: ['@0', '@1'] },
+  selected: { ddModerne: ['@1'], cmbModerne: ['@0', '@1'], radModerne: ['@1'], tabModerne: ['@0'] },
   props: PROPS as Batch['props'],
 };

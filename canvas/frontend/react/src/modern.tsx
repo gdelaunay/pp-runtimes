@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
-import { Badge, Button, Checkbox, Combobox, Dropdown, Input, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Textarea } from '@fluentui/react-components';
+import { Badge, Button, Card, Checkbox, Combobox, Dropdown, Input, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea } from '@fluentui/react-components';
 import { cellKey } from './keys';
+import { CLASSIC_ICONS } from './icons';
 import { keystrokes, triggerDelay } from './input';
 import { isError, type Value } from './protocol';
 import { useRuntime, useStatus } from './runtime';
@@ -15,6 +16,7 @@ import {
   modernCheckCursor,
   modernFieldCursor,
   num,
+  paddingStyle,
   word,
   type Read,
 } from './style';
@@ -459,4 +461,156 @@ export function ModernRatingView({ id, name, instance, rows, read, box }: ViewPr
   };
 
   return <Rating id={id} style={style} value={value} max={max} onChange={disabled ? undefined : onChange} />;
+}
+
+// ─── ModernTabList ────────────────────────────────────────────────────────────────
+
+export function ModernTabListView({ id, read, box }: ViewProps) {
+  const { store, client } = useRuntime();
+  const items = read('Items');
+  const rowIds = store.rowsOf(id) ?? [];
+  const selectedIds = store.selectedOf(id) ?? [];
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
+
+  const table = Array.isArray(items) ? items : [];
+  const selectedIdx = selectedIds.length > 0 ? rowIds.indexOf(selectedIds[0]!) : -1;
+
+  const onTabSelect = (_: unknown, data: { value: unknown }) => {
+    if (disabled) return;
+    const idx = Number(data.value);
+    if (idx >= 0 && idx < rowIds.length) client.pick(id, [rowIds[idx]!]);
+  };
+
+  return (
+    <TabList id={id} style={style} disabled={disabled} selectedValue={selectedIdx >= 0 ? String(selectedIdx) : undefined} onTabSelect={onTabSelect}>
+      {rowIds.map((rid, i) => (
+        <Tab key={rid} value={String(i)}>{itemText(table[i])}</Tab>
+      ))}
+    </TabList>
+  );
+}
+
+// ─── ModernIcon ───────────────────────────────────────────────────────────────────
+
+export function ModernIconView({ id, read, box }: ViewProps) {
+  const name = word(read('Icon'));
+  const Icon = (name && CLASSIC_ICONS[name]) || null;
+  const rotation = num(read('Rotation')) ?? 0;
+  const padding = paddingStyle(read);
+  const room = (axis: 'Width' | 'Height', side1: 'PaddingLeft' | 'PaddingTop', side2: 'PaddingRight' | 'PaddingBottom') =>
+    (num(read(axis)) ?? 0) - (num(read(side1)) ?? 0) - (num(read(side2)) ?? 0);
+  const size = Math.max(0, Math.min(room('Width', 'PaddingLeft', 'PaddingRight'), room('Height', 'PaddingTop', 'PaddingBottom')));
+  const style: CSSProperties = {
+    ...box,
+    ...padding,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: cssColor(read('IconColor')) ?? cssColor(read('Color')),
+    background: cssColor(read('Fill')),
+    transform: rotation ? `rotate(${rotation}deg)` : undefined,
+    overflow: 'hidden',
+  };
+  return <div id={id} style={style}>{Icon ? <Icon style={{ width: size, height: size }} /> : name ?? textOf(read('Icon'))}</div>;
+}
+
+// ─── ModernNumberInput ────────────────────────────────────────────────────────────
+
+export function ModernNumberInputView({ id, name, instance, rows, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const key = cellKey({ instance, control: name, property: 'Value', rows });
+  const value = num(read('Value')) ?? num(read('Default')) ?? 0;
+  const min = num(read('Min'));
+  const max = num(read('Max'));
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const view = displayMode(read) === 'View';
+  const placeholder = textOf(read('HintText')) || undefined;
+  const trigger = word(read('TriggerOutput'));
+  const delay = triggerDelay(trigger);
+
+  // Valeur locale
+  const [draft, setDraft] = useState<string | null>(null);
+  const sent = useRef(0);
+  const ack = useStatus((s) => s.ack);
+  const screen = useStatus((s) => s.screen);
+  const keys = useMemo(() => keystrokes((v) => { sent.current = client.input(key, v === '' ? 0 : Number(v)); }), [key, client]);
+  useEffect(() => () => keys.stop(), [keys]);
+  useEffect(() => { if (ack >= sent.current && !keys.pending()) setDraft(null); }, [ack, keys]);
+  useEffect(() => { keys.stop(); setDraft(null); sent.current = 0; }, [screen, keys]);
+
+  const display = draft ?? String(value);
+
+  const send = (next: string) => {
+    // Ne laisse passer que des chiffres, point, moins
+    if (next && !/^-?\d*\.?\d*$/.test(next)) return;
+    setDraft(next);
+    if (delay === null) keys.hold(next);
+    else keys.type(next, delay);
+  };
+
+  const commit = () => { keys.flush(); sent.current = client.change(id); };
+
+  const style: CSSProperties = { ...box, ...fontOverride(read), ...modernFieldCursor(read) };
+  return (
+    <Input
+      id={id}
+      type="text"
+      inputMode="decimal"
+      value={display}
+      placeholder={placeholder}
+      disabled={disabled}
+      readOnly={view}
+      min={min}
+      max={max}
+      style={style}
+      onChange={(e: ChangeEvent<HTMLInputElement>) => send(e.target.value)}
+      onBlur={commit}
+    />
+  );
+}
+
+// ─── ModernDatePicker ─────────────────────────────────────────────────────────────
+
+export function ModernDatePickerView({ id, name, instance, rows, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const key = cellKey({ instance, control: name, property: 'SelectedDate', rows });
+  // Le moteur publie SelectedDate en texte (format ISO court yyyy-MM-dd)
+  const remote = textOf(read('SelectedDate'));
+  const placeholder = textOf(read('Placeholder')) || undefined;
+  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const view = displayMode(read) === 'View';
+  const style: CSSProperties = { ...box, ...modernFieldCursor(read) };
+
+  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (disabled) return;
+    const v = e.target.value;
+    client.input(key, v || null);
+    client.change(id);
+  };
+
+  return (
+    <input
+      id={id}
+      type="date"
+      value={remote}
+      placeholder={placeholder}
+      disabled={disabled}
+      readOnly={view}
+      style={style}
+      onChange={onChange}
+    />
+  );
+}
+
+// ─── ModernCard ───────────────────────────────────────────────────────────────────
+
+export function ModernCardView({ id, read, box, children }: ViewProps) {
+  const disabled = isDisabled(read);
+  const style: CSSProperties = { ...box };
+  return (
+    <Card id={id} style={style} disabled={disabled}>
+      {children}
+    </Card>
+  );
 }
