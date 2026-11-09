@@ -1,0 +1,9 @@
+# Maquette : fixture de démonstration du rendu (étape 4.5, contrôles modernes → Fluent v9) et du
+# placement. Layout Réactif (Maquette.msapr : DocumentLayoutScaleToFit à false) : les largeurs suivent
+# App.Width. Aucune donnée, aucun connecteur : que des contrôles posés, pour voir le mapping et
+# l'agencement. À lancer : `pp-canvas dev .../apps/Maquette` (voir README quickstart).
+App:
+  Properties:
+    OnStart: |-
+      =Set(nb, 0);
+      Set(saisie, "")

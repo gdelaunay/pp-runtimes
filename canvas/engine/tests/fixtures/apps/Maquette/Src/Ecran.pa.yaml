@@ -1,0 +1,249 @@
+# Maquette — écran de démonstration. Layout Réactif : les largeurs sont des formules sur App.Width,
+# donc elles suivent la sous-fenêtre. Deux familles rendues, posées en colonnes alignées pour voir le
+# placement : modernes (Fluent v9, étape 4.5) puis classiques (comparaison), plus une rangée
+# de pastilles de couleur (Rectangle) et un echo réactif (clic → nb, saisie → saisie).
+Screens:
+  Ecran:
+    Children:
+      # --- bandeau (pleine largeur, suit App.Width) ---
+      - rectEntete:
+          Control: Rectangle
+          Properties:
+            Fill: =RGBA(15, 108, 189, 1)
+            X: =0
+            Y: =0
+            Width: =App.Width
+            Height: =76
+      - titre:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: ="Maquette des contrôles"
+            Color: =RGBA(255, 255, 255, 1)
+            Size: =28
+            Align: =Align.Left
+            VerticalAlign: =VerticalAlign.Top
+            X: =24
+            Y: =14
+            Width: =App.Width - 48
+            Height: =34
+      - sousTitre:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Layout Réactif  ·  " & App.Width & " × " & App.Height
+            Color: =RGBA(226, 240, 255, 1)
+            Size: =14
+            Align: =Align.Left
+            X: =24
+            Y: =46
+            Width: =App.Width - 48
+            Height: =22
+
+      # --- section : contrôles modernes → Fluent v9 ---
+      - secModerne:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: ="Contrôles modernes → Fluent v9"
+            Size: =20
+            Color: =RGBA(36, 36, 36, 1)
+            X: =20
+            Y: =92
+            Width: =App.Width - 40
+            Height: =28
+
+      # rangée de 4 boutons (colonnes responsive) ; le dernier en DisplayMode.Disabled → not-allowed
+      - btnPrimaire:
+          Control: ModernButton@1.0.0
+          Properties:
+            Text: ="Primaire"
+            Appearance: =ButtonAppearance.Primary
+            OnSelect: =Set(nb, nb + 1)
+            X: =20
+            Y: =128
+            Width: =(App.Width - 100) / 4
+            Height: =40
+      - btnSecondaire:
+          Control: ModernButton@1.0.0
+          Properties:
+            Text: ="Secondaire"
+            Appearance: =ButtonAppearance.Secondary
+            X: =40 + (App.Width - 100) / 4
+            Y: =128
+            Width: =(App.Width - 100) / 4
+            Height: =40
+      - btnSubtil:
+          Control: ModernButton@1.0.0
+          Properties:
+            Text: ="Subtil"
+            Appearance: =ButtonAppearance.Subtle
+            X: =60 + 2 * ((App.Width - 100) / 4)
+            Y: =128
+            Width: =(App.Width - 100) / 4
+            Height: =40
+      - btnDesactive:
+          Control: ModernButton@1.0.0
+          Properties:
+            Text: ="Désactivé"
+            Appearance: =ButtonAppearance.Primary
+            DisplayMode: =DisplayMode.Disabled
+            Tooltip: ="DisplayMode.Disabled → curseur not-allowed"
+            X: =80 + 3 * ((App.Width - 100) / 4)
+            Y: =128
+            Width: =(App.Width - 100) / 4
+            Height: =40
+
+      # rangée : champ texte + case à cocher + bascule (3 colonnes responsive)
+      - txtSaisie:
+          Control: ModernTextInput@1.0.0
+          Properties:
+            Default: =""
+            Placeholder: ="Saisie moderne (TriggerOutput)"
+            OnChange: =Set(saisie, txtSaisie.Text)
+            X: =20
+            Y: =180
+            Width: =(App.Width - 80) / 3
+            Height: =32
+      - chkActif:
+          Control: ModernCheckbox@1.0.0
+          Properties:
+            Label: ="Case à cocher"
+            Default: =true
+            X: =40 + (App.Width - 80) / 3
+            Y: =180
+            Width: =(App.Width - 80) / 3
+            Height: =32
+      - tglActif:
+          Control: ModernToggle@1.0.0
+          Properties:
+            Label: ="Bascule"
+            Default: =false
+            X: =60 + 2 * ((App.Width - 80) / 3)
+            Y: =180
+            Width: =(App.Width - 80) / 3
+            Height: =32
+
+      # echo réactif : se met à jour au clic (nb) et à la saisie (saisie)
+      - echo:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: |-
+              ="Compteur : " & nb & "   ·   Saisie : " & saisie
+            Size: =16
+            Color: =RGBA(15, 108, 189, 1)
+            X: =20
+            Y: =224
+            Width: =App.Width - 40
+            Height: =28
+
+      # --- section : contrôles classiques (comparaison) ---
+      - secClassique:
+          Control: ModernText@1.0.0
+          Properties:
+            Text: ="Contrôles classiques (CSS brut, comparaison)"
+            Size: =20
+            Color: =RGBA(36, 36, 36, 1)
+            X: =20
+            Y: =266
+            Width: =App.Width - 40
+            Height: =28
+
+      - btnClassic:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Bouton classique"
+            Fill: =RGBA(15, 108, 189, 1)
+            Color: =RGBA(255, 255, 255, 1)
+            Align: =Align.Center
+            X: =20
+            Y: =302
+            Width: =(App.Width - 100) / 4
+            Height: =40
+      - txtClassic:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            Default: ="Classique"
+            HintText: ="saisie classique"
+            X: =40 + (App.Width - 100) / 4
+            Y: =302
+            Width: =(App.Width - 100) / 4
+            Height: =40
+      - icoClassic:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            Icon: =Icon.Search
+            Color: =RGBA(15, 108, 189, 1)
+            X: =60 + 2 * ((App.Width - 100) / 4)
+            Y: =302
+            Width: =(App.Width - 100) / 4
+            Height: =40
+      - lblClassic:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Label classique"
+            Color: =RGBA(36, 36, 36, 1)
+            Size: =16
+            VerticalAlign: =VerticalAlign.Middle
+            X: =80 + 3 * ((App.Width - 100) / 4)
+            Y: =302
+            Width: =(App.Width - 100) / 4
+            Height: =40
+
+      # --- pastilles de couleur : placement en grille et couleurs publiées ---
+      - sw1:
+          Control: Rectangle
+          Properties:
+            Fill: =RGBA(255, 99, 132, 1)
+            X: =20
+            Y: =352
+            Width: =(App.Width - 90) / 6
+            Height: =36
+      - sw2:
+          Control: Rectangle
+          Properties:
+            Fill: =RGBA(255, 159, 64, 1)
+            X: =20 + ((App.Width - 90) / 6 + 10)
+            Y: =352
+            Width: =(App.Width - 90) / 6
+            Height: =36
+      - sw3:
+          Control: Rectangle
+          Properties:
+            Fill: =RGBA(255, 205, 86, 1)
+            X: =20 + 2 * ((App.Width - 90) / 6 + 10)
+            Y: =352
+            Width: =(App.Width - 90) / 6
+            Height: =36
+      - sw4:
+          Control: Rectangle
+          Properties:
+            Fill: =RGBA(75, 192, 192, 1)
+            X: =20 + 3 * ((App.Width - 90) / 6 + 10)
+            Y: =352
+            Width: =(App.Width - 90) / 6
+            Height: =36
+      - sw5:
+          Control: Rectangle
+          Properties:
+            Fill: =RGBA(54, 162, 235, 1)
+            X: =20 + 4 * ((App.Width - 90) / 6 + 10)
+            Y: =352
+            Width: =(App.Width - 90) / 6
+            Height: =36
+      - sw6:
+          Control: Rectangle
+          Properties:
+            Fill: =RGBA(153, 102, 255, 1)
+            X: =20 + 5 * ((App.Width - 90) / 6 + 10)
+            Y: =352
+            Width: =(App.Width - 90) / 6
+            Height: =36
+
+      - piedPage:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Aucune donnée  ·  maquette de rendu et de placement (étape 4.5)"
+            Color: =RGBA(111, 111, 111, 1)
+            Size: =13
+            X: =20
+            Y: =404
+            Width: =App.Width - 40
+            Height: =24

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, CSSProperties } from 'react';
 import { Button, Checkbox, Input, Switch, Text } from '@fluentui/react-components';
 import { cellKey } from './keys';
 import { isError, type Value } from './protocol';
 import { useRuntime } from './runtime';
-import { displayMode, isDisabled, num, word, type Read } from './style';
+import { cssColor, displayMode, isDisabled, num, word, type Read } from './style';
 import type { ViewProps } from './controls';
 
 /**
@@ -61,10 +61,30 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
   );
 }
 
+const ALIGN: Record<string, CSSProperties['textAlign']> = { Left: 'left', Center: 'center', Right: 'right' };
+const VALIGN: Record<string, CSSProperties['alignItems']> = { Top: 'flex-start', Middle: 'center', Bottom: 'flex-end' };
+
 export function ModernTextView({ id, read, box }: ViewProps) {
   return (
-    <div id={id} style={{ ...box, display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-      <Text wrap style={{ fontSize: num(read('Size')) }}>
+    <div
+      id={id}
+      style={{
+        ...box,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: VALIGN[word(read('VerticalAlign')) ?? 'Middle'],
+        overflow: 'hidden',
+      }}
+    >
+      <Text
+        wrap
+        style={{
+          fontSize: num(read('Size')),
+          color: cssColor(read('Color')),
+          textAlign: ALIGN[word(read('Align')) ?? 'Left'],
+          width: '100%',
+        }}
+      >
         {textOf(read('Text'))}
       </Text>
     </div>

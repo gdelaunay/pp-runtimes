@@ -29,6 +29,13 @@ cd frontend/react && npm install && npm run dev
 
 L'app est sur `http://localhost:5173`.
 
+**Démo sans configuration — la fixture `Maquette`** : une app déjà dépaquetée dans le dépôt, layout **Réactif**, **aucune donnée ni connecteur**, qui rassemble les contrôles **modernes** (bouton, texte, champ, case à cocher, bascule → Fluent v9, [ROADMAP 4.5](ROADMAP.md)) et classiques pour la comparaison, posés en colonnes alignées dont les largeurs suivent `App.Width`. Le clic et la saisie se voient (echo réactif).
+
+```
+dotnet run --project engine/src -- dev engine/tests/fixtures/apps/Maquette
+cd frontend/react && npm install && npm run dev
+```
+
 Jouer ses tests Test Studio :
 
 ```
