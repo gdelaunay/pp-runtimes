@@ -30,10 +30,10 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 
 ## Conversions
 
-- `Row(source, ligne, type)` : ligne du store → record du type de la table. `Field` : relation 1-N = lignes de la table liée dont un lookup vise la ligne (`RelatedTable`) ; lookup = `LinkedRecord`.
+- `Row(source, ligne, type)` : ligne du store → record du type de la table. `Field` : relation 1-N = lignes de la table liée dont un lookup vise la ligne (`RelatedTable`) ; relation N-N = lignes de l'autre table associées à la ligne (`RelatedManyTable`) ; lookup = `LinkedRecord`.
 - `Value(column, valeur, type)` : valeur du store → valeur Power Fx. Lookup vers une table absente ou plusieurs (propriétaire) : renseigné, sans champs lus.
 - `Raw(source, record)` : record → ligne du store ; colonnes stockées présentes, vide en `null`, nom ou nom d'affichage du champ. Lookup multi-tables : jamais écrit. Record / table (choix, personne) : champs renseignés.
-- `LinkedRecord` : ligne visée relue à chaque accès ; sa clé seule si supprimée. `RelatedTable` : lignes de la table liée (`Source`, `Target`, `Lookup`). `Lazy` / `RecordView` : conversion au type à la lecture de chaque champ (profondeur bornée par `Types.LinkDepth`, une conversion immédiate suivrait les relations sans fin).
+- `LinkedRecord` : ligne visée relue à chaque accès ; sa clé seule si supprimée. `RelatedTable` : lignes de la table liée (`Source`, `Target`, `Lookup`). `RelatedManyTable` : lignes de l'autre table dont les clés sont associées (`Source`, `Target`, `Navigation`) — les clés liées viennent du store (`RelatedKeys` : suivi en mémoire, ou lecture par navigation en direct), non d'un lookup dans le cache. `Lazy` / `RecordView` : conversion au type à la lecture de chaque champ (profondeur bornée par `Types.LinkDepth`, une conversion immédiate suivrait les relations sans fin).
 
 ## Contraintes
 
@@ -49,7 +49,12 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 
 ## Relations
 
-`Relate(relation, ligne)` / `Unrelate` : sur une `RelatedTable`, le lookup (`ReferencingAttribute`) de la ligne visée dans la table liée est mis à la ligne de la relation, ou vidé (`Unrelate`, seulement s'il vise cette ligne). Introuvable ou hors relation : `NotFound`, rien de changé. N-N non pris en charge.
+`Relate(relation, ligne)` / `Unrelate` :
+
+- **1-N** (sur une `RelatedTable`) : le lookup (`ReferencingAttribute`) de la ligne visée dans la table liée est mis à la ligne de la relation, ou vidé (`Unrelate`, seulement s'il vise cette ligne). Introuvable ou hors relation : `NotFound`, rien de changé.
+- **N-N** (sur une `RelatedManyTable`) : l'association passe par le store (`RelateAsync` / `UnrelateAsync`), alignée sur Dataverse — voir [stores](stores.md#relations-n-n). La ligne visée est d'abord retrouvée dans le cache de la table liée comme pour `Patch` : introuvable → `NotFound`, rien de changé (règle relevée identique au 1-N). Déjà associée : `Relate` refuse (`ErrorKind.Sync`, DataWorld rend 412 « Cannot insert duplicate key. ») ; non associée : `Unrelate` ne fait rien, sans erreur (DataWorld rend 204). L'association écrite, les atomes des deux tables sont invalidés pour la [réactivité](runtime.md#réactivité).
+
+**Limite (non relevée au player)** : les cas où la formule Power Apps diffèrerait de la source — `Relate` d'une association déjà présente, `Unrelate` d'une association absente — n'ont pas pu être observés dans Power Apps (aucun player publié accessible) ; le runtime applique la sémantique de la source (Dataverse / DataWorld), mesurée en direct. [support](../support.md#tables).
 
 ## Modifications
 

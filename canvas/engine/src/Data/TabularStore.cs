@@ -34,6 +34,13 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
 
     static string Id(object key) => key is double n ? n.ToString("R", CultureInfo.InvariantCulture) : Uri.EscapeDataString(key.ToString()!);
 
+    // Relations N-N : non prises en charge par les connecteurs tabulaires (aucune relation, SharePoint/SQL/Excel). Une source
+    // tabulaire ne porte pas de colonne N-N ; ce code n'est donc pas atteignable par une formule, erreur explicite s'il l'était.
+    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) => throw Unsupported();
+    public Task RelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
+    public Task UnrelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
+    static NotSupportedException Unsupported() => new("relations N-N non prises en charge par un connecteur tabulaire");
+
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => QueryAsync(new TableQuery(null, [], null)).GetAwaiter().GetResult();
 
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)

@@ -139,6 +139,9 @@ static class Types
                 "Relation" when linked == null => TableType.Empty(),
                 "Lookup" => c.Targets is [var target] && linked!.TryGetValue(target, out var r) ? r : RecordType.Empty(),
                 "Relation" => c.Targets is [var target] && linked!.TryGetValue(target, out var r) ? r.ToTable() : TableType.Empty(),
+                // Relation N-N : table de l'autre côté (comme une relation 1-N)
+                "ManyToMany" when linked == null => TableType.Empty(),
+                "ManyToMany" => c.Targets is [var target] && linked!.TryGetValue(target, out var r) ? r.ToTable() : TableType.Empty(),
                 _ => Opaque,
             };
             if (!DName.IsValidDName(c.Name) || !used.Add(c.Name)) continue;

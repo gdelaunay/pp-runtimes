@@ -7,6 +7,7 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 | Fichier | Rôle |
 |---|---|
 | `Data/ITableStore.cs` | contrat, `RejectedException` |
+| `Data/Associations.cs` | `SeedAssociation` (association d'une donnée de test) ; suivi des associations N-N en mémoire, partagé entre les deux tables d'un rapport |
 | `Data/TableQuery.cs` | requête déléguée : `TableQuery`, `Condition`, `Order`, `Aggregate`, `Op` |
 | `Data/MemoryStore.cs` | lignes en mémoire (données de test) |
 | `Data/Dataverse.cs`, `DataverseStore.cs` | Dataverse, Web API v9.2 |
@@ -24,6 +25,9 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 | `InsertAsync(valeurs)` | ligne telle que la source l'a enregistrée (clé générée) |
 | `UpdateAsync(clé, changements)` | `null` vide la colonne ; ligne absente : créée avec sa clé (upsert) |
 | `DeleteAsync(clé)` | `false` : la ligne est absente de la source |
+| `RelatedKeys(navigation, clé)` | relations N-N : clés des lignes de l'autre table associées (navigation = `Column.Name` d'une colonne `ManyToMany`) |
+| `RelateAsync(navigation, clé, cléLiée)` | associer deux lignes ; déjà associée : `RejectedException` (Dataverse 412) |
+| `UnrelateAsync(navigation, clé, cléLiée)` | dissocier ; non associée : sans effet |
 
 **Format des lignes** (aussi celui des données de test) : colonne (`Column.Name`) → `string`, `double`, `bool`, `DateTime`, `Guid`, liste de libellés (choix multiple), dictionnaire des champs (colonne record), liste de dictionnaires (colonne table). Choix en libellé, lookup en `Guid` de la ligne visée, colonne absente : vide. Clé : `Guid` (Dataverse), `double` (SharePoint), texte (Excel).
 
@@ -40,6 +44,8 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 - colonne vide : différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs (après en décroissant) ;
 - clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; modification d'une ligne absente : créée avec sa clé (upsert, comme Dataverse), propriétaire compris, refusée pour un connecteur tabulaire (`RejectedException`, comme le service) ; suppression d'une ligne absente : `false` ;
 - propriétaire (`ownerid`, table Dataverse qui l'a) : l'utilisateur courant, pour les lignes qui n'en ont pas et à l'ajout.
+
+**Relations N-N** : `MemoryStore` ne stocke pas les associations (elles portent sur deux tables) ; il les lit et écrit dans un `Associations` partagé entre les `MemoryStore` d'une app (créé au `Reset` de `Runtime`, peuplé des `SeedAssociation` des données de test). La paire est rangée sous sa forme canonique (clé Entity1, clé Entity2) par table d'intersection, lue des deux côtés. Sémantique alignée sur Dataverse : `RelateAsync` d'une association déjà présente lève `RejectedException` (`Cannot insert duplicate key.`), `UnrelateAsync` d'une association absente ne fait rien.
 
 ## Dataverse
 
@@ -58,6 +64,16 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 
 Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur booléenne). Date : `yyyy-MM-dd` ; date-heure : UTC ISO. Erreur serveur : `RejectedException` (message du serveur).
 
+### Relations N-N
+
+| Opération | Web API |
+|---|---|
+| lignes liées | `GET <set>(<clé>)/<navigation>?$select=<clé visée>` (paresse, borné à `MaxRows`) |
+| associer | `POST <set>(<clé>)/<navigation>/$ref`, corps `{ "@odata.id": "<autre>(<cléLiée>)" }` ; déjà présente : **412** → `RejectedException` ; ligne ou cible absente : 404 |
+| dissocier | `DELETE <set>(<clé>)/<navigation>(<cléLiée>)/$ref` ; absente : 204, sans effet |
+
+Contrat relevé sur DataWorld (miroir de Dataverse, [database/docs/api.md](../../../database/docs/api.md)). `$expand` d'une navigation N-N et filtre `ContainValues` d'une colonne N-N : non pris en charge par le serveur — d'où un filtre sur une colonne N-N **non délégable** ([delegation](delegation.md)).
+
 ## TabularStore
 
 `TabularStore(connections, source)` : protocole des connecteurs tabulaires, `<connexion><BaseUrl>/datasets/<jeu>/tables/<table>/items[/<clé>]` (`Tabular.Encode` : jeu encodé deux fois ; `KeyQuery` : colonne clé d'Excel). Connexion : `Connections.UrlAsync(api, Tabular.Connection)`.
@@ -68,6 +84,7 @@ Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur bo
 - Record (choix, personne) en objet, table en tableau (lecture et écriture) ; date illisible : vide.
 - Écritures : `POST`, `PATCH`, `DELETE` de la ligne. Corps de taille connue (le service refuse un flux). Pas d'upsert : le `PATCH` d'une ligne absente rend l'erreur du service ; `DELETE` d'une ligne absente (404) : `false`.
 - Réponse en erreur : `RejectedException` (`<table> : <message du service>`).
+- Relations N-N : non prises en charge (aucune relation sur un connecteur tabulaire) ; une source tabulaire ne porte pas de colonne N-N, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` lèvent une erreur explicite.
 
 ## Connections
 

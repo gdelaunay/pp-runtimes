@@ -37,10 +37,11 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 
 - **Table** : clé `Table` du YAML, sinon nom du fichier ; nom, nom logique ou jeu d'entités, sans tenir compte de la casse.
 - **Colonne** : nom dans les formules, nom logique, nom d'affichage, ou nom logique sans préfixe d'éditeur (`Code` → `pptst_code`) (`FindColumn`).
-- **YAML** : `Table` (facultatif), `Records` ; `Id` fixe la clé (GUID Dataverse, nombre pour une liste) ; `ManyToMany` ignoré.
+- **YAML** : `Table` (facultatif), `Records` ; `Id` fixe la clé (GUID Dataverse, nombre pour une liste) ; `ManyToMany` : les associations N-N, par relation (`{ relation: [lignes] }`).
 - **CSV** : séparateur `,` ou `;` (détecté sur l'en-tête), guillemets, UTF-8 avec ou sans BOM ; cellule vide : colonne absente ; `null` : vide.
 - **Conversion** (`Convert`, `Option`, `Fields`) selon `Column.Type` : choix par libellé ou valeur (Oui/Non : aussi `true` / `false`), choix multiple en liste (CSV : `A;C`), date-heure sans fuseau telle quelle, colonne record par `Value` seule ou `{ champ: valeur }`, colonne table en liste de records.
 - **Lookups** : résolus une fois toutes les lignes lues : GUID, valeur du nom principal, ou `{ colonne: valeur }` ; la cible doit être dans les données (une seule ligne).
+- **Associations N-N** (`ManyToMany`) : résolues elles aussi après lecture de toutes les lignes. La relation est désignée par le nom de la colonne de relation (navigation / schéma / intersection, avec ou sans préfixe) ou par le nom logique de la table de l'autre côté (s'il n'y a qu'une relation vers elle, sinon : ambiguïté) ; les lignes associées se désignent comme un lookup. Chaque association résolue devient un `SeedAssociation` (table d'intersection, paire canonique Entity1 / Entity2), rendu par la surcharge `Load(appDir, data, out associations)` et repris par `TestLoader` dans `RunContext.Associations` (peuplement du suivi en mémoire au `Reset`).
 - **Clé** : générée si absente (GUID ; liste : numéro suivant le plus grand, dans l'ordre des fichiers).
 - Toutes les erreurs sont levées ensemble : `Données de test invalides :` + une ligne par erreur (fichier, ligne, colonne).
 
@@ -76,6 +77,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `Donnees` | tables Dataverse et données de test, écritures, `Errors`, `Defaults`, `DataSourceInfo`, `Validate` |
 | `TestStudio` | suites multiples, `_app.yaml` |
 | `Dataverse` | tables et choix, composant d'une bibliothèque absente des fixtures (instance opaque) |
+| `N2N` | relation N-N réelle Essais pp ↔ Contacts : chargement des deux côtés, données de test avec `ManyToMany`, suite mémoire (lecture liée, `Relate` / `Unrelate`, filtre non délégable) |
 | `Connecteurs` | Office 365 Users, réponses simulées |
 | `ConnecteurPerso` | connecteur personnalisé, réponses simulées |
 | `SharePoint` | liste SharePoint, données de test |
@@ -90,20 +92,25 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `TestDataTests` | données de test, erreurs |
 | `ConnectorTests` | connecteurs simulés ; `Live*` en direct (lecture seule) |
 | `DataverseTests` | tables en direct : lecture, écritures, refus, mêmes requêtes que la mémoire |
+| `ManyToManyTests` | N-N hors exécution : colonnes posées des deux côtés, typage (table de l'autre côté), associations des données de test, suivi mémoire partagé |
+| `DataverseN2NTests` | N-N en direct (DataWorld) : lecture par navigation des deux côtés, `Relate` / `Unrelate`, doublon refusé, ligne introuvable |
 | `SharePointTests` | liste ; `DelegationMatchesMemory` en direct |
 | `TabularTests` | SQL Server, Excel, colonnes tableau en direct |
 | `DelegationTests` | 600 lignes en mémoire : filtre, recherche, tri, comptage, agrégats délégués, reste plafonné |
 | `NotificationTests` | notification d'une écriture en échec |
 | `JUnitReportTests` | rapport |
 
-**Tests en direct** : attribut `LiveFact(variable)`, ignorés si la variable est absente.
+**Tests en direct** : attribut `LiveFact(variable)`, ignorés si la variable est absente. Chemins depuis la racine du dépôt.
 
-| Variable | Environnement requis |
-|---|---|
-| `PP_CANVAS_ENV` | tables de `Donnees` (solution `pptst_`) et ligne `DATA-001` |
-| `PP_CANVAS_CONNECTORS_ENV` | connexions actives Office 365 Users et PP Runtime Test API (solution `PPRuntimeTests`) ; liste `test_transformation_Voitures` (SharePoint) ; connexions de l'app `Tabulaire` (SQL Server, Excel) |
+| Variable | Suite | Environnement requis |
+|---|---|---|
+| `PP_CANVAS_ENV` | `DataverseTests` | tables de `Donnees` (solution `pptst_`) et ligne `DATA-001` : `dataworld serve canvas/engine/tests/fixtures/apps/Donnees/Donnees.msapr --db :memory: --data database/tests/fixtures/data` |
+| `PP_CANVAS_ENV` | `DataverseN2NTests` | rapport N-N de `N2N` et son seed (essai `E1` ↔ contact `Anne`) : `dataworld serve canvas/engine/tests/fixtures/apps/N2N/N2N.msapr --db :memory: --data canvas/engine/tests/fixtures/apps/N2N/tests/data` |
+| `PP_CANVAS_CONNECTORS_ENV` | `ConnectorTests`, `SharePointTests`, `TabularTests` | connexions actives Office 365 Users et PP Runtime Test API (solution `PPRuntimeTests`) ; liste `test_transformation_Voitures` (SharePoint) ; connexions de l'app `Tabulaire` (SQL Server, Excel) |
 
 Les tests en direct comparent les lignes et agrégats de la source réelle à ceux du `MemoryStore` : ils garantissent que la sémantique en mémoire reste celle de la source.
+
+`PP_CANVAS_ENV` ne porte qu'une URL pour deux suites qui visent deux apps : `serve` accepte plusieurs `.msapr` (les schémas fusionnent), mais les données initiales ne se chargent qu'une fois, depuis un seul `--data`, et les deux seeds ne vivent pas au même endroit. Les suites se passent donc l'une après l'autre, chacune sur son instance (`dotnet test engine --filter FullyQualifiedName~DataverseN2NTests`).
 
 ## Étendre
 

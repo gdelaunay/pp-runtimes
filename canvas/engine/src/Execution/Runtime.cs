@@ -30,7 +30,8 @@ sealed record RunContext(
     IReadOnlyDictionary<string, string> Params,
     Func<DataSource, ITableStore?>? Store = null,
     IConnectorService? Connectors = null,
-    Func<string, string>? MediaUrl = null)
+    Func<string, string>? MediaUrl = null,
+    IReadOnlyList<SeedAssociation>? Associations = null)
 {
     public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
         new Dictionary<string, string>(), new Dictionary<string, string>());
@@ -102,6 +103,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
     public void Reset()
     {
         ResetCells();
+        // Associations N-N de départ (données de test) : repris dans le suivi en mémoire avant la construction des tables
+        _associations = new Associations();
+        foreach (var a in _context.Associations ?? []) _associations.Seed(a.Intersect, a.One, a.Two);
         var globals = _types.Globals;
         _globalValues = new SymbolValues(globals);
         foreach (var name in globals.SymbolNames.Select(n => n.Name.Value))

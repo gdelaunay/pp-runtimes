@@ -9,6 +9,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using PpCanvas.Data;
 using PpCanvas.Loading;
 using PpCanvas.Model;
 using YamlDotNet.Core;
@@ -18,8 +19,8 @@ namespace PpCanvas.Testing;
 
 static partial class TestData
 {
-    // Enregistrement lu : Id (YAML), valeurs brutes (texte, null, liste, { colonne: valeur }), emplacement pour les erreurs
-    sealed record RawRecord(string? Id, List<(string Key, object? Value)> Values, string Where);
+    // Enregistrement lu : Id (YAML), valeurs brutes (texte, null, liste, { colonne: valeur }), associations N-N, emplacement pour les erreurs
+    sealed record RawRecord(string? Id, List<(string Key, object? Value)> Values, string Where, Dictionary<string, object?>? ManyToMany = null);
 
     sealed record Lookup(Column Column, object Ref, string Where);
 
@@ -28,14 +29,19 @@ static partial class TestData
 
     static bool Same(string? a, string? b) => a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    public static IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Load(string appDir, AppData data)
+    public static IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Load(string appDir, AppData data) =>
+        Load(appDir, data, out _);
+
+    public static IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Load(string appDir, AppData data,
+        out IReadOnlyList<SeedAssociation> associations)
     {
         var dir = Path.Combine(appDir, "tests", "data");
         var result = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(StringComparer.Ordinal);
+        associations = [];
         if (!Directory.Exists(dir)) return result;
         var errors = new List<string>();
         var tables = data.Sources.Where(s => s.Columns != null).ToList();
-        var loaded = new Dictionary<string, List<(Dictionary<string, object> Row, List<Lookup> Lookups)>>(StringComparer.Ordinal);
+        var loaded = new Dictionary<string, List<(Dictionary<string, object> Row, List<Lookup> Lookups, Dictionary<string, object?>? N2N)>>(StringComparer.Ordinal);
 
         var files = Directory.EnumerateFiles(dir)
             .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".yaml" or ".yml" or ".csv" && !Path.GetFileName(f).StartsWith('_'))
@@ -77,7 +83,7 @@ static partial class TestData
                     if (Convert(column, raw, data, Fail) is { } value) row[column.Name] = value;
                 }
                 if (source is { PrimaryKey: { } primary, Tabular: null }) row.TryAdd(primary, System.Guid.NewGuid());
-                rows.Add((row, lookups));
+                rows.Add((row, lookups, record.ManyToMany));
             }
         }
 
@@ -86,11 +92,11 @@ static partial class TestData
             if (tables.First(s => s.Name == name) is { PrimaryKey: { } key, Tabular: not null })
             {
                 var next = rows.Select(r => r.Row.GetValueOrDefault(key)).OfType<double>().DefaultIfEmpty().Max();
-                foreach (var (row, _) in rows) row.TryAdd(key, ++next);
+                foreach (var (row, _, _) in rows) row.TryAdd(key, ++next);
             }
 
         // Lookups : résolus une fois toutes les lignes lues (cible dans un autre fichier ou plus loin dans le même)
-        foreach (var (row, lookups) in loaded.Values.SelectMany(r => r))
+        foreach (var (row, lookups, _) in loaded.Values.SelectMany(r => r))
             foreach (var (column, reference, where) in lookups)
             {
                 var target = column.Targets is [var t] ? tables.FirstOrDefault(s => Same(s.LogicalName, t)) : null;
@@ -108,12 +114,65 @@ static partial class TestData
                 row[column.Name] = matches[0][target.PrimaryKey!];
             }
 
+        // Associations N-N (ManyToMany) : résolues une fois les lignes lues, comme les lookups. La relation est désignée par le nom de
+        // la colonne de relation (propriété de navigation, = nom de schéma d'une relation personnalisée), par la table d'intersection,
+        // ou par la table de l'autre côté (nom logique, s'il n'y a qu'une relation vers elle). Les lignes associées se désignent comme
+        // un lookup ; la paire est rangée sous sa forme canonique (Entity1, Entity2) dans le suivi des associations.
+        var assoc = new List<SeedAssociation>();
+        foreach (var (name, rows) in loaded)
+        {
+            var selfTable = tables.First(s => s.Name == name);
+            foreach (var (row, _, many) in rows)
+                foreach (var (relation, refs) in many ?? [])
+                {
+                    var where = $"{name} : ManyToMany : {relation}";
+                    if (NtoNOf(selfTable, relation, errors) is not { } column) continue;
+                    if (row.GetValueOrDefault(selfTable.PrimaryKey!) is not Guid self) { errors.Add($"{where} : {name} sans clé"); continue; }
+                    var target = tables.FirstOrDefault(s => Same(s.LogicalName, column.Targets![0]));
+                    if (target == null) { errors.Add($"{where} : table visée ({column.Targets![0]}) absente de l'app"); continue; }
+                    foreach (var reference in refs as List<object?> ?? [refs])
+                    {
+                        if (reference == null) continue;
+                        var matches = (loaded.GetValueOrDefault(target.Name) ?? []).Select(r => r.Row).Where(r => Matches(r, reference, target)).ToList();
+                        if (matches.Count != 1)
+                        {
+                            errors.Add($"{where} : {(matches.Count > 0 ? "plusieurs lignes" : "aucune ligne")} de {target.Name} pour {Describe(reference)}");
+                            continue;
+                        }
+                        if (matches[0].GetValueOrDefault(target.PrimaryKey!) is not Guid other)
+                        {
+                            errors.Add($"{where} : {target.Name} sans clé");
+                            continue;
+                        }
+                        var (one, two) = column.NtoN!.ThisIsEntity1 ? (self, other) : (other, self);
+                        assoc.Add(new SeedAssociation(column.NtoN.Intersect, one, two));
+                    }
+                }
+        }
+
         if (errors.Count > 0) throw new InvalidDataException($"Données de test invalides :\n{string.Join("\n", errors.Select(e => $"  {e}"))}");
         foreach (var (name, rows) in loaded) result[name] = rows.Select(r => (IReadOnlyDictionary<string, object>)r.Row).ToList();
+        associations = assoc;
         return result;
     }
 
     static string Unprefixed(string name) => name[(name.IndexOf('_') + 1)..];
+
+    // Colonne de relation N-N d'une table : désignée par le nom de la colonne (navigation, schéma, intersection, avec ou sans
+    // préfixe), ou par le nom logique de la table de l'autre côté (s'il n'y a qu'une relation vers elle) ; null avec erreur si ambiguë
+    static Column? NtoNOf(DataSource source, string name, List<string> errors)
+    {
+        var columns = source.Columns!.Where(c => c.Type == "ManyToMany" && c.NtoN != null).ToList();
+        Column? Match(string value) => columns.FirstOrDefault(c =>
+            Same(c.Name, value) || Same(c.NtoN!.Intersect, value) || Same(Unprefixed(c.Name), value) || Same(Unprefixed(c.NtoN!.Intersect), value));
+        if (Match(name) is { } byName) return byName;
+        var byTable = columns.Where(c => Same(c.Targets![0], name)).ToList();
+        if (byTable.Count == 1) return byTable[0];
+        errors.Add($"{source.Name} : ManyToMany : {name} : "
+            + (byTable.Count > 1 ? $"plusieurs relations N-N vers {name} ({string.Join(", ", byTable.Select(c => c.Name))}) : donner son nom"
+            : $"aucune relation N-N de {source.Name} ({(columns.Count > 0 ? string.Join(", ", columns.Select(c => c.Name)) : "aucune")})"));
+        return null;
+    }
 
     static Column? FindColumn(DataSource source, string key) =>
         source.Columns!.FirstOrDefault(c => c.Names.Any(n => Same(n, key)))
@@ -223,7 +282,7 @@ static partial class TestData
 
     // ---- Formats ----
 
-    // YAML : Table (facultatif), Records ; Id fixe la clé primaire, ManyToMany ignoré (relations N-N absentes du runtime)
+    // YAML : Table (facultatif), Records ; Id fixe la clé primaire ; ManyToMany donne les associations N-N (par relation)
     static (string Table, List<RawRecord> Records) ReadYaml(string file, string at)
     {
         var stream = new YamlStream();
@@ -239,14 +298,16 @@ static partial class TestData
             var where = $"{at}:{item.Start.Line}";
             if (item is not YamlMappingNode map) throw new InvalidDataException($"ligne {item.Start.Line} : enregistrement attendu (colonne: valeur)");
             string? id = null;
+            Dictionary<string, object?>? manyToMany = null;
             var values = new List<(string, object?)>();
             foreach (var (k, v) in map.Children)
             {
                 var key = ((YamlScalarNode)k).Value ?? "";
                 if (key == "Id") id = Value(v) as string;
-                else if (key != "ManyToMany") values.Add((key, Value(v)));
+                else if (key == "ManyToMany") manyToMany = Value(v) as Dictionary<string, object?> ?? throw new InvalidDataException($"ligne {v.Start.Line} : ManyToMany : {{ relation: [lignes] }} attendu");
+                else values.Add((key, Value(v)));
             }
-            records.Add(new RawRecord(id, values, where));
+            records.Add(new RawRecord(id, values, where, manyToMany));
         }
         return (table, records);
     }

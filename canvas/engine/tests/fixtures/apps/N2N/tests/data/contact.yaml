@@ -1,0 +1,7 @@
+Table: contact
+Records:
+  - Id: 11111111-1111-1111-1111-111111111111
+    lastname: Anne
+    emailaddress1: anne@contoso.fr
+  - lastname: Boti
+    emailaddress1: boti@contoso.fr

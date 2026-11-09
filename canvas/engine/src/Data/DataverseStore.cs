@@ -107,6 +107,40 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     public async Task<bool> DeleteAsync(object key) =>
         (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})"), absent: true)).Found;
 
+    // ---- Relations N-N : lecture par navigation, association et dissociation par $ref (Web API) ----
+
+    // Table de l'autre côté d'une colonne N-N (propriété de navigation = Column.Name)
+    Column Many(string navigation) => source.Columns!.First(c => c.Type == "ManyToMany" && c.Name == navigation);
+
+    DataSource Other(string navigation) =>
+        data.Sources.First(s => string.Equals(s.LogicalName, Many(navigation).Targets![0], StringComparison.OrdinalIgnoreCase));
+
+    // Clés des lignes liées : GET <set>(<id>)/<navigation>?$select=<clé>, comme une lecture
+    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key)
+    {
+        var pk = Other(navigation).PrimaryKey!;
+        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}({key})/{navigation}?$select={pk}&$top={ITableStore.MaxRows}"));
+        using var json = JsonDocument.Parse(response.Content.ReadAsStream());
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"{source.Name} : {Message(json, response)}");
+        return [.. json.RootElement.GetProperty("value").EnumerateArray()
+            .Where(r => r.TryGetProperty(pk, out var id) && id.ValueKind != JsonValueKind.Null)
+            .Select(r => (object)r.GetProperty(pk).GetGuid())];
+    }
+
+    // Association : POST <set>(<id>)/<navigation>/$ref, { "@odata.id": "<autre>(<id>)" } (déjà présente : 412 → RejectedException)
+    public async Task RelateAsync(string navigation, object key, object relatedKey)
+    {
+        var other = Other(navigation);
+        await SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{source.EntitySet}({key})/{navigation}/$ref")
+        {
+            Content = JsonContent.Create(new Dictionary<string, string> { ["@odata.id"] = $"{other.EntitySet}({relatedKey})" }),
+        });
+    }
+
+    // Dissociation : DELETE <set>(<id>)/<navigation>(<idAutre>)/$ref (absente : 204, sans effet)
+    public async Task UnrelateAsync(string navigation, object key, object relatedKey) =>
+        (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})/{navigation}({relatedKey})/$ref"))).Json?.Dispose();
+
     // Réponse JSON (null si vide) ; erreur du serveur : RejectedException. Found : la ligne visée existe (un 404 toléré par
     // `absent` n'est pas une erreur)
     async Task<(bool Found, JsonDocument? Json)> SendAsync(HttpRequestMessage request, bool absent = false)

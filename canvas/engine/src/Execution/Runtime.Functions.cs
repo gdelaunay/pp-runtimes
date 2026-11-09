@@ -88,9 +88,11 @@ sealed partial class Runtime
                 return FormulaValue.NewTable(choices.ToRecord(), os.LogicalNames
                     .Select(n => os.TryGetValue(n.Value, out var option) ? option : null).OfType<OptionSetValue>()
                     .Select(o => FormulaValue.NewRecordFromFields(choices.ToRecord(), new NamedValue("Value", o))));
-            // Premier argument : colonne de relation d'une ligne (RelatedTable), comme ThisItem.'Tâches pp'
+            // Premier argument : colonne de relation 1-N d'une ligne (RelatedTable), ou N-N (RelatedManyTable), comme ThisItem.'Tâches pp'
             case "Relate" or "Unrelate" when args is [RelatedTable relation, RecordValue record]:
                 return await RelateAsync(name, relation, record, name == "Relate", returnType);
+            case "Relate" or "Unrelate" when args is [RelatedManyTable relation, RecordValue record]:
+                return await RelateManyAsync(name, relation, record, name == "Relate", returnType);
             case "Relate" or "Unrelate":
                 return Error($"{name} : attendu une relation d'une ligne (ligne.'Relation')", returnType);
             // Colonne passée en texte (nom logique), sinon ligne d'origine (record ou vide)
