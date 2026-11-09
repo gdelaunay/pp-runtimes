@@ -1,4 +1,4 @@
-// Exploration du disque pour l'accueil de la page (GET /fs) : les dossiers d'un chemin, marqués « app » quand ils
+// Exploration du disque pour la page (GET /fs) : les dossiers d'un chemin, marqués « app » quand ils
 // contiennent Src/*.pa.yaml. Noms et chemins seulement, jamais de contenu de fichier — le chargement, lui, passe par
 // POST /app et ne lit que ce qu'AppLoader lit déjà.
 namespace PpCanvas.Hosting;

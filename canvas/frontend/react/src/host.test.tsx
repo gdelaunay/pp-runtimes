@@ -54,7 +54,9 @@ function host(list: unknown[]): { api: Api; calls: string[] } {
   const calls: string[] = [];
   const api = createApi((async (url: string) => {
     calls.push(String(url));
-    return { ok: true, status: 200, statusText: '', text: async () => JSON.stringify(list) } as unknown as Response;
+    // les miettes du panneau attendent un listing, pas la liste d'apps
+    const body = String(url).startsWith('/fs') ? { path: null, parent: null, folders: [] } : list;
+    return { ok: true, status: 200, statusText: '', text: async () => JSON.stringify(body) } as unknown as Response;
   }) as unknown as typeof fetch);
   return { api, calls };
 }
@@ -100,6 +102,7 @@ describe('host', () => {
     const change = [...root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === "Changer d'app");
     change?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await until('panneau', () => root.querySelector('.explorerpanel') !== null);
+    await until('racines lues', () => calls.includes('/fs'));
     expect(calls).toEqual(['/app', '/fs']);
     expect(FakeSocket.urls).toEqual([]);
     change?.dispatchEvent(new MouseEvent('click', { bubbles: true }));

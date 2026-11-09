@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createApi, HostError } from './api';
+import { createApi, HostError, HostUnreachable } from './api';
 
 // Une réponse HTTP réduite à ce que api.ts en lit
 const response = (status: number, body?: unknown, text?: string): Response =>
@@ -57,7 +57,8 @@ describe('api', () => {
     const api = apiOf(async () => {
       throw new TypeError('fetch failed');
     });
-    await expect(api.apps()).rejects.toBeInstanceOf(HostError);
-    await expect(api.apps()).rejects.toThrow('ne répond pas');
+    await expect(api.apps()).rejects.toBeInstanceOf(HostUnreachable);
+    // la message brute du navigateur, sans habillage
+    await expect(api.apps()).rejects.toThrow('fetch failed');
   });
 });

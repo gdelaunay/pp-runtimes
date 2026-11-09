@@ -1,99 +1,153 @@
-// Explorateur de dossiers, posé dans le panneau flottant à gauche de la scène (« Changer d'app » dans le bandeau) :
-// un `Tree` Fluent dont les niveaux arrivent du moteur (GET /fs) à l'ouverture d'un nœud. Le navigateur ne donne
-// aucun chemin de système de fichiers — un sélecteur de fichiers ne livre que du contenu — : c'est le moteur, qui
-// tourne sur la même machine, qui liste ses propres dossiers. Noms seulement, jamais de contenu.
-import {
-  Button,
-  Spinner,
-  Text,
-  Tree,
-  TreeItem,
-  TreeItemLayout,
-  type TreeOpenChangeData,
-  type TreeOpenChangeEvent,
-} from '@fluentui/react-components';
-import { DocumentFolder20Regular, Folder20Regular } from '@fluentui/react-icons';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { Api, Folder } from './api';
+// Explorateur de dossiers, posé dans le panneau flottant de gauche (« Changer d'app » dans le bandeau) : on
+// navigue niveau par niveau (GET /fs), les miettes ramènent en arrière, et le navigateur garde en mémoire le
+// dernier dossier visité. Le Tree est tombé : une liste par niveau suffit, le reste est dans le chemin.
+import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Spinner, Text } from '@fluentui/react-components';
+import { DocumentFolder20Regular, Folder20Regular, Open20Regular } from '@fluentui/react-icons';
+import { useCallback, useEffect, useState } from 'react';
+import { HostUnreachable, type Api, type Listing } from './api';
 
-/** La clé du niveau des racines (`Listing.path` vaut null quand le moteur liste les lecteurs). */
-const ROOTS = '';
+const LAST_DIR_KEY = 'pp-canvas.lastDir';
+
+// Le dernier dossier visité, si le navigateur l'a ; illisible ou absent, on part des racines
+function lastDir(): string | null {
+  try {
+    const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(LAST_DIR_KEY);
+    return stored && /^([A-Za-z]:[\\/]|\/|\\.)/.test(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+const remember = (path: string): void => {
+  try {
+    localStorage?.setItem(LAST_DIR_KEY, path);
+  } catch {
+    /* navigation privée ou quota : rien de sérieux */
+  }
+};
+
+export interface Crumb {
+  label: string;
+  /** `null` : la liste des racines (au-dessus du disque courant). */
+  path: string | null;
+}
+
+/** Les miettes d'un chemin absolu : la racine « / » d'abord (elle remonte au-dessus du disque), puis les segments. */
+export function crumbsOf(path: string | null): Crumb[] {
+  const root: Crumb = { label: '/', path: null };
+  if (!path) return [root];
+  const sep = path.includes('\\') ? '\\' : '/';
+  const parts = path.split(/[\\/]+/).filter(Boolean);
+  if (!parts.length) return [root];
+  const drive = /^[A-Za-z]:$/.test(parts[0] ?? '');
+  const absolute = path.startsWith(sep) ? sep : '';
+  return [root, ...parts.map((part, i) => ({
+    label: part,
+    // « C: » seul serait relatif au courant du lecteur : la miette disque porte le séparateur
+    path: drive && i === 0 ? part + sep : absolute + parts.slice(0, i + 1).join(sep),
+  }))];
+}
+
+// Cette version de `react-breadcrumb` ne tronque pas (pas de `maxBreadcrumbItems`) : racine ou disque, puis « … »
+// (cliquable : le premier niveau caché), puis les trois derniers segments au plus.
+const HIDDEN = '…';
+
+export function displayed(crumbs: Crumb[]): (Crumb | typeof HIDDEN)[] {
+  if (crumbs.length <= 4) return crumbs;
+  return [crumbs[0]!, HIDDEN, ...crumbs.slice(-3)];
+}
 
 export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => void }) {
-  // Enfants lus, par chemin du parent ('' pour les racines) ; une clé absente n'a pas encore été demandée
-  const [levels, setLevels] = useState<Record<string, Folder[]>>({});
-  const [open, setOpen] = useState<string[]>([]);
+  const [listing, setListing] = useState<Listing | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // injoignable : « reprendre aux racines » ne ferait que retenter la même chose — pas de bouton dans ce cas
+  const [unreachable, setUnreachable] = useState(false);
 
-  const read = useCallback(
-    async (path: string | null) => {
-      try {
-        const listing = await api.browse(path);
-        setLevels((levels) => ({ ...levels, [listing.path ?? ROOTS]: listing.folders }));
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-      }
+  const go = useCallback(
+    (path: string | null) => {
+      setError(null);
+      setUnreachable(false);
+      setListing(null);
+      api
+        .browse(path)
+        .then((read) => {
+          setListing(read);
+          if (read.path) remember(read.path);
+        })
+        .catch((e: unknown) => {
+          setUnreachable(e instanceof HostUnreachable);
+          setError(e instanceof Error ? e.message : String(e));
+        });
     },
     [api],
   );
 
   useEffect(() => {
-    void read(null);
-  }, [read]);
-
-  // Un nœud ouvert qui n'a pas encore été lu est lu : c'est le chargement paresseux du Tree
-  const onOpenChange = useCallback(
-    (_event: TreeOpenChangeEvent, data: TreeOpenChangeData) => {
-      const opened = Array.from(data.openItems).map(String);
-      setOpen(opened);
-      for (const path of opened) if (!(path in levels)) void read(path);
-    },
-    [levels, read],
-  );
-
-  const level = (key: string): ReactNode => {
-    const folders = levels[key];
-    if (!folders) return null;
-    return folders.map((folder) => (
-      <TreeItem key={folder.path} value={folder.path} itemType="branch">
-        <TreeItemLayout
-          iconBefore={folder.app ? <DocumentFolder20Regular /> : <Folder20Regular />}
-          aside={
-            folder.app
-              ? {
-                  children: (
-                    <Button
-                      size="small"
-                      appearance="subtle"
-                      onClick={(event) => {
-                        event.stopPropagation(); // ouvrir sans refermer le nœud
-                        onPick(folder.path);
-                      }}
-                    >
-                      Ouvrir
-                    </Button>
-                  ),
-                }
-              : undefined
-          }
-        >
-          <Text weight={folder.app ? 'semibold' : 'regular'}>{folder.name}</Text>
-        </TreeItemLayout>
-        <Tree>{level(folder.path)}</Tree>
-      </TreeItem>
-    ));
-  };
+    go(lastDir());
+  }, [go]);
 
   return (
     <div className="explorer">
+      {listing && (
+        <nav aria-label="Chemin exploré">
+          <Breadcrumb>
+            {displayed(crumbsOf(listing.path)).map((crumb, i, all) => {
+              const hidden = crumb === HIDDEN;
+              const current = !hidden && i === all.length - 1;
+              return (
+                <BreadcrumbItem key={hidden ? HIDDEN : `${crumb.path ?? ''}:${crumb.label}`}>
+                  {i > 0 && <BreadcrumbDivider />}
+                  <BreadcrumbButton
+                    // dossier courant : `aria-current`, mais aspect et couleur normaux, cliquable comme les autres
+                    aria-current={current ? 'page' : undefined}
+                    title={hidden ? listing.path ?? undefined : crumb.path ?? undefined}
+                    onClick={hidden ? () => go(crumbsOf(listing.path)[1]?.path ?? null) : () => go(crumb.path)}
+                  >
+                    {hidden ? HIDDEN : crumb.label}
+                  </BreadcrumbButton>
+                </BreadcrumbItem>
+              );
+            })}
+          </Breadcrumb>
+        </nav>
+      )}
       {error ? (
-        <Text>{error}</Text>
-      ) : ROOTS in levels ? (
-        <Tree aria-label="Dossiers de la machine" size="small" openItems={open} onOpenChange={onOpenChange}>
-          {level(ROOTS)}
-        </Tree>
-      ) : (
+        <div className="pair">
+          <Text>{error}</Text>
+          {!unreachable && (
+            <Button appearance="subtle" size="small" onClick={() => go(null)}>
+              Reprendre aux racines
+            </Button>
+          )}
+        </div>
+      ) : !listing ? (
         <Spinner size="small" label="Lecture des dossiers…" />
+      ) : (
+        <ul className="folderlist">
+          {listing.folders.map((folder) => (
+            <li key={folder.path} className="folderrow">
+              <Button
+                appearance="transparent"
+                size="small"
+                className="foldername"
+                // les apps ouvrables se voient sans hover : icône à la couleur de la marque, comme un lien survolé
+                icon={folder.app ? <DocumentFolder20Regular style={{ color: 'var(--colorBrandForeground1)' }} /> : <Folder20Regular />}
+                title={folder.path}
+                onClick={() => go(folder.path)}
+              >
+                <Text weight={folder.app ? 'semibold' : 'regular'} className="ellipsis">
+                  {folder.name}
+                </Text>
+              </Button>
+              {folder.app && (
+                <Button appearance="subtle" size="small" icon={<Open20Regular />} iconPosition="after" title={`Ouvrir ${folder.name}`} onClick={() => onPick(folder.path)}>
+                  Ouvrir
+                </Button>
+              )}
+            </li>
+          ))}
+          {!listing.folders.length && <Text>Vide.</Text>}
+        </ul>
       )}
     </div>
   );

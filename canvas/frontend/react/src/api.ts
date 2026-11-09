@@ -28,6 +28,9 @@ export interface Listing {
 /** Le refus du moteur (chemin qui n'est pas une app, dossier illisible) : son message, à afficher tel quel. */
 export class HostError extends Error {}
 
+/** L'hôte est injoignable (pas de réponse du tout) : une reprise aux racines n'y changerait rien. */
+export class HostUnreachable extends HostError {}
+
 export interface Api {
   apps(): Promise<AppInfo[]>;
   open(path: string): Promise<AppInfo>;
@@ -43,7 +46,8 @@ export function createApi(impl: typeof fetch = fetch): Api {
     try {
       response = await impl(url, init);
     } catch (cause) {
-      throw new HostError(`le runtime de dev ne répond pas (${String(cause)})`);
+      // pas de réponse du tout : la message brut du navigateur, comme le statut brut d'un refus (502…)
+      throw new HostUnreachable(cause instanceof Error ? cause.message : String(cause));
     }
     const text = await response.text();
     if (!response.ok) throw new HostError(errorOf(text) ?? `${response.status} ${response.statusText}`);
