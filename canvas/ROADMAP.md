@@ -27,9 +27,9 @@ Le front ne fait que projeter l'état du moteur : rien d'évalué, pas de catalo
 
 ## Frontend à rendre
 
-Le moteur tient déjà l'état et le publie ; le front ne rend encore que six contrôles et la sous-fenêtre. Dans l'ordre :
+Le moteur tient déjà l'état et le publie ; le front rend la sous-fenêtre, les contrôles modernes (27) et cinq classiques (`Label`, `Classic/Button`, `Classic/TextInput`, `Classic/Icon`, `Rectangle`). Dans l'ordre :
 
-- **Clavier et accessible** : `TabIndex`, `AccessibleLabel`, `Live` et `Role` sont publiés sans usage — tabulation, raccourcis, ordre de focus et nom accessible à câbler.
+- **Clavier et accessible** : `TabIndex`, `AccessibleLabel`, `Live` et `Role` sont publiés sans usage — tabulation, ordre de focus et nom accessible à câbler ; `SetFocus` (sans effet dans le moteur) et l'anneau de focus (`FocusedBorderColor`, `FocusedBorderThickness`) à prendre avec.
 - **Layouts composés** : GroupContainer (auto-layout horizontal/vertical/stack/grid, `autoLayoutInputs`/`gridLayoutInputs` du catalogue), Gallery (hauteur variable), Form/DataCard (colonnes, FluidGrid), DataTable et sa grille moderne (`ModernDataGrid`, `ModernDataGridColumn`). Le rendu d'une galerie emporte l'interaction qui l'accompagne : sélection de ligne, `viewport` au défilement, remise en haut au rechargement ([protocole](docs/protocol.md)). Relevés dans Studio au fur et à mesure.
 - **Classiques restants** : rendre chaque contrôle, relever son look contre le player, CSS au plus près des mesures ; table complète des 180 icônes (27 ont un équivalent Fluent, les autres s'affichent par leur nom).
 - **Intégration** : le front servi par le runtime de dev (commande `preview`).
