@@ -71,15 +71,19 @@ Mapping direct vers les composants `@fluentui/react-components` déjà importés
 
 ---
 
-## 7. Thème de l'app dans son propre `FluentProvider`
+## 7. Thème de l’app dans son propre `FluentProvider` — bloqué : nécessite un champ protocole
 
-Dernier : le thème ne devient visible que quand des composants Fluent rendent dans l'app (avant, les vues se câblaient en style inline ou héritaient du chrome).
+**Bloqué côté runtime** : le moteur résout la rampe dans chaque valeur de contrôle, mais ne publie pas les 16 teintes + `PrimaryForeground` + `Font` en bloc sur le fil. Ajouter un champ `theme` au `Batch` (ou une cellule `App.Theme.*`) est nécessaire.
 
-- [ ] Vérifier si le protocole pousse déjà la rampe complète (`App.Theme.Colors` 16 teintes) ou s'il faut ajouter un champ au lot global.
-- [ ] Construire un `BrandVariants` (clés 10–160) depuis les valeurs du moteur.
-- [ ] `createLightTheme(brand)` (ou `createDarkTheme` si l'app est en thème sombre — à déterminer d'après la luminance de `Primary`).
-- [ ] Monter un second `<FluentProvider theme={appTheme}>` autour de `<CurrentScreen />` dans `frame.tsx`, séparé de celui du chrome.
-- [ ] Repli : pas de thème custom → brand du chrome (ou neutre Fluent par défaut).
+**Travail front (une fois le champ dispo, ~15 lignes)** :
+- Lire le champ thème du status (`useStatus`).
+- Construire `BrandVariants` (clés 10–160) depuis les 16 teintes.
+- `createLightTheme(brand)` ou `createDarkTheme` selon la luminance de `Primary`.
+- Monter `<FluentProvider theme={appTheme}>` autour de `<CurrentScreen />` dans `frame.tsx`.
+
+**Bénéfice** : les tokens internes Fluent (hover, focus ring, backgrounds) suivent la couleur de l’app au lieu de celle du chrome. Visible sur un `ModernButton appearance="primary"` en thème custom.
+
+**Coût bundle/runtime** : nul (mêmes paquets, second `<style>` avec les tokens, un seul re-render quand le thème change).
 
 ---
 
