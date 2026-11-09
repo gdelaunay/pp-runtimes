@@ -107,19 +107,14 @@ export function App({ host, picker }: { host?: HostActions; picker?: ReactNode }
             <Button appearance="subtle" icon={<ThemeIcon />} aria-label={THEME_LABEL[mode]} title={THEME_LABEL[mode]} onClick={cycle} />
           </div>
         </div>
-        {/* Sans app déjà, la boîte de l'app est là, vide et réglable : une seule barre d'outils, la même.
-            Les messages d'erreur tombent sous la barre d'outils : ils ne la déplacent pas. */}
+        {host?.notice && <ErrorBar message={host.notice} singleLine />}
+        {error && <ErrorBar message={error} singleLine />}
+        {/* Sans app déjà, la boîte de l'app est là, vide et réglable ; les réglages flottent en haut à droite */}
         <main className="stage">
           <AppFrame
             key={layout ? `${layout.width}x${layout.height}` : 'blank'}
             layout={layout}
             picker={picker}
-            messages={
-              <>
-                {host?.notice && <ErrorBar message={host.notice} singleLine />}
-                {error && <ErrorBar message={error} singleLine />}
-              </>
-            }
           >
             {layout ? (
               /* Les tokens de l'app (survol, anneau de focus, fonds) suivent son thème, pas celui du chrome */

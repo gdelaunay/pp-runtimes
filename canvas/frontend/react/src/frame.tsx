@@ -18,7 +18,7 @@ const DEVICES: { label: string; size: Size; icon: typeof Phone20Regular }[] = [
  * La taille part de celle de conception : à monter avec une clé sur ces dimensions. Sans conception (aucune app
  * branchée), la boîte existe quand même, vide et réglable — la barre d'outils est la seule, toujours active.
  */
-export function AppFrame({ layout: design, picker, messages, children }: { layout?: Layout | null; picker?: ReactNode; messages?: ReactNode; children: ReactNode }) {
+export function AppFrame({ layout: design, picker, children }: { layout?: Layout | null; picker?: ReactNode; children: ReactNode }) {
   const responsive = design?.mode === 'Responsive';
   const { client } = useRuntime();
   const [frame, setFrame] = useState<Size>({ width: design?.width ?? 1280, height: design?.height ?? 800 });
@@ -60,14 +60,16 @@ export function AppFrame({ layout: design, picker, messages, children }: { layou
 
   return (
     <div className="frame">
-      <div className="toolbar" role="toolbar" aria-label="Sous-fenêtre de l'app">
-        <div className="zone left">
+      {/* Panneau de réglages flottant en haut à droite : dimensions, presets, largeur/hauteur. Il ne bouge pas
+          quand le sélecteur d'app prend la place de la sous-fenêtre. */}
+      <div className="devpanel" role="group" aria-label="Réglages de la sous-fenêtre">
+        <div className="dims">
           {design && <Badge appearance="tint" color="informative">{responsive ? 'Réactif' : 'Fixe'}</Badge>}
           <Text weight="semibold">{`${frame.width} × ${frame.height} px`}</Text>
-          {scaled && <Text>{`· Échelle ${percent(scale.x)}${scale.y === scale.x ? '' : ` × ${percent(scale.y)}`}`}</Text>}
-          <Divider vertical />
+          {scaled && <Text>{`Échelle ${percent(scale.x)}${scale.y === scale.x ? '' : ` × ${percent(scale.y)}`}`}</Text>}
         </div>
-        <div className="zone center">
+        <Divider />
+        <div className="presets">
           {presets.map((preset) => {
             const Icon = preset.icon;
             return (
@@ -84,8 +86,8 @@ export function AppFrame({ layout: design, picker, messages, children }: { layou
             );
           })}
         </div>
-        <div className="zone right">
-          <Divider vertical />
+        <Divider />
+        <div className="sizes">
           <span className="pair">
             <Label size="small">Largeur</Label>
             <Input size="small" type="number" min={120} value={String(frame.width)} style={{ width: 72 }} onChange={(_, data) => setFrame({ ...frame, width: clamp(Number(data.value)) })} />
@@ -96,8 +98,6 @@ export function AppFrame({ layout: design, picker, messages, children }: { layou
           </span>
         </div>
       </div>
-      {messages}
-      {/* Le sélecteur d'app prend la place de la sous-fenêtre, jamais de la barre d'outils */}
       {picker ?? (
       <div className="boxwrap">
         <div ref={box} className="box" style={{ width: frame.width, height: frame.height }}>

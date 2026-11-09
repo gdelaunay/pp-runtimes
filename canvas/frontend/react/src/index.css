@@ -58,40 +58,43 @@ textarea {
 }
 
 .frame {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
 }
 
-/* Barre d'outils de dev : pleine largeur, fixée au-dessus de la zone qui scrolle (`.boxwrap`).
-   Trois zones en grille (minmax(0,1fr) auto minmax(0,1fr)) : les presets restent le centre fixe,
-   les côtés absorbent leurs variations de largeur sans rien déplacer. */
-.toolbar {
-  flex: none;
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+/* Panneau de réglages de la sous-fenêtre : rectangle flottant en haut à droite de la scène, trois lignes
+   séparées (dimensions, presets, largeur/hauteur). */
+.devpanel {
+  position: absolute;
+  top: var(--spacingVerticalM);
+  right: var(--spacingHorizontalXL); /* hors de la scrollbar de `.boxwrap` */
+  z-index: 1; /* au-dessus du rendu de l'app */
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--spacingHorizontalM);
-  padding: var(--spacingVerticalS) var(--spacingHorizontalM);
+  gap: var(--spacingVerticalXS);
+  padding: var(--spacingVerticalS) var(--spacingHorizontalS);
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusMedium);
   background: var(--colorNeutralBackground1);
-  border-bottom: 1px solid var(--colorNeutralStroke2);
+  box-shadow: var(--shadow2Medium);
+}
+
+.devpanel .dims,
+.devpanel .presets,
+.devpanel .sizes {
+  display: flex;
+  align-items: center;
+  gap: var(--spacingHorizontalXS);
 }
 
 .zone {
   display: flex;
   gap: var(--spacingHorizontalS);
   align-items: center;
-}
-
-/* Barre de dev : cluster centré, les côtés se collent au centre. */
-.toolbar .zone.left {
-  justify-self: end;
-}
-
-.toolbar .zone.right {
-  justify-self: start;
 }
 
 /* Bandeau : nom et statut à gauche, thème à droite, écran centré. */
@@ -131,14 +134,15 @@ textarea {
 }
 
 /* Sous-fenêtre : poignées natives, et le fond qui reste visible autour du canvas (letterbox). Le liseré est
-   un `outline`, hors de la boîte : sa taille reste celle de l'app (une bordure lui volerait 2 px). Pas de
-   rayon : il rognerait les coins de l'app. */
+   un `outline`, hors de la boîte : sa taille reste celle de l'app (une bordure lui volerait 2 px). Rayon petit,
+   cosmétique : il rogne un peu les coins du rendu, le suivi de l'outline suit le rayon. */
 .box {
   position: relative;
   flex: none;
   overflow: hidden;
   resize: both;
   outline: 1px solid var(--colorNeutralStroke1);
+  border-radius: var(--borderRadiusSmall);
   background: var(--colorNeutralBackground5);
 }
 
