@@ -2,6 +2,8 @@
 
 Projette l'état d'une app servie par le runtime de dev, et renvoie les événements de l'utilisateur. Vite + React 19 + TypeScript, `frontend/react/` ; les chemins ci-dessous en partent. Ce qui est rendu : [support](support.md#rendu).
 
+Deux voies, une origine pour le front : `npm run build` produit `dist/`, embarqué dans le moteur et servi par `pp-canvas dev` à la même origine que `/ws` ; `npm run dev` (Vite, 5173) tient la page en développement à chaud et proxie `/ws` vers le moteur.
+
 Dépendances : `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-icons` ; tests : `vitest`, `jsdom`.
 
 ## Flux
@@ -23,7 +25,7 @@ vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change /
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `theme.ts` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
-Entrée : `main.tsx` crée un `Store` et un `Client` (`VITE_WS_URL`, défaut `ws://localhost:5180/ws`), démarre le client et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome).
+Entrée : `main.tsx` crée un `Store` et un `Client` (branché sur sa propre origine, `ws(s)://location.host/ws` ; `VITE_WS_URL` en surcharge explicite), démarre le client et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome).
 
 ## Dépendances entre modules
 

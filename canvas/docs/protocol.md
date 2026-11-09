@@ -10,6 +10,10 @@ dotnet run --project engine/src -- dev <dossier de l'app> [--port 5180]
 
 WebSocket sur `ws://localhost:5180/ws`, messages texte en JSON. Chaque connexion a son propre état de l'app (deux onglets : deux apps). À la connexion, le runtime démarre l'app (`App.OnStart`, écran de départ) et envoie tout l'écran.
 
+## Une origine
+
+`pp-canvas dev` sert le front **et** son WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](engine/hosting.md#front-servi)) et `/ws`. Le front se branche sur sa propre origine (`ws(s)://location.host/ws`). En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie `/ws` vers 5180 : voie équivalente, une seule origine pour le front.
+
 ## Messages du runtime
 
 Un message par événement traité, avec ce qui a changé pendant l'action ; un message à l'échéance d'un timer si quelque chose a changé.

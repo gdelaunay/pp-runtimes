@@ -89,6 +89,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `TestStudioTests` | statut attendu de chaque cas des apps ; cache des valeurs vérifié tout au long (`CacheMatchesFullEvaluation`) |
 | `RecalcTests` | valeurs envoyées à l'UI à l'écoute, coût d'une action en évaluations, cible choisie par `SetFocus` (classique atteignable, dernier appel gagne, galerie et `-1` et autre écran : sans lot) |
 | `DevSessionTests` | messages du runtime de dev : écran de démarrage (avec `focus`), saisie, clic, cible inconnue, médias |
+| `WebAssetsTests` | front embarqué servi par le runtime de dev (`Hosting/WebAssets`) : `index.html` (HTML portant `id="root"`), type de contenu d'une ressource, chemin inconnu et traversée hors table — sauté si `dist` non embarqué (cas `WebFact`) |
 | `LoaderTests` | éléments, tables, choix, erreurs de chargement |
 | `TypingTests` | formules refusées au typage |
 | `TestDataTests` | données de test, erreurs |
