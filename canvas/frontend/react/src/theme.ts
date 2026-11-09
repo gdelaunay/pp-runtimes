@@ -96,7 +96,9 @@ export function appTheme(published: AppTheme | null): Theme {
 
   // Toujours clair : un thème moderne Power Apps garde son canvas clair, quelle que soit la luminance de sa couleur
   // principale — c'est `PrimaryForeground` qui s'adapte, et le moteur l'a déjà calculé
-  const theme = { ...createLightTheme(Object.fromEntries(tints.map((t, i) => [(i + 1) * 10, t])) as unknown as BrandVariants) };
+  const ramp: Record<number, string> = {};
+  tints.forEach((t, i) => (ramp[(i + 1) * 10] = t!));
+  const theme = createLightTheme(ramp as BrandVariants);
   const on = tint(published.Colors.PrimaryForeground);
   if (on) {
     theme.colorNeutralForegroundOnBrand = on;

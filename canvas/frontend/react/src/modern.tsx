@@ -244,7 +244,7 @@ export function ModernToggleView({ id, name, instance, rows, read, box }: ViewPr
 
 // ─── ModernDropdown ──────────────────────────────────────────────────────────────
 
-/** Extrait le texte d’affichage d’une ligne d’Items : colonne `Value`, sinon première colonne scalaire. */
+/** Extrait le texte d'affichage d'une ligne d'Items : colonne `Value`, sinon première colonne scalaire. */
 function itemText(row: unknown): string {
   if (row === null || row === undefined || typeof row !== 'object') return String(row ?? '');
   const rec = row as Record<string, unknown>;
@@ -262,7 +262,7 @@ export function ModernDropdownView({ id, read, box }: ViewProps) {
   const placeholder = textOf(read('Placeholder')) || undefined;
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
-  // Texte affiche : SelectedText (publie par le moteur), sinon derive de la ligne selectionnee
+  // Texte affiché : SelectedText (publié par le moteur), sinon dérivé de la ligne sélectionnée
   const table = Array.isArray(items) ? items : [];
   const selectedText = textOf(read('SelectedText'))
     || (selectedIds.length > 0 && rowIds.length > 0 ? itemText(table[rowIds.indexOf(selectedIds[0]!)] ?? '') : '');
@@ -827,7 +827,7 @@ export function ModernAvatarView({ id, read, box }: ViewProps) {
   const style: CSSProperties = { ...box };
 
   const image = read('Image');
-  // `Image` d’un enregistrement arrive comme une URL (le moteur résout les médias)
+  // `Image` d'un enregistrement arrive comme une URL (le moteur résout les médias)
   const src = typeof image === 'string' && image ? image : undefined;
 
   const color = appearance === 'Brand' ? 'brand' : appearance === 'Anchor' ? 'neutral' : 'colorful';
