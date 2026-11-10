@@ -6,8 +6,8 @@ Comportement des contrôles : saisie, listes de choix, galeries, formulaires, co
 
 | Fichier | Rôle |
 |---|---|
-| `Runtime.Controls.cs` | saisie, listes de choix, `SetProperty`, `Reset` |
-| `Runtime.Galleries.cs` | ligne courante, `ThisItem`, `Selected`, `Select` |
+| `Runtime.Controls.cs` | dispatch des propriétés (`PropertyAsync`, `ComputePropertyAsync`, `Media`), clés de cellule (`KeyAsync`), focus (`RequestFocusAsync`) ; saisie, listes de choix, `SetProperty`, `Reset` ; lignes et pagination des galeries (`LinesAsync`, `Paged`, `Sorted`, `LoadMore`) |
+| `Runtime.Galleries.cs` | ligne courante, identités de lignes (`RowId`), `ThisItem`, `Selected`, `Select` |
 | `Runtime.Forms.cs` | mode, cartes, validation, `SubmitForm` |
 | `Runtime.Components.cs` | composants locaux |
 | `Runtime.Timers.cs` | horloge virtuelle, timers |

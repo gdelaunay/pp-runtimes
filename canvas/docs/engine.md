@@ -44,11 +44,12 @@ Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](eng
 ## Dépendances entre couches
 
 - `Model` : aucune dépendance. Produit par `Loading`, lu par tous.
+- `Loading` : dépend de `Model` seulement.
 - `Data` : dépend de `Model` seulement.
 - `Typing` : dépend de `Model`. Déclare `ICanvasHost` et `IConnectorHost`, que `Runtime` implémente.
 - `Execution` : dépend de `Model`, `Typing`, `Data`.
 - `Testing` : dépend de tout ; `Program` assemble.
-- `Hosting` : dépend de `Execution` et `Model`. Seule couche qui suppose un hôte (réseau, horloge réelle) : le moteur n'en suppose aucun.
+- `Hosting` : dépend de `Execution`, `Loading` et `Model`, et passe par `Apps` (racine) pour charger. Seule couche qui suppose un hôte (réseau, horloge réelle) : le moteur n'en suppose aucun.
 
 ## Points d'extension entre couches
 

@@ -69,7 +69,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 
 ## Tests du moteur
 
-`engine/tests/` (xUnit, `PpCanvas.Tests`). Apps de test : `fixtures/apps/` (`Fixtures.Load`, `Fixtures.Dir`) ; bibliothèques de composants : `fixtures/libraries/` (`<appDir>/../../libraries` depuis une app de test).
+`engine/tests/` (xUnit, `PpCanvas.Tests`). Apps de test : `fixtures/apps/` (`Fixtures.Load`, `Fixtures.Dir`) ; bibliothèques de composants : `fixtures/libraries/` (`<appDir>/../../libraries` depuis une app de test). `fixtures/apps/` compte 12 apps dépaquetées, un `.msapp` seul (`Packaged/Runtime.msapp`), un dossier d'export classique (`Exportee`) et son `.zip` (`Exportee.zip`).
 
 | App | Origine / contenu |
 |---|---|
@@ -83,6 +83,9 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `SharePoint` | liste SharePoint, données de test |
 | `Tabulaire` | SQL Server, Excel, liste SharePoint (choix et personnes multiples, recherche) |
 | `Themes` | thèmes modernes : les entrées de `References/ModernThemes.json` relevées sur sept exports d'app (verrou, torsion et dynamisme extrêmes, teinte retouchée, `RedTheme`), un écran dont les contrôles rendent les défauts du catalogue qui citent `App.Theme` ([calcul](../fluent-theme-calcul.md#apps-de-relevé)) |
+| `Reactive` | layout Réactif (`DocumentLayoutScaleToFit` à false) : `App.Width/Height` suivent la taille rapportée par l'hôte |
+| `Carre` | layout Fixe carré (800 × 800) : `Screen.Orientation` et `Screen.Size` à l'égalité de deux seuils |
+| `Packaged`, `Exportee`, `Exportee.zip` | les trois formes d'app empaquetée : `.msapp` seul (archive de `Runtime`), dossier d'export et son `.zip` — aucune ne porte `tests/` ni `libraries/` |
 
 | Fichier de tests | Couvre |
 |---|---|
@@ -91,6 +94,9 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `DevSessionTests` | messages du runtime de dev : écran de démarrage (avec `focus`), saisie, clic, cible inconnue, médias |
 | `WebAssetsTests` | front embarqué servi par le runtime de dev (`Hosting/WebAssets`) : `index.html` (HTML portant `id="root"`), type de contenu d'une ressource, chemin inconnu et traversée hors table — sauté si `dist` non embarqué (cas `WebFact`) |
 | `LoaderTests` | éléments, tables, choix, erreurs de chargement |
+| `MsappTests` | les formes empaquetées : `.msapp` lu tel quel, dossier d'export, `.zip`, refus (archive sans `Src`, YAML invalide, `.zip` selon son contenu) |
+| `AppRegistryTests` | ouverture d'une app par son chemin (id, chargement unique, rechargement, fermeture) et explorateur de dossiers (`Folders`) |
+| `UploadTests` | dépôt d'un `.msapp` : mêmes octets → même app, octets invalides refusés |
 | `TypingTests` | formules refusées au typage |
 | `TestDataTests` | données de test, erreurs |
 | `ConnectorTests` | connecteurs simulés ; `Live*` en direct (lecture seule) |

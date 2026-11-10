@@ -6,7 +6,7 @@
 
 | Fichier | Rôle |
 |---|---|
-| `Execution/Runtime.cs` | état, évaluation, propriétés, `InvokeAsync` (fonctions canvas à effets) |
+| `Execution/Runtime.cs` | état, évaluation, `InvokeAsync` (fonctions canvas à effets) |
 | `Execution/Runtime.Recalc.cs` | réactivité : cellules, dépendances, invalidation, vérification |
 | `Execution/Runtime.Publish.cs` | UI à l'écoute : lot publié après chaque action |
 | `Execution/Runtime.Events.cs` | événements de l'UI : saisie, `OnChange`, clic, `resize` |
@@ -15,6 +15,8 @@
 | `Execution/Runtime.Functions.cs` | `InvokeMoreAsync` : autres fonctions canvas |
 | `Execution/ControlRecord.cs` | valeur d'un contrôle dans les formules |
 | `Execution/FormulaRewriter.cs` | réécritures avant exécution |
+
+Le dispatch des propriétés (`PropertyAsync`, `ComputePropertyAsync`) et les clés de cellule (`KeyAsync`) sont dans `Execution/Runtime.Controls.cs` ([controls](controls.md)).
 
 ## Modèle d'exécution
 

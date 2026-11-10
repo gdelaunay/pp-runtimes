@@ -11,7 +11,7 @@ Tout ce dont `engine/` dépend, et comment. Le moteur a une propriété qui comm
 | YamlDotNet 18.1 | paquet NuGet | oui, à la lecture | `Loading/`, `Testing/` |
 | ASP.NET Core (Kestrel) | référence de framework | `dev` seulement | `Hosting/` |
 | Azure.Identity 1.21.0 | paquet NuGet | mode direct (`--env`) seulement | `Data/TokenHandler.cs` |
-| `reference/*.json` | ressource embarquée (copie de pp-toolkit) | oui, au chargement | `Loading/Catalog.cs` |
+| `reference/*.json` | ressources embarquées (copies : pp-toolkit, `microsoft/fluentui`) | oui, au chargement et au typage | `Loading/Catalog.cs`, `Typing/BrandPalette.cs` |
 | `frontend/react/dist` | ressource embarquée | `dev` seulement | `Hosting/WebAssets.cs` |
 | Node.js / Vite | outil de build | non (`SkipFrontendBuild=true`) | target `BuildFrontend` |
 | SDK .NET 10 | outil de build | oui (sauf binaire publié) | — |
@@ -66,9 +66,10 @@ Deux jeux de fichiers sont compilés dans l'assembly et lus en mémoire — rien
 | Ressource | Nom logique | Lu par |
 |---|---|---|
 | `reference/controls.json`, `reference/app-screen.json` | `reference/<nom>` | `Loading/Catalog.cs` |
+| `reference/hue-snapping.json` | `reference/<nom>` | `Typing/BrandPalette.cs` ([origine](engine/reference.md)) |
 | `frontend/react/dist/**` | `web/<chemin>` | `Hosting/WebAssets.cs` |
 
-Les deux sont des tables fermées (chemin → contenu) : aucune traversée de chemin n'est possible, un chemin inconnu répond « absent » (`Catalog` lève, `WebAssets` répond 404).
+Le catalogue et le front sont des tables fermées (chemin → contenu) : aucune traversée de chemin n'est possible, un chemin inconnu répond « absent » (`Catalog` lève, `WebAssets` répond 404).
 
 ## pp-toolkit
 
@@ -152,7 +153,7 @@ Les dépendances propres au front (React 19, Fluent UI v9, Vite, Vitest) sont d�
 | `xunit.runner.visualstudio` | 3.1.4 |
 | `Microsoft.NET.Test.Sdk` | 17.14.1 |
 
-Fixtures dans `engine/tests/fixtures/` (15 apps, bibliothèques), copiées à la sortie. Les tests en direct (`DataverseTests`, `SharePointTests`, `TabularTests`, `DataverseN2NTests`, `Live.cs`) appellent de vrais services ou DataWorld et sont exclus par défaut ([testing](engine/testing.md#tests-du-moteur)).
+Fixtures dans `engine/tests/fixtures/` : 12 apps dépaquetées, un `.msapp` seul, un dossier d'export et son `.zip`, et les bibliothèques de composants — copiées à la sortie. Les tests en direct (`DataverseTests`, `SharePointTests`, `TabularTests`, `DataverseN2NTests`, `Live.cs`) appellent de vrais services ou DataWorld et sont exclus par défaut ([testing](engine/testing.md#tests-du-moteur)).
 
 ## Dépendances internes entre couches
 
@@ -162,13 +163,16 @@ Rappel du graphe, vérifié sur les `using` — détail et points d'extension da
 Model  (aucune dépendance)
   ↑
 Loading → Model            Data → Model            Typing → Model
-  ↑                          ↑                         ↑
-  └──────────── Execution → Model, Typing, Data ───────┘
-                   ↑
-        Testing → tout          Hosting → Execution, Model
-                   ↑
-                Program
+                             ↑                         ↑
+              Execution → Model, Typing, Data ─────────┘
+                 ↑
+    Hosting → Execution, Loading, Model
+    Testing → tout (Loading, Typing, Execution, Data, Model)
+                 ↑
+              Program
 ```
+
+`Apps.cs` (racine, partagé par la CLI et par `Hosting/AppRegistry`) dépend de `Loading`, `Testing`, `Data`, `Execution` et `Model` : c'est la voie de chargement unique décrite dans [hosting](engine/hosting.md#http-de-lhôte).
 
 `Hosting/` est la seule couche qui suppose un hôte (réseau, horloge réelle). C'est ce qui rend le runtime WASM en production possible sans refonte ([ROADMAP](../ROADMAP.md#plus-tard)) : `Azure.Identity` y serait remplacé par MSAL.js, et les médias servis autrement que par `GET /media/<id>/<nom>`.
 

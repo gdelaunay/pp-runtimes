@@ -14,7 +14,7 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 
 ## Listes de choix
 
-`DropDown`, `ComboBox`, `Radio`, `ListBox`, classiques et modernes, `TabList` : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`), première ligne pour une liste déroulante. `SetProperty(dd.Selected, {…})`. Depuis une UI : choix par l'identité des lignes de `Items`, puis `OnChange` si la sélection a changé.
+`Classic/DropDown`, `Classic/ComboBox`, `Classic/Radio`, `ListBox`, et les modernes `ModernDropdown`, `ModernCombobox`, `ModernRadio`, `ModernTabList` : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`) ; à défaut d'entrée, la première ligne pour une liste déroulante et un `TabList`. `SetProperty(dd.Selected, {…})`. Depuis une UI : choix par l'identité des lignes de `Items`, puis `OnChange` si la sélection a changé.
 
 ## Galeries
 

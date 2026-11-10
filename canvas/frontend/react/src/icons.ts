@@ -1,6 +1,6 @@
 // Correspondance `Classic/Icon` (180 valeurs relevées dans le catalogue) → icônes Fluent.
-// Le rendu fidèle de l'atlas classique (formes exactes, tailles) est l'étape 6 « look des
-// classiques » : ici on montre l'icône, pas sa réplique. Une valeur absente de la table s'affiche
+// Le rendu fidèle de l'atlas classique (formes exactes, tailles) reste à faire (ROADMAP,
+// « Frontend à rendre ») : ici on montre l'icône, pas sa réplique. Une valeur absente de la table s'affiche
 // par son nom, ce qui signale ce qui reste à cartographier.
 import {
   Add20Regular,

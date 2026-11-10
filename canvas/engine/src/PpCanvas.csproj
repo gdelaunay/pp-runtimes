@@ -14,7 +14,7 @@
     <NoWarn>$(NoWarn);CS0618</NoWarn>
   </PropertyGroup>
 
-  <!-- Distribution (ROADMAP, étape 5) : en Release, binaire autonome sans SDK. Pas de RID fixé : celui de la machine
+  <!-- Distribution (voir ROADMAP) : en Release, binaire autonome sans SDK. Pas de RID fixé : celui de la machine
        hôte est repris, passer -r <rid> au publish pour une autre cible. Pas de trimming : Power Fx,
        YamlDotNet et Publicizer passent par la réflexion. -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">

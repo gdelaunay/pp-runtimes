@@ -36,9 +36,9 @@ function textOf(v: Value | undefined): string {
 }
 
 export function ScreenView({ id, name, read, box, children }: ViewProps) {
-  // `Screen.Width`, `Screen.Height` et `Screen.Fill` arrivent à `null` tant que le moteur ne publie
-  // pas le layout de l'app (ROADMAP, « À combler ») : l'écran occupe le viewport de l'app. Sans ce
-  // repli, la boîte est à hauteur 0 et `overflow: hidden` rogne tous les contrôles.
+  // Repli si `Screen.Width` / `Screen.Height` ne sont pas publiés (valeur en erreur) : l'écran occupe
+  // le viewport de l'app. Sans lui, la boîte est à hauteur 0 et `overflow: hidden` rogne tous les
+  // contrôles.
   // Le player nomme l'écran par son nom Power Apps, sans rôle (A10) ; `ContentLanguage` y pose `lang` (H1).
   const style: CSSProperties = {
     ...box,

@@ -8,13 +8,15 @@ Types et valeurs par défaut des propriétés de chaque contrôle canvas : ce qu
 |---|---|---|
 | `reference/controls.json` | 113 contrôles (60 Classic, 28 React = modernes, 9 FluentV9, 16 MixedReality) | généré par pp-toolkit depuis Studio |
 | `reference/app-screen.json` | `App` et `Screen` | écrit à la main (pp-toolkit) |
+| `reference/hue-snapping.json` | table d'ancrage de luminance du calcul de thème (360 triplets), lue par `Typing/BrandPalette` ([typing](typing.md#types)) | extraite de `microsoft/fluentui` |
 
-Les deux sont embarqués dans l'assembly (`EmbeddedResource`, nom logique `reference/<fichier>`) et lus par `Catalog`. Ce sont des **copies** de `pp-toolkit/reference/controls/` (`controls.json`, `app-screen.json`) : le runtime ne les génère pas.
+Les trois sont embarqués dans l'assembly (`EmbeddedResource` sur `reference/*.json`, nom logique `reference/<fichier>`) ; les deux premiers sont lus par `Catalog`. Ce sont des **copies** : `controls.json` et `app-screen.json` de `pp-toolkit/reference/controls/`, `hue-snapping.json` de `theme-designer/src/colors/hueMap.ts` (`hueToSnappingPointsMap`) — le runtime ne les génère pas.
 
 ## Origine
 
 - **`controls.json`** : sorties de `describe_control` du serveur MCP `canvas-authoring` de Studio (une par contrôle, `raw/*.md` dans pp-toolkit), parsées par `scripts/controls-parse.mjs`. Version : la dernière proposée par Studio à l'extraction. Descriptions dans la langue de Studio (français).
 - **`app-screen.json`** : le MCP ne décrit ni `App` ni `Screen`. Noms des propriétés vérifiés par `compile_canvas` (toute autre propriété : « Unknown property ») ; types, enums et descriptions de la doc officielle (`object-app.md`, `control-screen.md`) ; propriété sans type : non documentée. La clé `_source` du fichier le rappelle.
+- **`hue-snapping.json`** : les 360 triplets `hueToSnappingPointsMap` de `microsoft/fluentui`, `packages/react-components/theme-designer/src/colors/hueMap.ts` ([calcul du thème Fluent](../fluent-theme-calcul.md)).
 - Dans le dépôt, un instantané de pp-toolkit se trouve dans `_upstream/pp-toolkit/` ; ses `reference/controls/README.md` et `scripts/controls-*.mjs` font foi pour la génération.
 - Vocabulaire étendu localement dans `app-screen.json` : `Table(Value: Number)` (table d'une colonne, là où le MCP ne type pas `App.SizeBreakpoints`), compris par `Typing/Types.Property`. Les `default` d'`App` et de `Screen` sont des relevés des contrôles publiés des exports Studio (`msapp/Controls/<id>.json`), pas de la doc : la clé `_source` du fichier le rappelle.
 
@@ -58,6 +60,8 @@ node scripts/controls-parse.mjs                                         # raw/ �
 ```
 
 Puis copier `controls.json` (et `app-screen.json` s'il a changé) dans `canvas/reference/`. Vérifier avec `dotnet test engine` : les tests de chargement et de typage dépendent du catalogue.
+
+`hue-snapping.json` ne suit pas Studio mais `microsoft/fluentui` (branche `master`) : à recopier depuis `hueMap.ts` si le Theme Designer change ses points d'ancrage — `ThemeTests` le verrait.
 
 ## Étendre
 

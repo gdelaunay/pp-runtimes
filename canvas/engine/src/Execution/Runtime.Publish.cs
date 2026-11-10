@@ -86,7 +86,7 @@ sealed partial class Runtime
 
     // Galerie rechargée (écriture, `Refresh`, requête changée) : sa fenêtre repart du début, comme le défilement dans le player.
     // Clé : celle de Rows, propre à chaque ligne englobante, comme la cellule de Items qui a changé. Rien ne le dit au front
-    // pour l'instant : les galeries ne sont pas rendues (ROADMAP, étape 4.4)
+    // pour l'instant : les galeries ne sont pas rendues (ROADMAP, « Frontend à rendre »)
     void ResetWindow(string key)
     {
         if (_windows.TryGetValue(key, out var window)) _windows[key] = (0, window.Count);
