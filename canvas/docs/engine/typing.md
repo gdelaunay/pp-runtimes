@@ -74,7 +74,7 @@ Autres éléments : `Enums` (enums canvas absents du catalogue), `AddGlobals` (`
 
 ## Types
 
-- `Property(type, enums)` : type catalogue → `FormulaType` ; `Theme` : thème moderne ; `Enum:Font` → texte (la valeur du thème est une liste CSS, voir [support](../support.md#navigation-et-app)) ; inconnu : `Opaque` (`UntypedObject`).
+- `Property(type, enums)` : type catalogue → `FormulaType` ; `Theme` : thème moderne ; `Enum:Font` → texte (la valeur du thème est une liste CSS, voir [support](../support.md#navigation-et-app)) ; inconnu : `Opaque` (`UntypedObject`). `Table` sans colonnes tombe dans ce repli — 68 propriétés du catalogue, dont `Items` des listes modernes, sont dans ce cas : leur schéma vient des données de l'app, pas du contrôle ([ROADMAP](../ROADMAP.md#à-combler)).
 - `ThemeValue(theme)` : les valeurs d'un thème moderne — rampe de 16 teintes par `BrandPalette.Ramp` (port du calcul du Theme Designer de Fluent UI v9, table d'ancrage de luminance embarquée dans `reference/hue-snapping.json` ; verrou de la couleur principale : mélange à noir et blanc par pas de 10 % ; teintes retouchées de l'archive appliquées sur la rampe calculée), `PrimaryForeground` choisi au contraste, police : la liste CSS de l'archive, en texte. Le calcul et ces mécanismes : [calcul du thème Fluent](../fluent-theme-calcul.md).
 - `MakeOptionSet(nom, valeurs, boolean?)` : option set (`BooleanOptionSet` : convertible en booléen).
 - `DataSources(sources, optionSets)` : table typée par source, noms d'affichage. Lookups et relations 1-N suivis sur `LinkDepth = 4` niveaux ; types construits d'avance (les types paresseux font boucler `Patch`). Lien vers une table absente ou polymorphe : record ou table vide.
