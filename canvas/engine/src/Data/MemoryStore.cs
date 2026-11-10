@@ -153,7 +153,7 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
             Op.Gt => order > 0,
             _ => order >= 0,
         },
-        _ => false,
+        _ => throw new NotSupportedException(condition.ToString()),
     };
 
     int? Compare(object value, object other) => (value, other) switch
