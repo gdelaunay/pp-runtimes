@@ -7,7 +7,7 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 | Fichier | Rôle |
 |---|---|
 | `src/render.tsx` | `REGISTRY`, `CurrentScreen`, `ControlNode`, emprise des contrôles non rendus |
-| `src/controls.tsx` | vues classiques : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView` |
+| `src/controls.tsx` | vues classiques : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView`, `ImageView` |
 | `src/modern.tsx` | vues modernes (Fluent v9) : `ModernButtonView`, `ModernTextInputView`, `ModernCheckboxView`, `ModernToggleView`, `ModernDropdownView`, `ModernComboboxView`, `ModernRadioView`, `ModernSliderView`, `ModernTextView`, `ModernSpinnerView`, `ModernProgressBarView`, `ModernBadgeView`, `ModernRatingView`, `ModernTabListView`, `ModernIconView`, `ModernNumberInputView`, `ModernDatePickerView`, `ModernCardView`, `ModernLinkView`, `ModernInformationButtonView`, `ModernAvatarView` (et `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` pour la famille FluentV9) |
 | `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, curseurs modernes |
 | `src/a11y.ts` | focus et noms accessibles d'après les propriétés publiées : `tabIndex`, `nameProps` (`aria-label`, `lang`), `focusRing` (variables de l'anneau), `classicFocus` (classe) |

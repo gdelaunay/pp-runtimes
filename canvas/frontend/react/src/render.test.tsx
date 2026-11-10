@@ -388,3 +388,37 @@ describe('focus et accessible', () => {
     expect(tag('lblTitre')).not.toMatch(/--pp-focus-ring/); // épaisseur 0 au défaut : aucun anneau (F4)
   });
 });
+
+describe('contrôle image', () => {
+  // L'image est la seule valeur qui compte : le média servi par l'hôte, placé dans la boîte du contrôle
+  const img = () => /<img[^>]*>/.exec(html())?.[0] ?? '';
+
+  it('rend le média publié, à la place qui lui est donnée', () => {
+    expect(html()).toContain('src="http://localhost:5180/media/demo/logo"');
+    expect(img()).toContain('object-fit:contain'); // ImagePosition Fit (défaut du contrôle)
+    expect(html()).toContain('left:125px;top:366px');
+  });
+
+  it('ImagePosition : chaque mode a son échelle, « Tile » son fond répété', () => {
+    for (const [position, fit] of [['Stretch', 'fill'], ['Center', 'none'], ['Zoom', 'scale-down']] as const) {
+      store.apply({ ack: 0, busy: false, props: { 'imgDemo.ImagePosition': position } });
+      expect(img()).toContain(`object-fit:${fit}`);
+    }
+    store.apply({ ack: 0, busy: false, props: { 'imgDemo.ImagePosition': 'Tile' } });
+    expect(img()).toBe(''); // pas de <img> : le motif occupe la boîte
+    expect(html()).toContain('background-repeat:repeat');
+  });
+
+  it('rotation, retournement et transparence se lisent sur l image, pas sur sa boîte', () => {
+    store.apply({ ack: 0, busy: false, props: { 'imgDemo.ImageRotation': '90', 'imgDemo.FlipHorizontal': true } });
+    expect(img()).toContain('transform:rotate(90deg) scaleX(-1)');
+    store.apply({ ack: 0, busy: false, props: { 'imgDemo.Transparency': 40 } });
+    expect(img()).toContain('opacity:0.6'); // 40 % de transparence
+  });
+
+  it('image vide : rien sur la boîte, qui garde son fond', () => {
+    store.apply({ ack: 0, busy: false, props: { 'imgDemo.Image': null } });
+    expect(img()).toBe('');
+    expect(html()).toContain('id="imgDemo"');
+  });
+});

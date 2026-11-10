@@ -36,12 +36,13 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'lnkModerne', control: 'ModernLink', parent: 'Accueil', component: null },
   { name: 'infoModerne', control: 'ModernInformationButton', parent: 'Accueil', component: null },
   { name: 'avtModerne', control: 'ModernAvatar', parent: 'Accueil', component: null },
+  { name: 'imgDemo', control: 'Image', parent: 'Accueil', component: null },
 ];
 
 // Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
 // pour les tests de rendu, comme `lblCache` (`Visible` faux) et `galItems` (ici, emprise d'un type non rendu ; il vit sur
 // l'écran Galeries). Le garde-fou de `live.test.tsx` les exclut de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -55,6 +56,15 @@ const geometry = (name: string, x: number, y: number, w: number, h: number) => (
 });
 
 export const PROPS: Record<string, unknown> = {
+  ...geometry('imgDemo', 125, 366, 138, 131),
+  'imgDemo.Image': 'http://localhost:5180/media/demo/logo',
+  'imgDemo.ImagePosition': 'Fit',
+  'imgDemo.ImageRotation': 'None',
+  'imgDemo.Transparency': 0,
+  'imgDemo.Fill': '#00000000',
+  'imgDemo.BorderThickness': 0,
+  'imgDemo.Visible': true,
+  'imgDemo.TabIndex': -1,
   'App.Width': 640,
   'App.Height': 1136,
   'Accueil.Fill': null,

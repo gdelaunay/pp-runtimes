@@ -262,3 +262,31 @@ export function IconView({ id, read, box }: ViewProps) {
     </div>
   );
 }
+
+// « ImagePosition » du contrôle Image classique → « object-fit ». « Tile » se rend en fond répété, « Center » sans échelle.
+const IMAGE_FIT: Record<string, CSSProperties['objectFit']> = { Fit: 'contain', Stretch: 'fill', Center: 'none', Zoom: 'scale-down' };
+
+export function ImageView({ id, read, box }: ViewProps) {
+  const source = textOf(read('Image'));
+  const position = word(read('ImagePosition')) ?? 'Fit';
+  // L'enum publiée vaut son nom (« None », « 90 », « 180 », « 270 ») : le degré s'y lit quand il y est
+  const rotation = Number(/(\d+)/.exec(word(read('ImageRotation')) ?? '')?.[1] ?? 0);
+  const flip = [bool(read('FlipHorizontal')) && 'scaleX(-1)', bool(read('FlipVertical')) && 'scaleY(-1)'].filter(Boolean).join(' ');
+  const transform = [rotation && `rotate(${rotation}deg)`, flip].filter(Boolean).join(' ') || undefined;
+  // « Transparency » : 0 opaque, 100 invisible ; le player n'atténue que l'image, pas le fond du contrôle. À 0, rien n'est posé.
+  const transparency = num(read('Transparency')) ?? 0;
+  const opacity = transparency ? 1 - transparency / 100 : undefined;
+  const style: CSSProperties = { ...box, ...boxStyle(read), ...paddingStyle(read), ...focusRing(read), overflow: 'hidden' };
+  const tooltip = textOf(read('Tooltip')) || undefined;
+  return (
+    <div id={id} className={classicFocus} style={style} {...nameProps(read)} tabIndex={tabIndex(read)} title={tooltip}>
+      {source &&
+        (position === 'Tile' ? (
+          // Fond répété : la répétition n'a pas d'équivalent en « object-fit »
+          <div style={{ width: '100%', height: '100%', backgroundImage: `url("${source}")`, backgroundRepeat: 'repeat', opacity, transform }} />
+        ) : (
+          <img src={source} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', objectFit: IMAGE_FIT[position] ?? 'contain', opacity, transform }} />
+        ))}
+    </div>
+  );
+}

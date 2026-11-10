@@ -1,5 +1,5 @@
 import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ButtonView, IconView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';
+import { ButtonView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';
 import {
   BreadcrumbView,
   HeaderView,
@@ -40,6 +40,7 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   'Classic/Button': ButtonView,
   'Classic/TextInput': TextView,
   'Classic/Icon': IconView,
+  Image: ImageView,
   Rectangle: RectangleView,
   ModernButton: ModernButtonView,
   ModernTextInput: ModernTextInputView,
