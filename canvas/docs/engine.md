@@ -2,7 +2,7 @@
 
 Exécute une canvas app sans Power Apps : charge ses sources, type ses formules, les évalue sur l'interpréteur Power Fx, avec des données en mémoire ou en direct. Assembly `pp-canvas` (.NET 10, espace de noms `PpCanvas`), `engine/src/`.
 
-Dépendances : `Microsoft.PowerFx.Core`, `Interpreter`, `Json` 1.8.1 (internes publicisés par Krafs.Publicizer : types `DType`, `TexlFunction`, liaison, IR), `YamlDotNet`, `Azure.Identity`, ASP.NET Core (runtime de dev seulement). Le catalogue `reference/*.json` est embarqué. `InternalsVisibleTo PpCanvas.Tests`.
+Dépendances : `Microsoft.PowerFx.Core`, `Interpreter`, `Json` 1.8.1 (internes publicisés par Krafs.Publicizer : types `DType`, `TexlFunction`, liaison, IR), `YamlDotNet`, `Azure.Identity`, ASP.NET Core (runtime de dev seulement). Le catalogue `reference/*.json` est embarqué. `InternalsVisibleTo PpCanvas.Tests`. Liste complète — paquets, ressources embarquées, pp-toolkit, DataWorld, services Microsoft, front, outillage : [dependencies](dependencies.md).
 
 ## Flux
 

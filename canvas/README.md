@@ -125,6 +125,7 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 | [docs/engine.md](docs/engine.md) | architecture du moteur, un fichier par module |
 | [docs/frontend.md](docs/frontend.md) | architecture du front, un fichier par module |
 | [docs/protocol.md](docs/protocol.md) | messages entre le runtime de dev et le front |
+| [docs/dependencies.md](docs/dependencies.md) | dépendances du moteur : paquets, pp-toolkit, DataWorld, services Microsoft, front |
 | [ROADMAP.md](ROADMAP.md) | suite du projet |
 
 ## Limites principales
