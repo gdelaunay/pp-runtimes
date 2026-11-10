@@ -95,10 +95,14 @@ sealed record AppData(
     IReadOnlyDictionary<string, IReadOnlyList<string>> OptionSets,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> OptionValues,
     IReadOnlySet<string> BooleanOptionSets,
-    IReadOnlyList<ModernTheme> Themes)
+    IReadOnlyList<ModernTheme> Themes,
+    // Données d'exemple de l'app (StaticDataSourceInfo de References/DataSources.json) : lignes par nom de source, que le
+    // runtime ranges dans la table quand le contexte n'en porte pas (les données de test passent d'abord)
+    IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>? Sample = null)
 {
     public static readonly AppData Empty = new([], [], new Dictionary<string, IReadOnlyList<string>>(),
-        new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>(), []);
+        new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>(), [],
+        new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>());
 }
 
 // Thème moderne (References/ModernThemes.json) : la clé de la rampe de marque avec la torsion et le dynamisme qu'Studio

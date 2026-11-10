@@ -2,8 +2,11 @@
 // connecteurs (Loading/Wadl), choix Dataverse, thèmes modernes, layout de l'app (AppLayout), médias (References/Resources.json).
 // Ouverte une fois pour toutes les lectures du chargement.
 using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using PpCanvas.Model;
 
 namespace PpCanvas.Loading;
@@ -46,7 +49,19 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             MaintainAspectRatio: Flag("DocumentLayoutMaintainAspectRatio", true),
             ShowStatusBar: Flag("ShowStatusBar", false),
             Screens: ScreenRules.ByAppType(Str(p?["DocumentAppType"])),
-            Name: Str(p?["Name"]));
+            Name:AppName());
+    }
+
+    // Nom d'affichage de l'app : `AppName` de Resources/PublishInfo.json (ce que Studio publie), sinon `Name` de
+    // Properties.json — un nom de fichier encodé en base64 dans l'archive (« UFAtUl9EZW1v.msapp » pour « PP-R_Demo »),
+    // décodé ; illisible, tel quel.
+    string? AppName()
+    {
+        if (Read("PublishInfo.json")?["AppName"]?.GetValue<string>() is { Length: > 0 } published) return published;
+        if (Str(Read("Properties.json")?["Name"]) is not { Length: > 0 } name) return null;
+        var encoded = name.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase) ? name[..^6] : name;
+        try { return Encoding.UTF8.GetString(Convert.FromBase64String(encoded)); }
+        catch (FormatException) { return name; }
     }
 
     // Médias image de l'app : les entrées de References/Resources.json à Content « Image ». Name : le nom dans les formules ;
@@ -85,6 +100,112 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         ["webp"] = "image/webp", ["svg"] = "image/svg+xml", ["ico"] = "image/x-icon",
     };
 
+    // Règles matérialisées de l'app (entrées Controls/*.json d'un .msapp) : pour chaque contrôle, les valeurs que Studio
+    // a écrites, y compris celles que le pa.yaml omet parce qu'elles valent le défaut du modèle (largeur, hauteur, texte,
+    // défauts localisés de l'app). Un .msapr n'en porte pas : un projet dépaqueté n'a que le YAML.
+    // Clé : nom du contrôle (« App » pour l'objet appinfo). Valeur : propriété → formule sans le « = ».
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Rules()
+    {
+        var rules = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
+        foreach (var entry in zip.Entries.Where(e => ControlEntry(e.FullName)))
+        {
+            if (Read(entry) is not JsonObject root || root["TopParent"] is not JsonObject top) continue;
+            Collect(top, rules);
+        }
+        return rules;
+    }
+
+    // Un fichier de contrôles : Controls/<id>.json à la racine du .msapp, msapp/Controls/<id>.json dans un .msapr
+    static bool ControlEntry(string name)
+    {
+        var path = name.Replace('\\', '/');
+        return path.StartsWith("Controls/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static void Collect(JsonObject node, Dictionary<string, IReadOnlyDictionary<string, string>> rules)
+    {
+        // L'objet App n'a pas de nom dans l'archive : c'est son gabarit qui le dit
+        var name = Str(node["Name"]) ?? (Str(node["Template"]?["Name"]) == "appinfo" ? "App" : null);
+        if (name != null && node["Rules"] is JsonArray list)
+        {
+            var props = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var item in list.OfType<JsonObject>())
+            {
+                var property = Str(item["Property"]);
+                var script = Str(item["InvariantScript"]);
+                if (property == null || string.IsNullOrEmpty(script)) continue;
+                if (Str(item["Category"]) == "Behavior" || AppLoader.IsEvent(property)) continue;
+                props[property] = script;
+            }
+            if (props.Count > 0) rules[name] = props;
+        }
+        foreach (var child in (node["Children"] as JsonArray)?.OfType<JsonObject>() ?? []) Collect(child, rules);
+    }
+
+    // Défauts des gabarits utilisés par l'app (References/Templates.json) : le XML du widget porte defaultValue pour chaque
+    // propriété, pour la version précisée par l'app — le catalogue embarqué est une extraction d'un autre Studio (autres
+    // valeurs, autres textes). Clé : « nom@version » et « nom » (repli sans version) ; valeur : propriété → formule.
+    // Ne sont retenues que les valeurs lisibles comme telles : nombre, booléen, référence d'enum (Align.Left), texte entre
+    // guillemets, « %Enum.RESERVED%.Valeur ». Les clés localisées (##Label_DefaultValue_Text##) et les valeurs vides sont
+    // laissées au catalogue : l'archive ne porte pas les textes de Studio.
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Templates()
+    {
+        // Studio prend `phoneDefaultValue` sur une app téléphone, `defaultValue` sinon (tablette, web) : les deux sont dans le
+        // gabarit, et ils diffèrent souvent (Size de ModernText : 15 sur tablette, 26 sur téléphone)
+        var phone = Str(Read("Properties.json")?["DocumentAppType"]) == "Phone";
+        var templates = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var t in Array(Read("References/Templates.json")?["UsedTemplates"]).OfType<JsonObject>())
+        {
+            if (Str(t["Name"]) is not { } name || Str(t["Template"]) is not { } xml) continue;
+            XDocument doc;
+            try { doc = XDocument.Parse(xml); } catch (System.Xml.XmlException) { continue; }
+            var defaults = new Dictionary<string, string>(StringComparer.Ordinal);
+            // Les propriétés du gabarit lui-même (« property ») et celles qu'il hérite (« includeProperty », où sont justement
+            // Size, Width, Height des contrôles modernes)
+            foreach (var p in doc.Descendants().Where(e => e.Name.LocalName is "property" or "includeProperty"))
+            {
+                var property = p.Attribute("name")?.Value;
+                var declared = (phone ? p.Attribute("phoneDefaultValue")?.Value ?? p.Attribute("defaultValue")?.Value
+                    : p.Attribute("defaultValue")?.Value);
+                // Une valeur que le gabarit ne donne pas lisiblement (clé localisée « ##…## », expression compliquée) laisse
+                // la propriété au défaut du catalogue
+                if (property != null && Defaulted(declared) is { } value) defaults.TryAdd(property, value);
+            }
+            if (defaults.Count == 0) continue;
+            templates.TryAdd(name, defaults);
+            if (Str(t["Version"]) is { } version) templates[$"{name}@{version}"] = defaults;
+        }
+        return templates;
+    }
+
+    static readonly Regex NumberLiteral = new(@"^-?\d+(\.\d+)?$", RegexOptions.Compiled),
+        ReferenceLiteral = new(@"^\w[\w.]*\.[\w()]+$", RegexOptions.Compiled),
+        QuotedLiteral = new("^\".*\"$", RegexOptions.Compiled);
+
+    // Valeur du gabarit retenue, en formule sans le « = » ; null : on garde celle du catalogue
+    static string? Defaulted(string? value)
+    {
+        if (value is null or "" || value.StartsWith("##")) return null;
+        if (value.StartsWith('%')) return Percent(value);
+        return value is "true" or "false" || NumberLiteral.IsMatch(value) || ReferenceLiteral.IsMatch(value) || QuotedLiteral.IsMatch(value)
+            ? value : null;
+    }
+
+    // %Enum.RESERVED%.Valeur → Enum.Valeur
+    static string? Percent(string value)
+    {
+        var parts = value.Split("%");
+        return parts.Length == 3 && parts[1].EndsWith(".RESERVED") && parts[2].StartsWith('.')
+            ? parts[1][..^".RESERVED".Length] + parts[2] : null;
+    }
+
+    // JSON d'une entrée donnée (lecture unique, refermée par l'archive)
+    JsonNode? Read(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        try { return JsonNode.Parse(stream); } catch (JsonException) { return null; }
+    }
+
     // Sources de données (References/DataSources.json, au format écrit par Studio) et thèmes modernes
     public AppData Data()
     {
@@ -93,6 +214,8 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         var optionSets = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         var optionValues = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal);
         var booleanSets = new HashSet<string>(StringComparer.Ordinal);
+        // Lignes des données d'exemple de l'app (StaticDataSourceInfo), par nom de source
+        var sample = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(StringComparer.Ordinal);
 
         // Thèmes modernes (App.Theme) : chaque entrée de References/ModernThemes.json avec, pour un thème personnalisé,
         // la clé de sa rampe, sa torsion, son dynamisme, le verrou de sa couleur principale, sa police et ses teintes
@@ -130,6 +253,17 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             if (type == "ConnectedDataSourceInfo" && Cdp.Read(s, connections.GetValueOrDefault(name)) is { } list)
             {
                 sources.Add(list);
+                continue;
+            }
+            if (type == "StaticDataSourceInfo")
+            {
+                // Données d'exemple créées par Studio (« ComboBoxSample ») : table typée par son mini-schéma, lignes en JSON
+                // dans l'entrée. Rien à y écrire : la source est là, ses lignes au chargement.
+                if (Columns(s["OrderedColumnNames"], Str(s["Schema"])) is { Count: > 0 } fields)
+                {
+                    sources.Add(new DataSource(name, null, fields));
+                    if (Sample(s["Data"]) is { } rows) sample[name] = rows;
+                }
                 continue;
             }
             var definition = type == "NativeCDSDataSourceInfo" ? Embedded(s["TableDefinition"]) : null;
@@ -216,7 +350,7 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             AddRelation(e1, nav1, e2, nav2, intersect, true);
             AddRelation(e2, nav2, e1, nav1, intersect, false);
         }
-        return new AppData(sources, connectors, optionSets, optionValues, booleanSets, themes);
+        return new AppData(sources, connectors, optionSets, optionValues, booleanSets, themes, sample);
     }
 
     // Teintes retouchées d'un thème, alignées sur les indices de la rampe (10…160) ; null si l'entrée n'en porte pas.
@@ -302,4 +436,69 @@ sealed class Msapr(ZipArchive zip) : IDisposable
     internal static string? Str(JsonNode? node) => node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
 
     internal static IEnumerable<JsonNode?> Array(JsonNode? node) => node as JsonArray ?? [];
+
+    // Colonnes d'une table d'exemple d'après son mini-schéma (« *[Value1:s, Value2:n] ») et l'ordre publié par Studio.
+    // Types : s texte, n nombre, b booléen, d date-heure, t date, g guid ; autre (ou schéma illisible) : texte.
+    static List<Column>? Columns(JsonNode? order, string? schema)
+    {
+        if (schema is not { Length: > 2 } || schema[0] != '*' || schema[1] != '[') return null;
+        var end = schema.LastIndexOf(']');
+        if (end <= 1) return null;
+        var fields = Split(schema[2..end]);
+        var columns = new List<Column>();
+        foreach (var field in fields)
+        {
+            var at = field.LastIndexOf(':');
+            if (at <= 0) continue;
+            var name = field[..at].Trim();
+            var type = field[(at + 1)..].Trim();
+            columns.Add(new Column(name, null, type switch
+            {
+                "n" => "Number", "b" => "Boolean", "d" => "DateTime", "t" => "Date", "g" => "Guid", _ => "Text",
+            }));
+        }
+        // Ordre des colonnes de Studio quand il porte les mêmes noms (le schéma ne dit rien de l'ordre voulu)
+        var names = Array(order).Select(Str).OfType<string>().ToList();
+        return names.Count == columns.Count && names.All(n => columns.Any(c => c.Name == n))
+            ? names.Select(n => columns.First(c => c.Name == n)).ToList() : columns.Count > 0 ? columns : null;
+    }
+
+    // Éléments d'un schéma entre crochets, sans se laisser piéger par les virgules d'un record ou d'une table imbriqués
+    static List<string> Split(string schema)
+    {
+        var parts = new List<string>();
+        var depth = 0; var start = 0;
+        for (var i = 0; i < schema.Length; i++)
+        {
+            var c = schema[i];
+            if (c is '(' or '[') depth++;
+            else if (c is ')' or ']') depth--;
+            else if (c == ',' && depth == 0) { parts.Add(schema[start..i]); start = i + 1; }
+        }
+        parts.Add(schema[start..]);
+        return parts;
+    }
+
+    // Lignes d'une table d'exemple : le JSON que Studio écrit dans « Data » (une chaîne), en valeurs simples
+    static IReadOnlyList<IReadOnlyDictionary<string, object>>? Sample(JsonNode? data)
+    {
+        if (Str(data) is not { Length: > 0 } text) return null;
+        JsonNode? parsed;
+        try { parsed = JsonNode.Parse(text); } catch (JsonException) { return null; }
+        var rows = new List<IReadOnlyDictionary<string, object>>();
+        foreach (var node in parsed as JsonArray ?? [])
+        {
+            var values = new Dictionary<string, object>(StringComparer.Ordinal);
+            foreach (var property in node as JsonObject ?? [])
+                switch (property.Value?.GetValueKind())
+                {
+                    case JsonValueKind.String: values[property.Key] = property.Value!.GetValue<string>(); break;
+                    case JsonValueKind.Number: values[property.Key] = property.Value!.GetValue<double>(); break;
+                    case JsonValueKind.True: values[property.Key] = true; break;
+                    case JsonValueKind.False: values[property.Key] = false; break;
+                }
+            if (values.Count > 0) rows.Add(values);
+        }
+        return rows.Count > 0 ? rows : null;
+    }
 }

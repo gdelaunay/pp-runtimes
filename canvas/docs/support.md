@@ -79,8 +79,9 @@ Horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jus
   **Confirmé au relevé** : le compte strict au seuil (`Size` reste du côté inférieur à l'égalité : 600 → 1, 900 → 2, 1200 → 3), l'orientation d'un écran carré (horizontal), `Screen.Width/Height` égaux à `App.Width/Height` au-dessus du minimum, et le balayage d'une app téléphone au player (seuils `[983; 1800; 2400]`) : `Size` 2 jusqu'à 1799, 3 de 1803 à 2399, 4 au-delà, chaque valeur expliquée par la formule.
   **Limites** : `App.Size` n'existe pas dans Power Apps (relevé : erreur de formule), le moteur ne la porte pas ; un `DocumentAppType` hors des deux valeurs vues prend les défauts téléphone — le type **web** n'est pas créable par le portail (`form-factor=web` retombe sur un écran téléphone), ses défauts ne sont donc pas relevés ; sous `MinScreenWidth` non testé (la fenêtre du navigateur ne descend pas assez bas) ; la table des seuils n'arrive pas sur le fil, le protocole n'envoie pas de table.
 
+- **Défauts des propriétés** : une propriété sans formule dans `Src/*.pa.yaml` prend la valeur que Studio a écrite dans l'archive (`Controls/*.json`), sinon le `defaultValue` du gabarit utilisé par l'app (`References/Templates.json`, nom et version du contrôle, `phoneDefaultValue` sur une app téléphone), sinon celui du catalogue embarqué. Le YAML de Studio n'écrit en effet que ce qui sort du défaut du gabarit : sans les deux premières sources, une app exportée en anglais rendrait les largeurs, hauteurs, tailles de texte et libellés français d'un autre Studio (`ModernText` à 200 × 50 en taille 26 et « Texte » au lieu de 150 × 32 en taille 15 et « Text »), et les positions qui en dépendent (`Radio1.X = Combobox1.X + Combobox1.Width + 25`). Les clés localisées que l'archive ne résout pas (`##Label_DefaultValue_Text##`) restent au catalogue. Un dossier dépaqueté dont le `.msapr` ne porte pas ces entrées garde les défauts du catalogue.
 - **Médias de l'app** : les images de `References/Resources.json` du `.msapr` sont chargées (nom de la ressource, octets du fichier local, type de contenu d'après l'extension), et leurs noms sont des symboles globaux : `Image: =logo` se lie et vaut le nom, comme `SampleImage`, défaut du contrôle Image (ressource sans fichier : blank avec un hôte). Le moteur ne construit aucune URL : l'hôte sert les octets (`GET /media/<id>/<nom>` en dev) et passe une fonction d'URL au runtime (`RunContext.MediaUrl`), appliquée à la lecture d'une propriété de type `Image` à toute valeur qui nomme un média. Les noms étant déclarés en texte, un texte égal au nom d'un média (`Image: ="logo"`, une saisie qui vaut `logo`) est pris pour lui, là où Studio n'y verrait qu'une URL relative. Une URL ou une data URI passe telle quelle ; sans hôte (les tests), le nom reste le nom.
-  **Limite** (moteur) : les images dans un enregistrement (colonne image d'une table, `User().Image`) ne sont pas résolues. Le contrôle `Image` n'est pas rendu ([à rendre](../ROADMAP.md#frontend-à-rendre)).
+  **Limite** (moteur) : les images dans un enregistrement (colonne image d'une table, `User().Image`) ne sont pas résolues.
 
 ## Réactivité
 
@@ -93,6 +94,8 @@ La valeur d'une propriété suit ce qu'elle lit : variables, collections, tables
 ## Tables
 
 Tables **Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1-N).
+
+**Données d'exemple de l'app** (`StaticDataSourceInfo` du `.msapp`, comme `ComboBoxSample` et `RadioSample` que Studio crée à l'ajout d'une liste moderne) : table typée de son mini-schéma, lignes lues de l'archive ; `Items: =ComboBoxSample` se lie et rend ses lignes. Le contexte de test les premier (`tests/data`) ; écriture refusée, comme Studio (source `IsWritable` à false : non déclarée modifiable).
 
 - Lignes lues dans leur source et gardées en cache, comme Power Apps entre deux `Refresh` (500 lignes au plus, le plafond par défaut). Une écriture est faite dans la source, puis dans le cache.
 - Lookups et relations lus dans l'état courant de la table liée (un `Patch` de la ligne visée s'y voit).
@@ -222,6 +225,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `Classic/Button` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `Align`, `Tooltip` ; clic → `select` | |
 | `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | |
 | `Rectangle` | fond et bordure | |
+| `Image` | `Image` (URL du média servie par l'hôte), `ImagePosition` (`Fit`/`Stretch`/`Center`/`Zoom` en `object-fit`, `Tile` en fond répété), `ImageRotation`, `FlipHorizontal`/`FlipVertical`, `Transparency` (sur l'image seule), fond, bordure, `Padding*`, `Tooltip`, focus et tabulation classiques | `OriginalWidth`/`Height`, `Displayed*`, `Offset*` et `EXIFOrientation` non rendus (le front ne mesure pas l'image) ; `CalculateOriginalDimensions` ignoré |
 | `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, réduit à la taille de la boîte moins les marges, plus petit côté, centré (confirmé au relevé ; le glyphe classique garde environ 11 % de marge propre de chaque côté, non reproduit) ; les autres s'affichent par leur nom |
 | `ModernButton` | `Text`, `Appearance` (Primary/Secondary/Outline/Subtle/Transparent), `Tooltip`, `DisplayMode` ; clic → `select` | `Icon`/`Layout` non rendus |
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
@@ -240,7 +244,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` | |
 | `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | |
 | `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | `<input type="date">` natif du navigateur, pas de composant Fluent |
-| `ModernCard` | `Title` et `Subtitle` dans son `CardHeader`, `Description` dans le corps (couleurs et tailles de chacun), `Fill`, `BorderRadius`, `DropShadow`, `LayoutDirection` ; conteneur (`children`), `DisplayMode` | `Image` et `HeaderImage` non rendus (comme partout) |
+| `ModernCard` | `Title` et `Subtitle` dans son `CardHeader`, `Description` dans le corps (couleurs et tailles de chacun), `Fill`, `BorderRadius`, `DropShadow`, `LayoutDirection` ; conteneur (`children`), `DisplayMode` | `Image` et `HeaderImage` de la carte non rendus |
 | `ModernLink` | `Text`, `URL`, `Type` (Default/Subtle), `DisplayMode` | |
 | `ModernInformationButton` | `Content` (tooltip), `DisplayMode` ; clic → `select` | pas de composant Fluent dédié, bouton subtil circulaire |
 | `ModernAvatar` | `Name`, `Image`, `Appearance`, `Shape`, `Tooltip`, `DisplayMode` ; clic → `select` | |

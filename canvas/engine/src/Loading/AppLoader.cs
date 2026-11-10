@@ -25,6 +25,17 @@ sealed class AppLoader
     static readonly (string Name, string Type)[] ComponentBase =
         [("X", "Number"), ("Y", "Number"), ("Width", "Number"), ("Height", "Number"), ("Visible", "Boolean"), ("Fill", "Color")];
 
+    internal AppLoader(IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? rules = null,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? templates = null)
+    {
+        _rules = rules ?? Empty;
+        _templates = templates ?? Empty;
+    }
+
+    static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Empty =
+        new Dictionary<string, IReadOnlyDictionary<string, string>>();
+    static readonly IReadOnlyDictionary<string, string> NoStrings = new Dictionary<string, string>();
+
     static readonly IReadOnlyDictionary<string, ComponentFunction> NoFunctions = new Dictionary<string, ComponentFunction>();
     static readonly IReadOnlyDictionary<string, PropertyDef> NoInputs = new Dictionary<string, PropertyDef>();
     static readonly IReadOnlyDictionary<string, PropertyDef> NoOutputs = new Dictionary<string, PropertyDef>();
@@ -41,6 +52,10 @@ sealed class AppLoader
     readonly Catalog _catalog = Catalog.Instance;
     readonly List<Element> _elements = [];
     readonly Dictionary<string, ComponentDef> _components = new(StringComparer.Ordinal);
+    // Règles écrites par Studio dans le .msapp et défauts de ses gabarits (Msapr) : ce que l'app vaut réellement, plutôt que
+    // les défauts du catalogue embarqué ; absents d'un .msapr, le catalogue reprend la main
+    readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> _rules;
+    readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> _templates;
 
     // App lue depuis un chemin : dossier dépaqueté (Src/*.pa.yaml, *.msapr), dossier d'export classique (manifest.json +
     // un seul .msapp rangé quelque part dessous), archive .msapp — mêmes entrées que le .msapr, sans le préfixe msapp/ —
@@ -95,7 +110,7 @@ sealed class AppLoader
     // ensuite, puis App défaut, règles de type et rendu
     static CanvasApp Build(List<(string File, YamlMappingNode? Root)> files, Msapr? msapr, string? librariesDir)
     {
-        var loader = new AppLoader();
+        var loader = msapr == null ? new AppLoader() : new AppLoader(msapr.Rules(), msapr.Templates());
         foreach (var (_, root) in files) loader.ComponentDefinitions(root);
         // Composants des bibliothèques importées (libraries/<Lib>/Src/Components, structure d'un projet pp-toolkit) : chargés
         // comme des composants locaux. Une définition de l'app du même nom l'emporte
@@ -338,7 +353,8 @@ sealed class AppLoader
     void Control(string name, YamlNode node, Container parent)
     {
         if (node is not YamlMappingNode) return;
-        var typeName = (Scalar(Get(node, "Control")) ?? "").Split('@')[0];
+        var reference = Scalar(Get(node, "Control")) ?? "";
+        var typeName = reference.Split('@')[0];
         // Instance d'un composant (local, ou de bibliothèque dont la définition a été trouvée) ; sinon contrôle du catalogue,
         // ou opaque (type inconnu)
         var componentName = Scalar(Get(node, "ComponentName")) ?? "";
@@ -370,8 +386,17 @@ sealed class AppLoader
         // Galerie imbriquée : ses Items dans la portée de la galerie ou du formulaire qui l'englobe
         var outerScope = ownScope == name ? parent.Scope : null;
         Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs,
-            control?.Outputs, outerScope: outerScope);
+            control?.Outputs, outerScope: outerScope, template: Template(reference));
         Children(Get(node, "Children"), new Container(name, parent.Screen, childScope, control, variant));
+    }
+
+    // Défauts du gabarit de l'app pour une référence « Type@version » (le nom du catalogue, en minuscules dans l'archive)
+    IReadOnlyDictionary<string, string> Template(string reference)
+    {
+        var at = reference.IndexOf('@');
+        var name = (at < 0 ? reference : reference[..at]).ToLowerInvariant();
+        return _templates.GetValueOrDefault(at < 0 ? name : reference.ToLowerInvariant())
+            ?? _templates.GetValueOrDefault(name) ?? NoStrings;
     }
 
     // Propriétés lisibles (entrées et sorties, hors propriétés d'action) et leur type ; la première définition l'emporte
@@ -391,12 +416,14 @@ sealed class AppLoader
     static string TypeOf(PropertyDef def, string property) =>
         def.Type == "Enum" && (def.Enum ?? OutputEnums.GetValueOrDefault(property)) is { } name ? $"Enum:{name}" : def.Type ?? "Untyped";
 
-    static bool IsEvent(string property) => property.Length > 2 && property.StartsWith("On", StringComparison.Ordinal) && char.IsUpper(property[2]);
+    internal static bool IsEvent(string property) => property.Length > 2 && property.StartsWith("On", StringComparison.Ordinal) && char.IsUpper(property[2]);
+
+
 
     void Add(string name, ElementKind kind, string? control, string? parent, string? screen, string? itemScope, string? items,
         IReadOnlyDictionary<string, string> props, IReadOnlyDictionary<string, ComponentFunction> functions,
         YamlNode? properties, IReadOnlyDictionary<string, PropertyDef> inputs, IReadOnlyDictionary<string, PropertyDef>? outputs = null,
-        string? component = null, string? outerScope = null)
+        string? component = null, string? outerScope = null, IReadOnlyDictionary<string, string>? template = null)
     {
         var formulas = new Dictionary<string, Formula>();
         foreach (var (property, node) in Pairs(properties))
@@ -407,10 +434,21 @@ sealed class AppLoader
             var behavior = def?.Type == "Behavior" || IsEvent(property);
             formulas[property] = new Formula(value[1..], behavior, def?.Params?.ToDictionary(p => p.Name, p => p.Type));
         }
-        // Formules par défaut du catalogue (entrées et sorties : Screen.Size et Screen.Orientation sont des sorties)
+        // Formules par défaut des propriétés sans formule : la règle que Studio a écrite dans le .msapp, sinon le défaut du
+        // gabarit de l'app, sinon celui du catalogue (entrées et sorties : Screen.Size et Screen.Orientation sont des sorties).
+        // Un défaut d'enum qui n'est pas une référence d'enum (« "" » sur BorderStyle de bien des contrôles modernes, dans les
+        // extractions du catalogue) est laissé de côté : il ne se type pas et publie une erreur pour rien.
+        var rules = _rules.GetValueOrDefault(name) ?? NoStrings;
         var defaults = new Dictionary<string, string>();
         foreach (var (property, def) in inputs.Concat(outputs ?? NoOutputs))
-            if (def.Default != null && !formulas.ContainsKey(property)) defaults.TryAdd(property, def.Default);
+        {
+            if (formulas.ContainsKey(property)) continue;
+            var value = rules.GetValueOrDefault(property) ?? template?.GetValueOrDefault(property) ?? def.Default;
+            // Le catalogue porte des défauts d'enum réduits à une chaîne vide (BorderStyle sur bien des contrôles modernes,
+            // extraits d'un « "" ») : ils ne se typent pas et publient une erreur pour rien. Le reste est gardé tel quel.
+            if (value == null || def.Type == "Enum" && value == "\"\"") continue;
+            defaults.TryAdd(property, value);
+        }
         _elements.Add(new Element(name, kind, control, parent, screen, itemScope, items, props, formulas, defaults, functions, component, outerScope));
     }
 

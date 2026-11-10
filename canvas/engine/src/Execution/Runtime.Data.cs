@@ -29,16 +29,23 @@ sealed partial class Runtime
     DataSource? SourceOf(string logicalName) =>
         _app.Data.Sources.FirstOrDefault(s => s.Columns != null && string.Equals(s.LogicalName, logicalName, StringComparison.OrdinalIgnoreCase));
 
-    // Table sans clé primaire : sans source, écritures dans le cache seulement
+    // Table sans clé primaire : sans source, écritures dans le cache seulement. Ses lignes viennent du contexte (données de
+    // test), à défaut des données d'exemple que l'app porte (StaticDataSourceInfo du .msapp).
     TableValue DataTable(string name, TableType type)
     {
         var record = type.ToRecord();
-        if (Source(name) is not { PrimaryKey: { } key } source || !record.FieldNames.Contains(key))
-            return new SourceTable(this, "v:" + name, Source(name), record, [], null);
+        var source = Source(name);
+        if (source?.PrimaryKey is not { } key || !record.FieldNames.Contains(key))
+            return new SourceTable(this, "v:" + name, source, record,
+                source?.Columns == null ? [] : Values(name).Select(row => Row(source, row, record)), null);
         var store = _context.Store?.Invoke(source)
-            ?? new MemoryStore(source, _context.Data.GetValueOrDefault(name) ?? [], ((GuidValue)User().GetField("EntraObjectId")).Value, _associations);
+            ?? new MemoryStore(source, Values(name), ((GuidValue)User().GetField("EntraObjectId")).Value, _associations);
         return new SourceTable(this, "v:" + name, source, record, store.Read().Select(row => Row(source, row, record)), store);
     }
+
+    // Lignes de départ d'une table de l'app : celles du contexte, sinon celles de l'app, sinon aucune
+    IReadOnlyList<IReadOnlyDictionary<string, object>> Values(string name) =>
+        _context.Data.GetValueOrDefault(name) ?? _app.Data.Sample?.GetValueOrDefault(name) ?? [];
 
     // Valeur rangée dans une variable (Set, UpdateContext ; atom : celui de la variable) : une table Dataverse y est une copie
     // détachée de sa source, une collection une copie, dont les écritures invalident la variable

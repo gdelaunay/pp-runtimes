@@ -6,13 +6,13 @@ Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formu
 
 ## Ce que ça fait
 
-- Saisie, listes de choix, galeries (imbriquées), formulaires, composants locaux et de bibliothèque, timers, navigation, formules nommées.
+- Saisie, listes de choix, galeries (imbriquées), formulaires, composants locaux et de bibliothèque, timers, navigation, formules nommées, données d'exemple créées par Studio (`ComboBoxSample`).
 - Tables Dataverse et connecteurs tabulaires (SharePoint, SQL Server, Excel) : cache, écritures, contraintes, lookups, relations, délégation.
 - Connecteurs d'action (Office 365, personnalisés), simulés ou en direct.
 - Fonctions canvas à effets (`Patch`, `Collect`, `SubmitForm`, `Navigate`, `Errors`, `Validate`…).
 - Réactivité : valeurs des propriétés en cache avec leurs dépendances, `OnUpdate` pour une UI à l'écoute ([détail](docs/engine/runtime.md#réactivité)).
 - Rapport JUnit pour la CI.
-- Rendu dans un navigateur (runtime de dev + front React) : écran courant, contrôles modernes et cinq classiques, clic, saisie et focus (`SetFocus`, tabulation, noms accessibles), thème de l'app, sous-fenêtre à l'échelle (Fixe) ou à sa taille (Réactif).
+- Rendu dans un navigateur (runtime de dev + front React) : écran courant, contrôles modernes et six classiques, clic, saisie et focus (`SetFocus`, tabulation, noms accessibles), thème de l'app, sous-fenêtre à l'échelle (Fixe) ou à sa taille (Réactif).
 
 Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : [détail et limites](docs/support.md).
 
@@ -20,14 +20,13 @@ Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou v�
 
 `MonApp` est le chemin (depuis `canvas/`, ou absolu) d'une app : dossier **dépaqueté** (`Src/*.pa.yaml`, produit par `pac unpack`), `.msapp` exporté de Studio lu tel quel, dossier d'export classique ou son `.zip` ([format](#lapp)).
 
-Faire tourner une app dans un navigateur (prérequis : SDK .NET 10 ; Node.js une seule fois, pour construire le front que le moteur embarque) :
+Faire tourner une app dans un navigateur (prérequis : SDK .NET 10 ; Node.js pour le front, que le moteur construit lui-même au besoin) :
 
 ```
-cd frontend/react && npm install && npm run build   # une fois : produit dist/, embarqué au build du moteur
 dotnet run --project engine/src -- dev              # ou : dev MonApp, pour l'ouvrir directement
 ```
 
-Le moteur sert sa page sur `http://localhost:5180` : sans app sur la ligne de commande, elle propose d'en ouvrir une — chemin collé, explorateur de dossiers, ou app déjà ouverte. Avec `dev MonApp`, l'app est ouverte au démarrage et la page l'affiche directement. Sans `dist` construit, `dev` démarre et dit comment le construire.
+Le moteur sert sa page sur `http://localhost:5180` : sans app sur la ligne de commande, elle propose d'en ouvrir une — chemin collé, explorateur de dossiers, ou app déjà ouverte. Avec `dev MonApp`, l'app est ouverte au démarrage et la page l'affiche directement. Le front (`dist/`) se construit et s'embarque au premier `dotnet build` qui en a besoin (reprise à chaud de `frontend/react/src`, rien à lancer à la main) ; sans Node.js, `dev` démarre avec ce qu'il trouve et dit quoi construire.
 
 Jouer ses tests Test Studio :
 
@@ -84,7 +83,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
 | `… -- dev [<app>] [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son HTTP et son WebSocket. Sans `<app>`, la page s'ouvre vide et « Changer d'app » pose le panneau d'exploration (`GET /fs` : dossiers et `.msapp`) pour ouvrir une app par son chemin (`POST /app`) ou la recharger (`POST /app/<id>/reload`), et glisser un `.msapp` ou un `.zip` d'export sur la page l'ouvre aussi (`POST /app/upload`, cache par empreinte) ; avec `<app>`, elle est ouverte au démarrage. Une UI par WebSocket (`/ws/<id>`), les médias de l'app sur `GET /media/<id>/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`, pour toute app ouverte) |
-| `cd frontend/react && npm install && npm run build` | construit le front (`dist/`) ; embarqué au build du moteur, il est servi par `dev` à son origine — une seule fois, prérequis : Node.js |
+| front du runtime de dev | construit et embarqué par le build du moteur (`BuildFrontend`, refait quand `frontend/react/src` change) ; `-p:SkipFrontendBuild=true` pour s'en affranchir, `cd frontend/react && npm install && npm run build` pour le faire à la main |
 | `cd frontend/react && npm run dev` | développement du front seul : serveur Vite sur `http://localhost:5173`, rechargement à chaud, proxy `/ws` vers le runtime de dev (`VITE_WS_URL` pour une autre URL) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
 | `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK : single file, self-contained, compressé, symboles embarqués (~52 Mo sur win-x64), dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>`. Trimming désactivé : la réflexion de Power Fx, YamlDotNet et Publicizer l'interdit (le rouvrir, ciblé, reste à tenter) |
@@ -131,7 +130,7 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 ## Limites principales
 
 - Une app s'ouvre dépaquetée, en `.msapp` direct, en dossier d'export ou dans son `.zip` ; l'archive ne porte ni `tests/` ni `libraries/` (données de test et bibliothèques doivent venir à côté, `--libraries`).
-- Rendu à ses débuts : cinq contrôles classiques (label, bouton, saisie, icône, rectangle) plus l'écran, et les 27 contrôles modernes (Fluent v9), avec le thème de l'app ; galeries, formulaires, listes, DataTable et conteneurs ne sont pas rendus ([ROADMAP](ROADMAP.md#frontend-à-rendre)).
+- Rendu à ses débuts : six contrôles classiques (label, bouton, saisie, icône, rectangle, image) plus l'écran, et les 27 contrôles modernes (Fluent v9), avec le thème de l'app ; galeries, formulaires, listes, DataTable et conteneurs ne sont pas rendus ([ROADMAP](ROADMAP.md#frontend-à-rendre)).
 - Opérations de connecteur à corps binaire : non prises en charge.
 - Composants de bibliothèque : définitions lues dans leurs sources, pas dans la copie publiée du `.msapr` ; bibliothèque introuvable : instance opaque.
 - Le moteur Power Fx 1.8.1 diffère de Studio sur quelques cas (ex. `Patch` d'une ligne introuvable réussit sans rien écrire).

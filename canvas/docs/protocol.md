@@ -22,7 +22,7 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 |---|---|---|
 | `ack` | toujours | `seq` de l'événement traité ; 0 : démarrage ; `null` : échéance d'un timer |
 | `busy` | toujours | `false` ; un message `{"busy": true}` seul est envoyé quand une action dure plus de 150 ms |
-| `app` | démarrage | réglages d'affichage de l'app : mode (`Fixed` : le canvas de conception est mis à l'échelle ; `Responsive` : il suit la sous-fenêtre), dimensions de conception, ratio verrouillé, barre de statut, nom d'affichage (`name`, Properties.json) |
+| `app` | démarrage | réglages d'affichage de l'app : mode (`Fixed` : le canvas de conception est mis à l'échelle ; `Responsive` : il suit la sous-fenêtre), dimensions de conception, ratio verrouillé, barre de statut, nom d'affichage (`name` : `AppName` de `Resources/PublishInfo.json`, à défaut `Name` de `Properties.json`, que l'archive encode en base64) |
 | `theme` | démarrage, puis thème changé | thème moderne de l'app : le record `App.Theme` tel quel — `Name`, `Font` (liste CSS) et `Colors` (les 16 teintes `Darker70`…`Lighter80` et `PrimaryForeground`) |
 | `focus` | action ayant joué `SetFocus` | cible du focus : clé de contrôle (`txtNom`, `btnOk#@3`, `cmpA/txtSaisie`) — le front la designe et y pose le focus |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
@@ -154,7 +154,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 
 ## Limites actuelles
 
-- Images : les médias de l'app sont chargés du `.msapr` et servis par l'hôte de dev (`GET /media/<id>/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Restent : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues (moteur), et le contrôle `Image` n'est pas rendu ([ROADMAP](../ROADMAP.md#frontend-à-rendre)).
+- Images : les médias de l'app sont chargés de l'archive et servis par l'hôte de dev (`GET /media/<id>/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle, et le front la rend (contrôle `Image`). Reste : les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues ([ROADMAP](../ROADMAP.md#à-combler)).
 - Thème : le champ `theme` porte le record `App.Theme` complet (rampe calculée par le moteur), que l'UI monte en thème Fluent pour l'app — voir [frontend/layout](frontend/layout.md). Restent : les thèmes **prédéfinis du produit** (`RedTheme`…), que l'archive ne décrit que par leur nom, n'ont que la rampe statique de Fluent ([À combler](../ROADMAP.md#à-combler)) ; les thèmes classiques (`References/Themes.json`) ne sont pas lus.
 - Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés (formules par défaut relevées des exports Studio, valeurs téléphone confirmées au player). `App.Size` n'existe pas dans Power Apps (relevé), le protocole ne la porte pas ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table — [ROADMAP, À combler](../ROADMAP.md#à-combler).
 - Sources lues à l'ouverture de l'app : le bouton « Recharger » de la page les relit (`POST /app/<id>/reload`), sans relancer le runtime.
