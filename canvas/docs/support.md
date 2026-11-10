@@ -231,19 +231,19 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
 | `ModernCheckbox` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
 | `ModernToggle` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
-| `ModernDropdown` | `Items` (table publiée), `SelectedText`, `Placeholder`, `DisplayMode` ; sélection → `pick` | |
-| `ModernCombobox` | `Items`, `SelectMultiple`, `InputTextPlaceholder`, `DisplayMode` ; sélection → `pick` | |
-| `ModernRadio` | `Items`, `Layout` (Vertical/Horizontal), `DisplayMode` ; sélection → `pick` | |
+| `ModernDropdown` | `Items` (table publiée), `SelectedText`, `Placeholder`, `DisplayMode` ; sélection → `pick` | `Items` et `ItemDisplayText` partent en erreur publiée (`Table` nu typé `Opaque`, [ROADMAP](../ROADMAP.md#à-combler)) : options vides à l'écran, les lignes passent (`rows`) |
+| `ModernCombobox` | `Items`, `SelectMultiple`, `InputTextPlaceholder`, `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
+| `ModernRadio` | `Items`, `Layout` (Vertical/Horizontal), `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
 | `ModernSlider` | `Value`, `Min`, `Max`, `LayoutDirection`, `DisplayMode` ; changement → `input` + `change` | |
 | `ModernText` | `Text`, `Color`, `Size`, `Align`, `Wrap` | |
 | `ModernSpinner` | `Label` | |
 | `ModernProgressBar` | `Value`, `Min`, `Max` (ratio calculé) | |
 | `ModernBadge` | `Text` | |
 | `ModernRating` | `Value`, `Max` ; changement → `input` + `change` | |
-| `ModernTabList` | `Items`, sélection → `pick` | |
+| `ModernTabList` | `Items`, sélection → `pick` | idem `ModernDropdown` |
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` | |
 | `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | |
-| `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | `<input type="date">` natif du navigateur, pas de composant Fluent |
+| `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | `<input type="date">` natif du navigateur, pas de composant Fluent ; `StartOfWeek` part en erreur publiée (enum déjà connue du moteur Power Fx, absente de la table d'enums de l'app, [ROADMAP](../ROADMAP.md#à-combler)) |
 | `ModernCard` | `Title` et `Subtitle` dans son `CardHeader`, `Description` dans le corps (couleurs et tailles de chacun), `Fill`, `BorderRadius`, `DropShadow`, `LayoutDirection` ; conteneur (`children`), `DisplayMode` | `Image` et `HeaderImage` de la carte non rendus |
 | `ModernLink` | `Text`, `URL`, `Type` (Default/Subtle), `DisplayMode` | |
 | `ModernInformationButton` | `Content` (tooltip), `DisplayMode` ; clic → `select` | pas de composant Fluent dédié, bouton subtil circulaire |
