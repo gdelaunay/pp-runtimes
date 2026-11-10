@@ -38,10 +38,10 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 
 ## Front servi
 
-`dist` de `frontend/react` est embarqué dans l'assembly sous `web/…` (comme `reference/*.json`) quand il existe au build du moteur. Absent, `dev` démarre quand même et `GET /` dit comment le construire (`cd frontend/react && npm install && npm run build`) ; le message de démarrage le rappelle.
+`dist` de `frontend/react` est embarqué dans l'assembly sous `web/…` (comme `reference/*.json`) : le build du moteur le construit quand les sources du front ont changé (`BuildFrontend` dans `PpCanvas.csproj`, `-p:SkipFrontendBuild=true` pour passer son tour, Node.js requis). Sans `dist` et sans Node.js, `dev` démarre avec ce qu'il trouve et `GET /` dit comment le construire ; le message de démarrage le rappelle.
 
 - `GET /` → `web/index.html` (`text/html; charset=utf-8`, `Cache-Control: no-store` : la page suit le binaire).
-- `GET <ressource>` (ex. `/assets/index-<hash>.js`) → les octets, type calculé par extension, `Cache-Control: public, max-age=31536000, immutable` (les noms sont hashés par le build du front).
+- `GET <ressource>` (ex. `/assets/app.js`) → les octets, type calculé par extension, `Cache-Control: no-cache` (le front se construit avec des noms stables — `build.rollupOptions.output` de `vite.config.ts` — pour que le moteur embarque le `dist` frais dans la même passe que son `npm run build`).
 - La table est fermée : un chemin inconnu, ou une traversée (`/assets/../…`), répond 404 — la requête n'est jamais lue comme un chemin. Les routes littérales de l'hôte gardent la main sur leurs chemins. Pas de fallback SPA : le front n'a pas de routage client, `/` suffit (l'app ouverte est dans `?app=<id>`, que la page lit au démarrage).
 - Le front se branche sur sa propre origine : servi par `dev`, la page, l'HTTP de l'hôte et le WebSocket sont sur son port ; en développement du front, Vite (`npm run dev`, 5173) tient la page et proxie `/app`, `/fs`, `/media` et `/ws` vers le moteur — deux voies égales une origine.
 

@@ -44,9 +44,35 @@
   <ItemGroup>
     <!-- Catalogue des contrôles, lu par Loading/Catalog -->
     <EmbeddedResource Include="../../reference/*.json" LogicalName="reference/%(Filename)%(Extension)" />
-    <!-- Front construit (dist), embarqué sous web/ quand il existe : servi par le runtime de dev à la même origine -->
-    <EmbeddedResource Include="../../frontend/react/dist/**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('../../frontend/react/dist')" />
+    <!-- Front construit (dist), embarqué sous web/ quand il existe : servi par le runtime de dev à la même origine.
+         Noms de fichiers stables (vite.config.ts) : le « npm run build » de BuildFrontend, qui tourne plus tard dans la
+         même passe, est ainsi lu tout de suite. -->
+    <EmbeddedResource Include="../../frontend/react/dist/**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)"
+                      Condition="Exists('$(FrontendIndex)')" />
     <InternalsVisibleTo Include="PpCanvas.Tests" />
   </ItemGroup>
+
+  <!-- Front du runtime de dev : « dist » est embarqué sous web/ et servi à la même origine. Sa construction (npm) est
+       confiée à MSBuild : « dotnet run … dev » n'a plus besoin qu'on lance npm à la main. Sources du front : tout ce qui
+       change un rendu (SkipFrontendBuild=true pour s'en affranchir, par exemple hors développement). -->
+  <PropertyGroup>
+    <!-- chemins résolus depuis le projet, pas depuis l'endroit où l'on lance dotnet -->
+    <FrontendDir>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '../../frontend/react'))</FrontendDir>
+    <FrontendIndex>$(FrontendDir)/dist/index.html</FrontendIndex>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrontendSources Include="../../frontend/react/src/**/*" />
+    <FrontendSources Include="../../frontend/react/index.html;../../frontend/react/vite.config.*;../../frontend/react/package.json;../../frontend/react/tsconfig*.json" />
+  </ItemGroup>
+  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild" Inputs="@(FrontendSources)"
+          Outputs="$(FrontendIndex)" Condition="'$(SkipFrontendBuild)' != 'true'">
+    <!-- « npm » sans guillemets ni extension : guicheté, cmd en fait un chemin relatif au répertoire de travail et
+         %~dp0 de npm.cmd perd la trace de l'installation de Node. -->
+    <Exec Command="npm install --no-audit --no-fund" WorkingDirectory="$(FrontendDir)"
+          Condition="!Exists('$(FrontendDir)/node_modules')" ContinueOnError="WarnAndContinue" />
+    <!-- Vite vide lui-même « dist » (emptyOutDir) : rien à nettoyer ici, un échec de npm laisse le build précédent. -->
+    <Message Importance="high" Text="front du runtime de dev : npm run build" />
+    <Exec Command="npm run build" WorkingDirectory="$(FrontendDir)" ContinueOnError="WarnAndContinue" />
+  </Target>
 
 </Project>

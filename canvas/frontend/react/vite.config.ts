@@ -6,6 +6,14 @@ import react from '@vitejs/plugin-react';
 // chemins vers le moteur sur 5180 : deux voies, une seule origine pour le front (`location.host`).
 export default defineConfig({
   plugins: [react()],
+  // Noms de sortie stables (pas de hash) : le build du moteur embarque « dist » par chemin, évalué avant que npm ne
+  // tourne — des noms qui changent à chaque build ne seraient pas repris de la passe en cours. La ressource se sert
+  // donc en « no-cache » (Hosting/DevServer), comme la page de garde en « no-store ».
+  build: {
+    rollupOptions: {
+      output: { entryFileNames: 'assets/app.js', chunkFileNames: 'assets/app.js', assetFileNames: 'assets/app[extname]' },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

@@ -80,7 +80,7 @@ static class DevServer
     {
         var path = http.Request.Path.Value!.TrimStart('/');
         if (WebAssets.Find(path) is not { } asset) { http.Response.StatusCode = StatusCodes.Status404NotFound; return; }
-        http.Response.Headers.CacheControl = "public, max-age=31536000, immutable"; // noms hashes par le build du front
+        http.Response.Headers.CacheControl = "no-cache"; // noms stables : le navigateur revalide à chaque page
         await Write(http, asset);
     }
 
