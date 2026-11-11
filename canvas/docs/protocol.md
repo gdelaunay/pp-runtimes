@@ -148,7 +148,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 
 ## Côté runtime
 
-- Une action à la fois (le moteur n'est pas thread-safe) ; une saisie qui suit une saisie en attente de la même cible la remplace.
+- Une action à la fois (le moteur n'est pas thread-safe) ; une saisie qui suit une saisie en attente de la même cible la remplace, un resize qui suit un resize en attente le remplace (seule la dernière taille compte).
 - Une valeur n'est renvoyée que si elle change ; seules les valeurs dont une dépendance a changé sont relues ([réactivité](engine/runtime.md#réactivité)).
 - `Select` et `SetProperty` des tests prennent le même chemin dans le moteur que `select`, `input` + `change` : le protocole ne demande rien de plus que les tests.
 

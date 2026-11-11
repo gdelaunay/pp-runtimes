@@ -175,4 +175,19 @@ public class DevSessionTests
         Assert.Equal(3, merged["ack"]!.GetValue<long>());
         Assert.Equal("Alp", merged["props"]!["txtNom.Text"]!.GetValue<string>());
     }
+
+    // Tailles en attente : seul le dernier resize est joué, la dernière taille l'emporte
+    [Fact]
+    public async Task ResizesMerge()
+    {
+        await using var ui = new Ui("Reactive");
+        foreach (var (seq, width, height) in new[] { (1, 800, 600), (2, 900, 650), (3, 1000, 700) })
+            ui.Session.Receive($$"""{"resize": {"width": {{width}}, "height": {{height}}}, "seq": {{seq}}}""");
+        ui.Start();
+        await ui.NextAsync();
+        var merged = await ui.NextAsync();
+        Assert.Equal(3, merged["ack"]!.GetValue<long>());
+        Assert.Equal(1000d, merged["props"]!["App.Width"]!.GetValue<double>());
+        Assert.Equal(700d, merged["props"]!["Ecran.Height"]!.GetValue<double>());
+    }
 }

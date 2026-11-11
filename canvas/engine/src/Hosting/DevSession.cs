@@ -1,7 +1,7 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/protocol.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
-// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize: {width, height}}. Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées). Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Diagnostics;
 using System.Text.Json;
@@ -32,13 +32,20 @@ sealed class DevSession
         _runtime = new Runtime(app, null, context) { Clock = () => _clock.Elapsed.TotalMilliseconds, OnUpdate = _batches.Add };
     }
 
-    // Message de l'UI, mis en file ; une saisie qui suit une saisie en attente de la même cible la remplace
+    // Message de l'UI, mis en file ; une saisie qui suit une saisie en attente de la même cible la remplace.
+    // Un resize qui suit un resize en attente le remplace : une taille est un état, seule la dernière compte
     public void Receive(string text)
     {
         if (JsonNode.Parse(text) is not JsonObject message) return;
         lock (_pending)
         {
             if (message["input"] is { } input && _pending.Last?.Value["input"]?.GetValue<string>() == input.GetValue<string>())
+            {
+                _pending.RemoveLast();
+                _pending.AddLast(message);
+                return;
+            }
+            if (message["resize"] is not null && _pending.Last?.Value["resize"] is not null)
             {
                 _pending.RemoveLast();
                 _pending.AddLast(message);
