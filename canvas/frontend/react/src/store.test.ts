@@ -55,6 +55,16 @@ describe('store miroir', () => {
     expect(store.selectedOf('galItems')).toBeUndefined();
   });
 
+  it('texts : texte par ligne des listes (ItemDisplayText), mis à jour et vidé au changement d écran', () => {
+    const store = new Store();
+    apply(store, { ack: 0, busy: false, screen: SCREEN, rows: { dd: ['@1', '@2'] }, texts: { dd: ['[Rouge]', '[Bleu]'] } });
+    expect(store.textsOf('dd')).toEqual(['[Rouge]', '[Bleu]']);
+    apply(store, { ack: 1, busy: false, texts: { dd: ['[Un]'] } });
+    expect(store.textsOf('dd')).toEqual(['[Un]']);
+    apply(store, { ack: 2, busy: false, screen: { ...SCREEN, name: 'Detail' } });
+    expect(store.textsOf('dd')).toBeUndefined();
+  });
+
   it('ack null (timer) : on garde le dernier ack', () => {
     const store = new Store();
     apply(store, { ack: 0, busy: false, screen: SCREEN, props: {} });

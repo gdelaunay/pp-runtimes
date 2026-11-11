@@ -168,9 +168,11 @@ sealed class DevSession
         static JsonNode? Ids(string[] ids) => new JsonArray([.. ids.Select(id => (JsonNode)id)]);
         var rows = Merge(b => b.Rows.Select(r => (r.Key, Ids(r.Value))));
         var selected = Merge(b => b.Selected.Select(s => (s.Key, Ids(s.Value))));
+        var texts = Merge(b => b.Texts.Select(t => (t.Key, (JsonNode?)new JsonArray([.. t.Value.Select(x => (JsonNode)x)]))));
         var props = Merge(b => b.Props.Select(p => (p.Key, JsonValues.ToJson(p.Value))));
         if (rows.Count > 0) message["rows"] = rows;
         if (selected.Count > 0) message["selected"] = selected;
+        if (texts.Count > 0) message["texts"] = texts;
         if (props.Count > 0) message["props"] = props;
         await SendAsync(message);
     }

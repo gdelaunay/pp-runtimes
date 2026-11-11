@@ -380,8 +380,10 @@ sealed class AppLoader
         }
         var replicates = control?.Nesting?.Replicates == true;
         var items = inputs.ContainsKey("Items") ? "Items" : inputs.ContainsKey("DataSource") ? "DataSource" : null;
-        // Galerie : ThisItem pour ses propres formules (sauf Items) et ses descendants ; formulaire : pour ses cartes
-        var ownScope = replicates && items == "Items" ? name : parent.Scope;
+        // Galerie : ThisItem pour ses propres formules (sauf Items) et ses descendants ; formulaire : pour ses cartes.
+        // Liste moderne (replicates faux) : ThisItem par ligne pour ses propres formules (ItemDisplayText), sans répliquer d'enfants
+        var perRow = replicates || inputs.ContainsKey("ItemDisplayText");
+        var ownScope = perRow && items == "Items" ? name : parent.Scope;
         var childScope = replicates ? name : parent.Scope;
         // Galerie imbriquée : ses Items dans la portée de la galerie ou du formulaire qui l'englobe
         var outerScope = ownScope == name ? parent.Scope : null;

@@ -47,3 +47,8 @@ export function itemText(row: unknown): string {
   const first = Object.values(rec).find((v) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean');
   return first !== undefined ? String(first) : '';
 }
+
+/** Texte d'une option de liste moderne : ItemDisplayText publié par ligne (texts) s'il y est, sinon le libellé dérivé de la ligne. */
+export function optionText(texts: string[] | undefined, i: number, row: unknown): string {
+  return texts?.[i] ?? itemText(row);
+}

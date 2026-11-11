@@ -155,9 +155,19 @@ Screens:
           Properties:
             Items: |-
               =Table({Value: "Rouge"}, {Value: "Bleu"}, {Value: "Vert"})
+            ItemDisplayText: ="[" & ThisItem.Value & "]"
             Default: =LookUp(Self.Items, Value = "Bleu")
             X: =20
             Y: =810
+            Width: =300
+            Height: =32
+      - ddReactif:
+          Control: ModernDropdown
+          Properties:
+            Items: =gCouleurs
+            ItemDisplayText: =ThisItem.Value
+            X: =20
+            Y: =1300
             Width: =300
             Height: =32
       - cmbModerne:

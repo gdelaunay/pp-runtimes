@@ -6,7 +6,7 @@ import { useField } from '../field';
 import { triggerDelay } from '../input';
 import { type Value } from '../protocol';
 import { useRuntime } from '../runtime';
-import { itemText, rowIndexOf, textOf, type ViewProps } from './view';
+import { optionText, rowIndexOf, textOf, type ViewProps } from './view';
 import {
   ALIGN,
   bool,
@@ -212,11 +212,12 @@ export function ModernToggleView({ id, cell, read, box }: ViewProps) {
 
 // ─── ModernDropdown ──────────────────────────────────────────────────────────────
 
-export function ModernDropdownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+export function ModernDropdownView({ id, read, box, rowsOf, selectedOf, textsOf }: ViewProps) {
   const { client } = useRuntime();
   const items = read('Items');
   const rowIds = rowsOf() ?? [];
   const selectedIds = selectedOf() ?? [];
+  const texts = textsOf();
   const { disabled, view, inert } = interaction(read);
   const placeholder = textOf(read('Placeholder')) || undefined;
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
@@ -225,7 +226,7 @@ export function ModernDropdownView({ id, read, box, rowsOf, selectedOf }: ViewPr
   const table = Array.isArray(items) ? items : [];
   const indexOf = rowIndexOf(rowIds);
   const selectedText = textOf(read('SelectedText'))
-    || (selectedIds.length > 0 && rowIds.length > 0 ? itemText(table[indexOf(selectedIds[0]!)] ?? '') : '');
+    || (selectedIds.length > 0 && rowIds.length > 0 ? optionText(texts, indexOf(selectedIds[0]!), table[indexOf(selectedIds[0]!)] ?? '') : '');
 
   const selectedOptions = selectedIds.length > 0 ? [String(indexOf(selectedIds[0]!))] : [];
 
@@ -248,7 +249,7 @@ export function ModernDropdownView({ id, read, box, rowsOf, selectedOf }: ViewPr
       onOptionSelect={onOptionSelect}
     >
       {rowIds.map((rid, i) => (
-        <Option key={rid} value={String(i)}>{itemText(table[i])}</Option>
+        <Option key={rid} value={String(i)}>{optionText(texts, i, table[i])}</Option>
       ))}
     </Dropdown>
   );
@@ -256,11 +257,12 @@ export function ModernDropdownView({ id, read, box, rowsOf, selectedOf }: ViewPr
 
 // ─── ModernCombobox ──────────────────────────────────────────────────────────────
 
-export function ModernComboboxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf }: ViewProps) {
   const { client } = useRuntime();
   const items = read('Items');
   const rowIds = rowsOf() ?? [];
   const selectedIds = selectedOf() ?? [];
+  const texts = textsOf();
   const { disabled, view, inert } = interaction(read);
   const placeholder = textOf(read('InputTextPlaceholder')) || undefined;
   const multi = bool(read('SelectMultiple')) ?? false;
@@ -269,7 +271,7 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf }: ViewPr
   const table = Array.isArray(items) ? items : [];
   const indexOf = rowIndexOf(rowIds);
   const selectedOptions = selectedIds.map((sid) => String(indexOf(sid))).filter((s) => s !== '-1');
-  const value = selectedOptions.length === 1 ? itemText(table[Number(selectedOptions[0])]) : '';
+  const value = selectedOptions.length === 1 ? optionText(texts, Number(selectedOptions[0]), table[Number(selectedOptions[0])]) : '';
 
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; selectedOptions: string[] }) => {
     if (inert) return;
@@ -291,7 +293,7 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf }: ViewPr
       onOptionSelect={onOptionSelect}
     >
       {rowIds.map((rid, i) => (
-        <Option key={rid} value={String(i)}>{itemText(table[i])}</Option>
+        <Option key={rid} value={String(i)}>{optionText(texts, i, table[i])}</Option>
       ))}
     </Combobox>
   );
@@ -299,11 +301,12 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf }: ViewPr
 
 // ─── ModernRadio ─────────────────────────────────────────────────────────────────
 
-export function ModernRadioView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+export function ModernRadioView({ id, read, box, rowsOf, selectedOf, textsOf }: ViewProps) {
   const { client } = useRuntime();
   const items = read('Items');
   const rowIds = rowsOf() ?? [];
   const selectedIds = selectedOf() ?? [];
+  const texts = textsOf();
   const { disabled, view, inert } = interaction(read);
   const vertical = word(read('Layout')) !== 'Horizontal';
   const style: CSSProperties = {
@@ -327,7 +330,7 @@ export function ModernRadioView({ id, read, box, rowsOf, selectedOf }: ViewProps
   return (
     <RadioGroup id={id} {...nameProps(read)} style={style} disabled={disabled} aria-disabled={view || undefined} value={checkedValue} onChange={onChange} name={id}>
       {rowIds.map((rid, i) => (
-        <Radio key={rid} value={String(i)} label={itemText(table[i])} />
+        <Radio key={rid} value={String(i)} label={optionText(texts, i, table[i])} />
       ))}
     </RadioGroup>
   );
@@ -431,11 +434,12 @@ export function ModernRatingView({ id, cell, read, box }: ViewProps) {
 
 // ─── ModernTabList ────────────────────────────────────────────────────────────────
 
-export function ModernTabListView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+export function ModernTabListView({ id, read, box, rowsOf, selectedOf, textsOf }: ViewProps) {
   const { client } = useRuntime();
   const items = read('Items');
   const rowIds = rowsOf() ?? [];
   const selectedIds = selectedOf() ?? [];
+  const texts = textsOf();
   const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
@@ -452,7 +456,7 @@ export function ModernTabListView({ id, read, box, rowsOf, selectedOf }: ViewPro
   return (
     <TabList id={id} {...nameProps(read)} style={style} disabled={disabled} aria-disabled={view || undefined} selectedValue={selectedIdx >= 0 ? String(selectedIdx) : undefined} onTabSelect={onTabSelect}>
       {rowIds.map((rid, i) => (
-        <Tab key={rid} value={String(i)}>{itemText(table[i])}</Tab>
+        <Tab key={rid} value={String(i)}>{optionText(texts, i, table[i])}</Tab>
       ))}
     </TabList>
   );

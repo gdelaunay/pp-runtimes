@@ -24,6 +24,8 @@ export interface Target {
   rowsOf: () => string[] | undefined;
   /** Identités choisies dans la cible. */
   selectedOf: () => string[] | undefined;
+  /** Texte d'affichage par ligne d'une liste moderne (ItemDisplayText), aligné sur rowsOf. */
+  textsOf: () => string[] | undefined;
 }
 
 const RuntimeContext = createContext<Runtime | null>(null);
@@ -64,6 +66,7 @@ export function useTarget(target: string): Target {
       cell: (property) => cellOfTarget(target, property),
       rowsOf: () => store.rowsOf(target),
       selectedOf: () => store.selectedOf(target),
+      textsOf: () => store.textsOf(target),
     }),
     [store, target],
   );

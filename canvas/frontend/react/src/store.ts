@@ -33,6 +33,7 @@ export class Store {
   private props = new Map<string, Value>();
   private rows = new Map<string, string[]>();
   private selected = new Map<string, string[]>();
+  private texts = new Map<string, string[]>();
   private versions = new Map<string, number>();
   private batches = 0;
   private listeners = new Set<() => void>();
@@ -46,6 +47,7 @@ export class Store {
   get = (key: string): Value | undefined => this.props.get(key);
   rowsOf = (key: string): string[] | undefined => this.rows.get(key);
   selectedOf = (key: string): string[] | undefined => this.selected.get(key);
+  textsOf = (key: string): string[] | undefined => this.texts.get(key);
   version = (target: string): number => this.versions.get(target) ?? 0;
 
   setConnected(connected: boolean): void {
@@ -61,6 +63,7 @@ export class Store {
       this.props.clear();
       this.rows.clear();
       this.selected.clear();
+      this.texts.clear();
       this.versions.clear();
     }
     for (const [key, ids] of Object.entries(batch.rows ?? {})) {
@@ -69,6 +72,10 @@ export class Store {
     }
     for (const [key, ids] of Object.entries(batch.selected ?? {})) {
       this.selected.set(key, ids);
+      this.versions.set(key, n);
+    }
+    for (const [key, list] of Object.entries(batch.texts ?? {})) {
+      this.texts.set(key, list);
       this.versions.set(key, n);
     }
     for (const [key, value] of Object.entries(batch.props ?? {})) {

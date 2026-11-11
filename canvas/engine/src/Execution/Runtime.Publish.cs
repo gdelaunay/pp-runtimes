@@ -16,9 +16,9 @@ namespace PpCanvas.Execution;
 // l'app, quand il vient de changer — son record complet a son propre champ, les records n'entrant pas dans Props. Focus : cible
 // de SetFocus jouée pendant l'action, en clé de contrôle (txtNom, btnOk#@3) ; le front y pose le focus, sans rien évaluer
 sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string[]> Selected,
-    Dictionary<string, FormulaValue> Props, FormulaValue? Theme = null, string? Focus = null)
+    Dictionary<string, FormulaValue> Props, Dictionary<string, string[]> Texts, FormulaValue? Theme = null, string? Focus = null)
 {
-    public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0 && Theme == null && Focus == null;
+    public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0 && Texts.Count == 0 && Theme == null && Focus == null;
 }
 
 sealed partial class Runtime
@@ -45,6 +45,8 @@ sealed partial class Runtime
         public Cell? Cell { get; set; }
         public string Text { get; set; } = "";
         public string[] Visible { get; set; } = [];
+        // Texte par ligne d'une liste (ItemDisplayText), aligné sur les identités de Rows
+        public string[] Texts { get; set; } = [];
         // Défaut constant : publié une fois, jamais relu ; valeur d'un modèle de galerie, indépendante de la ligne
         public bool Fixed { get; init; }
         public bool Template { get; init; }
@@ -95,7 +97,7 @@ sealed partial class Runtime
     async Task PublishAsync()
     {
         if (CurrentScreen == null) return;
-        var batch = new Publication(null, new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal));
+        var batch = new Publication(null, new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal));
         if (_publishedScreen != CurrentScreen)
         {
             _published.Clear();
@@ -181,7 +183,31 @@ sealed partial class Runtime
         selected.Text = string.Join('\u0001', ids);
         batch?.Selected[key] = ids;
 
+        // Liste moderne : texte d'affichage par ligne (ItemDisplayText, ThisItem par ligne)
+        if (IsList(g))
+        {
+            var texts = await ListTextsAsync(g, lines);
+            rows.Texts = texts;
+            if (batch != null) batch.Texts[key] = texts;
+        }
+
         foreach (var visible in rows.Visible) await DiscoverRowAsync(g, lines.IndexOf(visible), visible, elements, into, batch);
+    }
+
+    // ItemDisplayText d'une liste, évalué par ligne (ThisItem = la ligne) ; le défaut du catalogue sinon. Évaluation directe
+    // avec ThisItem en locals : la clé de cellule d'une liste ne porte pas sa ligne (Enclosing), le cache ne distinguerait pas
+    async Task<string[]> ListTextsAsync(Element list, Lines lines)
+    {
+        var formula = Formula(list, "ItemDisplayText");
+        var texts = new string[lines.Count];
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (formula == null) { texts[i] = ""; continue; }
+            var locals = FormulaValue.NewRecordFromFields(new NamedValue("ThisItem", lines.Records[i]));
+            var value = await EvalAsync(list, formula, false, FormulaType.String, locals);
+            texts[i] = value is StringValue s ? s.Value : value.ToObject()?.ToString() ?? "";
+        }
+        return texts;
     }
 
     // Clé des lignes d'une galerie (galerie et lignes des galeries qui l'englobent) ou d'une liste (comme ses propriétés, sans
@@ -404,6 +430,15 @@ sealed partial class Runtime
             {
                 spot.Text = text;
                 batch.Rows[spot.Key] = lines.Ids;
+            }
+            if (IsList(g))
+            {
+                var texts = await ListTextsAsync(g, lines);
+                if (!texts.SequenceEqual(spot.Texts))
+                {
+                    spot.Texts = texts;
+                    batch.Texts[spot.Key] = texts;
+                }
             }
             if (!IsGallery(g)) return;
             var visible = Visible(spot.Key, lines);

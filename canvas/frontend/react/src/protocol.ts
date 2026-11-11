@@ -61,6 +61,8 @@ export interface Batch {
   screen?: ScreenTree;
   rows?: Record<string, string[]>;
   selected?: Record<string, string[]>;
+  /** Texte d'affichage par ligne des listes modernes (ItemDisplayText), aligné sur rows. */
+  texts?: Record<string, string[]>;
   props?: Record<string, Value>;
 }
 

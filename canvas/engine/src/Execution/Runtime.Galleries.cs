@@ -217,6 +217,13 @@ sealed partial class Runtime
         if (!_elements.TryGetValue(scope, out var owner) || _types.ItemsOf(scope) is not { } items) return null;
         var type = items.ToRecord();
         if (IsForm(owner)) return await FormRecordAsync(owner) is { } record ? Conform(record, type) : null;
+        // Liste moderne : sa ligne courante (ItemDisplayText évalué par ligne, InRowAsync), sans IsSelected
+        if (IsList(owner))
+        {
+            var listRows = (await LinesAsync(owner)).Records;
+            var at = _rows.GetValueOrDefault(owner.Name);
+            return at >= 1 && at <= listRows.Count ? Conform(listRows[at - 1], type) : null;
+        }
         if (!IsGallery(owner)) return null;
         var rows = (await LinesAsync(owner)).Records;
         var row = await RowAsync(owner);
