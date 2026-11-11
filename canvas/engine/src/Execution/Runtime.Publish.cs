@@ -258,7 +258,8 @@ sealed partial class Runtime
     // pas depuis l'UI (InputAsync)
     bool FormulaOnly(Element e, string property) =>
         e.Kind == ElementKind.Control && e.Control is { } control && control != "Timer" && !IsGallery(e) && !IsForm(e) && !IsCard(e)
-        && !IsList(e) && Definition(e) == null && !(Inputs.TryGetValue(control, out var io) && io.Output == property);
+        && !IsList(e) && Definition(e) == null && !(Inputs.TryGetValue(control, out var io) && io.Output == property)
+        && !(control == "Image" && ImageMeasures.Contains(property));
 
     // Sans formule de l'app, défaut constant du catalogue (Runtime.Recalc : IsConstant) ou aucun (vide) : la même valeur partout
     // et toujours

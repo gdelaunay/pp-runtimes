@@ -57,8 +57,10 @@ public class LoaderTests
     public void Media()
     {
         var media = Fixtures.Load("Runtime").Media;
-        Assert.Equal(["SampleImage", "logo", "Mon Logo été"], media.Select(m => m.Name));
+        Assert.Equal(["SampleImage", "logo", "Mon Logo été", "banniere"], media.Select(m => m.Name));
         Assert.NotNull(media[2].Content);
+        // banniere : PNG 8×4 ajouté pour les mesures du contrôle Image (ImageTests)
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, media[3].Content![..4]);
         var logo = media[1];
         Assert.Equal("image/png", logo.ContentType);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, logo.Content![..4]);

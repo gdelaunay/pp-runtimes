@@ -86,6 +86,7 @@ sealed partial class Runtime
         }
         // Thème de l'app sans formule : le thème par défaut
         if (e.Kind == ElementKind.App && property == "Theme" && Formula(e, property) == null) return _types.ThemeValue("PowerAppsTheme");
+        if (await ImagePropertyAsync(e, property, type) is { } image) return image;
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;
         if (IsForm(e) && await FormPropertyAsync(e, property, type) is { } f) return f;
         if (property == "Valid" && IsCard(e)) return FormulaValue.New(await CardValidAsync(e));
