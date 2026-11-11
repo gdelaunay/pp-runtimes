@@ -289,6 +289,64 @@ describe('sous-fenêtre de l app', () => {
     expect(socket.sent.filter((message) => 'resize' in message)).toHaveLength(0); // Fixe : rien n'est rapporté
   });
 
+  // Le ratio d'affichage est un zoom visuel de la sous-fenêtre : il ne change jamais la taille
+  // virtuelle de l'app, celle que le moteur voit (`resize` en Réactif, inputs et poignées).
+  it('ratio d affichage : pas de 5, empreinte physique seule à changer', async () => {
+    const { root, lastResize } = await mount({
+      ...START,
+      app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false },
+    });
+    await until('première taille rapportée', () => lastResize()?.width === 800);
+    const zoom = () => root.querySelector('.zoom input') as HTMLInputElement;
+    const plus = () => root.querySelector('button[aria-label="Augmenter le ratio"]') as HTMLButtonElement;
+    const moins = () => root.querySelector('button[aria-label="Diminuer le ratio"]') as HTMLButtonElement;
+    const box = () => root.querySelector('.box') as HTMLElement;
+    const phys = () => root.querySelector('.phys') as HTMLElement;
+
+    plus().click();
+    await until('ratio 105', () => zoom().value === '105');
+    expect(parseFloat(/scale\(([\d.]+)\)/.exec(box().style.transform)?.[1] ?? '0')).toBeCloseTo(1.05, 2);
+    expect(phys().style.width).toBe('840px'); // 800 × 1,05 : l'empreinte à l'écran suit le ratio
+    expect(lastResize()).toEqual({ width: 800, height: 600 }); // la taille virtuelle ne bouge pas
+
+    moins().click();
+    await until('ratio 100', () => zoom().value === '100');
+    moins().click(); // geste suivant : `stepZoom` relit la valeur du moment
+    await until('ratio 95', () => zoom().value === '95');
+    expect(phys().style.width).toBe('760px');
+    expect(lastResize()).toEqual({ width: 800, height: 600 });
+
+    // Saisie directe : le brouillon s'affiche tel quel (un « 5 » en cours de frappe n'est pas clumpé
+    // sous les yeux), la sortie du champ reprend la valeur normalisée (bornée à 10).
+    typeInto(zoom(), '5');
+    await wait();
+    expect(zoom().value).toBe('5');
+    zoom().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await until('ratio normalisé', () => zoom().value === '10');
+    expect(lastResize()).toEqual({ width: 800, height: 600 });
+  });
+
+  // La scène disponible borne la taille virtuelle : ni débordement ni défilement de page, à la poignée
+  // comme aux champs et aux presets ; les ± eux-mêmes ne touchent qu au ratio.
+  it('la scène plafonne la taille virtuelle de la sous-fenêtre', async () => {
+    const real = (globalThis as Record<string, unknown>).ResizeObserver;
+    (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
+    FakeResizeObserver.instances = [];
+    try {
+      const { root, sizeInputs } = await mount(START); // Fixe : 640 × 1136 de conception
+      await until('taille de conception posée', () => sizeInputs().join('×') === '640×1136');
+
+      await until('les deux observateurs installés', () => FakeResizeObserver.instances.length >= 2);
+      FakeResizeObserver.instances[1]?.resize(300, 300); // l'observateur de la scène
+      await until('sous-fenêtre plafonnée', () => sizeInputs().join('×') === '300×300');
+      const box = root.querySelector('.box') as HTMLElement;
+      expect(box.style.maxWidth).toBe('300px');
+      expect(box.style.maxHeight).toBe('300px');
+    } finally {
+      (globalThis as Record<string, unknown>).ResizeObserver = real;
+    }
+  });
+
   it('poignée : la taille observée revient dans l état et part au moteur en Réactif', async () => {
     const real = (globalThis as Record<string, unknown>).ResizeObserver;
     (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;

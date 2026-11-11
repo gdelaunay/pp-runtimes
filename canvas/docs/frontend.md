@@ -60,7 +60,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
 | Nouvel appel à l'hôte (ouvrir, explorer) | `api.ts` (route et types), `explorer.tsx` (l'UI qui s'en sert), [hosting](engine/hosting.md#http-de-lhôte) |
 | Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |
-| Sous-fenêtre, échelle, presets | `frame.tsx`, `scale.ts` |
+| Sous-fenêtre, ratio d'affichage, presets, échelle | `frame.tsx`, `scale.ts` |
 | Thème du chrome (clair/sombre/auto) | `useTheme` (`theme.ts`) |
 | Thème de l'app (rampe publiée par le moteur) | `appTheme`, `useAppTheme` (`theme.ts`), `theme` dans `App.tsx` |
 
