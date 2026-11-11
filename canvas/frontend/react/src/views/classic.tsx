@@ -1,19 +1,10 @@
-import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { classicFocus, focusRing, nameProps, tabIndex } from './a11y';
-import { CLASSIC_ICONS } from './icons';
-import { useField } from './field';
-import { isError, type Value } from './protocol';
-import { useRuntime, type Target } from './runtime';
-import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from './style';
-
-export interface ViewProps extends Target {
-  /** Cible du contrôle (`[instance/]nom[#ligne…]`) : identifiant DOM et cible des événements. */
-  id: string;
-  /** Nom Power Apps du contrôle. */
-  name: string;
-  box: CSSProperties;
-  children?: ReactNode;
-}
+import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { classicFocus, focusRing, nameProps, tabIndex } from '../a11y';
+import { CLASSIC_ICONS } from '../icons';
+import { useField } from '../field';
+import { useRuntime } from '../runtime';
+import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, iconSize, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from '../style';
+import { textOf, type ViewProps } from './view';
 
 const JUSTIFY: Record<string, CSSProperties['justifyContent']> = {
   Left: 'flex-start',
@@ -22,12 +13,6 @@ const JUSTIFY: Record<string, CSSProperties['justifyContent']> = {
 };
 
 const justifyContent = (read: Read): CSSProperties => ({ justifyContent: JUSTIFY[word(read('Align')) ?? 'Left'] });
-
-function textOf(v: Value | undefined): string {
-  if (isError(v)) return `⚠ ${v.error}`; // une formule en échec se voit, ne se tait pas
-  if (v === undefined || v === null) return '';
-  return typeof v === 'string' ? v : String(v);
-}
 
 export function ScreenView({ id, name, read, box, children }: ViewProps) {
   // Repli si `Screen.Width` / `Screen.Height` ne sont pas publiés (valeur en erreur) : l'écran occupe
@@ -204,9 +189,7 @@ export function IconView({ id, read, box }: ViewProps) {
   const padding = paddingStyle(read);
   // Les icônes Fluent importées sont de taille fixe (20 px) : la taille se pose sur le svg, dans la
   // boîte du contrôle moins ses marges
-  const room = (axis: 'Width' | 'Height', side1: 'PaddingLeft' | 'PaddingTop', side2: 'PaddingRight' | 'PaddingBottom') =>
-    (num(read(axis)) ?? 0) - (num(read(side1)) ?? 0) - (num(read(side2)) ?? 0);
-  const size = Math.max(0, Math.min(room('Width', 'PaddingLeft', 'PaddingRight'), room('Height', 'PaddingTop', 'PaddingBottom')));
+  const size = iconSize(read);
   const style: CSSProperties = {
     ...box,
     ...padding,

@@ -28,7 +28,8 @@ export function word(v: Value | undefined): string | undefined {
 export type Read = (property: string) => Value | undefined;
 
 const WEIGHTS: Record<string, CSSProperties['fontWeight']> = { Lighter: '300', Normal: '400', Semibold: '600', Bold: '700' };
-const ALIGN: Record<string, CSSProperties['textAlign']> = { Left: 'left', Center: 'center', Right: 'right' };
+/** `Align` publié → `text-align` (classiques et modernes). */
+export const ALIGN: Record<string, CSSProperties['textAlign']> = { Left: 'left', Center: 'center', Right: 'right' };
 const VALIGN: Record<string, CSSProperties['alignItems']> = { Top: 'flex-start', Middle: 'center', Bottom: 'flex-end' };
 const BORDER: Record<string, CSSProperties['borderStyle']> = { None: 'hidden', Solid: 'solid', Dashed: 'dashed', Dotted: 'dotted' };
 
@@ -118,4 +119,14 @@ export function paddingStyle(read: Read): CSSProperties {
     paddingTop: num(read('PaddingTop')),
     paddingBottom: num(read('PaddingBottom')),
   };
+}
+
+/**
+ * Taille d'une icône classique ou moderne : le plus petit côté de la boîte moins les marges (relevé au
+ * player), jamais négative.
+ */
+export function iconSize(read: Read): number {
+  const room = (axis: 'Width' | 'Height', side1: 'PaddingLeft' | 'PaddingTop', side2: 'PaddingRight' | 'PaddingBottom') =>
+    (num(read(axis)) ?? 0) - (num(read(side1)) ?? 0) - (num(read(side2)) ?? 0);
+  return Math.max(0, Math.min(room('Width', 'PaddingLeft', 'PaddingRight'), room('Height', 'PaddingTop', 'PaddingBottom')));
 }

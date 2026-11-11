@@ -1,8 +1,6 @@
 import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ButtonView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';import {
-  BreadcrumbView,
-  HeaderView,
-  InteractiveTextView,
+import { ButtonView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView } from './views/classic';
+import {
   ModernAvatarView,
   ModernBadgeView,
   ModernButtonView,
@@ -24,16 +22,17 @@ import { ButtonView, IconView, ImageView, LabelView, RectangleView, ScreenView, 
   ModernTextView,
   ModernTextInputView,
   ModernToggleView,
-  SpinButtonView,
-  ToolbarView,
-} from './modern';
+} from './views/modern';
+import { BreadcrumbView, HeaderView, InteractiveTextView, SpinButtonView, ToolbarView } from './views/fluent-v9';
 import { targetKey } from './keys';
+import type { ViewProps } from './views/view';
 import type { ScreenElement } from './protocol';
 import { useStatus, useTarget } from './runtime';
 import { bool, num } from './style';
 
 /** Type de contrôle du catalogue → composant. Les contrôles modernes iront chercher un composant Fluent. */
 const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
+  // famille Classic du catalogue (une vue sans Fluent : les propriétés résolues par le moteur en CSS)
   Screen: ScreenView,
   Label: LabelView,
   'Classic/Button': ButtonView,
@@ -41,6 +40,7 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   'Classic/Icon': IconView,
   Image: ImageView,
   Rectangle: RectangleView,
+  // famille React : les contrôles `Modern*`, un composant Fluent v9 par vue
   ModernButton: ModernButtonView,
   ModernTextInput: ModernTextInputView,
   ModernCheckbox: ModernCheckboxView,
@@ -59,16 +59,19 @@ const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   ModernNumberInput: ModernNumberInputView,
   ModernDatePicker: ModernDatePickerView,
   ModernCard: ModernCardView,
+  ModernLink: ModernLinkView,
+  ModernInformationButton: ModernInformationButtonView,
+  ModernAvatar: ModernAvatarView,
+  // famille FluentV9 : les briques Fluent importées telles quelles ; `Switch` reprend la vue de
+  // `ModernToggle` (mêmes propriétés publiées : Checked, Label, DisplayMode)
   Switch: ModernToggleView,
   Header: HeaderView,
   InteractiveText: InteractiveTextView,
   Breadcrumb: BreadcrumbView,
   Toolbar: ToolbarView,
   SpinButton: SpinButtonView,
-  ModernLink: ModernLinkView,
-  ModernInformationButton: ModernInformationButtonView,
-  ModernAvatar: ModernAvatarView,
 };
+
 
 const NO_ROWS: string[] = [];
 const NO_CHILDREN: ScreenElement[] = [];

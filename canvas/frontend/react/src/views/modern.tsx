@@ -1,15 +1,17 @@
 import type { ChangeEvent, CSSProperties } from 'react';
-import { Avatar, Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton, tokens } from '@fluentui/react-components';
-import { interaction, nameProps } from './a11y';
-import { CLASSIC_ICONS } from './icons';
-import { useField } from './field';
-import { triggerDelay } from './input';
-import { isError, type Value } from './protocol';
-import { useRuntime } from './runtime';
-import type { ViewProps } from './controls';
+import { Avatar, Badge, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
+import { interaction, nameProps } from '../a11y';
+import { CLASSIC_ICONS } from '../icons';
+import { useField } from '../field';
+import { triggerDelay } from '../input';
+import { type Value } from '../protocol';
+import { useRuntime } from '../runtime';
+import { itemText, textOf, type ViewProps } from './view';
 import {
+  ALIGN,
   bool,
   cssColor,
+  iconSize,
   modernButtonCursor,
   modernCheckCursor,
   modernFieldCursor,
@@ -17,15 +19,8 @@ import {
   paddingStyle,
   word,
   type Read,
-} from './style';
+} from '../style';
 
-function textOf(v: Value | undefined): string {
-  if (isError(v)) return `⚠ ${v.error}`;
-  if (v === undefined || v === null) return '';
-  return typeof v === 'string' ? v : String(v);
-}
-
-/** Style inline minimal : couleur et taille si le moteur les publie (override du thème Fluent). */
 function fontOverride(read: Read): CSSProperties {
   const style: CSSProperties = {};
   const color = cssColor(read('Color'));
@@ -217,15 +212,6 @@ export function ModernToggleView({ id, cell, read, box }: ViewProps) {
 
 // ─── ModernDropdown ──────────────────────────────────────────────────────────────
 
-/** Extrait le texte d'affichage d'une ligne d'Items : colonne `Value`, sinon première colonne scalaire. */
-function itemText(row: unknown): string {
-  if (row === null || row === undefined || typeof row !== 'object') return String(row ?? '');
-  const rec = row as Record<string, unknown>;
-  if ('Value' in rec && (typeof rec.Value === 'string' || typeof rec.Value === 'number')) return String(rec.Value);
-  const first = Object.values(rec).find((v) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean');
-  return first !== undefined ? String(first) : '';
-}
-
 export function ModernDropdownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const { client } = useRuntime();
   const items = read('Items');
@@ -380,8 +366,6 @@ export function ModernSliderView({ id, cell, read, box }: ViewProps) {
 
 // ─── ModernText ──────────────────────────────────────────────────────────────────
 
-const ALIGN_CSS: Record<string, CSSProperties['textAlign']> = { Left: 'left', Center: 'center', Right: 'right' };
-
 export function ModernTextView({ id, read, box }: ViewProps) {
   const color = cssColor(read('Color'));
   const size = num(read('Size'));
@@ -389,7 +373,7 @@ export function ModernTextView({ id, read, box }: ViewProps) {
     ...box,
     color,
     fontSize: size,
-    textAlign: ALIGN_CSS[word(read('Align')) ?? 'Left'],
+    textAlign: ALIGN[word(read('Align')) ?? 'Left'],
     whiteSpace: bool(read('Wrap')) ?? true ? 'normal' : 'nowrap',
     overflow: 'hidden',
   };
@@ -477,9 +461,7 @@ export function ModernIconView({ id, read, box }: ViewProps) {
   const Icon = (name && CLASSIC_ICONS[name]) || null;
   const rotation = num(read('Rotation')) ?? 0;
   const padding = paddingStyle(read);
-  const room = (axis: 'Width' | 'Height', side1: 'PaddingLeft' | 'PaddingTop', side2: 'PaddingRight' | 'PaddingBottom') =>
-    (num(read(axis)) ?? 0) - (num(read(side1)) ?? 0) - (num(read(side2)) ?? 0);
-  const size = Math.max(0, Math.min(room('Width', 'PaddingLeft', 'PaddingRight'), room('Height', 'PaddingTop', 'PaddingBottom')));
+  const size = iconSize(read);
   const style: CSSProperties = {
     ...box,
     ...padding,
@@ -620,136 +602,6 @@ export function ModernCardView({ id, read, box, children }: ViewProps) {
       {description && <span style={{ color: cssColor(read('DescriptionColor')), fontSize: num(read('DescriptionSize')) ?? 12 }}>{description}</span>}
       {children}
     </Card>
-  );
-}
-
-// ─── Switch (FluentV9) ───────────────────────────────────────────────────────────
-// Mêmes propriétés que ModernToggle (Checked, Label, LabelPosition, DisplayMode).
-// Enregistré dans REGISTRY comme alias de ModernToggleView.
-
-// ─── Header (FluentV9) ───────────────────────────────────────────────────────────
-
-export function HeaderView({ id, read, box }: ViewProps) {
-  const title = textOf(read('Title'));
-  const userName = textOf(read('UserName'));
-  const userEmail = textOf(read('UserEmail'));
-  const fontColor = cssColor(read('FontColor'));
-  const style: CSSProperties = {
-    ...box,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '0 16px',
-    background: cssColor(read('Fill')) ?? '#2564b0',
-    color: fontColor ?? '#ffffff',
-    fontFamily: word(read('Font')),
-    fontSize: num(read('TitleFontSize')) ?? 18,
-  };
-  return (
-    <div id={id} {...nameProps(read)} style={style}>
-      <span>{title}</span>
-      {(userName || userEmail) && <span style={{ fontSize: 14 }}>{userName || userEmail}</span>}
-    </div>
-  );
-}
-
-// ─── InteractiveText (FluentV9) ──────────────────────────────────────────────────
-
-export function InteractiveTextView({ id, read, box }: ViewProps) {
-  const { client } = useRuntime();
-  const { inert } = interaction(read);
-  const text = textOf(read('Text'));
-  const underline = bool(read('FontUnderline')) ?? true;
-  const style: CSSProperties = {
-    ...box,
-    color: cssColor(read('FontColor')) ?? '#0078d4',
-    textDecoration: underline ? 'underline' : undefined,
-    cursor: inert ? 'default' : 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    whiteSpace: bool(read('Wrap')) ?? false ? 'normal' : 'nowrap',
-    overflow: 'hidden',
-  };
-  return <div id={id} {...nameProps(read)} style={style} onClick={() => !inert && client.select(id)}>{text}</div>;
-}
-
-// ─── Breadcrumb (FluentV9) ───────────────────────────────────────────────────────
-
-export function BreadcrumbView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
-  const { client } = useRuntime();
-  const items = read('Items');
-  const rowIds = rowsOf() ?? [];
-  const selectedIds = selectedOf() ?? [];
-  const { disabled, view, inert } = interaction(read);
-  const style: CSSProperties = { ...box, display: 'flex', alignItems: 'center' };
-
-  const table = Array.isArray(items) ? items : [];
-
-  const onClick = (idx: number) => {
-    if (inert) return;
-    client.pick(id, [rowIds[idx]!]);
-  };
-
-  // Le player nomme le groupe de navigation ; sans `AccessibleLabel` publié, on garde « Breadcrumb »
-  const a11y = nameProps(read);
-  return (
-    <nav id={id} aria-label={a11y['aria-label'] ?? 'Breadcrumb'} lang={a11y.lang}>
-      <Breadcrumb>
-        {rowIds.map((rid, i) => (
-          <BreadcrumbItem key={rid}>
-            {i > 0 && <BreadcrumbDivider />}
-            <BreadcrumbButton
-              onClick={() => onClick(i)}
-              disabled={disabled || (selectedIds.length > 0 && selectedIds.includes(rid))}
-              aria-disabled={view || undefined}
-            >
-              {itemText(table[i])}
-            </BreadcrumbButton>
-          </BreadcrumbItem>
-        ))}
-      </Breadcrumb>
-    </nav>
-  );
-}
-
-// ─── Toolbar (FluentV9) ──────────────────────────────────────────────────────────
-
-export function ToolbarView({ id, read, box, children }: ViewProps) {
-  const style: CSSProperties = { ...box, display: 'flex' };
-  return <div id={id} role="toolbar" {...nameProps(read)} style={style}>{children}</div>;
-}
-
-// ─── SpinButton (FluentV9) ───────────────────────────────────────────────────────
-
-export function SpinButtonView({ id, cell, read, box }: ViewProps) {
-  const { client } = useRuntime();
-  const key = cell('Value');
-  const value = num(read('Value')) ?? 0;
-  const min = num(read('Min')) ?? 0;
-  const max = num(read('Max')) ?? 100;
-  const step = num(read('Step')) ?? 1;
-  const { disabled, view, inert } = interaction(read);
-  const style: CSSProperties = { ...box, ...modernFieldCursor(read) };
-
-  const onChange = (_: unknown, data: { value?: number | null }) => {
-    if (inert || data.value == null) return;
-    client.input(key, data.value);
-    client.change(id);
-  };
-
-  return (
-    <SpinButton
-      id={id}
-      {...nameProps(read)}
-      value={value}
-      min={min}
-      max={max}
-      step={step}
-      disabled={disabled}
-      aria-disabled={view || undefined}
-      style={style}
-      onChange={onChange}
-    />
   );
 }
 

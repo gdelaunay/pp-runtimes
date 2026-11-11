@@ -28,7 +28,7 @@ export interface Interaction {
  * `readOnly`) avec les mêmes curseurs qu'en `Edit` ([support](../../docs/support.md#contrôles-rendus)).
  *
  * Les classiques ne passent pas par là : leur bouton sort de la tabulation dans les deux modes (son
- * `disabled` natif suffit, relevé), et leur champ est en `readOnly` en `View` — voir `controls.tsx`.
+ * `disabled` natif suffit, relevé), et leur champ est en `readOnly` en `View` — voir `views/classic.tsx`.
  */
 export function interaction(read: Read): Interaction {
   const mode = displayMode(read);

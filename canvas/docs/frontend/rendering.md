@@ -7,9 +7,11 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 | Fichier | Rôle |
 |---|---|
 | `src/render.tsx` | `REGISTRY`, `CurrentScreen`, `ControlNode`, emprise des contrôles non rendus |
-| `src/controls.tsx` | vues classiques : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView`, `ImageView` |
-| `src/modern.tsx` | vues modernes (Fluent v9) : `ModernButtonView`, `ModernTextInputView`, `ModernCheckboxView`, `ModernToggleView`, `ModernDropdownView`, `ModernComboboxView`, `ModernRadioView`, `ModernSliderView`, `ModernTextView`, `ModernSpinnerView`, `ModernProgressBarView`, `ModernBadgeView`, `ModernRatingView`, `ModernTabListView`, `ModernIconView`, `ModernNumberInputView`, `ModernDatePickerView`, `ModernCardView`, `ModernLinkView`, `ModernInformationButtonView`, `ModernAvatarView` (et `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` pour la famille FluentV9) |
-| `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, curseurs modernes |
+| `src/views/view.ts` | le contrat des vues : `ViewProps` (cible, nom, boîte, enfants, et les accesseurs bornés à la cible), `textOf`, `itemText` (libellé d'une ligne de liste) |
+| `src/views/classic.tsx` | famille `Classic` du catalogue, sans Fluent : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView`, `ImageView` |
+| `src/views/modern.tsx` | famille `React`, les contrôles `Modern*` mappés sur Fluent v9 : bouton, text, checkbox, toggle, dropdown, combobox, radio, slider, text, spinner, progressbar, badge, rating, tablist, icon, number, date, card, link, information-button, avatar |
+| `src/views/fluent-v9.tsx` | famille `FluentV9` : `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` (`Switch` se rend par `ModernToggleView`) |
+| `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, `ALIGN`, `iconSize`, curseurs classiques et modernes |
 | `src/a11y.ts` | focus, noms accessibles et `DisplayMode` d'après les propriétés publiées : `tabIndex`, `nameProps` (`aria-label`, `lang`), `interaction` (`disabled` / `aria-disabled` / `readOnly` / `inert` des modernes), `focusRing` (variables de l'anneau), `classicFocus` (classe) |
 | `src/icons.ts` | `CLASSIC_ICONS` : valeur de `Classic/Icon` → icône Fluent |
 | `src/field.ts` | `useField` : la valeur locale d'une saisie (brouillon, règle de l'`ack`, abandon au nouvel écran) — le seul état du front qui n'appartient pas au moteur |
@@ -35,7 +37,7 @@ Une vue reçoit `ViewProps` : `id` (la cible), `name`, `box` (position), `childr
 - `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
 - Listes (`ModernDropdown`, `ModernCombobox`, `ModernRadio`, `ModernTabList`, `Breadcrumb`) : les lignes viennent de `rowsOf()`, le choix de `selectedOf()`, les libellés de la table `Items` que le protocole publie pour ces seuls contrôles-là. Hypothèse : **`Items` et `rows` sont alignés par position** (le protocole le garantit : `rows` porte les identités dans l'ordre de `Items`, toutes les lignes d'une liste étant chargées). Coût à connaître : la ligne d'une identité se cherche par `indexOf`, donc deux boucles imbriquées si la liste est longue — à corriger (une map identité → index par rendu) quand les listes seront rendues avec leurs lignes, pas contrôle par contrôle.
 - `DisplayMode` : deux règles, toutes deux relevées au player.
-  - Classiques (`controls.tsx`) : le bouton sort de la tabulation en `View` comme en `Disabled` (son `disabled` natif) ; le champ est `disabled` seulement en `Disabled` et `readOnly` en `View`.
+  - Classiques (`views/classic.tsx`) : le bouton sort de la tabulation en `View` comme en `Disabled` (son `disabled` natif) ; le champ est `disabled` seulement en `Disabled` et `readOnly` en `View`.
   - Modernes : `interaction(read)` (`a11y.ts`) — `Disabled` → `disabled` (hors tabulation), `View` → `aria-disabled`, ou `readOnly` pour un champ de saisie ; le contrôle reste donc atteignable en `View` et ses curseurs ne changent pas. Les gestionnaires testent `inert` (mode autre qu'`Edit`) : rien ne part au moteur.
 
 ## Focus et noms accessibles
@@ -62,8 +64,10 @@ Le front ne connaît ni le catalogue ni les contrôles ici : il lit des valeurs 
 
 ## Étendre
 
-- **Contrôle classique** : une vue dans `controls.tsx` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
-- **Contrôle moderne** : une vue dans `modern.tsx`, un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
+Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `React`, `FluentV9`. Une famille devient un dossier quand elle passe ~700 lignes ou quand un groupe de ses contrôles partage du code au-delà du simple helper commun — le premier cas est `classic/`, avec les galeries, formulaires et tables que le [ROADMAP](../../ROADMAP.md#frontend-à-rendre) porte (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). La famille `React` est la seule déjà proche de la borne.
+
+- **Contrôle classique** : une vue dans `views/classic.tsx` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
+- **Contrôle moderne** : une vue dans `views/modern.tsx` (famille `React`) ou `views/fluent-v9.tsx` (famille `FluentV9`), un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
 - **Contrôle conteneur** : la vue rend `children` dans sa boîte.
 - **Saisie** : `useField` (`field.ts`) ; le rythme se passe à chaque frappe (`type(next, delay)`), la conversion texte → valeur dans `toValue` si elle diffère du texte.
 - **Icône** : une entrée dans `CLASSIC_ICONS`.
