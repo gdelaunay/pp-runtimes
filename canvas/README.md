@@ -20,13 +20,13 @@ Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou v�
 
 `MonApp` est le chemin (depuis `canvas/`, ou absolu) d'une app : dossier **dépaqueté** (`Src/*.pa.yaml`, produit par `pac unpack`), `.msapp` exporté de Studio lu tel quel, dossier d'export classique ou son `.zip` ([format](#lapp)).
 
-Faire tourner une app dans un navigateur (prérequis : SDK .NET 10 ; Node.js pour le front, que le moteur construit lui-même au besoin) :
+Faire tourner une app dans un navigateur (prérequis : SDK .NET 10 ; Node.js seulement pour travailler sur le front) :
 
 ```
 dotnet run --project engine/src -- dev              # ou : dev MonApp, pour l'ouvrir directement
 ```
 
-Le moteur sert sa page sur `http://localhost:5180` : sans app sur la ligne de commande, elle propose d'en ouvrir une — chemin collé, explorateur de dossiers, ou app déjà ouverte. Avec `dev MonApp`, l'app est ouverte au démarrage et la page l'affiche directement. Le front (`dist/`) se construit et s'embarque au premier `dotnet build` qui en a besoin (reprise à chaud de `frontend/react/src`, rien à lancer à la main) ; sans Node.js, `dev` démarre avec ce qu'il trouve et dit quoi construire.
+Le moteur sert sa page sur `http://localhost:5180` : sans app sur la ligne de commande, elle propose d'en ouvrir une — chemin collé, explorateur de dossiers, ou app déjà ouverte. Avec `dev MonApp`, l'app est ouverte au démarrage et la page l'affiche directement. Le front (`dist/`) est embarqué s'il existe au build (`npm run build` dans `frontend/react`) ; le moteur ne le construit jamais et se build sans Node.js. Sans front embarqué, `dev` démarre quand même et dit quoi construire. Pour travailler sur le front à chaud : `node dev.mjs` (moteur + Vite).
 
 Jouer ses tests Test Studio :
 
@@ -83,10 +83,11 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
 | `… -- dev [<app>] [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son HTTP et son WebSocket. Sans `<app>`, la page s'ouvre vide et « Changer d'app » pose le panneau d'exploration (`GET /fs` : dossiers et `.msapp`) pour ouvrir une app par son chemin (`POST /app`) ou la recharger (`POST /app/<id>/reload`), et glisser un `.msapp` ou un `.zip` d'export sur la page l'ouvre aussi (`POST /app/upload`, cache par empreinte) ; avec `<app>`, elle est ouverte au démarrage. Une UI par WebSocket (`/ws/<id>`), les médias de l'app sur `GET /media/<id>/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`, pour toute app ouverte) |
-| `dotnet build engine/src` | construit et embarque le front (`BuildFrontend`, refait quand `frontend/react/src` change) ; un `npm run build` en échec fait échouer ce build plutôt que d'embarquer le `dist` d'avant ; `-p:SkipFrontendBuild=true` pour s'en affranchir (le dit `dev` au démarrage), `cd frontend/react && npm install && npm run build` pour le faire à la main |
+| `node dev.mjs [<app>]` | helper de dev : le moteur (`dev`) et le front à chaud (Vite, 5173, proxy vers 5180), arrêtés ensemble ; prérequis : Node.js |
+| `node publish.mjs [--no-front]` | release : construit le front puis publie le binaire autonome qui l'embarque, toujours à jour ; `--no-front` : publie sans front (pas de npm) ; les autres arguments passent à `dotnet publish` (`-r <rid>`…) |
 | `cd frontend/react && npm run dev` | développement du front seul : serveur Vite sur `http://localhost:5173`, rechargement à chaud, proxy `/ws` vers le runtime de dev (`VITE_WS_URL` pour une autre URL) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
-| `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK : single file, self-contained, compressé, symboles embarqués (~52 Mo sur win-x64), dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>`. Trimming désactivé : la réflexion de Power Fx, YamlDotNet et Publicizer l'interdit (le rouvrir, ciblé, reste à tenter) |
+| `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK : single file, self-contained, compressé, symboles embarqués (~52 Mo sur win-x64), dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>`. Embarque le `dist` existant (`-p:IncludeFrontend=false` pour l'exclure) ; `node publish.mjs` le garantit à jour. Trimming désactivé : la réflexion de Power Fx, YamlDotNet et Publicizer l'interdit (le rouvrir, ciblé, reste à tenter) |
 | `npm test` (dans `frontend/react`) | tests du front ([détail](docs/frontend/testing.md)) |
 
 ## Architecture
@@ -111,7 +112,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 |---|---|
 | `engine/` | moteur C# (.NET 10) et CLI `pp-canvas` : `Model`, `Loading`, `Typing`, `Execution`, `Data`, `Testing` |
 | `reference/` | catalogue des contrôles (types et défauts des propriétés), extrait de Studio par pp-toolkit, embarqué dans le moteur ([origine](docs/engine/reference.md)) |
-| `frontend/` | front React (Vite, Fluent UI v9), branché sur le runtime de dev ([protocole](docs/protocol.md)) |
+| `frontend/` | front React (Vite, Fluent UI v9), construit à part, branché sur le runtime de dev ([protocole](docs/protocol.md)) |
 | `docs/` | documentation |
 
 Principes : valeurs des propriétés gardées en cache avec leurs dépendances, invalidées par les écritures (dépendances suivies par le runtime, pas par `RecalcEngine`), envoyées à l'UI qui écoute, types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/engine.md](docs/engine.md).

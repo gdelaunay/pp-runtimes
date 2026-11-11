@@ -19,10 +19,6 @@ static class WebAssets
     // autres chemins de dist (assets/…, éventuels sous-dossiers) : par chemin relatif normalisé, en ordre strict
     static readonly Dictionary<string, Asset> Assets = new(StringComparer.Ordinal);
 
-    // Ce que le build du moteur a consigné sur le front (le statut de la passe) : hors de « web/ », donc jamais servi.
-    // null pour un moteur construit avant cette trace, ou sans passe de front.
-    public static string? BuildMeta { get; private set; }
-
     static WebAssets()
     {
         var asm = typeof(WebAssets).Assembly;
@@ -37,19 +33,6 @@ static class WebAssets
             var asset = new Asset(bytes, ContentTypeOf(path));
             if (path == "index.html") Index = asset;
             else Assets[path] = asset;
-        }
-        BuildMeta = ReadText("frontend-build.json");
-    }
-
-    // ressource embarquée hors « web/ » lue comme texte (null si absente)
-    static string? ReadText(string name)
-    {
-        var stream = typeof(WebAssets).Assembly.GetManifestResourceStream(name);
-        if (stream is null) return null;
-        using (stream)
-        {
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
         }
     }
 

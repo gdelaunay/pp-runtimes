@@ -2,7 +2,7 @@
 
 Projette l'état d'une app servie par le runtime de dev, et renvoie les événements de l'utilisateur. Vite + React 19 + TypeScript, `frontend/react/` ; les chemins ci-dessous en partent. Ce qui est rendu : [support](support.md#rendu). [Retour](README.md)
 
-Deux voies, une origine pour le front : `dist/` est produit par `npm run build` — que le build du moteur déclenche lui-même quand les sources du front ont changé ([hosting](engine/hosting.md#front-servi)) — puis embarqué dans le moteur et servi par `pp-canvas dev` ; en développement, `npm run dev` (Vite) tient la page à chaud. Origine unique et routes proxées vers le moteur : [protocole](protocol.md#une-origine).
+Deux voies, une origine pour le front : `dist/` est produit par `npm run build`, puis embarqué dans le moteur s'il existe au build ([hosting](engine/hosting.md#front-servi)) et servi par `pp-canvas dev` ; en développement, `npm run dev` (Vite) tient la page à chaud — `node dev.mjs` (racine de `canvas/`) lance moteur et Vite ensemble. Origine unique et routes proxées vers le moteur : [protocole](protocol.md#une-origine).
 
 Dépendances : `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-icons` ; tests : `vitest`, `jsdom`.
 
