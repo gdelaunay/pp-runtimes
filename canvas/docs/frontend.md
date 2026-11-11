@@ -2,7 +2,7 @@
 
 Projette l'état d'une app servie par le runtime de dev, et renvoie les événements de l'utilisateur. Vite + React 19 + TypeScript, `frontend/react/` ; les chemins ci-dessous en partent. Ce qui est rendu : [support](support.md#rendu). [Retour](README.md)
 
-Deux voies, une origine pour le front : `dist/` est produit par `npm run build` — que le build du moteur déclenche lui-même quand les sources du front ont changé ([hosting](engine/hosting.md#front-servi)) — puis embarqué dans le moteur et servi par `pp-canvas dev` à la même origine que son HTTP (`/app`, `/fs`, `/media`) et son WebSocket ; `npm run dev` (Vite, 5173) tient la page en développement à chaud et proxie ces mêmes chemins vers le moteur.
+Deux voies, une origine pour le front : `dist/` est produit par `npm run build` — que le build du moteur déclenche lui-même quand les sources du front ont changé ([hosting](engine/hosting.md#front-servi)) — puis embarqué dans le moteur et servi par `pp-canvas dev` ; en développement, `npm run dev` (Vite) tient la page à chaud. Origine unique et routes proxées vers le moteur : [protocole](protocol.md#une-origine).
 
 Dépendances : `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-icons` ; tests : `vitest`, `jsdom`.
 
@@ -16,7 +16,7 @@ WebSocket /ws/<id> ─▶ Client.onmessage ─▶ Store.apply(lot)
 vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change / resize ──▶ WebSocket
 ```
 
-L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) : sans app, la vue app s'affiche vide ; « Changer d'app » pose le panneau d'exploration des dossiers sur la scène, sans la quitter.
+L'app à brancher se choisit avant, par HTTP ([hôte](frontend/state.md#hôte-choisir-une-app)) : sans app, la vue app s'affiche vide ; « Changer d'app » pose le panneau d'exploration des dossiers sur la scène, sans la quitter.
 
 ## Modules
 
@@ -25,7 +25,7 @@ L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) :
 | Hôte (choisir une app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Rendu des contrôles | `render.tsx`, `views/view.ts`, `views/classic.tsx`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
-| Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `errorbar.tsx`, `theme.ts` | [layout](frontend/layout.md) |
+| Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
 Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la seule ouverte, sinon vue app vide), puis crée un `Store` et un `Client` branchés sur `/ws/<id>` et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome). `VITE_WS_URL` surcharge explicitement la base du WebSocket.
@@ -40,7 +40,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 
 ## Conventions
 
-- Le moteur est la seule source de l'état : pas d'affichage anticipé, pas d'évaluation, pas de catalogue ; seule exception, la valeur locale d'un champ pendant la frappe ([field](frontend/rendering.md#vues)). Le choix de l'app est hors de là : c'est l'hôte qui le traite (`api.ts`), pas le protocole.
+- Le front ne réévalue rien et n'anticipe rien : l'état vient du moteur seul (contrat : [protocole](protocol.md#ce-que-lui-doit-faire)). Seule exception, la valeur locale d'un champ pendant la frappe ([field](frontend/rendering.md#vues)). Le choix de l'app est hors de là : c'est l'hôte qui le traite (`api.ts`), pas le protocole.
 - Rien n'est singleton : store et client viennent du `RuntimeProvider`.
 - Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` (valeurs d'un contrôle), jamais en s'abonnant à tout ; `useTarget` ne donne accès qu'à sa cible ([state](frontend/state.md#hooks-et-règles-de-lecture)).
 - Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.

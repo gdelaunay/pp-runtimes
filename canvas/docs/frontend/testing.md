@@ -24,8 +24,7 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 
 ## Lancer
 
-- `npm test` : tout, `live.test.tsx` sauté sans `PP_DEV_WS`.
-- Pas d'intégration continue dans ce dépôt : ce qui se compare au réel (`live.test.tsx` ici, les tests `Live` du moteur) reste des commandes à lancer à la main — la dérive de contrat ne se voit que quand quelqu'un y pense.
+- `npm test` : tout, `live.test.tsx` sauté sans `PP_DEV_WS`. Rien ne déclenche les suites en continu avant la release ([ROADMAP](../../ROADMAP.md#distribution)).
 - `npm run test:live`, runtime de dev lancé sur `engine/tests/fixtures/apps/Runtime` :
 
   ```
@@ -42,7 +41,7 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 - Chaque montage est démonté après son test (`afterEach`) : les ids d'un test ne traînent pas dans le `document` du suivant.
 - Ce que jsdom n'a pas est prêté : `ResizeObserver` faux pour exercer la poignée ; le `WebSocket` natif ne marche pas sous jsdom (socket factice injecté par la fabrique du `Client`).
 - Saisie dans jsdom : setter `value` du prototype, puis un événement `input` (React suit `value` lui-même) ; sortie de champ par un `focusout` qui remonte (c'est ce que React écoute pour `onBlur`).
-- Deux pièges de montage vus à l'usage : les effets ne se flushent qu'après le premier rendu — attendre que les `ResizeObserver` prêtés existent avant de les déclencher ; et deux `setState` synchrones dans le même tour se recouvrent (le second garde la valeur du rendu courant) — un geste après l'autre se teste par deux clics séparés d'une attente.
+- Deux pièges de montage : les effets ne se flushent qu'après le premier rendu — attendre que les `ResizeObserver` prêtés existent avant de les déclencher ; et deux `setState` synchrones dans le même tour se recouvrent (le second garde la valeur du rendu courant) — un geste après l'autre se teste par deux clics séparés d'une attente.
 - Ce qui est figé dans `testdata.ts` (éléments, valeurs, layout) doit rester ce que publie le runtime : le garde-fou de `live.test.tsx` le compare ; un cas qui a besoin d'un état que la fixture ne publie pas (`DisplayMode` `Disabled`) le pose lui-même.
 
 ## Étendre
