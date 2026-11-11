@@ -1,0 +1,42 @@
+// Cohérence d'écriture entre le front et le catalogue des contrôles (`reference/controls.json`, extrait de Studio
+// par pp-toolkit). Le front ne lit pas le catalogue à l'exécution — c'est un principe : il ne projette que ce que
+// publie le moteur. Mais une clé de `REGISTRY` qui n'est pas un type du catalogue est un typo, et son effet est
+// silencieux : le contrôle part en emprise pointillée, comme un type non rendu.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { REGISTRY } from './render';
+
+// Le moteur synthétise l'écran courant sous ce nom ; le catalogue décrit les contrôles, pas l'écran.
+const HORS_CATALOGUE = ['Screen'];
+
+const catalog = JSON.parse(
+  readFileSync(new URL('../../../reference/controls.json', import.meta.url), 'utf-8'),
+) as Record<string, { family?: string }>;
+
+describe('REGISTRY face au catalogue', () => {
+  it('le catalogue est bien lu', () => expect(Object.keys(catalog).length).toBeGreaterThan(50));
+
+  it('chaque clé est un type du catalogue', () => {
+    for (const type of Object.keys(REGISTRY)) {
+      if (HORS_CATALOGUE.includes(type)) continue;
+      expect(catalog[type], type).toBeTruthy();
+    }
+  });
+
+  it('une vue par clé, pas de trou', () => {
+    for (const [type, view] of Object.entries(REGISTRY)) expect(typeof view, type).toBe('function');
+  });
+
+  // La famille dit dans quel fichier la vue a sa place (rendering.md) : une vue rangée dans la mauvaise
+  // famille se voit ici plutôt qu'à la prochaine relecture. `Switch` (FluentV9) est l'alias assumé de la vue
+  // de `ModernToggle` (mêmes propriétés publiées), d'où l'exception.
+  it('une vue reste dans le fichier de sa famille', () => {
+    for (const [type, view] of Object.entries(REGISTRY)) {
+      const family = catalog[type]?.family;
+      if (!family || HORS_CATALOGUE.includes(type)) continue;
+      if (family === 'React') expect(view.name, type).toMatch(/^Modern/);
+      if (family === 'FluentV9' && type !== 'Switch') expect(view.name, type).not.toMatch(/^Modern/);
+      if (family === 'Classic') expect(['ScreenView', 'LabelView', 'ButtonView', 'TextView', 'RectangleView', 'IconView', 'ImageView'], `${type} → ${view.name}`).toContain(view.name);
+    }
+  });
+});

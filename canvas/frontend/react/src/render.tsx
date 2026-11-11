@@ -30,8 +30,11 @@ import type { ScreenElement } from './protocol';
 import { useStatus, useTarget } from './runtime';
 import { bool, num } from './style';
 
-/** Type de contrôle du catalogue → composant. Les contrôles modernes iront chercher un composant Fluent. */
-const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
+/**
+ * Type de contrôle du catalogue → composant. Exporté pour le test qui vérifie que chaque clé est bien un
+ * type du catalogue : le front ne lit pas le catalogue à l'exécution, mais ses noms à la écriture.
+ */
+export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
   // famille Classic du catalogue (une vue sans Fluent : les propriétés résolues par le moteur en CSS)
   Screen: ScreenView,
   Label: LabelView,
