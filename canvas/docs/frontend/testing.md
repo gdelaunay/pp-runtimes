@@ -34,7 +34,7 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
   ```
 
 - `npm run typecheck` : typage seul (`tsc --noEmit`, `strict` et `noUncheckedIndexedAccess` ; le script `build` l'inclus déjà).
-- Pas de linter : ni ESLint ni équivalent dans le projet. Ce qui attrape les écarts d'écriture, c'est le typage strict, les suites ci-dessus et `catalog.test.ts` ; les conventions de nommage et de structure tiennent par la doc ([frontend](../frontend.md#conventions)) plutôt que par un outil.
+- Pas de linter de règles dans le dépôt (ni ESLint ni équivalent) : le signalement des écarts d'écriture vient du serveur de langage TypeScript de l'éditeur — mêmes diagnostics que `tsc`, donc rien à configurer ni à installer, mais rien non plus qui voyage avec le dépôt pour un contributeur sans cet éditeur. Ce qui tient la structure : le typage strict, les suites ci-dessus et `catalog.test.ts` ; les conventions de nommage et de rangagement tiennent par la doc ([frontend](../frontend.md#conventions)).
 
 ## Méthode
 
