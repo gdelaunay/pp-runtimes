@@ -1,4 +1,4 @@
-// Dev : le moteur (dotnet run … dev, port 5180) et le front à chaud (Vite, port 5173, proxy vers le moteur).
+// Dev : le moteur (dotnet watch … dev, port 5180, hot reload) et le front à chaud (Vite, port 5173, proxy vers le moteur).
 // Les deux s'arrêtent ensemble (Ctrl+C, ou la mort de l'un). Usage : node dev.mjs [app] [options de dev]
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -38,6 +38,6 @@ function stop(code) {
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
-run('moteur', 'dotnet', ['run', '--project', 'engine/src', '--', 'dev', ...process.argv.slice(2)], root);
+run('moteur', 'dotnet', ['watch', '--project', 'engine/src', 'run', '--', 'dev', ...process.argv.slice(2)], root);
 run('front', 'npm', ['run', 'dev'], path.join(root, 'frontend/react'));
 console.log('front à chaud : http://localhost:5173 (moteur : http://localhost:5180)');
