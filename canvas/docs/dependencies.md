@@ -126,7 +126,7 @@ Tous optionnels, atteints seulement en **mode direct** (`--env <url>`). Aucun SD
 **Le moteur ne dépend pas du front.** Le lien est un protocole JSON sur WebSocket, documenté comme contrat pour tout consommateur ([protocole](protocol.md)) — un second front (htmx + Web Components Fluent) est prévu au [ROADMAP](../ROADMAP.md#plus-tard) sans changement du moteur.
 
 - **À l'exécution** (`dev` seulement) : les messages du [protocole](protocol.md). Le front ne calcule rien, n'a pas de catalogue, n'anticipe aucun état.
-- **Au build** : `frontend/react/dist` est compilé par Vite puis embarqué sous `web/…` par la target MSBuild `BuildFrontend` (déclenchée quand `frontend/react/src` change). Commodité de distribution, pas dépendance d'exécution.
+- **Au build** : `frontend/react/dist` est compilé par Vite puis embarqué sous `web/…` par la target MSBuild `BuildFrontend` (déclenchée quand `frontend/react/src` change). Commodité de distribution, pas dépendance d'exécution ; le build refuse d'embarquer un `dist` qui n'est pas à jour des sources ([hosting](engine/hosting.md#front-servi)).
 - **En dev du front** : Vite (port 5173) sert la page et proxie `/ws`, `/app`, `/fs`, `/media` vers le moteur (port 5180) — deux voies, une seule origine pour le front.
 
 Les dépendances propres au front (React 19, Fluent UI v9, Vite, Vitest) sont décrites dans [frontend](frontend.md).
@@ -136,7 +136,7 @@ Les dépendances propres au front (React 19, Fluent UI v9, Vite, Vitest) sont d�
 | Outil | Requis pour | Contournable ? |
 |---|---|---|
 | SDK .NET 10 | compiler, `dotnet run`, `dotnet test` | non, sauf avec le binaire publié |
-| Node.js + npm | construire le front (`BuildFrontend`) | oui : `-p:SkipFrontendBuild=true`. Sans `dist` et sans Node.js, `dev` démarre avec ce qu'il trouve et dit quoi construire |
+| Node.js + npm | construire le front (`BuildFrontend`) | oui : `-p:SkipFrontendBuild=true`. `npm run build` échoué avec Node présent fait échouer `dotnet build` (sinon le `dist` de la passe précédente serait servi sans un mot) ; Node absent ou passe sautée se redisent au démarrage de `dev` ([hosting](engine/hosting.md#front-servi)) |
 | `npm install` / `npm run build` | front | lancés par MSBuild, ou à la main dans `frontend/react` |
 
 **Publication** (`dotnet publish engine/src -c Release`) : binaire autonome single file, self-contained, compressé, symboles embarqués, ~52 Mo sur win-x64. RID de la machine par défaut, `-r <rid>` pour une autre cible.

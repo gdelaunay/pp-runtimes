@@ -52,7 +52,32 @@ static class DevServer
         foreach (var entry in registry.Entries) Console.WriteLine($"  app : {entry.Path}");
         if (registry.Entries.Count == 0) Console.WriteLine("  aucune app : la page propose d'en ouvrir une");
         if (!WebAssets.HasFront) Console.WriteLine("  front non embarqué : lancer « npm install && npm run build » dans frontend/react");
+        else if (FrontendNote(WebAssets.BuildMeta) is { } note) Console.WriteLine($"  {note}");
         await web.RunAsync();
+    }
+
+    // Ce que le build du moteur sait du front embarqué, en une ligne pour le démarrage : muet quand le front vient de
+    // cette passe (« built ») ou que ses sources sont inchangées (« up-to-date »). Sinon, quoi manquer et la commande
+    // qui y pourvoit : sans cette trace, un front sauté (-p:SkipFrontendBuild) ou non reconstruit (Node absent) ne se
+    // voirait qu'à une UI qui ne change pas.
+    internal static string? FrontendNote(string? meta)
+    {
+        if (string.IsNullOrWhiteSpace(meta)) return null; // moteur construit avant cette trace : rien à dire de sûr
+        string? status = null;
+        try
+        {
+            using var doc = JsonDocument.Parse(meta);
+            status = doc.RootElement.TryGetProperty("status", out var s) ? s.GetString() : null;
+        }
+        catch (JsonException) { return null; }
+
+        return status switch
+        {
+            "built" or "up-to-date" => null,
+            "skipped" => "front embarqué : construction sautée (-p:SkipFrontendBuild), l'UI servie peut être plus ancienne que ses sources",
+            "no-node" => "front embarqué : Node.js absent au build, le front n'a pas été reconstruit — « npm install && npm run build » dans frontend/react",
+            _ => null,
+        };
     }
 
     // Origine admise : la page servie ici, ou le Vite du front en développement (5173). Pas d'Origin : ce n'est pas un

@@ -54,25 +54,73 @@
 
   <!-- Front du runtime de dev : « dist » est embarqué sous web/ et servi à la même origine. Sa construction (npm) est
        confiée à MSBuild : « dotnet run … dev » n'a plus besoin qu'on lance npm à la main. Sources du front : tout ce qui
-       change un rendu (SkipFrontendBuild=true pour s'en affranchir, par exemple hors développement). -->
+       change un rendu (SkipFrontendBuild=true pour s'en affranchir, par exemple hors développement).
+       Un front qui ne se construit pas fait echouer le build : sans ca, « dev » sert en silence le dist de la passe
+       precedente et le seul symptome est une UI qui ne change pas. Les deux replis assumés (Node absent,
+       SkipFrontendBuild) sont consignés par WriteFrontendMeta et redis au démarrage. -->
   <PropertyGroup>
     <!-- chemins résolus depuis le projet, pas depuis l'endroit où l'on lance dotnet -->
     <FrontendDir>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '../../frontend/react'))</FrontendDir>
     <FrontendIndex>$(FrontendDir)/dist/index.html</FrontendIndex>
+    <FrontendMeta>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', 'obj', 'frontend-build.json'))</FrontendMeta>
   </PropertyGroup>
   <ItemGroup>
     <FrontendSources Include="../../frontend/react/src/**/*" />
     <FrontendSources Include="../../frontend/react/index.html;../../frontend/react/vite.config.*;../../frontend/react/package.json;../../frontend/react/tsconfig*.json" />
   </ItemGroup>
-  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild" Inputs="@(FrontendSources)"
-          Outputs="$(FrontendIndex)" Condition="'$(SkipFrontendBuild)' != 'true'">
-    <!-- « npm » sans guillemets ni extension : guicheté, cmd en fait un chemin relatif au répertoire de travail et
-         %~dp0 de npm.cmd perd la trace de l'installation de Node. -->
-    <Exec Command="npm install --no-audit --no-fund" WorkingDirectory="$(FrontendDir)"
-          Condition="!Exists('$(FrontendDir)/node_modules')" ContinueOnError="WarnAndContinue" />
-    <!-- Vite vide lui-même « dist » (emptyOutDir) : rien à nettoyer ici, un échec de npm laisse le build précédent. -->
-    <Message Importance="high" Text="front du runtime de dev : npm run build" />
-    <Exec Command="npm run build" WorkingDirectory="$(FrontendDir)" ContinueOnError="WarnAndContinue" />
+  <!-- Node est-il là ? Réponse prise une fois, avant la construction du front comme avant la meta :
+       « BuildFrontend » peut être sauté par MSBuild (entrées/sorties à jour), et ne poserait alors aucune
+       propriété — un front à jour se lirait « Node absent ».
+       « node » et « npm » sans guillemets ni extension : guicheté, cmd en fait un chemin relatif au répertoire de
+       travail et %~dp0 de npm.cmd perd la trace de l'installation de Node. -->
+  <Target Name="ProbeFrontendNode" BeforeTargets="BuildFrontend;WriteFrontendMeta">
+    <Exec Command="node --version" WorkingDirectory="$(FrontendDir)" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+    </Exec>
+    <PropertyGroup>
+      <FrontendNode Condition="'$(NodeExitCode)' == '0'">true</FrontendNode>
+      <FrontendNode Condition="'$(NodeExitCode)' != '0'">false</FrontendNode>
+    </PropertyGroup>
+  </Target>
+  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild" DependsOnTargets="ProbeFrontendNode"
+          Inputs="@(FrontendSources)" Outputs="$(FrontendIndex)" Condition="'$(SkipFrontendBuild)' != 'true'">
+    <Warning Condition="'$(FrontendNode)' != 'true'" Importance="high"
+             Text="front du runtime de dev : Node.js introuvable, « dist » n'est pas reconstruit — reconstruire à la main : cd frontend/react &amp;&amp; npm install &amp;&amp; npm run build" />
+    <Exec Condition="'$(FrontendNode)' == 'true' And !Exists('$(FrontendDir)/node_modules')"
+          Command="npm install --no-audit --no-fund" WorkingDirectory="$(FrontendDir)" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="NpmInstallExitCode" />
+    </Exec>
+    <Message Condition="'$(FrontendNode)' == 'true'" Importance="high" Text="front du runtime de dev : npm run build" />
+    <Exec Condition="'$(FrontendNode)' == 'true'" Command="npm run build" WorkingDirectory="$(FrontendDir)" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="NpmBuildExitCode" />
+    </Exec>
+    <!-- Vite vide lui-même « dist » (emptyOutDir) : rien à nettoyer ici, un échec de npm laisse le build précédent —
+         c'est précisément ce que ces deux erreurs empêchent de servir sans le dire. -->
+    <Error Condition="'$(FrontendNode)' == 'true' And '$(NpmInstallExitCode)' != '' And '$(NpmInstallExitCode)' != '0'"
+           Text="front du runtime de dev : « npm install » a échoué (code $(NpmInstallExitCode)) — relancer « npm install » dans frontend/react, ou construire avec -p:SkipFrontendBuild=true" />
+    <Error Condition="'$(FrontendNode)' == 'true' And '$(NpmBuildExitCode)' != '0'"
+           Text="front du runtime de dev : « npm run build » a échoué (code $(NpmBuildExitCode)) — le front embarqué serait celui d'une passe précédente ; relancer « npm run build » dans frontend/react, ou construire avec -p:SkipFrontendBuild=true" />
+    <PropertyGroup Condition="'$(FrontendNode)' == 'true' And '$(NpmBuildExitCode)' == '0'">
+      <FrontendBuilt>true</FrontendBuilt>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Ce que le build sait du front embarqué, consigné hors de « web/ » (jamais servi) et redit au démarrage par le
+       runtime de dev : sans cette trace, un front sauté ou non reconstruit ne se verrait qu'à une UI figée. -->
+  <Target Name="WriteFrontendMeta" BeforeTargets="BeforeBuild" DependsOnTargets="ProbeFrontendNode;BuildFrontend">
+    <PropertyGroup>
+      <FrontendStatus Condition="'$(SkipFrontendBuild)' == 'true'">skipped</FrontendStatus>
+      <FrontendStatus Condition="'$(FrontendStatus)' == '' And '$(FrontendNode)' != 'true'">no-node</FrontendStatus>
+      <FrontendStatus Condition="'$(FrontendStatus)' == '' And '$(FrontendBuilt)' == 'true'">built</FrontendStatus>
+      <FrontendStatus Condition="'$(FrontendStatus)' == ''">up-to-date</FrontendStatus>
+      <FrontendMetaJson>{"status":"$(FrontendStatus)"}</FrontendMetaJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(FrontendMeta)" Lines="$(FrontendMetaJson)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(FrontendMeta)" />
+      <EmbeddedResource Include="$(FrontendMeta)" LogicalName="frontend-build.json" Condition="Exists('$(FrontendMeta)')" />
+    </ItemGroup>
   </Target>
 
 </Project>
