@@ -81,7 +81,7 @@ Horloge virtuelle en ms : le temps n'avance qu'après chaque étape de test, jus
 
 - **Défauts des propriétés** : une propriété sans formule dans `Src/*.pa.yaml` prend la valeur que Studio a écrite dans l'archive (`Controls/*.json`), sinon le `defaultValue` du gabarit utilisé par l'app (`References/Templates.json`, nom et version du contrôle, `phoneDefaultValue` sur une app téléphone), sinon celui du catalogue embarqué. Le YAML de Studio n'écrit en effet que ce qui sort du défaut du gabarit : sans les deux premières sources, une app exportée en anglais rendrait les largeurs, hauteurs, tailles de texte et libellés français d'un autre Studio (`ModernText` à 200 × 50 en taille 26 et « Texte » au lieu de 150 × 32 en taille 15 et « Text »), et les positions qui en dépendent (`Radio1.X = Combobox1.X + Combobox1.Width + 25`). Les clés localisées que l'archive ne résout pas (`##Label_DefaultValue_Text##`) restent au catalogue. Un dossier dépaqueté dont le `.msapr` ne porte pas ces entrées garde les défauts du catalogue.
 - **Médias de l'app** : les images de `References/Resources.json` du `.msapr` sont chargées (nom de la ressource, octets du fichier local, type de contenu d'après l'extension), et leurs noms sont des symboles globaux : `Image: =logo` se lie et vaut le nom, comme `SampleImage`, défaut du contrôle Image (ressource sans fichier : blank avec un hôte). Le moteur ne construit aucune URL : l'hôte sert les octets (`GET /media/<id>/<nom>` en dev) et passe une fonction d'URL au runtime (`RunContext.MediaUrl`), appliquée à la lecture d'une propriété de type `Image` à toute valeur qui nomme un média. Les noms étant déclarés en texte, un texte égal au nom d'un média (`Image: ="logo"`, une saisie qui vaut `logo`) est pris pour lui, là où Studio n'y verrait qu'une URL relative. Une URL ou une data URI passe telle quelle ; sans hôte (les tests), le nom reste le nom.
-  **Limite** (moteur) : les images dans un enregistrement (colonne image d'une table, `User().Image`) ne sont pas résolues.
+  Les images dans un enregistrement sont résolues : colonne image d'une table → record `{Full, Value}` (la Web API rend la miniature en base64 ; `Full` au format réel demande un téléchargement séparé, non fait), `User().Image` (URL). Une URL externe n'est pas téléchargée par le moteur.
 
 ## Réactivité
 
@@ -225,22 +225,22 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `Classic/Button` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `Align`, `Tooltip` ; clic → `select` | |
 | `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | |
 | `Rectangle` | fond et bordure | |
-| `Image` | `Image` (URL du média servie par l'hôte), `ImagePosition` (`Fit`/`Stretch`/`Center`/`Zoom` en `object-fit`, `Tile` en fond répété), `ImageRotation`, `FlipHorizontal`/`FlipVertical`, `Transparency` (sur l'image seule), fond, bordure, `Padding*`, `Tooltip`, focus et tabulation classiques | `OriginalWidth`/`Height`, `Displayed*`, `Offset*` et `EXIFOrientation` non rendus (le front ne mesure pas l'image) ; `CalculateOriginalDimensions` ignoré |
+| `Image` | `Image` (URL du média servie par l'hôte), `ImagePosition` (`Fit`/`Fill`/`Stretch`/`Center` en `object-fit`, `Tile` en fond répété), `ImageRotation`, `FlipHorizontal`/`FlipVertical`, `Transparency` (sur l'image seule), fond, bordure, `Padding*`, `Tooltip`, focus et tabulation classiques ; mesures calculées par le moteur : `OriginalWidth`/`Height` (activées par `CalculateOriginalDimensions`), `EXIFOrientation`, `Displayed*`/`Offset*` (`ImagePosition` + boîte de contenu) | offsets et interaction EXIF à relever ; URL externe non téléchargée (mesures blank) ; `Sizing` moderne non établie |
 | `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, réduit à la taille de la boîte moins les marges, plus petit côté, centré (confirmé au relevé ; le glyphe classique garde environ 11 % de marge propre de chaque côté, non reproduit) ; les autres s'affichent par leur nom |
 | `ModernButton` | `Text`, `Appearance` (Primary/Secondary/Outline/Subtle/Transparent), `Tooltip`, `DisplayMode` ; clic → `select` | `Icon`/`Layout` non rendus |
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
 | `ModernCheckbox` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
 | `ModernToggle` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
-| `ModernDropdown` | `Items` (table publiée), `DisplayMode` ; texte affiché dérivé d'`Items` et de la sélection ; sélection → `pick` | `ItemDisplayText` part en erreur publiée (`ThisItem` hors portée, [ROADMAP](../ROADMAP.md#à-combler)) |
-| `ModernCombobox` | `Items`, `SelectMultiple`, `InputTextPlaceholder`, `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
-| `ModernRadio` | `Items`, `Layout` (Vertical/Horizontal), `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
+| `ModernDropdown` | `Items` (table publiée), `ItemDisplayText` (par ligne, canal `texts`), `DisplayMode` ; texte affiché = `ItemDisplayText` sinon dérivé d'`Items` ; sélection → `pick` | défaut exact de `ItemDisplayText` et schéma des Items (`Value1`…) à relever |
+| `ModernCombobox` | `Items`, `ItemDisplayText`, `SelectMultiple`, `InputTextPlaceholder`, `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` ; affichage en `SelectMultiple` non établi |
+| `ModernRadio` | `Items`, `ItemDisplayText`, `Layout` (Vertical/Horizontal), `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
 | `ModernSlider` | `Value`, `Min`, `Max`, `LayoutDirection`, `DisplayMode` ; changement → `input` + `change` | |
 | `ModernText` | `Text`, `Color`, `Size`, `Align`, `Wrap` | |
 | `ModernSpinner` | `Label` | |
 | `ModernProgressBar` | `Value`, `Min`, `Max` (ratio calculé) | |
 | `ModernBadge` | `Text` | |
 | `ModernRating` | `Value`, `Max` ; changement → `input` + `change` | |
-| `ModernTabList` | `Items`, sélection → `pick` | idem `ModernDropdown` |
+| `ModernTabList` | `Items`, `ItemDisplayText`, sélection → `pick` | idem `ModernDropdown` |
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` | |
 | `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | champ effacé envoyé en `null` (`Blank`) et affiché vide, non en `0` |
 | `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | `<input type="date">` natif du navigateur, pas de composant Fluent ; `StartOfWeek` publié (enum du moteur) mais non appliqué par le champ natif |
