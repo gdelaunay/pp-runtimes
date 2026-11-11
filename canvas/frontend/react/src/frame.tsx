@@ -45,7 +45,7 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
       const size = { width: clamp(entry.contentRect.width), height: clamp(entry.contentRect.height) };
       if (size.width === seen.current.width && size.height === seen.current.height) return;
       seen.current = size;
-      setFrame(size);
+      setFrame(capRef.current(size));
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -66,6 +66,20 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
     return () => observer.disconnect();
   }, []);
 
+  // En Réactif, la taille de la sous-fenêtre est l'affaire du moteur : rapportée à chaque changement — le player suit
+  // `App.Width` en continu pendant le geste (relevé), et `ResizeObserver` ne tire déjà qu'une fois par image.
+  // Un nouveau layout (runtime relancé) part de la taille de conception : la taille est renvoyée.
+  useEffect(() => {
+    if (!responsive) return;
+    client.resize(frame.width, frame.height);
+  }, [design, responsive, frame.width, frame.height, client]);
+
+  const logical = responsive || !design ? frame : { width: design.width, height: design.height };
+  const scale = responsive || !design ? { x: 1, y: 1 } : fit(frame, design, design.maintainAspectRatio);
+  const drawn = { width: logical.width * scale.x, height: logical.height * scale.y };
+  const offset = center(frame, drawn);
+  const scaled = scale.x !== 1 || scale.y !== 1;
+
   // Ratio d'affichage : zoom visuel pur, comme une planche Figma. Inputs et poignées portent la taille VIRTUELLE
   // de l'app — celle que le moteur voit (`resize` en Réactif, breakpoints compris) ; le ratio ne la change jamais.
   // La boîte affichée = virtuel × ratio : à 50 %, une app de 1000 rend 1000 et occupe 500 px à l'écran. Les ±
@@ -77,31 +91,29 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
   const stepZoom = (up: boolean): void =>
     setZoomPct(Math.min(400, Math.max(10, (up ? Math.floor(zoomPct / 5) + 1 : Math.ceil(zoomPct / 5) - 1) * 5)));
   const view = zoomPct / 100;
+  const phys = { width: Math.round(frame.width * view), height: Math.round(frame.height * view) };
 
   // Plafond de taille virtuelle : l'empreinte physique ne dépasse jamais la scène disponible — pas de débordement,
-  // pas de scroll. La taille bornée se dérive de la taille demandée : l'état garde la taille voulue, le plafond
-  // s'applique à l'affichage, aux inputs et à l'envoi au moteur ; les poignées s'y arrêtent d'elles-mêmes (max CSS).
+  // pas de scroll, on réduit la boîte. Les poignées s'y arrêtent d'elles-mêmes (max CSS) ; inputs, presets et
+  // tailles observées passent par `cap`. `capRef` : les observateurs montés une fois voient le plafond du moment.
   const maxVirtual = avail
     ? { width: Math.max(120, Math.floor(avail.width / view)), height: Math.max(120, Math.floor(avail.height / view)) }
     : null;
   const cap = (size: Size): Size =>
     maxVirtual ? { width: Math.min(size.width, maxVirtual.width), height: Math.min(size.height, maxVirtual.height) } : size;
-  const shown = cap(frame);
-  const phys = { width: Math.round(shown.width * view), height: Math.round(shown.height * view) };
+  const capRef = useRef(cap);
+  // « latest ref » : les observateurs montés une fois lisent le plafond du moment dans leurs callbacks et
+  // effets, jamais pendant le rendu ; l'écriture au rendu est le motif voulu, la règle compiler le refuse
+  // eslint-disable-next-line react-hooks/immutability, react-hooks/refs
+  capRef.current = cap;
 
-  // En Réactif, la taille de la sous-fenêtre est l'affaire du moteur : rapportée à chaque changement — le player suit
-  // `App.Width` en continu pendant le geste (relevé), et `ResizeObserver` ne tire déjà qu'une fois par image.
-  // Un nouveau layout (runtime relancé) part de la taille de conception : la taille est renvoyée.
+  // Espace ou ratio changent : une boîte trop grande est réduite sur-le-champ
   useEffect(() => {
-    if (!responsive) return;
-    client.resize(shown.width, shown.height);
-  }, [design, responsive, shown.width, shown.height, client]);
-
-  const logical = responsive || !design ? shown : { width: design.width, height: design.height };
-  const scale = responsive || !design ? { x: 1, y: 1 } : fit(shown, design, design.maintainAspectRatio);
-  const drawn = { width: logical.width * scale.x, height: logical.height * scale.y };
-  const offset = center(shown, drawn);
-  const scaled = scale.x !== 1 || scale.y !== 1;
+    if (!maxVirtual) return;
+    setFrame((current) => (current.width > maxVirtual.width || current.height > maxVirtual.height ? capRef.current(current) : current));
+    // deps voulues : les valeurs du plafond (espace, ratio), pas l'objet `maxVirtual` recréé à chaque rendu
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avail?.width, avail?.height, view]);
 
   const presets = [
     ...(design ? [{ label: 'Conception', size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }] : []),
@@ -125,7 +137,7 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
                 icon={<Icon />}
                 aria-label={preset.label}
                 title={preset.label}
-                checked={shown.width === preset.size.width && shown.height === preset.size.height}
+                checked={frame.width === preset.size.width && frame.height === preset.size.height}
                 onClick={() => setFrame(cap(preset.size))}
               />
             );
@@ -135,11 +147,11 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
         <div className="sizes">
           <span className="pair">
             <Label size="small">Largeur</Label>
-            <Input size="small" type="number" min={120} value={String(shown.width)} style={{ width: 60 }} onChange={(_, data) => setFrame(cap({ ...frame, width: clamp(Number(data.value)) }))} />
+            <Input size="small" type="number" min={120} value={String(frame.width)} style={{ width: 60 }} onChange={(_, data) => setFrame(cap({ ...frame, width: clamp(Number(data.value)) }))} />
           </span>
           <span className="pair">
             <Label size="small">Hauteur</Label>
-            <Input size="small" type="number" min={120} value={String(shown.height)} style={{ width: 60 }} onChange={(_, data) => setFrame(cap({ ...frame, height: clamp(Number(data.value)) }))} />
+            <Input size="small" type="number" min={120} value={String(frame.height)} style={{ width: 60 }} onChange={(_, data) => setFrame(cap({ ...frame, height: clamp(Number(data.value)) }))} />
           </span>
         </div>
         <Divider />
@@ -186,8 +198,8 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
           ref={box}
           className="box"
           style={{
-            width: shown.width,
-            height: shown.height,
+            width: frame.width,
+            height: frame.height,
             maxWidth: maxVirtual?.width,
             maxHeight: maxVirtual?.height,
             transform: view !== 1 ? `scale(${view})` : undefined,

@@ -7,17 +7,18 @@ import { useState } from 'react';
 
 /** `singleLine` : une ligne avec ellipse, le texte complet au survol (le bandeau de l'app est étroit). */
 export function ErrorBar({ message, singleLine = false }: { message: string; singleLine?: boolean }) {
-  // Dismissible ; il revient quand le message change : l'état garde le message effacé, pas un booléen à remettre
-  // (la notice de l'hôte, effacée d'elle-même après 8 s, repart d'ailleurs un montage neuf à chaque erreur)
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  if (dismissed === message) return null;
+  // Dismissible ; il revient quand le message change : l'appelant remonte le bandeau par une clé sur le
+  // message (App.tsx) — un message identique qui revient après un autre repart visible lui aussi
+  // (la notice de l'hôte, effacée d'elle-même après 8 s, repart d'ailleurs d'un montage neuf à chaque erreur)
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
   return (
     <MessageBar intent="error" icon={<ErrorCircle20Filled />}>
       <MessageBarBody className={singleLine ? 'error' : undefined} title={message}>
         {message}
       </MessageBarBody>
       <MessageBarActions>
-        <Button size="small" appearance="transparent" icon={<Dismiss20Regular />} aria-label="Fermer le message" onClick={() => setDismissed(message)} />
+        <Button size="small" appearance="transparent" icon={<Dismiss20Regular />} aria-label="Fermer le message" onClick={() => setHidden(true)} />
       </MessageBarActions>
     </MessageBar>
   );

@@ -108,8 +108,9 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
             <Button appearance="subtle" icon={<ThemeIcon />} aria-label={THEME_LABEL[mode]} title={THEME_LABEL[mode]} onClick={cycle} />
           </div>
         </div>
-        {host?.notice && <ErrorBar message={host.notice} singleLine />}
-        {error && <ErrorBar message={error} singleLine />}
+        {/* Clé sur le message : chaque message repart d'un bandeau neuf, visible même si le même texte revient */}
+        {host?.notice && <ErrorBar key={host.notice} message={host.notice} singleLine />}
+        {error && <ErrorBar key={error} message={error} singleLine />}
         {/* Sans app déjà, la boîte de l'app est là, vide et réglable ; réglages à droite, exploration à gauche */}
         <main className="stage">
           <AppFrame

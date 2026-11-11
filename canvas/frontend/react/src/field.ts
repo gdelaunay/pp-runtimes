@@ -35,12 +35,12 @@ export interface Field {
  */
 export function useField({ cell, target, remote, toValue }: FieldOptions): Field {
   const { client } = useRuntime();
-  // Le brouillon porte l'écran qui l'a vu naître : un nouveau lot d'écran (nouvel écran, reconnexion) l'abandonne,
-  // sans état à remettre à zéro
-  const [draft, setDraft] = useState<{ screen: typeof screen; text: string } | null>(null);
   const sent = useRef(0);
   const ack = useStatus((s) => s.ack);
   const screen = useStatus((s) => s.screen);
+  // Le brouillon porte l'écran qui l'a vu naître : un nouveau lot d'écran (nouvel écran, reconnexion) l'abandonne,
+  // sans état à remettre à zéro
+  const [draft, setDraft] = useState<{ screen: typeof screen; text: string } | null>(null);
 
   const keys = useMemo(
     () =>
