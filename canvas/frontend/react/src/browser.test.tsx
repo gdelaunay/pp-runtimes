@@ -242,12 +242,13 @@ describe('sous-fenêtre de l app', () => {
     expect(socket.sent.find((message) => message.input === 'numModerne.Value')!.value).toBe(7);
     expect(num().value).toBe('7');
 
-    // Effacé, le champ part en `Blank` (null sur le fil) et reste vide quand le moteur le confirme : un
-    // « 0 » renvoyé à l'effacement rendrait le champ impossible à vider.
+    // Effacé, le champ part en `Blank` (null sur le fil) et reste vide quand le moteur le confirme, même
+    // avec un `Default` publié : un « 0 » ou le défaut renvoyé à l'effacement rendrait le champ
+    // impossible à vider.
     typeInto(num(), '');
     await until('effacement envoyé', () => socket.sent.some((message) => message.input === 'numModerne.Value' && message.value === null));
     const cleared = socket.sent.filter((message) => message.input === 'numModerne.Value').at(-1)!.seq as number;
-    socket.emit({ ack: cleared, busy: false, props: { 'numModerne.Value': null } });
+    socket.emit({ ack: cleared, busy: false, props: { 'numModerne.Value': null, 'numModerne.Default': 42 } });
     await until('champ vidé tenu', () => num().value === '');
   });
 

@@ -484,7 +484,10 @@ const numberValue = (text: string): Value => (text === '' ? null : Number(text))
 
 export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
   const key = cell('Value');
-  const value = num(read('Value')) ?? num(read('Default'));
+  // `Default` ne fait repli tant que `Value` n'est pas publiée ; une `Value` publiée à `null` (Blank)
+  // s'affiche vide — un champ effacé ne doit pas voir sa valeur par défaut revenir.
+  const published = read('Value');
+  const value = published === undefined ? num(read('Default')) : num(published);
   const min = num(read('Min'));
   const max = num(read('Max'));
   const { disabled, view } = interaction(read);
