@@ -242,7 +242,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernRating` | `Value`, `Max` ; changement → `input` + `change` | |
 | `ModernTabList` | `Items`, sélection → `pick` | idem `ModernDropdown` |
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` | |
-| `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | |
+| `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | champ effacé envoyé en `null` (`Blank`) et affiché vide, non en `0` |
 | `ModernDatePicker` | `SelectedDate` (texte ISO), `Placeholder`, `DisplayMode` ; changement → `input` + `change` | `<input type="date">` natif du navigateur, pas de composant Fluent ; `StartOfWeek` part en erreur publiée (enum déjà connue du moteur Power Fx, absente de la table d'enums de l'app, [ROADMAP](../ROADMAP.md#à-combler)) |
 | `ModernCard` | `Title` et `Subtitle` dans son `CardHeader`, `Description` dans le corps (couleurs et tailles de chacun), `Fill`, `BorderRadius`, `DropShadow`, `LayoutDirection` ; conteneur (`children`), `DisplayMode` | `Image` et `HeaderImage` de la carte non rendus |
 | `ModernLink` | `Text`, `URL`, `Type` (Default/Subtle), `DisplayMode` | |

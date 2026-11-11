@@ -478,13 +478,13 @@ export function ModernIconView({ id, read, box }: ViewProps) {
 
 // ─── ModernNumberInput ────────────────────────────────────────────────────────────
 
-// Une saisie numérique vidée part telle quelle au moteur (défaut du champ nombre ; à discuter, voir
-// l'audit : une valeur effacée devrait être `Blank`, pas 0).
-const numberValue = (text: string): Value => (text === '' ? 0 : Number(text));
+// Une saisie numérique vidée part en `null` : le protocole rend `Blank` par le vide, et un champ qui enverrait
+// 0 à l'effacement ne peut plus jamais être vide (le moteur le renverrait) — écart de parité relevé par l'audit.
+const numberValue = (text: string): Value => (text === '' ? null : Number(text));
 
 export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
   const key = cell('Value');
-  const value = num(read('Value')) ?? num(read('Default')) ?? 0;
+  const value = num(read('Value')) ?? num(read('Default'));
   const min = num(read('Min'));
   const max = num(read('Max'));
   const { disabled, view } = interaction(read);
@@ -492,7 +492,7 @@ export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
   const trigger = word(read('TriggerOutput'));
   const delay = triggerDelay(trigger);
 
-  const field = useField({ cell: key, target: id, remote: String(value), toValue: numberValue });
+  const field = useField({ cell: key, target: id, remote: value === undefined ? '' : String(value), toValue: numberValue });
   const display = field.value;
 
   const send = (next: string) => {
