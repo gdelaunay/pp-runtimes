@@ -33,7 +33,8 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
   PP_DEV_WS=ws://localhost:5180/ws npm run test:live
   ```
 
-- `npm run typecheck` : typage seul.
+- `npm run typecheck` : typage seul (`tsc --noEmit`, `strict` et `noUncheckedIndexedAccess` ; le script `build` l'inclus déjà).
+- Pas de linter : ni ESLint ni équivalent dans le projet. Ce qui attrape les écarts d'écriture, c'est le typage strict, les suites ci-dessus et `catalog.test.ts` ; les conventions de nommage et de structure tiennent par la doc ([frontend](../frontend.md#conventions)) plutôt que par un outil.
 
 ## Méthode
 

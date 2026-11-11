@@ -39,6 +39,7 @@ Remisés, **non exclus** : la liste ci-dessus est un tri par usage (les apps vis
 ## Distribution
 
 - Validation du binaire sur une machine sans .NET, lancé sans argument : le panneau d'exploration de la page ouvre une app par son chemin ([hosting](docs/engine/hosting.md#http-de-lhôte)). Autres cibles (`-r linux-x64`, `osx-arm64`) ; retenter le trimming de façon ciblée (commande de publication : [README](README.md)).
+- **Intégration continue au moment de la release**, pas avant : les suites existent (`dotnet test engine`, `npm test`, `npm run typecheck`, et `npm run test:live` contre un runtime de dev local — aucun secret pour ces quatre-là), rien ne les déclenche. Le seul étage qui en demande est le mode direct (`--env`, tests `Live` du moteur sur des environnements réels) — à poser alors, sur les runners du Forgejo qui héberge le dépôt.
 - **Mention de non-affiliation** : le [README](README.md) et les [docs](docs/README.md) nomment « Power Apps », « Dataverse » et « Power Platform » sans dire que le projet n'est ni affilié à Microsoft ni approuvé par lui. Une ligne à ajouter avant toute distribution ; le reste du cadre (marque, conditions d'utilisation de Studio, licence) est à trancher en lisant les conditions ([Et autour](#et-autour-prospectif)).
 
 ## À combler
