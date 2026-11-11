@@ -198,7 +198,9 @@ static class DevServer
             return;
         }
         using var socket = await http.WebSockets.AcceptWebSocketAsync();
+        Log.Info($"session ouverte : {entry.Name} ({entry.Id})");
         await ServeAsync(socket, entry.App, entry.Context, http.RequestAborted);
+        Log.Info($"session fermée : {entry.Name} ({entry.Id})");
     }
 
     // Messages de l'UI reçus pendant que la session les traite ; fin à la fermeture du WebSocket

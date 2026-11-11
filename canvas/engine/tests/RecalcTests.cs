@@ -547,4 +547,15 @@ public class RecalcTests
         var input = await Cost("SetProperty(txtSous.Text, \"z\")");
         Assert.True(first < 300 && again < first / 10 && input <= 2, $"écran : {first}, revisité : {again}, saisie : {input}");
     }
+
+    // Garde-fou : une action qui évalue sans fin est coupée par une erreur, pas par la mémoire du process
+    [Fact]
+    public async Task RunawayActionIsCut()
+    {
+        var errors = new List<string>();
+        var runtime = new Runtime(Fixtures.Load("Runtime")) { MaxEvaluations = 10 };
+        runtime.OnUpdate = batch => errors.AddRange(batch.Props.Where(p => p.Value is ErrorValue).Select(p => Runtime.Errors((ErrorValue)p.Value)));
+        if (await runtime.StartAsync() is { } error) errors.Add(error);
+        Assert.Contains(errors, e => e.Contains("trop d'évaluations"));
+    }
 }

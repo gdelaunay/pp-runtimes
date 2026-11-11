@@ -71,6 +71,8 @@ sealed partial class Runtime
         FormulaValue result = FormulaValue.New(true);
         bool found;
         _acting = true;
+        _overflow = false;
+        _actionEvaluations = 0;
         try { found = await InRowsAsync(t.Rows, t.Instances, async () => result = await action(t.Element, t.Property)); }
         finally { _acting = false; }
         await SettleAsync();

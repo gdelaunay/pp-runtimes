@@ -1,4 +1,4 @@
-import type { Event, EventFields, Value } from './protocol';
+import type { Batch, Event, EventFields, Value } from './protocol';
 import type { Store } from './store';
 
 const OPEN = 1; // WebSocket.OPEN, sans dépendre du global (les environnements de test le patchent)
@@ -30,10 +30,14 @@ export class Client {
   private connect(url: string): void {
     const socket = this.open(url);
     this.socket = socket;
-    socket.onopen = () => this.store.setConnected(true);
+    socket.onopen = () => {
+      console.info('runtime : connecté', url);
+      this.store.setConnected(true);
+    };
     socket.onclose = () => {
       if (this.socket !== socket) return; // remplacé par un autre start()
       this.store.setConnected(false);
+      console.info(this.closed ? 'runtime : déconnecté' : `runtime : déconnecté, reconnexion dans ${this.retryMs} ms`);
       setTimeout(() => {
         if (!this.closed && this.socket === socket) this.connect(url);
       }, this.retryMs);
@@ -41,7 +45,9 @@ export class Client {
     socket.onerror = () => socket.close();
     socket.onmessage = (e: MessageEvent<string>) => {
       try {
-        this.store.apply(JSON.parse(e.data));
+        const batch = JSON.parse(e.data) as Batch;
+        if (batch.app) console.info('runtime : app reçue', batch.app.name ?? '');
+        this.store.apply(batch);
       } catch (err) {
         console.error('message du runtime illisible', e.data, err);
       }

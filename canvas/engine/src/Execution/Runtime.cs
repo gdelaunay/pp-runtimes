@@ -43,6 +43,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
     static readonly CultureInfo EnUs = new("en-US");
     static readonly CultureInfo FrFr = new("fr-FR");
     const int MaxDepth = 64;
+    // Garde-fou d'une action : au-delà, c'est une boucle de formules, pas une app complexe ; l'action rend une erreur au
+    // lieu de laisser le process gonfler sans fin. Réglable pour les tests
+    public int MaxEvaluations { get; set; } = 100_000;
 
     readonly CanvasApp _app;
     readonly RunContext _context;
@@ -68,6 +71,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
     readonly Stack<string> _history = new();
     readonly Stack<string?> _screens = new();
     int _depth;
+    // Évaluations de l'action en cours (remise à zéro à chaque premier niveau), pour MaxEvaluations
+    int _actionEvaluations;
 
     public string? CurrentScreen { get; private set; }
     public List<Trace> Traces { get; } = [];
@@ -199,12 +204,17 @@ sealed partial class Runtime : ICanvasHost, ITracer
         config.AddService<IConnectorHost>(this);
         config.AddService<ITracer>(this);
 
-        if (_depth == 0) _overflow = false;
+        if (_depth == 0 && !_acting && !_settling) { _overflow = false; _actionEvaluations = 0; }
         _depth++;
         _screens.Push(screen);
         Evaluations++;
         try
         {
+            if (++_actionEvaluations > MaxEvaluations)
+            {
+                _overflow = true;
+                return Error("trop d'évaluations dans une action : boucle de formules ?", expected);
+            }
             // Lectures : formules nommées à jour avant l'évaluation ; l'App et les scripts voient le contexte de l'écran courant
             foreach (var atom in compiled.Reads)
             {

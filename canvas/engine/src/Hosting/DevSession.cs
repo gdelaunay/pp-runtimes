@@ -15,6 +15,8 @@ sealed class DevSession
 {
     // Délai au-delà duquel l'UI est prévenue d'une action en cours
     static readonly TimeSpan BusyAfter = TimeSpan.FromMilliseconds(150);
+    // Délai au-delà duquel une action est signalée dans le journal
+    const long SlowActionMs = 500;
 
     readonly CanvasApp _app;
     readonly Runtime _runtime;
@@ -58,9 +60,26 @@ sealed class DevSession
 
     public async Task RunAsync(CancellationToken cancel)
     {
+        try { await LoopAsync(cancel); }
+        catch (OperationCanceledException) { }
+        catch (Exception e)
+        {
+            // La session meurt mais l'UI doit le savoir : sinon le WebSocket se tait sans trace
+            Log.Error($"session {_app.Layout.Name} : {e.Message}");
+            try { await SendAsync(new JsonObject { ["busy"] = false, ["error"] = $"runtime : {e.Message}" }); }
+            catch (Exception) { }
+        }
+    }
+
+    async Task LoopAsync(CancellationToken cancel)
+    {
+        var start = _clock.ElapsedMilliseconds;
         var error = await _runtime.StartAsync();
         await _runtime.AdvanceTimersAsync();
         await FlushAsync(0, error);
+        var startup = _clock.ElapsedMilliseconds - start;
+        if (error != null) Log.Error($"runtime démarré avec erreur ({startup} ms) : {error}");
+        else Log.Info($"runtime démarré : {_app.Layout.Name ?? "app"} en {startup} ms ({_runtime.Evaluations} évaluations)");
         while (!cancel.IsCancellationRequested)
         {
             var wait = _runtime.NextTimerEnd is { } end
@@ -68,7 +87,9 @@ sealed class DevSession
                 : Timeout.InfiniteTimeSpan;
             if (!await _signal.WaitAsync(wait, cancel))
             {
+                var tick = _clock.ElapsedMilliseconds;
                 await _runtime.AdvanceTimersAsync();
+                if (_clock.ElapsedMilliseconds - tick > SlowActionMs) Log.Warn($"timers lents : {_clock.ElapsedMilliseconds - tick} ms");
                 await FlushAsync(null, null);
                 continue;
             }
@@ -81,12 +102,24 @@ sealed class DevSession
             using var slow = new CancellationTokenSource();
             var busy = Task.Delay(BusyAfter, slow.Token)
                 .ContinueWith(t => t.IsCanceled ? Task.CompletedTask : SendAsync(new JsonObject { ["busy"] = true }), TaskScheduler.Default).Unwrap();
+            var before = _clock.ElapsedMilliseconds;
+            var evals = _runtime.Evaluations;
             error = await HandleAsync(message);
             await _runtime.AdvanceTimersAsync();
+            var elapsed = _clock.ElapsedMilliseconds - before;
+            if (error != null) Log.Warn($"action {Kind(message)} : {error}");
+            else if (elapsed > SlowActionMs) Log.Warn($"action lente : {Kind(message)} en {elapsed} ms ({_runtime.Evaluations - evals} évaluations)");
             slow.Cancel();
             await busy;
             await FlushAsync(message["seq"]?.GetValue<long>() ?? 0, error);
         }
+    }
+
+    // Description d'une action pour le journal : son genre et sa cible (input, select…)
+    static string Kind(JsonObject message)
+    {
+        var (kind, target) = message.FirstOrDefault();
+        return target?.GetValueKind() == JsonValueKind.String ? $"{kind} {target.GetValue<string>()}" : kind ?? "?";
     }
 
     async Task<string?> HandleAsync(JsonObject message)

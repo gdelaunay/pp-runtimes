@@ -3,6 +3,7 @@
 // onglet gardant son propre état (DevSession). Le chargement est celui de la CLI (Apps.LoadAsync) : mêmes options,
 // mêmes erreurs.
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using PpCanvas.Execution;
 using PpCanvas.Model;
@@ -39,7 +40,10 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
         try
         {
             if (_ids.TryGetValue(full, out var known) && _entries.TryGetValue(known, out var loaded)) return loaded;
-            return Register(full, await Apps.LoadAsync(full, options));
+            var watch = Stopwatch.StartNew();
+            var entry = Register(full, await Apps.LoadAsync(full, options));
+            Log.Info($"app chargée : {entry.Name} — {entry.App.Elements.Count} éléments, {entry.App.Screens.Count} écrans ({watch.ElapsedMilliseconds} ms)");
+            return entry;
         }
         finally { _loading.Release(); }
     }
@@ -50,7 +54,13 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
     {
         if (!_entries.TryGetValue(id, out var entry)) return null;
         await _loading.WaitAsync();
-        try { return Register(entry.Path, await Apps.LoadAsync(entry.Path, options)); }
+        try
+        {
+            var watch = Stopwatch.StartNew();
+            var reloaded = Register(entry.Path, await Apps.LoadAsync(entry.Path, options));
+            Log.Info($"app rechargée : {reloaded.Name} ({watch.ElapsedMilliseconds} ms)");
+            return reloaded;
+        }
         finally { _loading.Release(); }
     }
 
@@ -58,6 +68,7 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
     {
         if (!_entries.TryRemove(id, out var entry)) return false;
         _ids.TryRemove(entry.Path, out _);
+        Log.Info($"app fermée : {entry.Name}");
         return true;
     }
 
