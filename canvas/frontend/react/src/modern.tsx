@@ -647,7 +647,7 @@ export function HeaderView({ id, read, box }: ViewProps) {
     fontSize: num(read('TitleFontSize')) ?? 18,
   };
   return (
-    <div id={id} style={style}>
+    <div id={id} {...nameProps(read)} style={style}>
       <span>{title}</span>
       {(userName || userEmail) && <span style={{ fontSize: 14 }}>{userName || userEmail}</span>}
     </div>
@@ -671,7 +671,7 @@ export function InteractiveTextView({ id, read, box }: ViewProps) {
     whiteSpace: bool(read('Wrap')) ?? false ? 'normal' : 'nowrap',
     overflow: 'hidden',
   };
-  return <div id={id} style={style} onClick={() => !inert && client.select(id)}>{text}</div>;
+  return <div id={id} {...nameProps(read)} style={style} onClick={() => !inert && client.select(id)}>{text}</div>;
 }
 
 // ─── Breadcrumb (FluentV9) ───────────────────────────────────────────────────────

@@ -387,11 +387,25 @@ describe('focus et accessible', () => {
     expect(tag('txtNom')).toContain('aria-label="Nom de la tâche"');
   });
 
-  it('ContentLanguage : lang sur l écran et sur le contrôle (H1)', () => {
+  it('ContentLanguage : lang sur l écran et sur tous les contrôles rendus (H1)', () => {
     expect(tag('Accueil')).not.toMatch(/lang=/); // publié à null
-    store.apply({ ack: 0, busy: false, props: { 'Accueil.ContentLanguage': 'en-US', 'txtNom.ContentLanguage': 'en-US' } });
-    expect(tag('Accueil')).toContain('lang="en-US"');
-    expect(tag('txtNom')).toContain('lang="en-US"');
+    // La règle vaut pour chaque contrôle du tableau de support.md : une vue qui ne débitait pas
+    // `nameProps` (Header, InteractiveText avant l'audit) tombe ici.
+    const rendus = ELEMENTS
+      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && el.name !== 'lblCache' && el.name !== 'galItems')
+      .map((el) => el.name);
+    store.apply({
+      ack: 0,
+      busy: false,
+      props: Object.fromEntries([
+        ...rendus.map((name) => [`${name}.ContentLanguage`, 'en-US']),
+        ...rendus.map((name) => [`${name}.Visible`, true]),
+      ]),
+    });
+    for (const name of rendus) {
+      expect(tag(name), name).toBeTruthy();
+      expect(tag(name), name).toContain('lang="en-US"');
+    }
   });
 
   it('l écran est nommé par son nom, sans rôle (A10)', () => {
