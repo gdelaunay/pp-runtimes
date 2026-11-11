@@ -50,7 +50,7 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 - Un `Runtime` par UI (chaque onglet a l'état de son app), données de `RunContext` comme pour `test` : données de test et réponses simulées, ou en direct. Deux onglets peuvent porter deux apps différentes.
 - Démarrage : `StartAsync`, puis un message avec le layout de l'app (`app`), son thème moderne (`theme`) et tout l'écran (`ack` 0).
 - File : événements traités un à un (le moteur n'est pas thread-safe). Une saisie qui suit une saisie en attente de la même cible la remplace.
-- Un message par événement traité : lots publiés pendant l'action (`Runtime.OnUpdate`) fusionnés ; nouvel écran : seulement ce qui suit. `error` : erreur renvoyée par l'événement.
+- Un message par événement traité : lots publiés pendant l'action ([`Runtime.OnUpdate`](runtime.md#publication)) fusionnés ; nouvel écran : seulement ce qui suit. `error` : erreur renvoyée par l'événement.
 - Médias de l'app : servis sur `GET /media/<id>/<nom>` (octets et type de contenu du `.msapr`, nom exact ; 404 pour un média sans fichier, comme `SampleImage`). L'hôte donne au `Runtime` une fonction d'URL (`RunContext.MediaUrl`), posée à l'ouverture de l'app avec son id : une valeur d'`Image` qui nomme un média arrive sur le fil comme cette URL (blank pour un média sans fichier), une URL ou une data URI telle quelle. Le moteur ne construit aucune URL et ne lit aucun fichier : un autre hôte (WebAssembly en prod) sert les médias comme il veut, ou s'en passe et publie les noms.
 - `resize` : la taille de la sous-fenêtre rapportée par l'hôte alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent par la formule par défaut de l'écran, `Max(App.Width, App.MinScreenWidth)` (`Runtime.Layout`, atome `layout` ; dimensions de conception en Fixe, où le message est sans effet).
 - Thème : `App.Theme` est un record, il n'entre donc pas dans `props` ; sa valeur complète part dans `theme` au premier lot qui la publie, puis seulement quand elle change (une règle `App.Theme` de l'app, par exemple).
@@ -59,12 +59,20 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 
 ## JSON
 
-Vers l'UI : vide → `null`, erreur → `{"error": …}`, texte, nombre, booléen, couleur → `#rrggbbaa`, date → `yyyy-MM-dd`, date-heure → ISO, enum → sa valeur, contrôle → son nom, record → objet, table → tableau (profondeur 3). Depuis l'UI : texte, nombre, booléen, `null` ; une date saisie en texte ISO est convertie au type de la propriété (`InputAsync`).
+`Hosting/JsonValues.cs` traduit les valeurs Power Fx dans les deux sens ; le format sur le fil (valeurs, clés, champs, événements) est le [protocole](../protocol.md), commun à toute UI. C'est la seule traduction entre le moteur et une UI : un autre hôte ou un autre front réutilise le même contrat.
 
 ## Limites
 
 - Le rendu reste hors moteur : le front (servi par le runtime de dev, ou Vite en développement) se branche sur `/ws/<id>` et projette l'état ([frontend](../frontend.md)).
 - Front servi depuis l'assembly : après une modification du front, reconstruire `dist` (`npm run build`) et recompiler le moteur pour l'embarquer.
-- Une app s'ouvre dépaquetée, en `.msapp` direct, en dossier d'export classique ou dans son `.zip`. L'archive ne porte **ni `tests/` ni `libraries/`** : données de test et composants de bibliothèque doivent venir à côté (`--libraries`), sinon les instances de bibliothèque restent opaques.
+- Une app s'ouvre sous les quatre formes du chargeur ([loading](loading.md#formes-dune-app)) ; en archive, elle ne porte **ni `tests/` ni `libraries/`** : les données de test viennent à côté et les bibliothèques par `--libraries`, sinon leurs instances restent opaques.
 - Une session garde l'app telle qu'elle était à sa connexion : après `reload`, les onglets ouverts doivent se reconnecter (le bouton « Recharger » de la page le fait).
 - Les apps ouvertes restent chargées jusqu'à `DELETE /app/<id>` ou l'arrêt du processus : leurs médias pèsent en mémoire.
+
+## Étendre
+
+- Route de l'hôte : une route littérale dans `DevServer` (elle garde la main sur le fourre-tout `/{**path}`), plus son appel côté front dans `api.ts` ([state](../frontend/state.md#hôte-choisir-une-app)). Le garde-fou d'origine s'applique à toutes.
+- Message vers l'UI : `DevSession` et `JsonValues`, puis le [protocole](../protocol.md).
+- Événement venant de l'UI : la file de `DevSession`, puis `Runtime.Events` ([runtime](runtime.md#événements-de-lui)), et le protocole.
+- Forme d'app à ouvrir : `Loading/`, puis `Apps.LoadAsync` — la CLI, `dev <app>`, le panneau d'exploration et le dépôt partagent cette voie.
+- Médias servis autrement : `RunContext.MediaUrl`, posée à l'ouverture de l'app ; le moteur ne construit aucune URL.

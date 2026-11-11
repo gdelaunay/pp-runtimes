@@ -1,6 +1,6 @@
 # Dépendances du moteur
 
-Tout ce dont `engine/` dépend, et comment. Le moteur a une propriété qui commande le reste : **il ne suppose aucun hôte** — ni réseau vers une UI, ni fichiers, ni horloge réelle, ni processus. Tout ce qui entre ou sort passe par `RunContext` ([runtime](engine/runtime.md#runcontext)), et seule `Hosting/` suppose un hôte. Aucune dépendance n'est donc obligatoire à l'exécution : un moteur lancé sur des données de test ne touche ni réseau, ni service Microsoft, ni front. [Retour](engine.md)
+Tout ce dont `engine/` dépend, et comment. Le moteur a une propriété qui commande le reste : **il ne suppose aucun hôte** — ni réseau vers une UI, ni fichiers, ni horloge réelle, ni processus. Tout ce qui entre ou sort passe par `RunContext` ([runtime](engine/runtime.md#runcontext)), et seule `Hosting/` suppose un hôte. Aucune dépendance n'est donc obligatoire à l'exécution : un moteur lancé sur des données de test ne touche ni réseau, ni service Microsoft, ni front. [Retour](README.md)
 
 ## D'un coup d'œil
 
@@ -98,8 +98,8 @@ Service local séparé sur SQLite qui répond comme la Web API Dataverse. **Zér
 
 - Contrat partagé : protocole OData v4 sur `/api/data/v9.2/` et sémantique d'erreur Dataverse. Aucune authentification côté DataWorld (adresse locale : aucun jeton).
 - Format partagé : le `.msapr`. DataWorld en tire le schéma des tables, le runtime en tire le typage ([loading](engine/loading.md)).
-- DataWorld sert aussi de **référence de relevé** : la sémantique des relations N-N (`Relate` refusé en 412 sur une association présente, `Unrelate` sans effet sur une association absente) y a été mesurée ([stores](engine/stores.md#relations-n-n)).
-- **Une limite du runtime vient de DataWorld** : ni `$expand` d'une navigation N-N, ni `ContainValues`. Le filtre sur une colonne N-N n'est donc pas délégable ici alors que Dataverse le délègue ; il retombe sur les 500 lignes en cache ([délégation](engine/delegation.md)).
+- DataWorld sert aussi de **référence de relevé** pour la sémantique des relations N-N, mesurée contre lui ([stores](engine/stores.md#relations-n-n)).
+- **Une limite du runtime vient de DataWorld** : ni `$expand` d'une navigation N-N, ni `ContainValues` — d'où un filtre sur une colonne N-N non délégable ici alors que Dataverse le délègue ([délégation](engine/delegation.md)).
 - Port par défaut 5555. DataWorld se pilote aussi par pp-toolkit (`pp data`), les deux dépendances se recoupent.
 
 ## Services Microsoft
@@ -115,17 +115,17 @@ Tous optionnels, atteints seulement en **mode direct** (`--env <url>`). Aucun SD
 
 **Authentification** : `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` en CI ; session `az` en dev. Jeton gardé jusqu'à 5 minutes avant expiration. En CI, un utilisateur d'application n'a pas de connexion OAuth pour les connecteurs d'action ([support](support.md)).
 
-**Connecteurs tabulaires** : SharePoint en OData v3 (`substringof`, `datetime'…'`), SQL Server et Excel en OData v4 (`contains`, littéral ISO). Même `TabularStore`, deux dialectes ([stores](engine/stores.md#tabularstore)).
+**Connecteurs tabulaires** : SharePoint en OData v3, SQL Server et Excel en OData v4 — même `TabularStore`, deux dialectes ([stores](engine/stores.md#tabularstore)).
 
-**Formats d'entrée Microsoft** : `.msapp` (archive zip), `Src/*.pa.yaml` (produit par `pac unpack`), `.msapr`, dossier d'export classique et son `.zip`, WADL des connecteurs. Le runtime en est lecteur, pas producteur.
+**Formats d'entrée Microsoft** : les quatre formes d'app du chargeur ([loading](engine/loading.md#formes-dune-app)), le `.msapr` et la WADL des connecteurs. Le runtime en est lecteur, pas producteur.
 
-**Contraintes connues** : opérations de connecteur à corps binaire non prises en charge ; en direct, les données ne sont pas remises à zéro entre les cas de test ; brancher Dataverse en direct entraîne une facturation à la capacité côté client ([ROADMAP](../ROADMAP.md#et-autour-prospectif)).
+**Contraintes connues** : opérations de connecteur à corps binaire non prises en charge ([support](support.md#connecteurs)) ; en direct, les données ne sont pas remises à zéro entre les cas ([tests](tests.md#exécution)) ; brancher Dataverse en direct entraîne une facturation à la capacité côté client ([ROADMAP](../ROADMAP.md#et-autour-prospectif)).
 
 ## Front
 
 **Le moteur ne dépend pas du front.** Le lien est un protocole JSON sur WebSocket, documenté comme contrat pour tout consommateur ([protocole](protocol.md)) — un second front (htmx + Web Components Fluent) est prévu au [ROADMAP](../ROADMAP.md#plus-tard) sans changement du moteur.
 
-- **À l'exécution** (`dev` seulement) : descendants `app`, `theme`, `screen`, `rows`, `selected`, `props`, `focus`, `error`, `busy`, `ack` ; montants `input`, `change`, `select`, `pick`, `viewport`, `resize`. Le front ne calcule rien, n'a pas de catalogue, n'anticipe aucun état.
+- **À l'exécution** (`dev` seulement) : les messages du [protocole](protocol.md). Le front ne calcule rien, n'a pas de catalogue, n'anticipe aucun état.
 - **Au build** : `frontend/react/dist` est compilé par Vite puis embarqué sous `web/…` par la target MSBuild `BuildFrontend` (déclenchée quand `frontend/react/src` change). Commodité de distribution, pas dépendance d'exécution.
 - **En dev du front** : Vite (port 5173) sert la page et proxie `/ws`, `/app`, `/fs`, `/media` vers le moteur (port 5180) — deux voies, une seule origine pour le front.
 
@@ -145,7 +145,7 @@ Les dépendances propres au front (React 19, Fluent UI v9, Vite, Vitest) sont d�
 
 ## Tests du moteur
 
-`engine/tests/PpCanvas.Tests.csproj`, référence de projet vers `../src/PpCanvas.csproj` et `InternalsVisibleTo`.
+`engine/tests/PpCanvas.Tests.csproj`, référence de projet vers `../src/PpCanvas.csproj` (qui déclare `InternalsVisibleTo PpCanvas.Tests`).
 
 | Paquet | Version |
 |---|---|

@@ -6,11 +6,25 @@ Lit un dossier d'app en `CanvasApp` ([modèle](model.md)). [Retour](../engine.md
 
 | Fichier | Rôle |
 |---|---|
-| `Loading/AppLoader.cs` | `Src/*.pa.yaml` et composants des bibliothèques → éléments |
+| `Loading/AppLoader.cs` | `Src/*.pa.yaml` et composants des bibliothèques → éléments ; les quatre formes d'app |
+| `Loading/Staging.cs` | octets sans chemin durable (dépôt de la page, `.msapp` extrait d'un `.zip`) → cache par empreinte ([hosting](hosting.md#http-de-lhôte)) |
 | `Loading/Catalog.cs` | catalogue des contrôles (`reference/controls.json`, `app-screen.json`, embarqués) |
 | `Loading/Msapr.cs` | archive `.msapr` → `AppData`, `AppLayout` et `Media` |
 | `Loading/Cdp.cs` | table d'un connecteur tabulaire → `DataSource` |
 | `Loading/Wadl.cs` | description WADL → `Connector` |
+
+## Formes d'une app
+
+`AppLoader.Load(chemin, libraries?)` ouvre quatre formes, et `LooksLikeApp(dossier)` dit si un chemin est l'une d'elles — la même règle sert à l'explorateur de la page ([hosting](hosting.md#http-de-lhôte)) : ce qu'il marque ouvrable s'ouvre, rien de plus.
+
+| Forme | Lecture |
+|---|---|
+| dossier dépaqueté | `Src/*.pa.yaml` + le `*.msapr` à la racine |
+| `.msapp` | l'archive elle-même : mêmes entrées que le `.msapr`, sans le préfixe `msapp/`, `Src/*.pa.yaml` compris |
+| dossier d'export classique | `manifest.json` + le `.msapp` unique rangé dessous (`Microsoft.PowerApps/apps/<id>/`) ; deux `.msapp` : refus |
+| `.zip` d'export | le dossier classique compressé : son `.msapp` unique est extrait dans le cache d'empreinte (`Staging`), puis lu comme archive |
+
+Une app en archive ne porte ni `tests/` ni `libraries/` : les données de test viennent à côté et les bibliothèques par `--libraries`.
 
 ## AppLoader
 

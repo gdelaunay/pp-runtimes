@@ -2,7 +2,7 @@
 
 Exécute une canvas app sans Power Apps : charge ses sources, type ses formules, les évalue sur l'interpréteur Power Fx, avec des données en mémoire ou en direct. Assembly `pp-canvas` (.NET 10, espace de noms `PpCanvas`), `engine/src/`.
 
-Dépendances : `Microsoft.PowerFx.Core`, `Interpreter`, `Json` 1.8.1 (internes publicisés par Krafs.Publicizer : types `DType`, `TexlFunction`, liaison, IR), `YamlDotNet`, `Azure.Identity`, ASP.NET Core (runtime de dev seulement). Le catalogue `reference/*.json` est embarqué. `InternalsVisibleTo PpCanvas.Tests`. Liste complète — paquets, ressources embarquées, pp-toolkit, DataWorld, services Microsoft, front, outillage : [dependencies](dependencies.md).
+Dépendances : Power Fx 1.8.1 (internes publicisés par Krafs.Publicizer), `YamlDotNet`, `Azure.Identity`, ASP.NET Core (runtime de dev seulement), le catalogue `reference/*.json` embarqué — détail et couplages (pp-toolkit, DataWorld, services Microsoft, front, outillage) : [dependencies](dependencies.md). [Retour](README.md)
 
 ## Flux
 
@@ -23,9 +23,9 @@ DevServer ──WebSocket /ws/<id>──▶ DevSession : un Runtime par UI, év�
 |---|---|---|
 | Modèle | `Model/` | [model](engine/model.md) |
 | Chargement | `Loading/` | [loading](engine/loading.md) |
-| Catalogue des contrôles | `reference/` | [reference](engine/reference.md) |
+| Catalogue des contrôles | `reference/` (à la racine de `canvas/`, embarqué) | [reference](engine/reference.md) |
 | Typage | `Typing/` | [typing](engine/typing.md) |
-| Runtime (noyau, réactivité) | `Execution/Runtime.cs`, `Runtime.Recalc`, `ControlRecord`, `FormulaRewriter`, `Runtime.Functions` | [runtime](engine/runtime.md) |
+| Runtime (noyau, réactivité) | `Execution/Runtime.cs`, `Runtime.{Recalc,Publish,Events,Layout}`, `Lines`, `ControlRecord`, `FormulaRewriter`, `Runtime.Functions` | [runtime](engine/runtime.md) |
 | Contrôles | `Execution/Runtime.{Controls,Galleries,Forms,Components,Timers}` | [controls](engine/controls.md) |
 | Tables | `Execution/Runtime.{Data,Tables}` | [tables](engine/tables.md) |
 | Délégation | `Execution/Runtime.Delegation` | [delegation](engine/delegation.md) |
@@ -87,7 +87,8 @@ Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](eng
 
 ## Tenir la doc à jour
 
-- Un fichier par module ; chaque fichier suit le même plan : **Fichiers**, **Rôle**, **Fonctionnement**, **Étendre**.
+Règles communes — format d'une page, maison d'un fait, contenu : [docs](README.md#règles).
+
+- Un fichier par module.
 - Changement dans un module : mettre à jour son fichier, et la ligne « Où toucher pour… » si le point d'entrée change.
 - Nouveau module : un fichier dans `docs/engine/`, une ligne dans *Modules*.
-- La doc décrit l'état courant, pas l'historique.

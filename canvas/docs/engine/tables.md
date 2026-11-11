@@ -54,7 +54,7 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 - **1-N** (sur une `RelatedTable`) : le lookup (`ReferencingAttribute`) de la ligne visée dans la table liée est mis à la ligne de la relation, ou vidé (`Unrelate`, seulement s'il vise cette ligne). Introuvable ou hors relation : `NotFound`, rien de changé.
 - **N-N** (sur une `RelatedManyTable`) : l'association passe par le store (`RelateAsync` / `UnrelateAsync`), alignée sur Dataverse — voir [stores](stores.md#relations-n-n). La ligne visée est d'abord retrouvée dans le cache de la table liée comme pour `Patch` : introuvable → `NotFound`, rien de changé (règle relevée identique au 1-N). Déjà associée : `Relate` refuse (`ErrorKind.Sync`, DataWorld rend 412 « Cannot insert duplicate key. ») ; non associée : `Unrelate` ne fait rien, sans erreur (DataWorld rend 204). L'association écrite, les atomes des deux tables sont invalidés pour la [réactivité](runtime.md#réactivité).
 
-**Limite (non relevée au player)** : les cas où la formule Power Apps diffèrerait de la source — `Relate` d'une association déjà présente, `Unrelate` d'une association absente — n'ont pas pu être observés dans Power Apps (aucun player publié accessible) ; le runtime applique la sémantique de la source (Dataverse / DataWorld), mesurée en direct. [support](../support.md#tables).
+**Limite** : sur les cas où la formule Power Apps pourrait différer de la source (`Relate` d'une association déjà présente, `Unrelate` d'une association absente), le runtime applique la sémantique de la source, mesurée en direct — non relevée au player ([support](../support.md#tables)).
 
 ## Modifications
 

@@ -15,7 +15,7 @@ Lecture de `tests/` d'une app, exécution des suites Test Studio, rapport, CLI. 
 
 ## CLI (`Program.cs`)
 
-`pp-canvas test <dossier> [--junit <fichier>] [--env <url> | --dataverse <url>]`. `--env` et `--dataverse` : exclusifs (code 2).
+`pp-canvas test <dossier> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]` — la commande `dev` du même `Program.cs` : [hosting](hosting.md). `--env` et `--dataverse` : exclusifs (code 2).
 
 1. `AppLoader.Load`, `TestLoader.Load`.
 2. `--dataverse` : `Dataverse` seul. `RunContext.Store` rend la table Dataverse, `null` pour une source `Tabular` (reste en mémoire) ; connecteurs simulés. Adresse locale : sans jeton (DataWorld, `database/`).
@@ -23,7 +23,7 @@ Lecture de `tests/` d'une app, exécution des suites Test Studio, rapport, CLI. 
 4. `TestRunner.RunAsync`, `JUnitReport.Write` si `--junit`.
 5. Sortie console : une ligne par cas (✓, ✗ avec étape et message, `-` ignoré), puis totaux.
 
-Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 2 usage, chargement (`IOException`, `InvalidDataException`, accès, HTTP, authentification).
+Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 2 usage, chargement ou écriture du rapport (`IOException`, `InvalidDataException`, accès, HTTP, authentification).
 
 ## AppTests
 

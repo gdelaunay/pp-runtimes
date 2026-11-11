@@ -17,12 +17,12 @@ Le chrome est en composants Fluent v9 (`Badge`, `Text`, `Spinner`, `MessageBar`,
 ## AppFrame
 
 - Monté avec une clé sur les dimensions de conception : sa taille part d'elles, et repart d'elles si elles changent.
-- Taille de la sous-fenêtre : état React. Poignée native (`resize: both`), lue par un `ResizeObserver` ; champs en px ; presets (conception, téléphone, tablette, bureau) en `ToggleButton`, enfoncé tant que la taille correspond. Bornée à 120 px (`clamp`).
+- Taille de la sous-fenêtre : état React. Poignée native (`resize: both`), lue par un `ResizeObserver` ; champs en px ; presets (`DEVICES` : conception, téléphone 375 × 667, tablette 1024 × 768, bureau 1280 × 800) en `ToggleButton`, enfoncé tant que la taille correspond. Bornée à 120 px (`clamp`).
 - Échelle affichée quand elle diffère de 100 % (deux facteurs si le ratio n'est pas verrouillé).
 - Bandes du letterbox : `--colorNeutralBackground5`, donc elles suivent le thème.
 - Liseré de la sous-fenêtre en `outline`, hors de la boîte : la taille lue et rapportée est celle de l'app.
 - **Fixe** : canvas aux dimensions de conception, `transform: scale` d'après `fit`, placé par `center`.
-- **Réactif** : canvas à la taille de la sous-fenêtre, sans échelle ; `client.resize` à chaque changement, sans délai — le player suit `App.Width` en continu pendant le geste (relevé), et le `ResizeObserver` ne tire déjà qu'une fois par image (React regroupe les tailles d'un même tour : la dernière part) —, et à chaque nouveau `app` (le runtime relancé a oublié la taille).
+- **Réactif** : canvas à la taille de la sous-fenêtre, sans échelle ; `client.resize` à chaque changement, sans délai — le player suit `App.Width` en continu pendant le geste ([support](../support.md#écran-et-sous-fenêtre)), et le `ResizeObserver` ne tire déjà qu'une fois par image (React regroupe les tailles d'un même tour : la dernière part) —, et à chaque nouveau `app` (le runtime relancé a oublié la taille).
 
 ## Échelle
 
@@ -37,5 +37,5 @@ Le chrome est en composants Fluent v9 (`Badge`, `Text`, `Spinner`, `MessageBar`,
 - **Preset** : une entrée dans `DEVICES` (`frame.tsx`).
 - **Thème du chrome** : palette et correctifs d'accent dans `theme.ts` ; le bouton du bandeau fait tourner `auto → clair → sombre` (choix persisté dans `localStorage`, `auto` suit `prefers-color-scheme`).
 - **Thème de l'app** : `appTheme` monte les 16 teintes publiées en `BrandVariants` (`Darker70`…`Darker10` = 10…70, `Primary` = 80, `Lighter10`…`Lighter80` = 90…160), toujours en `createLightTheme` — un thème moderne Power Apps garde son canvas clair, quelle que soit la luminance de sa couleur principale ; `PrimaryForeground` (calculé par le moteur) va sur `colorNeutralForegroundOnBrand` et `colorNeutralStrokeOnBrand`, `Font` sur `fontFamilyBase`. Sans thème publié, ou rampe incomplète : le défaut de Fluent.
-- **Zone `ShowStatusBar`** : `layout.showStatusBar` est publié et reçu, rien n'est rendu : aucune bande et aucun effet sur `App.Height` avec le réglage activé, dans le player de bureau comme dans le player web en mode appareil téléphone (relevés). Son effet éventuel est propre à l'application mobile native, non mesurable ici ; non relevé en Fixe.
-- Règle d'échelle relevée dans le player : `fit` et ses tests. Le player ne recalcule pas l'échelle en Fixe au redimensionnement de la fenêtre (confirmé trois fois) ; la sous-fenêtre de dev, elle, la recalcule — l'hôte est maître de la taille.
+- **Zone `ShowStatusBar`** : `layout.showStatusBar` est publié et reçu, rien n'est rendu — relevés et portée de la limite : [support](../support.md#écran-et-sous-fenêtre).
+- Règle d'échelle : `fit` et ses tests. Le player ne recalcule pas l'échelle en Fixe au redimensionnement de la fenêtre ([support](../support.md#écran-et-sous-fenêtre)) ; la sous-fenêtre de dev, elle, la recalcule — l'hôte est maître de la taille.

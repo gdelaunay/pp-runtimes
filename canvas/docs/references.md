@@ -6,7 +6,7 @@ Sources externes sur l'exécution de Power Fx et des canvas apps, et ce que chac
 
 - [Power-Fx, discussion #384](https://github.com/microsoft/Power-Fx/discussions/384) : Power Apps utilise `Microsoft.PowerFx.Core` (le même que le runtime) pour l'analyse et le typage, mais pas l'interpréteur : un backend C# interne compile les formules en JavaScript. Pas d'implémentation JS publique. Power Virtual Agents (Copilot Studio) exécute Power Fx C# en WASM.
 - [Power Fx : open source](https://www.microsoft.com/en-us/power-platform/blog/2021/11/02/power-fx-open-source-now-available/) (2021) : générateur JavaScript pour Power Apps, générateur SQL pour les colonnes formule de Dataverse ; l'interpréteur C# vise les hôtes serveur.
-- [microsoft/Power-Fx](https://github.com/microsoft/Power-Fx) : le moteur (MIT), `docs/overview.md` et `docs/imperative.md` pour le comportement attendu.
+- [microsoft/Power-Fx](https://github.com/microsoft/Power-Fx) : le moteur (MIT). `docs/overview.md` pour le comportement attendu du runtime (« *recalculates automatically* », « *always live* »), pas seulement du langage ; `docs/imperative.md` pour `Set`, `Collect` et `Patch` comme langage impératif sur des données en mémoire.
 
 ## Player Power Apps (observé)
 
@@ -35,3 +35,8 @@ Le JS servi par le player d'une app publiée :
 - [NETWORG/power-fx-wasm-demo](https://github.com/NETWORG/power-fx-wasm-demo) et [billet de J. Hajek](https://hajekj.net/2022/10/17/power-fx-in-javascript/) (2022) : Blazor WASM (.NET 7, Power Fx 0.2.3-preview), front React, appels `[JSInvokable]` (évaluation, serveur de langage) en JSON. Preuve de faisabilité, sans AOT ni mesures.
 - [ECas95/canvas-app-visualizer](https://github.com/ECas95/canvas-app-visualizer) : analyseur statique de canvas apps (TypeScript) ; hôte Blazor WASM avec Power Fx 1.8.1 et frontière `JSExport` en JSON ([PR #12](https://github.com/ECas95/canvas-app-visualizer/pull/12)), parser chargé à la demande dans l'app React ([PR #13](https://github.com/ECas95/canvas-app-visualizer/pull/13)). Analyse seulement, pas d'exécution.
 - [ECas95/powerfx-playground](https://github.com/ECas95/powerfx-playground) : évaluateur local partiel, service .NET optionnel avec l'interpréteur 1.8.1.
+
+## pp-toolkit
+
+- `docs/tests.md` : les limites des tests côté Microsoft — pas d'exécution locale, Test Engine déprécié depuis avril 2026 —, que ce runtime lève.
+- `reference/controls/README.md` et `scripts/controls-*.mjs` : la génération du catalogue des contrôles ([reference](engine/reference.md)). Un instantané se trouve dans `_upstream/pp-toolkit/`.

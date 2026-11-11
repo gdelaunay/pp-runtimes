@@ -83,7 +83,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 | `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
 | `… -- dev [<app>] [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son HTTP et son WebSocket. Sans `<app>`, la page s'ouvre vide et « Changer d'app » pose le panneau d'exploration (`GET /fs` : dossiers et `.msapp`) pour ouvrir une app par son chemin (`POST /app`) ou la recharger (`POST /app/<id>/reload`), et glisser un `.msapp` ou un `.zip` d'export sur la page l'ouvre aussi (`POST /app/upload`, cache par empreinte) ; avec `<app>`, elle est ouverte au démarrage. Une UI par WebSocket (`/ws/<id>`), les médias de l'app sur `GET /media/<id>/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`, pour toute app ouverte) |
-| front du runtime de dev | construit et embarqué par le build du moteur (`BuildFrontend`, refait quand `frontend/react/src` change) ; `-p:SkipFrontendBuild=true` pour s'en affranchir, `cd frontend/react && npm install && npm run build` pour le faire à la main |
+| `dotnet build engine/src` | construit et embarque le front (`BuildFrontend`, refait quand `frontend/react/src` change) ; `-p:SkipFrontendBuild=true` pour s'en affranchir, `cd frontend/react && npm install && npm run build` pour le faire à la main |
 | `cd frontend/react && npm run dev` | développement du front seul : serveur Vite sur `http://localhost:5173`, rechargement à chaud, proxy `/ws` vers le runtime de dev (`VITE_WS_URL` pour une autre URL) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
 | `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK : single file, self-contained, compressé, symboles embarqués (~52 Mo sur win-x64), dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>`. Trimming désactivé : la réflexion de Power Fx, YamlDotNet et Publicizer l'interdit (le rouvrir, ciblé, reste à tenter) |
@@ -126,6 +126,8 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 | [docs/frontend.md](docs/frontend.md) | architecture du front, un fichier par module |
 | [docs/protocol.md](docs/protocol.md) | messages entre le runtime de dev et le front |
 | [docs/dependencies.md](docs/dependencies.md) | dépendances du moteur : paquets, pp-toolkit, DataWorld, services Microsoft, front |
+| [docs/references.md](docs/references.md) | sources externes : Power Fx chez Microsoft, player observé, Fluent UI, pp-toolkit |
+| [docs/fluent-theme-calcul.md](docs/fluent-theme-calcul.md) | le calcul de thème Fluent porté par le moteur, confronté au player |
 | [ROADMAP.md](ROADMAP.md) | suite du projet |
 
 ## Limites principales
@@ -141,4 +143,4 @@ Liste complète, par thème : [docs/support.md](docs/support.md).
 
 ## Origine
 
-Le code du moteur vient du runtime de tests de pp-toolkit (jusqu'au commit `8534f58`, novembre 2026) ; les deux projets évoluent séparément.
+Fork du runtime de tests de pp-toolkit ([provenance et couplages](docs/dependencies.md#pp-toolkit)) ; les deux projets évoluent séparément.
