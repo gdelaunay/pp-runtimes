@@ -75,7 +75,6 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   SpinButton: SpinButtonView,
 };
 
-
 const NO_ROWS: string[] = [];
 const NO_CHILDREN: ScreenElement[] = [];
 

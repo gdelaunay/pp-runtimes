@@ -19,7 +19,7 @@ static class WebAssets
     // autres chemins de dist (assets/…, éventuels sous-dossiers) : par chemin relatif normalisé, en ordre strict
     static readonly Dictionary<string, Asset> Assets = new(StringComparer.Ordinal);
 
-    // Ce que le build du moteur a consigné sur le front (statut, date de « dist ») : hors de « web/ », donc jamais servi.
+    // Ce que le build du moteur a consigné sur le front (le statut de la passe) : hors de « web/ », donc jamais servi.
     // null pour un moteur construit avant cette trace, ou sans passe de front.
     public static string? BuildMeta { get; private set; }
 
