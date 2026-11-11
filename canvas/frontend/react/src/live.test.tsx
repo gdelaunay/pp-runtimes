@@ -46,6 +46,20 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
     expect(html).toContain('<svg'); // icoNom.Icon = Icon.Search
     expect(html).toContain('Écran Accueil');
 
+    // Listes modernes : Items (« Table » nu) publié avec son schéma, les options se rendent ; la sélection par défaut s'affiche
+    expect(html).toContain('Bleu'); // ddModerne.Default
+    expect(html).toContain('id="cmbModerne"'); // Combobox fermé : ses options ne se rendent qu'ouvert
+    expect(html).toContain('Oui'); // radModerne.Items
+    expect(html).toContain('Onglet 1'); // tabModerne.Items
+
+    // Choix dans une liste moderne : la ligne désignée par identité devient la sélection, affichée à son tour
+    const ddRows = store.rowsOf('ddModerne')!;
+    const ackPick = store.getStatus().ack;
+    client.pick('ddModerne', [ddRows[2]!]);
+    await waitFor('sélection ddModerne', () => store.getStatus().ack > ackPick && store.selectedOf('ddModerne')?.[0] === ddRows[2]);
+    html = project(store, client);
+    expect(html).toContain('Vert'); // la ligne choisie
+
     // Un clic part par le même chemin que `Select(btnDetail)` dans les tests, et change d'écran.
     const acked = store.getStatus().ack;
     client.select('btnDetail');

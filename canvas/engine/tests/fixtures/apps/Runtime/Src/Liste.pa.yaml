@@ -172,3 +172,20 @@ Screens:
                         Y: =0
                         Width: =140
                         Height: =30
+      # « Table » nu (ROADMAP « À combler ») : Items sans formule → le défaut du catalogue (une table inline) est inféré ;
+      # Items non-table → l'erreur de typage reste publiée (le correctif ne la masque pas)
+      - tabDefaut:
+          Control: ModernTabList
+          Properties:
+            X: =20
+            Y: =880
+            Width: =300
+            Height: =40
+      - ddTexte:
+          Control: Classic/DropDown
+          Properties:
+            Items: ="texte"
+            X: =340
+            Y: =880
+            Width: =200
+            Height: =40

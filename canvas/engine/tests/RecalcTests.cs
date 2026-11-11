@@ -267,6 +267,9 @@ public class RecalcTests
         Assert.Equal([statuts[1]], screen.Selected["ddStatut"]);
         Assert.Single(screen.Selected["cmbTaches"]);
         Assert.Contains("ddStatut.Items", screen.Props.Keys);
+        // Items publié avec son schéma (« Table » nu inféré), pas en erreur
+        Assert.Equal(["Ouvert", "Fermé"], Assert.IsAssignableFrom<TableValue>(screen.Props["ddStatut.Items"]).Rows
+            .Select(r => ((StringValue)Assert.IsAssignableFrom<RecordValue>(r.Value).GetField("Value")).Value));
         Assert.DoesNotContain("ddStatut.Selected", screen.Props.Keys);
 
         var picked = Assert.Single(await Batches(runtime, async () => Assert.Null(await runtime.PickAsync("ddStatut", [statuts[0]]))));

@@ -27,6 +27,15 @@ export function textOf(v: Value | undefined): string {
 }
 
 /**
+ * Position d'une identité de ligne dans la liste publiée : une map construite une fois par rendu, pas une
+ * recherche par sélection (`indexOf`), qui serait imbriquée pour une liste à choix multiple.
+ */
+export function rowIndexOf(ids: string[]): (id: string) => number {
+  const map = new Map(ids.map((id, i) => [id, i]));
+  return (id) => map.get(id) ?? -1;
+}
+
+/**
  * Libellé d'une ligne de liste, à partir de la table `Items` que le protocole publie pour ces seuls
  * contrôles : la colonne `Value` (celle qu'une table de choix porte par défaut), sinon la première
  * colonne scalaire.

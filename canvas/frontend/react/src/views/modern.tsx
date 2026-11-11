@@ -6,7 +6,7 @@ import { useField } from '../field';
 import { triggerDelay } from '../input';
 import { type Value } from '../protocol';
 import { useRuntime } from '../runtime';
-import { itemText, textOf, type ViewProps } from './view';
+import { itemText, rowIndexOf, textOf, type ViewProps } from './view';
 import {
   ALIGN,
   bool,
@@ -223,10 +223,11 @@ export function ModernDropdownView({ id, read, box, rowsOf, selectedOf }: ViewPr
 
   // Texte affiché : SelectedText (publié par le moteur), sinon dérivé de la ligne sélectionnée
   const table = Array.isArray(items) ? items : [];
+  const indexOf = rowIndexOf(rowIds);
   const selectedText = textOf(read('SelectedText'))
-    || (selectedIds.length > 0 && rowIds.length > 0 ? itemText(table[rowIds.indexOf(selectedIds[0]!)] ?? '') : '');
+    || (selectedIds.length > 0 && rowIds.length > 0 ? itemText(table[indexOf(selectedIds[0]!)] ?? '') : '');
 
-  const selectedOptions = selectedIds.length > 0 ? [String(rowIds.indexOf(selectedIds[0]!))] : [];
+  const selectedOptions = selectedIds.length > 0 ? [String(indexOf(selectedIds[0]!))] : [];
 
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; optionText: string | undefined }) => {
     if (inert || data.optionValue === undefined) return;
@@ -266,7 +267,8 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf }: ViewPr
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
   const table = Array.isArray(items) ? items : [];
-  const selectedOptions = selectedIds.map((sid) => String(rowIds.indexOf(sid))).filter((s) => s !== '-1');
+  const indexOf = rowIndexOf(rowIds);
+  const selectedOptions = selectedIds.map((sid) => String(indexOf(sid))).filter((s) => s !== '-1');
   const value = selectedOptions.length === 1 ? itemText(table[Number(selectedOptions[0])]) : '';
 
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; selectedOptions: string[] }) => {
@@ -313,7 +315,8 @@ export function ModernRadioView({ id, read, box, rowsOf, selectedOf }: ViewProps
   };
 
   const table = Array.isArray(items) ? items : [];
-  const checkedValue = selectedIds.length > 0 ? String(rowIds.indexOf(selectedIds[0]!)) : undefined;
+  const indexOf = rowIndexOf(rowIds);
+  const checkedValue = selectedIds.length > 0 ? String(indexOf(selectedIds[0]!)) : undefined;
 
   const onChange = (_: unknown, data: { value: string }) => {
     if (inert) return;
@@ -437,7 +440,8 @@ export function ModernTabListView({ id, read, box, rowsOf, selectedOf }: ViewPro
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
   const table = Array.isArray(items) ? items : [];
-  const selectedIdx = selectedIds.length > 0 ? rowIds.indexOf(selectedIds[0]!) : -1;
+  const indexOf = rowIndexOf(rowIds);
+  const selectedIdx = selectedIds.length > 0 ? indexOf(selectedIds[0]!) : -1;
 
   const onTabSelect = (_: unknown, data: { value: unknown }) => {
     if (inert) return;

@@ -46,6 +46,10 @@ sealed class AppTypes
     readonly Dictionary<string, FormulaType?> _named = new(StringComparer.Ordinal);
     readonly Dictionary<string, Dictionary<string, FormulaType?>> _contexts = new(StringComparer.Ordinal);
     readonly Dictionary<string, FormulaType?> _items = new(StringComparer.Ordinal);
+    // Propriétés « Table » ou « Record » nu du catalogue hors lignes (DefaultSelectedItems, Default…) : type de leur formule
+    readonly Dictionary<string, FormulaType?> _propTypes = new(StringComparer.Ordinal);
+    // Celles dont la formule rend un type connu du mauvais genre : le repli opaque est définitif, pas la peine d'attendre
+    readonly HashSet<string> _opaqueProps = new(StringComparer.Ordinal);
     readonly Dictionary<string, RecordType> _records = new(StringComparer.Ordinal);
 
     public PowerFxConfig Config { get; }
@@ -80,6 +84,9 @@ sealed class AppTypes
         _app = app;
         _elements = app.Elements.GroupBy(e => e.Name).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         _sources = [.. app.Elements.SelectMany(e => e.Formulas.Select(f => new Source(e, f.Key, f.Value, null))),
+            // Propriétés « Table » ou « Record » nu sans formule : leur défaut aussi est inféré (Items = ComboBoxSample…)
+            .. app.Elements.SelectMany(e => e.Props.Where(p => p.Value is "Table" or "Record" && e.Defaults.TryGetValue(p.Key, out _))
+                .Select(p => new Source(e, p.Key, new Formula(e.Defaults[p.Key], false), null))),
             .. (scripts ?? []).Select(s => new Source(null, "", new Formula(s.Text, true), s.Locals))];
 
         // Fonctions du moteur que Studio expose, avant la lecture des enums (MatchOptions, JSONFormat…)
@@ -125,6 +132,7 @@ sealed class AppTypes
         for (var pass = 0; pass < MaxPasses; pass++)
             if (!Infer()) break;
 
+        _records.Clear(); // les records de l'inférence portent des propriétés différées : le type final les remplace
         Globals = Symbols(final: true);
         Contexts = _contexts.ToDictionary(c => c.Key, c => ContextTable(c.Key, c.Value, final: true), StringComparer.Ordinal);
     }
@@ -214,7 +222,7 @@ sealed class AppTypes
             foreach (var name in _opaque) TryAdd(g, name, FormulaType.Deferred);
         }
         foreach (var theme in Themes) TryAdd(g, theme, Types.Theme());
-        foreach (var e in _app.Elements) TryAdd(g, e.Symbol, Record(e));
+        foreach (var e in _app.Elements) TryAdd(g, e.Symbol, Record(e, final));
         // Médias de l'app : un nom par image (un élément du même nom l'emporte). Le moteur refuse DType.Image comme type de
         // variable globale (UnsupportedType) : le nom est un texte, et c'est le type de la propriété qui dit si une valeur
         // désigne un média (Runtime.Controls.Media)
@@ -250,7 +258,7 @@ sealed class AppTypes
     public TableType? ItemsOf(string name) => Items(name);
 
     // Record d'un élément : ses propriétés typées ; Selected, AllItems… d'après les lignes de ses Items
-    RecordType Record(Element e)
+    RecordType Record(Element e, bool final)
     {
         if (_records.TryGetValue(e.Name, out var cached)) return cached;
         var record = RecordType.Empty();
@@ -259,27 +267,38 @@ sealed class AppTypes
         {
             var t = (prop, items) switch
             {
-                ("ActiveScreen", _) when e.Kind == ElementKind.App => ScreenRecord(),
-                ("Selected", not null) when e.Control == "Gallery" => SelectedRecord(e, items.ToRecord()),
+                ("ActiveScreen", _) when e.Kind == ElementKind.App => ScreenRecord(final),
+                ("Selected", not null) when e.Control == "Gallery" => SelectedRecord(e, items.ToRecord(), final),
                 ("Selected" or "LastSubmit" or "Updates", not null) => items.ToRecord(),
                 ("SelectedItems" or "AllItems", not null) => items,
-                _ => Types.Property(type, _enums),
+                _ => type is "Table" or "Record" ? TableProperty(e, prop, items, final) : Types.Property(type, _enums),
             };
-            try { record = record.Add(prop, t); } catch (ArgumentException) { }
+            // Type différé : le champ est absent du record pendant l'inférence (le moteur refuse un champ Deferred) —
+            // une lecture attend le type inféré au lieu de figer un type en aval
+            try { record = record.Add(prop, t); } catch (Exception ex) when (ex is ArgumentException or NotSupportedException) { }
         }
-        if (e.Kind == ElementKind.App && !e.Props.ContainsKey("ActiveScreen")) record = record.Add("ActiveScreen", ScreenRecord());
+        if (e.Kind == ElementKind.App && !e.Props.ContainsKey("ActiveScreen")) record = record.Add("ActiveScreen", ScreenRecord(final));
         // Réécritures de Patch et Collect avec Galerie.Selected : ligne seule ; ligne et valeurs des contrôles copiées
         if (e.Control == "Gallery" && items != null)
-            record = record.Add("__Row", items.ToRecord()).Add("__Copy", SelectedRecord(e, items.ToRecord()));
+            record = record.Add("__Row", items.ToRecord()).Add("__Copy", SelectedRecord(e, items.ToRecord(), final));
         return _records[e.Name] = record;
     }
 
+    // Propriété « Table » ou « Record » nu : son schéma vient de l'app (formule ou défaut, inféré). Sans type inféré :
+    // différée pendant l'inférence si une formule peut encore le donner (absente du record, une lecture ne fige pas un type
+    // en aval), opaque sinon et à la fin — une formule qui n'y entre pas part en erreur publiée, comme avant
+    FormulaType TableProperty(Element e, string prop, TableType? items, bool final) =>
+        prop == e.Items && items != null ? items
+        : _propTypes.TryGetValue(e.Name + "." + prop, out var t) && t != null ? t
+        : !final && (e.Formulas.ContainsKey(prop) || e.Defaults.ContainsKey(prop)) && !_opaqueProps.Contains(e.Name + "." + prop) ? FormulaType.Deferred
+        : Types.Opaque;
+
     // Selected d'une galerie : la ligne, et les contrôles du modèle (Galerie.Selected.txtNom.Text : vérifié dans Studio)
-    RecordType SelectedRecord(Element gallery, RecordType row)
+    RecordType SelectedRecord(Element gallery, RecordType row, bool final)
     {
         foreach (var c in TemplateControls(gallery))
             if (!row.FieldNames.Contains(c.Name))
-                try { row = row.Add(c.Name, Record(c)); } catch (ArgumentException) { }
+                try { row = row.Add(c.Name, Record(c, final)); } catch (ArgumentException) { }
         return row;
     }
 
@@ -289,8 +308,8 @@ sealed class AppTypes
             && (c.ItemScope == gallery.Name || c.Control == "Gallery" && c.OuterScope == gallery.Name));
 
     // App.ActiveScreen : propriétés d'un écran et Name (vérifié par compile_canvas)
-    FormulaType ScreenRecord() =>
-        _app.Elements.FirstOrDefault(s => s.Kind == ElementKind.Screen) is { } screen ? Record(screen).Add("Name", FormulaType.String) : Types.Opaque;
+    FormulaType ScreenRecord(bool final) =>
+        _app.Elements.FirstOrDefault(s => s.Kind == ElementKind.Screen) is { } screen ? Record(screen, final).Add("Name", FormulaType.String) : Types.Opaque;
 
     // Portée d'une formule : paramètres, enregistrements locaux, ThisItem (Studio n'expose pas les colonnes de la ligne
     // sans ThisItem.), variables de contexte de l'écran ; Self et Parent via le moteur
@@ -330,8 +349,8 @@ sealed class AppTypes
             var e = source.Owner;
             var symbols = Scope(source, globals);
             _engine.Current = symbols;
-            _engine.SelfType = e == null || e.Kind == ElementKind.App ? null : Record(e);
-            _engine.ParentType = e?.Parent != null && _elements.TryGetValue(e.Parent, out var parent) ? Record(parent) : null;
+            _engine.SelfType = e == null || e.Kind == ElementKind.App ? null : Record(e, final: false);
+            _engine.ParentType = e?.Parent != null && _elements.TryGetValue(e.Parent, out var parent) ? Record(parent, final: false) : null;
             var check = new CheckResult(_engine).SetText(text, new ParserOptions { AllowsSideEffects = behavior, NumberIsFloat = true, Culture = EnUs })
                 .SetBindingInfo(symbols);
             check.ApplyErrors();
@@ -362,8 +381,15 @@ sealed class AppTypes
             if (check?.Binding is not { } binding) continue;
 
             var e = source.Owner;
-            if (e != null && source.Property == e.Items && Known(binding.GetType(check.Parse.Root)) is { IsTable: true } table)
-                changed |= Merge(_items, e.Name, table);
+            // Propriétés « Table » ou « Record » nu : le type de leur formule fait le schéma ; Items (ou DataSource) : les lignes
+            if (e != null && e.Props.GetValueOrDefault(source.Property) is "Table" or "Record")
+            {
+                var key = e.Name + "." + source.Property;
+                var type = Known(binding.GetType(check.Parse.Root));
+                if (type != null && (e.Props[source.Property] == "Table" ? type.IsTable : type.IsRecord))
+                    changed |= source.Property == e.Items ? Merge(_items, e.Name, type) : Merge(_propTypes, key, type);
+                else if (type != null) _opaqueProps.Add(key);
+            }
 
             if (!source.Formula.Behavior) continue;
             foreach (var call in Calls(check.Parse.Root))

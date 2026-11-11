@@ -41,8 +41,9 @@ export const ELEMENTS: ScreenElement[] = [
 
 // Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
 // pour les tests de rendu, comme `lblCache` (`Visible` faux) et `galItems` (ici, emprise d'un type non rendu ; il vit sur
-// l'écran Galeries). Le garde-fou de `live.test.tsx` les exclut de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'ddModerne', 'cmbModerne', 'radModerne', 'sldModerne', 'txtTxt', 'tabModerne', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
+// l'écran Galeries). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
+// depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
+export const SYNTHETIC = ['lblCache', 'galItems', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -186,8 +187,6 @@ export const PROPS: Record<string, unknown> = {
   'tglModerne.Visible': true,
   ...geometry('ddModerne', 20, 810, 300, 32),
   'ddModerne.Items': [{ Value: 'Rouge' }, { Value: 'Bleu' }, { Value: 'Vert' }],
-  'ddModerne.SelectedText': 'Bleu',
-  'ddModerne.Placeholder': 'Choisir…',
   'ddModerne.DisplayMode': 'Edit',
   'ddModerne.Visible': true,
   ...geometry('cmbModerne', 20, 860, 300, 32),
@@ -313,7 +312,7 @@ export const START: Batch = {
   focus: 'txtNom',
   theme: THEME,
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
-  rows: { ddModerne: ['@0', '@1', '@2'], cmbModerne: ['@0', '@1'], radModerne: ['@0', '@1'], tabModerne: ['@0', '@1'] },
-  selected: { ddModerne: ['@1'], cmbModerne: ['@0', '@1'], radModerne: ['@1'], tabModerne: ['@0'] },
+  rows: { ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'] },
+  selected: { ddModerne: ['@2'], cmbModerne: ['@4', '@5'], radModerne: ['@7'], tabModerne: ['@8'] },
   props: PROPS as Batch['props'],
 };

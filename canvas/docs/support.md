@@ -231,7 +231,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
 | `ModernCheckbox` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
 | `ModernToggle` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
-| `ModernDropdown` | `Items` (table publiée), `SelectedText`, `Placeholder`, `DisplayMode` ; sélection → `pick` | `Items` et `ItemDisplayText` partent en erreur publiée (`Table` nu typé `Opaque`, [ROADMAP](../ROADMAP.md#à-combler)) : options vides à l'écran, les lignes passent (`rows`) |
+| `ModernDropdown` | `Items` (table publiée), `DisplayMode` ; texte affiché dérivé d'`Items` et de la sélection ; sélection → `pick` | `ItemDisplayText` part en erreur publiée (`ThisItem` hors portée, [ROADMAP](../ROADMAP.md#à-combler)) |
 | `ModernCombobox` | `Items`, `SelectMultiple`, `InputTextPlaceholder`, `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
 | `ModernRadio` | `Items`, `Layout` (Vertical/Horizontal), `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
 | `ModernSlider` | `Value`, `Min`, `Max`, `LayoutDirection`, `DisplayMode` ; changement → `input` + `change` | |

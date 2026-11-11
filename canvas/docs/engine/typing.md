@@ -35,9 +35,9 @@ Ce que Studio ajoute au moteur Power Fx, et l'inférence des types d'une app. Se
 | `UpdateContext({…})`, `Navigate(écran, _, {…})` | variables de contexte de l'écran |
 | `Collect`, `ClearCollect` (hors table de l'app) | collection (valeur → ligne ; record → table ; scalaire → colonne `Value`) |
 | formule nommée (`App.Formulas`) | type de la formule |
-| propriété `Items` (table) | type des lignes (`ThisItem`) |
+| propriété « Table » ou « Record » nu du catalogue (`Items`, `Default`…), formule ou défaut | type de la propriété ; `Items`/`DataSource` : type des lignes (`ThisItem`) |
 
-`Merge` : premier type conservé, puis union des colonnes (records, tables) si le genre est identique. Un nom sans type connu est différé (`Deferred`) pendant l'inférence, exclu à la fin. `Known` exclut erreur, inconnu, `Blank()`.
+`Merge` : premier type conservé, puis union des colonnes (records, tables) si le genre est identique. Un nom sans type connu est différé (`Deferred`) pendant l'inférence, exclu à la fin. Une propriété « Table »/« Record » nu sans type inféré est absente du record pendant l'inférence si une formule peut encore le donner (une lecture ne fige pas un type en aval), opaque sinon. `Known` exclut erreur, inconnu, `Blank()`.
 
 **Portée d'une formule** (`Scope`) : paramètres (corps de fonction de composant), `Locals`, `ThisItem` (+ `IsSelected` pour une galerie), contexte de l'écran, globaux. `Self` / `Parent` : `StudioEngine.SelfType` / `ParentType`.
 
@@ -74,7 +74,7 @@ Autres éléments : `Enums` (enums canvas absents du catalogue), `AddGlobals` (`
 
 ## Types
 
-- `Property(type, enums)` : type catalogue → `FormulaType` ; `Theme` : thème moderne ; `Enum:Font` → texte (la valeur du thème est une liste CSS, voir [support](../support.md#navigation-et-app)) ; inconnu : `Opaque` (`UntypedObject`). `Table` sans colonnes tombe dans ce repli — 71 propriétés du catalogue (43 entrées, 28 sorties), dont `Items` des listes modernes, sont dans ce cas : leur schéma vient des données de l'app, pas du contrôle (`ModernCombobox.Items` vaut `ComboBoxSample` par défaut et une table Dataverse dans une vraie app). La propriété est alors déclarée d'un type que la formule de l'app refuse : sa valeur ne se calcule pas et part en erreur publiée. Correctif à l'étude ([ROADMAP](../../ROADMAP.md#à-combler)).
+- `Property(type, enums)` : type catalogue → `FormulaType` ; `Theme` : thème moderne ; `Enum:Font` → texte (la valeur du thème est une liste CSS, voir [support](../support.md#navigation-et-app)) ; inconnu : `Opaque` (`UntypedObject`). `Table` et `Record` sans colonnes tombent dans ce repli, mais leur schéma vient des données de l'app, pas du contrôle (`ModernCombobox.Items` vaut `ComboBoxSample` par défaut et une table Dataverse dans une vraie app) : `AppTypes` infère le type de leur formule (ou de leur défaut catalogue) et le déclare à la place du repli (`TableProperty`), pour les 71 propriétés `Table` et 82 `Record` du catalogue. Sans type inféré, le repli opaque reste — une formule qui n'y entre pas part en erreur publiée.
 - `ThemeValue(theme)` : les valeurs d'un thème moderne — rampe de 16 teintes par `BrandPalette.Ramp` (port du calcul du Theme Designer de Fluent UI v9, table d'ancrage de luminance embarquée dans `reference/hue-snapping.json` ; verrou de la couleur principale : mélange à noir et blanc par pas de 10 % ; teintes retouchées de l'archive appliquées sur la rampe calculée), `PrimaryForeground` choisi au contraste, police : la liste CSS de l'archive, en texte. Le calcul et ces mécanismes : [calcul du thème Fluent](../fluent-theme-calcul.md).
 - `MakeOptionSet(nom, valeurs, boolean?)` : option set (`BooleanOptionSet` : convertible en booléen).
 - `DataSources(sources, optionSets)` : table typée par source, noms d'affichage. Lookups et relations 1-N suivis sur `LinkDepth = 4` niveaux ; types construits d'avance (les types paresseux font boucler `Patch`). Lien vers une table absente ou polymorphe : record ou table vide.
