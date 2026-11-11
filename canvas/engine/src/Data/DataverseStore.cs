@@ -192,6 +192,8 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
             _ => value.GetInt32().ToString(CultureInfo.InvariantCulture),
         }),
         "Choices" => value.GetString()!.Split(',').Select(v => Label(column, v)).OfType<string>().ToList(),
+        // Colonne image : la Web API la rend en base64 (miniature) ; octets, mis en data URI par le runtime
+        "Image" => Convert.FromBase64String(value.GetString()!),
         _ => null,
     };
 

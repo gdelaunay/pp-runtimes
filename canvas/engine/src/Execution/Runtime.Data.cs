@@ -282,8 +282,23 @@ sealed partial class Runtime
                 return FormulaValue.NewDateOnly(date.Date);
             case ("DateTime", DateTime dateTime):
                 return FormulaValue.New(dateTime);
+            // Colonne image : record {Full, Value} ; texte (URL, data URI, nom de média) tel quel, octets en data URI
+            case ("Image", string image):
+                return ImageRecord(image, type);
+            case ("Image", byte[] bytes):
+                return ImageRecord(ImageInfo.DataUri(bytes), type);
         }
         return EmptyOf(type);
+    }
+
+    // Image d'un enregistrement : les deux champs portent la même image (le retrieve ne donne que la miniature ; Full au
+    // format réel demande un téléchargement séparé, à relever en direct). Valeur texte typée Image (le moteur rend les images
+    // en URL/data URI) : le ctor interne de StringValue porte le type du champ, exigé par InMemoryRecordValue
+    static FormulaValue ImageRecord(string image, FormulaType type)
+    {
+        if (type is not RecordType record) return FormulaValue.New(image);
+        var value = new StringValue(IRContext.NotInSource(record.GetFieldType("Value")), image);
+        return FormulaValue.NewRecordFromFields(record, new NamedValue("Full", value), new NamedValue("Value", value));
     }
 
     // Lignes actuelles d'une table

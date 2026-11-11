@@ -248,6 +248,12 @@ static partial class TestData
             case "Guid":
                 fail($"GUID attendu ({Text(raw)})");
                 return null;
+            // Image : URL, data URI ou nom de média (le runtime en fait le record {Full, Value})
+            case "Image" when raw is string:
+                return text;
+            case "Image":
+                fail("image attendue (URL, data URI)");
+                return null;
             case "Choice":
                 return Option(column, raw, data, fail);
             case "Choices":

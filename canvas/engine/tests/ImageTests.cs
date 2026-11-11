@@ -3,6 +3,7 @@
 // boîte 100×60 (non proportionnelle). Sémantique ImagePosition documentée ; offsets et interaction EXIF à relever (ROADMAP).
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
+using PpCanvas.Testing;
 
 namespace PpCanvas.Tests;
 
@@ -120,5 +121,21 @@ public class ImageTests
         Assert.Equal(6, Num(props, "imgFit.EXIFOrientation"));
         Assert.Equal(4, Num(props, "imgFit.OriginalWidth"));
         Assert.Equal(10, Num(props, "imgFit.OriginalHeight"));
+    }
+
+    // Colonne image d'une table : record {Full, Value} résolu depuis les données de test (Photo, PNG 2×1 en data URI)
+    [Fact]
+    public async Task ImageColumnInRecord()
+    {
+        var app = Fixtures.Load("Donnees");
+        var data = TestData.Load(Fixtures.Dir("Donnees"), app.Data);
+        var runtime = new Runtime(app, null, RunContext.Empty with { Data = data });
+        var value = await runtime.EvalAsync(null, "First('Projets pp').Photo.Value", false, null);
+        var text = Assert.IsType<StringValue>(value);
+        Assert.StartsWith("data:image/png;base64,", text.Value);
+        Assert.Equal(new ImageInfo(2, 1, 1), ImageInfo.Decode(Convert.FromBase64String(text.Value.Split(',')[1])));
+        // Full porte la même image (le retrieve ne donne que la miniature)
+        var full = await runtime.EvalAsync(null, "First('Projets pp').Photo.Full", false, null);
+        Assert.Equal(text.Value, Assert.IsType<StringValue>(full).Value);
     }
 }
