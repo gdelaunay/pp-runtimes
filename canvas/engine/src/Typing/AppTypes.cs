@@ -35,7 +35,7 @@ sealed class AppTypes
     readonly List<Source> _sources;
     readonly StudioEngine _engine;
     readonly Dictionary<string, Element> _elements;
-    readonly Dictionary<string, OptionSet> _enums = new(StringComparer.Ordinal);
+    readonly Dictionary<string, FormulaType> _enums = new(StringComparer.Ordinal);
     readonly Dictionary<string, TableType> _tables;
     // Noms connus mais non typés : sources opaques, contrôles hors catalogue
     readonly HashSet<string> _opaque = new(StringComparer.Ordinal);
@@ -97,14 +97,17 @@ sealed class AppTypes
         Config.EnableJsonFunctions();
         Config.EnableParseJSONFunction();
 
-        var builtIn = new HashSet<string>(Config.EnumStore.EnumSymbols.Select(e => e.EntityName.Value));
+        // Enums du moteur (Color, StartOfWeek…) : déjà dans Config, on retient leur type exact pour les propriétés
+        // Enum:<nom> — sans elles le type retombe sur Opaque et le moteur refuse d'y contraindre la valeur d'enum
+        foreach (var symbol in Config.EnumStore.EnumSymbols) _enums[symbol.EntityName.Value] = symbol.FormulaType;
+        var builtIn = new HashSet<string>(_enums.Keys);
         var enums = new Dictionary<string, IEnumerable<string>>();
         foreach (var (name, values) in CanvasLibrary.Enums) enums[name] = values;
         foreach (var (name, values) in app.Enums) enums[name] = enums.TryGetValue(name, out var v) ? v.Union(values) : values;
         foreach (var (name, values) in enums.Where(e => !builtIn.Contains(e.Key)))
         {
             var os = Types.MakeOptionSet(name, values);
-            _enums[name] = os;
+            _enums[name] = os.FormulaType;
             Config.AddOptionSet(os);
         }
         var dataOptionSets = new Dictionary<string, OptionSet>(StringComparer.Ordinal);

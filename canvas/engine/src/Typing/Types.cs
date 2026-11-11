@@ -17,7 +17,7 @@ static class Types
     public static FormulaType Image => FormulaType.Build(DType.Image);
 
     // Type d'une propriété lisible (Self.X, Bouton1.X)
-    public static FormulaType Property(string type, IReadOnlyDictionary<string, OptionSet> enums) => type switch
+    public static FormulaType Property(string type, IReadOnlyDictionary<string, FormulaType> enums) => type switch
     {
         "Text" => FormulaType.String,
         "Number" => FormulaType.Number,
@@ -34,8 +34,9 @@ static class Types
         // règle dans la propriété Font des contrôles classiques. Le type est donc le texte : le front reçoit une famille
         // CSS applicable telle quelle, et les membres du menu y entrent aussi (coercés en libellé, Execution.Runtime.Coerce)
         "Enum:Font" => FormulaType.String,
-        _ when type.StartsWith("Enum:") && enums.TryGetValue(type[5..], out var os) => os.FormulaType,
+        // ErrorKind : type dédié (Types.ErrorKindType), avant la lookup des enums du moteur qui le contient aussi
         "Enum:ErrorKind" => ErrorKindType,
+        _ when type.StartsWith("Enum:") && enums.TryGetValue(type[5..], out var enumType) => enumType,
         // Table d'une colonne (vocabulaire étendu localement pour App.SizeBreakpoints, que le catalogue ne type pas)
         _ when type.StartsWith("Table(") && type.EndsWith(")") && type[6..^1].Split(": ") is [var column, var field]
             => TableType.Empty().Add(column, Property(field, enums)),

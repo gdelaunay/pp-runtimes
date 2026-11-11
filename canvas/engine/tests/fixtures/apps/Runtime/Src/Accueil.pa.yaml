@@ -190,3 +190,12 @@ Screens:
             Y: =1100
             Width: =400
             Height: =40
+      # StartOfWeek : enum déjà connue du moteur Power Fx, absente de la table d'enums de l'app (ROADMAP « À combler ») ;
+      # le défaut du catalogue (StartOfWeek.Sunday) doit se publier sans erreur
+      - dpModerne:
+          Control: ModernDatePicker
+          Properties:
+            X: =20
+            Y: =1160
+            Width: =300
+            Height: =32
