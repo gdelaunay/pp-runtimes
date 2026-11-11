@@ -34,7 +34,7 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
   ```
 
 - `npm run typecheck` : typage seul (`tsc --noEmit`, `strict` et `noUncheckedIndexedAccess` ; le script `build` l'inclus déjà).
-- Pas de linter de règles dans le dépôt (ni ESLint ni équivalent) : le signalement des écarts d'écriture vient du serveur de langage TypeScript de l'éditeur — mêmes diagnostics que `tsc`, donc rien à configurer ni à installer, mais rien non plus qui voyage avec le dépôt pour un contributeur sans cet éditeur. Ce qui tient la structure : le typage strict, les suites ci-dessus et `catalog.test.ts` ; les conventions de nommage et de rangagement tiennent par la doc ([frontend](../frontend.md#conventions)).
+- `npm run lint` : ESLint (config `eslint.config.js`, plat) avec les règles de `react-hooks` et celles de `typescript-eslint`, volontairement **sans** type-check — `tsc --noEmit` est déjà plus strict sur les types, et il tourne dans `build`. Le linter porte les règles de structure et de hooks que le serveur de langage de l'éditeur ne connaît pas ; il n'est pas encore dans `build` (liste de constats ouverte, [ROADMAP](../../ROADMAP.md#à-combler)).
 
 ## Méthode
 
