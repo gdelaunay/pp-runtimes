@@ -1,11 +1,10 @@
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { cellKey } from './keys';
 import { classicFocus, focusRing, nameProps, tabIndex } from './a11y';
 import { CLASSIC_ICONS } from './icons';
-import { keystrokes } from './input';
+import { useField } from './field';
 import { isError, type Value } from './protocol';
-import { useRuntime, useStatus } from './runtime';
+import { useRuntime } from './runtime';
 import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from './style';
 
 export interface ViewProps {
@@ -126,7 +125,6 @@ export function ButtonView({ id, read, box }: ViewProps) {
 }
 
 export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
-  const { client } = useRuntime();
   const key = cellKey({ instance, control: name, property: 'Text', rows });
   const remote = textOf(read('Text'));
   const hint = textOf(read('HintText'));
@@ -137,35 +135,11 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
   const view = displayMode(read) === 'View';
   const disabled = isDisabled(read);
 
-  // Valeur locale tant que nos événements sont en vol ou en attente : sans ça, le texte saute à
-  // chaque frappe (règle « champ qui a le focus » du protocole). Le local tombe quand un `ack` couvre
-  // le dernier `seq` envoyé et que rien n'attend la fin d'une pause — y compris après le `change`, et
-  // y compris si l'app change l'entrée (`Default`).
-  const [draft, setDraft] = useState<string | null>(null);
-  const sent = useRef(0);
-  const ack = useStatus((s) => s.ack);
-  const screen = useStatus((s) => s.screen);
-  const keys = useMemo(() => keystrokes((value) => (sent.current = client.input(key, value))), [key, client]);
-  useEffect(() => () => keys.stop(), [keys]);
-  useEffect(() => {
-    if (ack >= sent.current && !keys.pending()) setDraft(null);
-  }, [ack, keys]);
+  const field = useField({ cell: key, target: id, remote });
 
-  // Reconnexion ou nouvel écran : le runtime repart de zéro et n'attend plus rien ; le brouillon
-  // resterait collé jusqu'à la prochaine ack, et une valeur en attente partirait au nouveau runtime
-  useEffect(() => {
-    keys.stop();
-    setDraft(null);
-    sent.current = 0;
-  }, [screen, keys]);
-
-  // Règle DelayOutput du classique ; TriggerOutput viendra avec les contrôles modernes
-  const delay = bool(read('DelayOutput')) ? 500 : 0;
-  const value = draft ?? remote;
-  const send = (next: string) => {
-    setDraft(next);
-    keys.type(next, delay);
-  };
+  // Règle DelayOutput du classique : 0,5 s sans frappe quand la propriété est vraie
+  const value = field.value;
+  const send = (next: string) => field.type(next, bool(read('DelayOutput')) ? 500 : 0);
 
   const style: CSSProperties = {
     ...box,
@@ -177,12 +151,7 @@ export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
     resize: 'none',
   };
 
-  const commit = () => {
-    keys.flush(); // la valeur doit être chez le moteur quand OnChange part
-    sent.current = client.change(id);
-  };
-
-  const onBlur = () => commit();
+  const onBlur = () => field.commit();
   const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && (!multiline || e.ctrlKey)) (e.target as HTMLInputElement).blur();
   };

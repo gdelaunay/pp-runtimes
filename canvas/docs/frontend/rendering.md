@@ -10,8 +10,9 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 | `src/controls.tsx` | vues classiques : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView`, `ImageView` |
 | `src/modern.tsx` | vues modernes (Fluent v9) : `ModernButtonView`, `ModernTextInputView`, `ModernCheckboxView`, `ModernToggleView`, `ModernDropdownView`, `ModernComboboxView`, `ModernRadioView`, `ModernSliderView`, `ModernTextView`, `ModernSpinnerView`, `ModernProgressBarView`, `ModernBadgeView`, `ModernRatingView`, `ModernTabListView`, `ModernIconView`, `ModernNumberInputView`, `ModernDatePickerView`, `ModernCardView`, `ModernLinkView`, `ModernInformationButtonView`, `ModernAvatarView` (et `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` pour la famille FluentV9) |
 | `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, curseurs modernes |
-| `src/a11y.ts` | focus et noms accessibles d'après les propriétés publiées : `tabIndex`, `nameProps` (`aria-label`, `lang`), `focusRing` (variables de l'anneau), `classicFocus` (classe) |
+| `src/a11y.ts` | focus, noms accessibles et `DisplayMode` d'après les propriétés publiées : `tabIndex`, `nameProps` (`aria-label`, `lang`), `interaction` (`disabled` / `aria-disabled` / `readOnly` / `inert` des modernes), `focusRing` (variables de l'anneau), `classicFocus` (classe) |
 | `src/icons.ts` | `CLASSIC_ICONS` : valeur de `Classic/Icon` → icône Fluent |
+| `src/field.ts` | `useField` : la valeur locale d'une saisie (brouillon, règle de l'`ack`, abandon au nouvel écran) — le seul état du front qui n'appartient pas au moteur |
 | `src/input.ts` | `keystrokes` : rythme d'envoi de la saisie (`DelayOutput` classique, `TriggerOutput` moderne) |
 | `src/index.css` | repère sans marge, `box-sizing`, police héritée par les champs |
 
@@ -29,10 +30,12 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (valeur d'une propriété du contrôle), `box` (position), `children` (enfants rendus).
 
 - Les classiques n'ont besoin ni de Fluent ni du catalogue : propriétés résolues par le moteur, appliquées en style inline.
-- Événements : `client.select(id)` au clic ; saisie par `keystrokes` : `input` à chaque frappe, ou après 0,5 s sans frappe quand `DelayOutput` est vrai, la valeur en attente partant avant le `client.change(id)` de la sortie du champ et d'Entrée.
-- Valeur locale d'un champ (`TextView`) : posée à la frappe, tombée quand l'`ack` reçu atteint le dernier `seq` envoyé par le champ et qu'aucune valeur n'attend la fin de la pause ; d'ici là, la valeur publiée est ignorée. Abandonnée, avec la valeur en attente, quand l'écran publié change (reconnexion : le moteur n'attend plus de réponse).
+- Événements : `client.select(id)` au clic ; saisie par `useField` (`field.ts`), qui envoie au rythme de `keystrokes` : `input` à chaque frappe, ou après la pause quand `DelayOutput`/`TriggerOutput.Delayed` la posent, `null` pour `FocusOut` (rien avant la sortie du champ) ; la valeur en attente part avant le `client.change(id)` de la sortie du champ et d'Entrée.
+- Valeur locale d'un champ : `useField({ cell, target, remote, toValue })`, partagé par les trois saisies (`TextView`, `ModernTextInputView`, `ModernNumberInputView`) — brouillon posé à la frappe, tombé quand l'`ack` reçue atteint le dernier `seq` envoyé par le champ et qu'aucune valeur n'attend la fin de la pause ; d'ici là, la valeur publiée est ignorée. Abandonné, avec la valeur en attente, quand l'écran publié change (reconnexion : le moteur n'attend plus de réponse).
 - `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
-- `DisplayMode` : bouton `disabled` en `View` comme en `Disabled` ; champ `disabled` seulement en `Disabled`, `readOnly` en `View` (comme dans le player, relevé).
+- `DisplayMode` : deux règles, toutes deux relevées au player.
+  - Classiques (`controls.tsx`) : le bouton sort de la tabulation en `View` comme en `Disabled` (son `disabled` natif) ; le champ est `disabled` seulement en `Disabled` et `readOnly` en `View`.
+  - Modernes : `interaction(read)` (`a11y.ts`) — `Disabled` → `disabled` (hors tabulation), `View` → `aria-disabled`, ou `readOnly` pour un champ de saisie ; le contrôle reste donc atteignable en `View` et ses curseurs ne changent pas. Les gestionnaires testent `inert` (mode autre qu'`Edit`) : rien ne part au moteur.
 
 ## Focus et noms accessibles
 
@@ -59,8 +62,9 @@ Le front ne connaît ni le catalogue ni les contrôles ici : il lit des valeurs 
 ## Étendre
 
 - **Contrôle classique** : une vue dans `controls.tsx` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
-- **Contrôle moderne** : une vue dans `modern.tsx`, un composant Fluent v9 câblé sur les propriétés publiées, une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
+- **Contrôle moderne** : une vue dans `modern.tsx`, un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
 - **Contrôle conteneur** : la vue rend `children` dans sa boîte.
+- **Saisie** : `useField` (`field.ts`) ; le rythme se passe à chaque frappe (`type(next, delay)`), la conversion texte → valeur dans `toValue` si elle diffère du texte.
 - **Icône** : une entrée dans `CLASSIC_ICONS`.
 - **Focus et noms** : `a11y.ts` (valeurs publiées → attributs) et `index.css` (la classe `classicFocus`) ; une vue qui rend un élément interactif étale `nameProps(read)`, une vue classique prend `tabIndex`, `focusRing` et la classe.
 - **Focus et tabulation** : cablés ([#focus-et-noms-accessibles](#focus-et-noms-accessibles)). Reste avec les galeries rendues : les arrêts ligne par ligne, l'arrêt de la galerie défilante (`role="list"`, `aria-label`), les lignes (`role="listitem"`, `aria-posinset`, `aria-setsize`), et le nom composé des listes de choix classiques (« étiquette. valeur ») avec leur contrôle.

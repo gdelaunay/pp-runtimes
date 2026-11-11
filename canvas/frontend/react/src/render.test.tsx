@@ -199,6 +199,32 @@ describe('contrôles modernes', () => {
     expect(out).not.toContain('not-allowed');
   });
 
+  // Vue (option A) : le player laisse un moderne en `View` atteignable, seul son geste est refusé —
+  // `aria-disabled`, ou `readOnly` pour un champ. `disabled` serait faux : il sortirait le contrôle de
+  // la tabulation (les classiques le font pour leur bouton, relevé).
+  it('View des modernes : aria-disabled ou readOnly, jamais disabled', () => {
+    const champs = ['chkModerne', 'tglModerne', 'sldModerne', 'spnFamille', 'ddModerne', 'radModerne', 'tabModerne'];
+    const saisies = ['txtModerne', 'numModerne', 'dateModerne'];
+    store.apply({
+      ack: 0,
+      busy: false,
+      props: Object.fromEntries([...champs, ...saisies].map((name) => [`${name}.DisplayMode`, 'View'])),
+    });
+    const tagOf = (name: string): string => new RegExp(`<[a-z]+[^>]*\\bid="${name}"[^>]*>`).exec(html())?.[0] ?? '';
+    for (const name of champs) {
+      const tag = tagOf(name);
+      expect(tag, name).toBeTruthy();
+      expect(tag, name).not.toMatch(/\sdisabled=/);
+      expect(/aria-disabled/.test(tag), name).toBe(true);
+    }
+    for (const name of saisies) {
+      const tag = tagOf(name);
+      expect(tag, name).toBeTruthy();
+      expect(tag, name).not.toMatch(/\sdisabled=/);
+      expect(/readOnly|readonly/.test(tag), name).toBe(true); // le texte reste sélectionnable et copiable
+    }
+  });
+
   it('ModernDropdown : valeur sélectionnée affichée', () => {
     const out = html();
     expect(out).toContain('id="ddModerne"');

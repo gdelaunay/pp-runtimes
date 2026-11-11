@@ -1,18 +1,16 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
 import { Avatar, Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton, tokens } from '@fluentui/react-components';
-import { nameProps } from './a11y';
+import { interaction, nameProps } from './a11y';
 import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
-import { keystrokes, triggerDelay } from './input';
+import { useField } from './field';
+import { triggerDelay } from './input';
 import { isError, type Value } from './protocol';
-import { useRuntime, useStatus } from './runtime';
+import { useRuntime } from './runtime';
 import type { ViewProps } from './controls';
 import {
   bool,
   cssColor,
-  displayMode,
-  isDisabled,
   modernButtonCursor,
   modernCheckCursor,
   modernFieldCursor,
@@ -50,8 +48,7 @@ const APPEARANCE: Record<string, 'primary' | 'secondary' | 'outline' | 'subtle' 
 
 export function ModernButtonView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const mode = displayMode(read);
-  const disabled = isDisabled(read) || mode === 'View';
+  const { disabled, view } = interaction(read);
   const appearance = APPEARANCE[word(read('Appearance')) ?? 'Primary'] ?? 'primary';
   const label = textOf(read('Text'));
   const tooltip = textOf(read('Tooltip')) || undefined;
@@ -61,8 +58,8 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
     ...modernButtonCursor(read),
   };
 
-  // View : aria-disabled (le bouton garde pointer, relevé au player)
-  if (mode === 'View') {
+  // View : `aria-disabled` — atteignable, geste refusé (relevé : le player pose cet attribut, le bouton garde `pointer`)
+  if (view) {
     return (
       <Button
         id={id}
@@ -95,7 +92,6 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
 // ─── ModernTextInput ─────────────────────────────────────────────────────────
 
 export function ModernTextInputView({ id, name, instance, rows, read, box }: ViewProps) {
-  const { client } = useRuntime();
   const key = cellKey({ instance, control: name, property: 'Text', rows });
   const remote = textOf(read('Text'));
   const placeholder = textOf(read('Placeholder')) || undefined;
@@ -103,45 +99,14 @@ export function ModernTextInputView({ id, name, instance, rows, read, box }: Vie
   const password = word(read('Type')) === 'Password';
   const search = word(read('Type')) === 'Search';
   const maxLength = num(read('MaxLength')) ?? 0;
-  const view = displayMode(read) === 'View';
-  const disabled = isDisabled(read);
+  const { disabled, view } = interaction(read);
   const trigger = word(read('TriggerOutput'));
   const delay = triggerDelay(trigger);
 
-  // Valeur locale tant que nos événements sont en vol ou en attente
-  const [draft, setDraft] = useState<string | null>(null);
-  const sent = useRef(0);
-  const ack = useStatus((s) => s.ack);
-  const screen = useStatus((s) => s.screen);
-  const keys = useMemo(() => keystrokes((value) => (sent.current = client.input(key, value))), [key, client]);
-  useEffect(() => () => keys.stop(), [keys]);
-  useEffect(() => {
-    if (ack >= sent.current && !keys.pending()) setDraft(null);
-  }, [ack, keys]);
-  useEffect(() => {
-    keys.stop();
-    setDraft(null);
-    sent.current = 0;
-  }, [screen, keys]);
-
-  const value = draft ?? remote;
-
-  const send = (next: string) => {
-    setDraft(next);
-    if (delay === null) {
-      // FocusOut : on garde juste la valeur locale, rien n'est envoyé avant le blur
-      keys.hold(next);
-    } else {
-      keys.type(next, delay);
-    }
-  };
-
-  const commit = () => {
-    keys.flush();
-    sent.current = client.change(id);
-  };
-
-  const onBlur = () => commit();
+  const field = useField({ cell: key, target: id, remote });
+  const value = field.value;
+  const send = (next: string) => field.type(next, delay);
+  const onBlur = () => field.commit();
 
   // Moderne : Entrée ne fait PAS change (contrairement au classique)
   const style: CSSProperties = {
@@ -192,14 +157,14 @@ export function ModernCheckboxView({ id, name, instance, rows, read, box }: View
   const key = cellKey({ instance, control: name, property: 'Checked', rows });
   const checked = bool(read('Checked')) ?? false;
   const label = textOf(read('Label'));
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = {
     ...box,
     ...modernCheckCursor(read),
   };
 
   const onChange = () => {
-    if (disabled) return;
+    if (inert) return;
     client.input(key, !checked);
     client.change(id);
   };
@@ -211,6 +176,7 @@ export function ModernCheckboxView({ id, name, instance, rows, read, box }: View
       checked={checked}
       label={label}
       disabled={disabled}
+      aria-disabled={view || undefined}
       style={style}
       onChange={onChange}
     />
@@ -224,14 +190,14 @@ export function ModernToggleView({ id, name, instance, rows, read, box }: ViewPr
   const key = cellKey({ instance, control: name, property: 'Checked', rows });
   const checked = bool(read('Checked')) ?? false;
   const label = textOf(read('Label'));
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = {
     ...box,
     ...modernCheckCursor(read),
   };
 
   const onChange = () => {
-    if (disabled) return;
+    if (inert) return;
     client.input(key, !checked);
     client.change(id);
   };
@@ -243,6 +209,7 @@ export function ModernToggleView({ id, name, instance, rows, read, box }: ViewPr
       checked={checked}
       label={label}
       disabled={disabled}
+      aria-disabled={view || undefined}
       style={style}
       onChange={onChange}
     />
@@ -265,7 +232,7 @@ export function ModernDropdownView({ id, read, box }: ViewProps) {
   const items = read('Items');
   const rowIds = store.rowsOf(id) ?? [];
   const selectedIds = store.selectedOf(id) ?? [];
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const placeholder = textOf(read('Placeholder')) || undefined;
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
@@ -277,7 +244,7 @@ export function ModernDropdownView({ id, read, box }: ViewProps) {
   const selectedOptions = selectedIds.length > 0 ? [String(rowIds.indexOf(selectedIds[0]!))] : [];
 
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; optionText: string | undefined }) => {
-    if (disabled || data.optionValue === undefined) return;
+    if (inert || data.optionValue === undefined) return;
     const idx = Number(data.optionValue);
     if (idx >= 0 && idx < rowIds.length) client.pick(id, [rowIds[idx]!]);
   };
@@ -288,6 +255,7 @@ export function ModernDropdownView({ id, read, box }: ViewProps) {
       {...nameProps(read)}
       style={style}
       disabled={disabled}
+      aria-disabled={view || undefined}
       placeholder={placeholder}
       value={selectedText}
       selectedOptions={selectedOptions}
@@ -307,7 +275,7 @@ export function ModernComboboxView({ id, read, box }: ViewProps) {
   const items = read('Items');
   const rowIds = store.rowsOf(id) ?? [];
   const selectedIds = store.selectedOf(id) ?? [];
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const placeholder = textOf(read('InputTextPlaceholder')) || undefined;
   const multi = bool(read('SelectMultiple')) ?? false;
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
@@ -317,7 +285,7 @@ export function ModernComboboxView({ id, read, box }: ViewProps) {
   const value = selectedOptions.length === 1 ? itemText(table[Number(selectedOptions[0])]) : '';
 
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; selectedOptions: string[] }) => {
-    if (disabled) return;
+    if (inert) return;
     const idxs = (multi ? data.selectedOptions : [data.optionValue]).map(Number).filter((n) => n >= 0 && n < rowIds.length);
     client.pick(id, idxs.map((i) => rowIds[i]!));
   };
@@ -328,6 +296,7 @@ export function ModernComboboxView({ id, read, box }: ViewProps) {
       {...nameProps(read)}
       style={style}
       disabled={disabled}
+      aria-disabled={view || undefined}
       placeholder={placeholder}
       value={value}
       selectedOptions={selectedOptions}
@@ -348,7 +317,7 @@ export function ModernRadioView({ id, read, box }: ViewProps) {
   const items = read('Items');
   const rowIds = store.rowsOf(id) ?? [];
   const selectedIds = store.selectedOf(id) ?? [];
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const vertical = word(read('Layout')) !== 'Horizontal';
   const style: CSSProperties = {
     ...box,
@@ -362,13 +331,13 @@ export function ModernRadioView({ id, read, box }: ViewProps) {
   const checkedValue = selectedIds.length > 0 ? String(rowIds.indexOf(selectedIds[0]!)) : undefined;
 
   const onChange = (_: unknown, data: { value: string }) => {
-    if (disabled) return;
+    if (inert) return;
     const idx = Number(data.value);
     if (idx >= 0 && idx < rowIds.length) client.pick(id, [rowIds[idx]!]);
   };
 
   return (
-    <RadioGroup id={id} {...nameProps(read)} style={style} disabled={disabled} value={checkedValue} onChange={onChange} name={id}>
+    <RadioGroup id={id} {...nameProps(read)} style={style} disabled={disabled} aria-disabled={view || undefined} value={checkedValue} onChange={onChange} name={id}>
       {rowIds.map((rid, i) => (
         <Radio key={rid} value={String(i)} label={itemText(table[i])} />
       ))}
@@ -384,12 +353,12 @@ export function ModernSliderView({ id, name, instance, rows, read, box }: ViewPr
   const value = num(read('Value')) ?? num(read('Default')) ?? 0;
   const min = num(read('Min')) ?? 0;
   const max = num(read('Max')) ?? 100;
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const vertical = word(read('LayoutDirection')) === 'Vertical';
   const style: CSSProperties = { ...box };
 
   const onChange = (_: unknown, data: { value: number }) => {
-    if (disabled) return;
+    if (inert) return;
     client.input(key, data.value);
     client.change(id);
   };
@@ -403,6 +372,7 @@ export function ModernSliderView({ id, name, instance, rows, read, box }: ViewPr
       min={min}
       max={max}
       disabled={disabled}
+      aria-disabled={view || undefined}
       vertical={vertical}
       onChange={onChange}
     />
@@ -461,16 +431,16 @@ export function ModernRatingView({ id, name, instance, rows, read, box }: ViewPr
   const key = cellKey({ instance, control: name, property: 'Value', rows });
   const value = num(read('Value')) ?? 0;
   const max = num(read('Max')) ?? 5;
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { view, inert } = interaction(read);
   const style: CSSProperties = box;
 
   const onChange = (_: unknown, data: { value: number }) => {
-    if (disabled) return;
+    if (inert) return;
     client.input(key, data.value);
     client.change(id);
   };
 
-  return <Rating id={id} {...nameProps(read)} style={style} value={value} max={max} onChange={disabled ? undefined : onChange} />;
+  return <Rating id={id} {...nameProps(read)} style={style} value={value} max={max} aria-disabled={view || undefined} onChange={inert ? undefined : onChange} />;
 }
 
 // ─── ModernTabList ────────────────────────────────────────────────────────────────
@@ -480,20 +450,20 @@ export function ModernTabListView({ id, read, box }: ViewProps) {
   const items = read('Items');
   const rowIds = store.rowsOf(id) ?? [];
   const selectedIds = store.selectedOf(id) ?? [];
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
   const table = Array.isArray(items) ? items : [];
   const selectedIdx = selectedIds.length > 0 ? rowIds.indexOf(selectedIds[0]!) : -1;
 
   const onTabSelect = (_: unknown, data: { value: unknown }) => {
-    if (disabled) return;
+    if (inert) return;
     const idx = Number(data.value);
     if (idx >= 0 && idx < rowIds.length) client.pick(id, [rowIds[idx]!]);
   };
 
   return (
-    <TabList id={id} {...nameProps(read)} style={style} disabled={disabled} selectedValue={selectedIdx >= 0 ? String(selectedIdx) : undefined} onTabSelect={onTabSelect}>
+    <TabList id={id} {...nameProps(read)} style={style} disabled={disabled} aria-disabled={view || undefined} selectedValue={selectedIdx >= 0 ? String(selectedIdx) : undefined} onTabSelect={onTabSelect}>
       {rowIds.map((rid, i) => (
         <Tab key={rid} value={String(i)}>{itemText(table[i])}</Tab>
       ))}
@@ -527,39 +497,30 @@ export function ModernIconView({ id, read, box }: ViewProps) {
 
 // ─── ModernNumberInput ────────────────────────────────────────────────────────────
 
+// Une saisie numérique vidée part telle quelle au moteur (défaut du champ nombre ; à discuter, voir
+// l'audit : une valeur effacée devrait être `Blank`, pas 0).
+const numberValue = (text: string): Value => (text === '' ? 0 : Number(text));
+
 export function ModernNumberInputView({ id, name, instance, rows, read, box }: ViewProps) {
-  const { client } = useRuntime();
   const key = cellKey({ instance, control: name, property: 'Value', rows });
   const value = num(read('Value')) ?? num(read('Default')) ?? 0;
   const min = num(read('Min'));
   const max = num(read('Max'));
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
-  const view = displayMode(read) === 'View';
+  const { disabled, view } = interaction(read);
   const placeholder = textOf(read('HintText')) || undefined;
   const trigger = word(read('TriggerOutput'));
   const delay = triggerDelay(trigger);
 
-  // Valeur locale
-  const [draft, setDraft] = useState<string | null>(null);
-  const sent = useRef(0);
-  const ack = useStatus((s) => s.ack);
-  const screen = useStatus((s) => s.screen);
-  const keys = useMemo(() => keystrokes((v) => { sent.current = client.input(key, v === '' ? 0 : Number(v)); }), [key, client]);
-  useEffect(() => () => keys.stop(), [keys]);
-  useEffect(() => { if (ack >= sent.current && !keys.pending()) setDraft(null); }, [ack, keys]);
-  useEffect(() => { keys.stop(); setDraft(null); sent.current = 0; }, [screen, keys]);
-
-  const display = draft ?? String(value);
+  const field = useField({ cell: key, target: id, remote: String(value), toValue: numberValue });
+  const display = field.value;
 
   const send = (next: string) => {
     // Ne laisse passer que des chiffres, point, moins
     if (next && !/^-?\d*\.?\d*$/.test(next)) return;
-    setDraft(next);
-    if (delay === null) keys.hold(next);
-    else keys.type(next, delay);
+    field.type(next, delay);
   };
 
-  const commit = () => { keys.flush(); sent.current = client.change(id); };
+  const onBlur = () => field.commit();
 
   const style: CSSProperties = { ...box, ...fontOverride(read), ...modernFieldCursor(read) };
   return (
@@ -576,7 +537,7 @@ export function ModernNumberInputView({ id, name, instance, rows, read, box }: V
       max={max}
       style={style}
       onChange={(e: ChangeEvent<HTMLInputElement>) => send(e.target.value)}
-      onBlur={commit}
+      onBlur={onBlur}
     />
   );
 }
@@ -589,8 +550,7 @@ export function ModernDatePickerView({ id, name, instance, rows, read, box }: Vi
   // Le moteur publie SelectedDate en texte (format ISO court yyyy-MM-dd)
   const remote = textOf(read('SelectedDate'));
   const placeholder = textOf(read('Placeholder')) || undefined;
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
-  const view = displayMode(read) === 'View';
+  const { disabled, view } = interaction(read);
   const style: CSSProperties = { ...box, ...modernFieldCursor(read) };
 
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -631,7 +591,7 @@ const SHADOWS: Record<string, string> = {
 };
 
 export function ModernCardView({ id, read, box, children }: ViewProps) {
-  const disabled = isDisabled(read);
+  const { disabled } = interaction(read);
   const title = textOf(read('Title'));
   const subtitle = textOf(read('Subtitle'));
   const description = textOf(read('Description'));
@@ -698,20 +658,20 @@ export function HeaderView({ id, read, box }: ViewProps) {
 
 export function InteractiveTextView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { inert } = interaction(read);
   const text = textOf(read('Text'));
   const underline = bool(read('FontUnderline')) ?? true;
   const style: CSSProperties = {
     ...box,
     color: cssColor(read('FontColor')) ?? '#0078d4',
     textDecoration: underline ? 'underline' : undefined,
-    cursor: disabled ? 'default' : 'pointer',
+    cursor: inert ? 'default' : 'pointer',
     display: 'flex',
     alignItems: 'center',
     whiteSpace: bool(read('Wrap')) ?? false ? 'normal' : 'nowrap',
     overflow: 'hidden',
   };
-  return <div id={id} style={style} onClick={() => !disabled && client.select(id)}>{text}</div>;
+  return <div id={id} style={style} onClick={() => !inert && client.select(id)}>{text}</div>;
 }
 
 // ─── Breadcrumb (FluentV9) ───────────────────────────────────────────────────────
@@ -721,13 +681,13 @@ export function BreadcrumbView({ id, read, box }: ViewProps) {
   const items = read('Items');
   const rowIds = store.rowsOf(id) ?? [];
   const selectedIds = store.selectedOf(id) ?? [];
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, display: 'flex', alignItems: 'center' };
 
   const table = Array.isArray(items) ? items : [];
 
   const onClick = (idx: number) => {
-    if (disabled) return;
+    if (inert) return;
     client.pick(id, [rowIds[idx]!]);
   };
 
@@ -742,6 +702,7 @@ export function BreadcrumbView({ id, read, box }: ViewProps) {
             <BreadcrumbButton
               onClick={() => onClick(i)}
               disabled={disabled || (selectedIds.length > 0 && selectedIds.includes(rid))}
+              aria-disabled={view || undefined}
             >
               {itemText(table[i])}
             </BreadcrumbButton>
@@ -768,11 +729,11 @@ export function SpinButtonView({ id, name, instance, rows, read, box }: ViewProp
   const min = num(read('Min')) ?? 0;
   const max = num(read('Max')) ?? 100;
   const step = num(read('Step')) ?? 1;
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, ...modernFieldCursor(read) };
 
   const onChange = (_: unknown, data: { value?: number | null }) => {
-    if (disabled || data.value == null) return;
+    if (inert || data.value == null) return;
     client.input(key, data.value);
     client.change(id);
   };
@@ -786,6 +747,7 @@ export function SpinButtonView({ id, name, instance, rows, read, box }: ViewProp
       max={max}
       step={step}
       disabled={disabled}
+      aria-disabled={view || undefined}
       style={style}
       onChange={onChange}
     />
@@ -797,13 +759,23 @@ export function SpinButtonView({ id, name, instance, rows, read, box }: ViewProp
 export function ModernLinkView({ id, read, box }: ViewProps) {
   const text = textOf(read('Text'));
   const url = textOf(read('URL'));
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, ...fontOverride(read) };
-  if (disabled || !url) {
+  if (!url || disabled) {
     return <span id={id} {...nameProps(read)} style={style}>{text}</span>;
   }
+  // `View` : le lien reste posé et atteignable, la navigation est refusée (relevé : `View` garde couleurs
+  // et curseur d'`Edit`, seul le geste est inerte).
   return (
-    <Link id={id} {...nameProps(read)} href={url} target="_blank" style={style} disabled={disabled}>
+    <Link
+      id={id}
+      {...nameProps(read)}
+      href={url}
+      target="_blank"
+      style={style}
+      aria-disabled={view || undefined}
+      onClick={inert ? (e) => e.preventDefault() : undefined}
+    >
       {text}
     </Link>
   );
@@ -814,7 +786,7 @@ export function ModernLinkView({ id, read, box }: ViewProps) {
 
 export function ModernInformationButtonView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { disabled, view, inert } = interaction(read);
   const content = textOf(read('Content')) || undefined;
   const style: CSSProperties = { ...box, ...modernButtonCursor(read), display: 'flex', alignItems: 'center', justifyContent: 'center' };
   return (
@@ -826,8 +798,9 @@ export function ModernInformationButtonView({ id, read, box }: ViewProps) {
       icon={<span aria-hidden="true">ⓘ</span>}
       title={content}
       disabled={disabled}
+      aria-disabled={view || undefined}
       style={style}
-      onClick={() => !disabled && client.select(id)}
+      onClick={() => !inert && client.select(id)}
     />
   );
 }
@@ -836,7 +809,7 @@ export function ModernInformationButtonView({ id, read, box }: ViewProps) {
 
 export function ModernAvatarView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const disabled = isDisabled(read) || displayMode(read) === 'View';
+  const { view, inert } = interaction(read);
   const name = textOf(read('Name')) || undefined;
   const tooltip = textOf(read('Tooltip')) || undefined;
   const appearance = word(read('Appearance'));
@@ -858,8 +831,9 @@ export function ModernAvatarView({ id, read, box }: ViewProps) {
       color={color}
       shape={shape}
       title={tooltip}
+      aria-disabled={view || undefined}
       style={style}
-      onClick={disabled ? undefined : () => client.select(id)}
+      onClick={inert ? undefined : () => client.select(id)}
     />
   );
 }

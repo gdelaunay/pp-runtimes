@@ -10,7 +10,30 @@
 //   · L'anneau de focus d'un classique : `FocusedBorderThickness` en `FocusedBorderColor`, posé à
 //     l'intérieur de la boîte (F1, F2) ; épaisseur 0, le défaut d'un libellé : aucun anneau (F4).
 import type { CSSProperties } from 'react';
-import { cssColor, num, word, type Read } from './style';
+import { cssColor, displayMode, num, word, type Read } from './style';
+
+/** Ce que `DisplayMode` fait au DOM et aux gestes d'un contrôle moderne. */
+export interface Interaction {
+  /** `Disabled` : attribut `disabled` — le contrôle sort de la tabulation et prend l'aspect atténué de Fluent. */
+  disabled: boolean;
+  /** `View` : attribut `aria-disabled` — le contrôle reste atteignable et garde ses couleurs, seul son geste est refusé. Sur un champ de saisie, se rend en `readOnly` (le texte reste sélectionnable et copiable). */
+  view: boolean;
+  /** `Disabled` ou `View` : rien ne part au moteur. */
+  inert: boolean;
+}
+
+/**
+ * Lecture de `DisplayMode` pour les contrôles modernes, relevée au player : en `Disabled` le contrôle sort
+ * de la tabulation, en `View` il reste atteignable (le player pose `aria-disabled`, et le champ passe en
+ * `readOnly`) avec les mêmes curseurs qu'en `Edit` ([support](../../docs/support.md#contrôles-rendus)).
+ *
+ * Les classiques ne passent pas par là : leur bouton sort de la tabulation dans les deux modes (son
+ * `disabled` natif suffit, relevé), et leur champ est en `readOnly` en `View` — voir `controls.tsx`.
+ */
+export function interaction(read: Read): Interaction {
+  const mode = displayMode(read);
+  return { disabled: mode === 'Disabled', view: mode === 'View', inert: mode !== 'Edit' };
+}
 
 /** Classe des contrôles classiques, pour l'anneau de focus (`index.css`). */
 export const classicFocus = 'pp-classic';

@@ -209,6 +209,66 @@ describe('montage dans le DOM', () => {
 });
 
 describe('sous-fenêtre de l app', () => {
+  // Les saisies modernes partagent la même mécanique que le classique (`useField`) : rythme
+  // `TriggerOutput.Keypress`, brouillon pendant l'aller-retour, `change` à la sortie du champ ; le
+  // nombre part converti, pas en texte.
+  it('saisies modernes : un `input` par frappe, brouillon tenu, valeur nombre', async () => {
+    const { socket } = await mount(START);
+    const text = () => document.getElementById('txtModerne') as HTMLInputElement;
+    await until('champ moderne rendu', () => text() !== null);
+
+    const texts = () => socket.sent.filter((message) => message.input === 'txtModerne.Text');
+    typeInto(text(), 'A');
+    await until('première frappe envoyée', () => texts().length === 1);
+    typeInto(text(), 'Ab');
+    await until('seconde frappe envoyée', () => texts().length === 2);
+    expect(texts().map((message) => message.value)).toEqual(['A', 'Ab']);
+    expect(text().value).toBe('Ab');
+
+    // Le brouillon tient tant que l'`ack` ne couvre pas le dernier `seq` envoyé (2 envoyés, ack 1 reçue).
+    socket.emit({ ack: 1, busy: false, props: { 'txtModerne.Text': 'Reprise' } });
+    await wait();
+    expect(text().value).toBe('Ab');
+
+    text().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await until('change parti', () => socket.sent.some((message) => message.change === 'txtModerne'));
+
+    // Nombre : la valeur envoyée est un nombre, et le champ affiche ce qui est frappé.
+    const num = () => document.getElementById('numModerne') as HTMLInputElement;
+    await until('nombre rendu', () => num() !== null);
+    expect(num().value).toBe('42');
+    typeInto(num(), '7');
+    await until('nombre envoyé', () => socket.sent.some((message) => message.input === 'numModerne.Value'));
+    expect(socket.sent.find((message) => message.input === 'numModerne.Value')!.value).toBe(7);
+    expect(num().value).toBe('7');
+  });
+
+  // `DisplayMode.View` d'un moderne : le geste est refusé au moteur, le contrôle reste atteignable.
+  // Le cas « Edit » ci-dessus sert de témoin : si jsdom ne transmettait pas le clic, il échouerait.
+  it('View moderne : clic refusé, contrôle toujours atteignable', async () => {
+    const { socket } = await mount(START);
+    const box = () => document.getElementById('chkModerne') as HTMLInputElement;
+    await until('case rendue', () => box() !== null);
+
+    box().click();
+    await until('clic transmis en Edit', () => socket.sent.some((message) => message.input === 'chkModerne.Checked'));
+    socket.sent.length = 0;
+
+    socket.emit({ ack: 9, busy: false, props: { 'chkModerne.DisplayMode': 'View' } });
+    await wait();
+    expect(box().disabled).toBe(false);
+    expect(box().getAttribute('aria-disabled')).toBe('true');
+
+    box().click();
+    await wait();
+    expect(socket.sent.some((message) => 'input' in message || 'change' in message)).toBe(false);
+
+    // `Disabled` : le contrôle sort de la tabulation (relevé, l'autre moitié de la règle).
+    socket.emit({ ack: 10, busy: false, props: { 'chkModerne.DisplayMode': 'Disabled' } });
+    await wait();
+    expect(box().disabled).toBe(true);
+  });
+
   it('preset : la sous-fenêtre change et le canvas de conception est mis à l échelle', async () => {
     const { root, socket, sizeInputs } = await mount(START);
     expect(sizeInputs()).toEqual(['640', '1136']); // la taille part des dimensions de conception

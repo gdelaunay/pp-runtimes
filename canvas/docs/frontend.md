@@ -24,7 +24,7 @@ L'app à brancher se choisit avant, par HTTP ([hôte](#hôte-choisir-une-app)) :
 |---|---|---|
 | Hôte (choisir une app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
-| Rendu des contrôles | `render.tsx`, `controls.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts` | [rendering](frontend/rendering.md) |
+| Rendu des contrôles | `render.tsx`, `controls.tsx`, `modern.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `theme.ts` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
@@ -36,11 +36,11 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 - `store.ts` : `protocol`, `keys`. `client.ts` : `protocol`, `store`.
 - `explorer.tsx` : `api`. `host.tsx` : `api`, `store`, `client`, `explorer`, `App`.
 - `runtime.tsx` : `store`, `client` ; seul accès des composants au store et au client.
-- `render.tsx`, `controls.tsx`, `frame.tsx` : `runtime`, `keys`, `style` ou `scale`.
+- `render.tsx`, `controls.tsx`, `frame.tsx` : `runtime`, `keys`, `style` ou `scale`. `modern.tsx` : `controls.tsx` pour son type `ViewProps`, `runtime`, `style`, `a11y`, `icons`, `input`, `field`. `field.ts` : `runtime`, `input`.
 
 ## Conventions
 
-- Le moteur est la seule source de l'état : pas d'affichage anticipé, pas d'évaluation, pas de catalogue ; seule exception, la valeur locale d'un champ pendant la frappe. Le choix de l'app est hors de là : c'est l'hôte qui le traite (`api.ts`), pas le protocole.
+- Le moteur est la seule source de l'état : pas d'affichage anticipé, pas d'évaluation, pas de catalogue ; seule exception, la valeur locale d'un champ pendant la frappe ([field](frontend/rendering.md#vues)). Le choix de l'app est hors de là : c'est l'hôte qui le traite (`api.ts`), pas le protocole.
 - Rien n'est singleton : store et client viennent du `RuntimeProvider`.
 - Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` puis `store.get(clé)` (valeurs d'un contrôle), jamais en s'abonnant à tout.
 - Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.
@@ -53,7 +53,9 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 |---|---|
 | Nouveau contrôle | composant dans `controls.tsx` (ou un fichier par famille), entrée dans `REGISTRY` (`render.tsx`) |
 | Style commun à des contrôles | `style.ts` |
+| Nouvelle saisie (champ) | `field.ts` (`useField`), rythme dans `input.ts` |
 | Focus, nom accessible, langue, anneau | `a11y.ts` (valeurs publiées → attributs) et `index.css` (`classicFocus`) |
+| `DisplayMode` d'un moderne (`disabled`, `aria-disabled`, `readOnly`, gestes refusés) | `interaction` (`a11y.ts`) |
 | Icône classique | `CLASSIC_ICONS` (`icons.ts`) |
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
 | Nouvel appel à l'hôte (ouvrir, explorer) | `api.ts` (route et types), `explorer.tsx` (l'UI qui s'en sert), [hosting](engine/hosting.md#http-de-lhôte) |
