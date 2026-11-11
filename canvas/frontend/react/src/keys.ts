@@ -48,3 +48,15 @@ export function targetOfCellKey(key: string): string | null {
   const parsed = parseCellKey(key);
   return parsed ? targetKey(parsed) : null;
 }
+
+/**
+ * Clé de cellule d'une propriété de la cible : `txtNom` + `Text` → `txtNom.Text`,
+ * `cmpA/txt#@1#@7` + `Value` → `cmpA/txt.Value#@1#@7`. L'inverse de `targetOfCellKey`, pour qu'un
+ * composant construise ses clés depuis la cible à laquelle il est abonné sans connaître ses
+ * morceaux (instance, lignes).
+ */
+export function cellOfTarget(target: string, property: string): string {
+  const hash = target.indexOf('#'); // une identité de ligne ne porte jamais de `#`
+  if (hash < 0) return `${target}.${property}`;
+  return `${target.slice(0, hash)}.${property}${target.slice(hash)}`;
+}

@@ -10,7 +10,7 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 | `src/host.tsx` | `Host` : l'app branchée (ou la vue app vide), le couple `Store`/`Client` qui va avec, le rechargement, le panneau d'exploration, et l'écoute du dépôt d'un `.msapp` ou `.zip` (scène voilée, carte centrée au style des panneaux, `POST /app/upload`) |
 | `src/explorer.tsx` | le panneau d'exploration : liste des dossiers et fichiers `.msapp` du moteur (GET /fs) niveau par niveau, miettes cliquables, dernier dossier visité en localStorage ; les ouvrables portent un bouton Ouvrir, un clic sur un `.msapp` ouvre sans descendre |
 | `src/protocol.ts` | types des messages : `Batch` (descendant), `EventFields` / `Event` (montant), `Layout`, `ScreenTree`, `Value` |
-| `src/keys.ts` | clés de cellule et cibles d'événement : formatage et lecture |
+| `src/keys.ts` | clés de cellule et cibles d'événement : formatage, lecture, et construction d'une clé depuis sa cible (`cellOfTarget`) |
 | `src/store.ts` | `Store` : miroir de l'état, `Status` |
 | `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget` |
 | `src/client.ts` | `Client` : WebSocket, `seq`, reconnexion |
@@ -48,10 +48,12 @@ Ce que la page fait avant et autour du protocole ([hosting](../engine/hosting.md
 - `ack` numérique : retenu ; `null` (timer) : le précédent reste. `error` : celle du lot, sinon `null`. `screen` et `app` : gardés jusqu'au suivant.
 - `focus` : `{ batch, target }` quand le lot porte `focus`, `null` sinon — un lot suivant qui n'en porte pas n'en pose plus, et la même cible dans deux lots donne deux objets (deux focus posés). Le front le lit par `useStatus` et pose le focus sur l'`id` du contrôle ([App.tsx](../../frontend/react/src/App.tsx)).
 
-## Hooks
+## Hooks et règle de lecture
 
 - `useStatus(sélecteur)` : re-rend quand la valeur sélectionnée change (comparaison par référence : sélectionner un champ, pas construire un objet).
-- `useTarget(cible)` : re-rend quand un lot touche la cible ; les valeurs se lisent ensuite par `store.get`.
+- `useTarget(cible)` : re-rend quand un lot touche la cible, et rend les valeurs **bornées à cette cible** — `read(propriété)`, `cell(propriété)` pour la clé de cellule (cible d'un `input`), `rowsOf()`, `selectedOf()`. Ces quatre accesseurs sont tout ce qu'une vue peut atteindre du store : pas de clé construite à la main, donc pas de moyen d'aller lire une autre cible par accident (`keys.cellOfTarget` fait l'inverse de `targetOfCellKey` : la propriété se glisse dans la cible, avant ses lignes).
+- **Pourquoi cette borne** : les valeurs se lisent pendant le rendu, hors du snapshot de `useSyncExternalStore` ; la fraîcheur ne tient qu'à l'abonnement. Lire la cible d'à côté afficherait un état périmé, sans erreur ni signe visible — le typage et la structure l'interdisent plutôt qu'une règle à relire.
+- **Besoin d'une autre cible** (un `Form` qui regarde l'`Item` de sa galerie, une carte qui lit le `Selected` d'un parent) : s'y abonner aussi, par un second `useTarget` posé en haut du composant. Un nombre de cibles variable — une par ligne d'une galerie — ne se boucle pas (règle des hooks) : c'est alors un composant enfant par cible, comme `ControlNode`.
 - Store et client viennent du `RuntimeProvider` : un test monte un couple frais, rien n'est global.
 
 ## Client

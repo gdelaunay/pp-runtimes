@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellKey, parseCellKey, rowsSuffix, targetKey, targetOfCellKey } from './keys';
+import { cellKey, cellOfTarget, parseCellKey, rowsSuffix, targetKey, targetOfCellKey } from './keys';
 
 describe('clés de cellule', () => {
   it('contrôle simple', () => {
@@ -36,6 +36,19 @@ describe('clés de cellule', () => {
     expect(targetOfCellKey('cmpLigne/lblValeur.Text#@2')).toBe('cmpLigne/lblValeur#@2');
     expect(targetKey({ instance: null, control: 'btnOk', rows: ['@3'] })).toBe('btnOk#@3');
     expect(rowsSuffix([])).toBe('');
+  });
+
+  // C'est l'inverse qui sert aux composants : une clé de cellule construite depuis la cible à
+  // laquelle ils sont abonnés, sans connaître ses morceaux (instance, lignes).
+  it('cellOfTarget : la propriété se glisse dans la cible, avant les lignes', () => {
+    expect(cellOfTarget('lblTitre', 'Text')).toBe('lblTitre.Text');
+    expect(cellOfTarget('cmpA/lblValeur', 'Text')).toBe('cmpA/lblValeur.Text');
+    expect(cellOfTarget('txtSous#@1#@7', 'Value')).toBe('txtSous.Value#@1#@7');
+    expect(cellOfTarget('cmpLigne/lblValeur#@2', 'Text')).toBe('cmpLigne/lblValeur.Text#@2');
+    for (const key of ['lblNom.Text', 'cmpA/lblValeur.Text', 'txtSous.Text#@1#@7', 'galItems.TemplateFill#@3']) {
+      const target = targetOfCellKey(key);
+      expect(target && cellOfTarget(target, parseCellKey(key)!.property)).toBe(key);
+    }
   });
 
   it('clés qui ne sont pas des cellules', () => {

@@ -1,21 +1,16 @@
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { cellKey } from './keys';
 import { classicFocus, focusRing, nameProps, tabIndex } from './a11y';
 import { CLASSIC_ICONS } from './icons';
 import { useField } from './field';
 import { isError, type Value } from './protocol';
-import { useRuntime } from './runtime';
+import { useRuntime, type Target } from './runtime';
 import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from './style';
 
-export interface ViewProps {
+export interface ViewProps extends Target {
   /** Cible du contrôle (`[instance/]nom[#ligne…]`) : identifiant DOM et cible des événements. */
   id: string;
+  /** Nom Power Apps du contrôle. */
   name: string;
-  /** Instance de composant englobante (`cmpA`). */
-  instance: string | null;
-  /** Lignes des galeries englobantes. */
-  rows: string[];
-  read: Read;
   box: CSSProperties;
   children?: ReactNode;
 }
@@ -124,8 +119,8 @@ export function ButtonView({ id, read, box }: ViewProps) {
   );
 }
 
-export function TextView({ id, name, instance, rows, read, box }: ViewProps) {
-  const key = cellKey({ instance, control: name, property: 'Text', rows });
+export function TextView({ id, cell, read, box }: ViewProps) {
+  const key = cell('Text');
   const remote = textOf(read('Text'));
   const hint = textOf(read('HintText'));
   const multiline = word(read('Mode')) === 'MultiLine';

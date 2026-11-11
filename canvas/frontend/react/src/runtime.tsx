@@ -1,10 +1,29 @@
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { cellOfTarget } from './keys';
 import type { Client } from './client';
+import type { Value } from './protocol';
 import type { Status, Store } from './store';
 
 export interface Runtime {
   store: Store;
   client: Client;
+}
+
+/**
+ * Lecture bornée à une cible (contrôle, ou galerie avec ses lignes) : tout ce qu'un composant rendu
+ * peut atteindre depuis le store. C'est la forme que prend la règle « un composant ne lit que les clés
+ * de la cible à laquelle il s'abonne » — pas de vérification à faire, pas moyen d'atteindre une autre
+ * cible par ces accesseurs.
+ */
+export interface Target {
+  /** Valeur publiée d'une propriété de la cible (`undefined` si aucun lot ne l'a portée). */
+  read: (property: string) => Value | undefined;
+  /** Clé de cellule d'une propriété de la cible : ce que portent `input` et la valeur locale d'un champ. */
+  cell: (property: string) => string;
+  /** Identités des lignes de la cible (galerie, liste), dans l'ordre publié. */
+  rowsOf: () => string[] | undefined;
+  /** Identités choisies dans la cible. */
+  selectedOf: () => string[] | undefined;
 }
 
 const RuntimeContext = createContext<Runtime | null>(null);
@@ -27,9 +46,25 @@ export function useStatus<T>(select: (status: Status) => T): T {
   return useSyncExternalStore(store.subscribe, get, get);
 }
 
-/** Re-rend quand un lot touche la cible (contrôle ou galerie, avec ses lignes). */
-export function useTarget(target: string): void {
+/**
+ * Abonnement à une cible : re-rend quand un lot la touche (contrôle ou galerie, avec ses lignes), et
+ * donne les accesseurs bornés à cette cible. Les valeurs se lisent là, pas en s'abonnant à tout.
+ *
+ * Lire une autre cible : s'y abonner aussi (un `useTarget` de plus, posé en haut du composant). Un
+ * nombre de cibles variable — une par ligne d'une galerie — ne se boucle pas (règle des hooks) :
+ * c'est alors un composant enfant par cible, comme `ControlNode`.
+ */
+export function useTarget(target: string): Target {
   const { store } = useRuntime();
-  const get = () => store.version(target);
-  useSyncExternalStore(store.subscribe, get, get);
+  const version = () => store.version(target);
+  useSyncExternalStore(store.subscribe, version, version);
+  return useMemo(
+    () => ({
+      read: (property) => store.get(cellOfTarget(target, property)),
+      cell: (property) => cellOfTarget(target, property),
+      rowsOf: () => store.rowsOf(target),
+      selectedOf: () => store.selectedOf(target),
+    }),
+    [store, target],
+  );
 }

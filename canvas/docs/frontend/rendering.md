@@ -27,12 +27,13 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 
 ## Vues
 
-Une vue reçoit `ViewProps` : `id` (cible), `name`, `instance`, `rows`, `read` (valeur d'une propriété du contrôle), `box` (position), `children` (enfants rendus).
+Une vue reçoit `ViewProps` : `id` (la cible), `name`, `box` (position), `children` (enfants rendus), et les accesseurs de `Target` — `read`, `cell`, `rowsOf`, `selectedOf` — que `ControlNode` tient de son `useTarget(id)`. Une vue ne reçoit donc ni `instance` ni `rows` : elle n'a pas de quoi fabriquer une clé d'un autre contrôle ([state](state.md#hooks-et-règles-de-lecture)).
 
 - Les classiques n'ont besoin ni de Fluent ni du catalogue : propriétés résolues par le moteur, appliquées en style inline.
 - Événements : `client.select(id)` au clic ; saisie par `useField` (`field.ts`), qui envoie au rythme de `keystrokes` : `input` à chaque frappe, ou après la pause quand `DelayOutput`/`TriggerOutput.Delayed` la posent, `null` pour `FocusOut` (rien avant la sortie du champ) ; la valeur en attente part avant le `client.change(id)` de la sortie du champ et d'Entrée.
 - Valeur locale d'un champ : `useField({ cell, target, remote, toValue })`, partagé par les trois saisies (`TextView`, `ModernTextInputView`, `ModernNumberInputView`) — brouillon posé à la frappe, tombé quand l'`ack` reçue atteint le dernier `seq` envoyé par le champ et qu'aucune valeur n'attend la fin de la pause ; d'ici là, la valeur publiée est ignorée. Abandonné, avec la valeur en attente, quand l'écran publié change (reconnexion : le moteur n'attend plus de réponse).
 - `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
+- Listes (`ModernDropdown`, `ModernCombobox`, `ModernRadio`, `ModernTabList`, `Breadcrumb`) : les lignes viennent de `rowsOf()`, le choix de `selectedOf()`, les libellés de la table `Items` que le protocole publie pour ces seuls contrôles-là. Hypothèse : **`Items` et `rows` sont alignés par position** (le protocole le garantit : `rows` porte les identités dans l'ordre de `Items`, toutes les lignes d'une liste étant chargées). Coût à connaître : la ligne d'une identité se cherche par `indexOf`, donc deux boucles imbriquées si la liste est longue — à corriger (une map identité → index par rendu) quand les listes seront rendues avec leurs lignes, pas contrôle par contrôle.
 - `DisplayMode` : deux règles, toutes deux relevées au player.
   - Classiques (`controls.tsx`) : le bouton sort de la tabulation en `View` comme en `Disabled` (son `disabled` natif) ; le champ est `disabled` seulement en `Disabled` et `readOnly` en `View`.
   - Modernes : `interaction(read)` (`a11y.ts`) — `Disabled` → `disabled` (hors tabulation), `View` → `aria-disabled`, ou `readOnly` pour un champ de saisie ; le contrôle reste donc atteignable en `View` et ses curseurs ne changent pas. Les gestionnaires testent `inert` (mode autre qu'`Edit`) : rien ne part au moteur.

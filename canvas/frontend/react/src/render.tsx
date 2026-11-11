@@ -1,6 +1,5 @@
 import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ButtonView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';
-import {
+import { ButtonView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, type ViewProps } from './controls';import {
   BreadcrumbView,
   HeaderView,
   InteractiveTextView,
@@ -28,10 +27,10 @@ import {
   SpinButtonView,
   ToolbarView,
 } from './modern';
-import { cellKey, targetKey } from './keys';
+import { targetKey } from './keys';
 import type { ScreenElement } from './protocol';
-import { useRuntime, useStatus, useTarget } from './runtime';
-import { bool, num, type Read } from './style';
+import { useStatus, useTarget } from './runtime';
+import { bool, num } from './style';
 
 /** Type de contrôle du catalogue → composant. Les contrôles modernes iront chercher un composant Fluent. */
 const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null> = {
@@ -101,11 +100,12 @@ interface NodeProps {
 }
 
 export const ControlNode = memo(function ControlNode({ el, tree, instance, rows }: NodeProps): ReactNode {
-  const { store } = useRuntime();
   const components = useStatus((s) => s.screen?.components);
+  // La cible du contrôle (avec ses lignes) est aussi son `id` DOM, la cible de ses événements et la
+  // clef de ses valeurs : le composant ne peut lire que ce qui est là (voir `Target`, `runtime.tsx`).
   const id = targetKey({ instance, control: el.name, rows });
-  useTarget(id);
-  const read: Read = (property) => store.get(cellKey({ instance, control: el.name, property, rows }));
+  const target = useTarget(id);
+  const { read } = target;
 
   if (bool(read('Visible')) === false) return null;
 
@@ -135,7 +135,7 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
   const children = childrenOf(tree, el.name).map((child) => (
     <ControlNode key={child.name} el={child} tree={tree} instance={instance} rows={rows} />
   ));
-  return <View id={id} name={el.name} instance={instance} rows={rows} read={read} box={box} children={children} />;
+  return <View id={id} name={el.name} box={box} children={children} {...target} />;
 });
 
 /** Contrôle pas encore rendu, ou type inconnu : son emprise, annotée. */

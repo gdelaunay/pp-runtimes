@@ -1,7 +1,6 @@
 import type { ChangeEvent, CSSProperties } from 'react';
 import { Avatar, Badge, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, Toolbar as FluentToolbar, ToolbarButton, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from './a11y';
-import { cellKey } from './keys';
 import { CLASSIC_ICONS } from './icons';
 import { useField } from './field';
 import { triggerDelay } from './input';
@@ -91,8 +90,8 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
 
 // ─── ModernTextInput ─────────────────────────────────────────────────────────
 
-export function ModernTextInputView({ id, name, instance, rows, read, box }: ViewProps) {
-  const key = cellKey({ instance, control: name, property: 'Text', rows });
+export function ModernTextInputView({ id, cell, read, box }: ViewProps) {
+  const key = cell('Text');
   const remote = textOf(read('Text'));
   const placeholder = textOf(read('Placeholder')) || undefined;
   const multiline = word(read('Type')) === 'Multiline';
@@ -152,9 +151,9 @@ export function ModernTextInputView({ id, name, instance, rows, read, box }: Vie
 
 // ─── ModernCheckbox ──────────────────────────────────────────────────────────
 
-export function ModernCheckboxView({ id, name, instance, rows, read, box }: ViewProps) {
+export function ModernCheckboxView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const key = cellKey({ instance, control: name, property: 'Checked', rows });
+  const key = cell('Checked');
   const checked = bool(read('Checked')) ?? false;
   const label = textOf(read('Label'));
   const { disabled, view, inert } = interaction(read);
@@ -185,9 +184,9 @@ export function ModernCheckboxView({ id, name, instance, rows, read, box }: View
 
 // ─── ModernToggle ────────────────────────────────────────────────────────────
 
-export function ModernToggleView({ id, name, instance, rows, read, box }: ViewProps) {
+export function ModernToggleView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const key = cellKey({ instance, control: name, property: 'Checked', rows });
+  const key = cell('Checked');
   const checked = bool(read('Checked')) ?? false;
   const label = textOf(read('Label'));
   const { disabled, view, inert } = interaction(read);
@@ -227,11 +226,11 @@ function itemText(row: unknown): string {
   return first !== undefined ? String(first) : '';
 }
 
-export function ModernDropdownView({ id, read, box }: ViewProps) {
-  const { store, client } = useRuntime();
+export function ModernDropdownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+  const { client } = useRuntime();
   const items = read('Items');
-  const rowIds = store.rowsOf(id) ?? [];
-  const selectedIds = store.selectedOf(id) ?? [];
+  const rowIds = rowsOf() ?? [];
+  const selectedIds = selectedOf() ?? [];
   const { disabled, view, inert } = interaction(read);
   const placeholder = textOf(read('Placeholder')) || undefined;
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
@@ -270,11 +269,11 @@ export function ModernDropdownView({ id, read, box }: ViewProps) {
 
 // ─── ModernCombobox ──────────────────────────────────────────────────────────────
 
-export function ModernComboboxView({ id, read, box }: ViewProps) {
-  const { store, client } = useRuntime();
+export function ModernComboboxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+  const { client } = useRuntime();
   const items = read('Items');
-  const rowIds = store.rowsOf(id) ?? [];
-  const selectedIds = store.selectedOf(id) ?? [];
+  const rowIds = rowsOf() ?? [];
+  const selectedIds = selectedOf() ?? [];
   const { disabled, view, inert } = interaction(read);
   const placeholder = textOf(read('InputTextPlaceholder')) || undefined;
   const multi = bool(read('SelectMultiple')) ?? false;
@@ -312,11 +311,11 @@ export function ModernComboboxView({ id, read, box }: ViewProps) {
 
 // ─── ModernRadio ─────────────────────────────────────────────────────────────────
 
-export function ModernRadioView({ id, read, box }: ViewProps) {
-  const { store, client } = useRuntime();
+export function ModernRadioView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+  const { client } = useRuntime();
   const items = read('Items');
-  const rowIds = store.rowsOf(id) ?? [];
-  const selectedIds = store.selectedOf(id) ?? [];
+  const rowIds = rowsOf() ?? [];
+  const selectedIds = selectedOf() ?? [];
   const { disabled, view, inert } = interaction(read);
   const vertical = word(read('Layout')) !== 'Horizontal';
   const style: CSSProperties = {
@@ -347,9 +346,9 @@ export function ModernRadioView({ id, read, box }: ViewProps) {
 
 // ─── ModernSlider ────────────────────────────────────────────────────────────────
 
-export function ModernSliderView({ id, name, instance, rows, read, box }: ViewProps) {
+export function ModernSliderView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const key = cellKey({ instance, control: name, property: 'Value', rows });
+  const key = cell('Value');
   const value = num(read('Value')) ?? num(read('Default')) ?? 0;
   const min = num(read('Min')) ?? 0;
   const max = num(read('Max')) ?? 100;
@@ -426,9 +425,9 @@ export function ModernBadgeView({ id, read, box }: ViewProps) {
 
 // ─── ModernRating ────────────────────────────────────────────────────────────────
 
-export function ModernRatingView({ id, name, instance, rows, read, box }: ViewProps) {
+export function ModernRatingView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const key = cellKey({ instance, control: name, property: 'Value', rows });
+  const key = cell('Value');
   const value = num(read('Value')) ?? 0;
   const max = num(read('Max')) ?? 5;
   const { view, inert } = interaction(read);
@@ -445,11 +444,11 @@ export function ModernRatingView({ id, name, instance, rows, read, box }: ViewPr
 
 // ─── ModernTabList ────────────────────────────────────────────────────────────────
 
-export function ModernTabListView({ id, read, box }: ViewProps) {
-  const { store, client } = useRuntime();
+export function ModernTabListView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+  const { client } = useRuntime();
   const items = read('Items');
-  const rowIds = store.rowsOf(id) ?? [];
-  const selectedIds = store.selectedOf(id) ?? [];
+  const rowIds = rowsOf() ?? [];
+  const selectedIds = selectedOf() ?? [];
   const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
@@ -501,8 +500,8 @@ export function ModernIconView({ id, read, box }: ViewProps) {
 // l'audit : une valeur effacée devrait être `Blank`, pas 0).
 const numberValue = (text: string): Value => (text === '' ? 0 : Number(text));
 
-export function ModernNumberInputView({ id, name, instance, rows, read, box }: ViewProps) {
-  const key = cellKey({ instance, control: name, property: 'Value', rows });
+export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
+  const key = cell('Value');
   const value = num(read('Value')) ?? num(read('Default')) ?? 0;
   const min = num(read('Min'));
   const max = num(read('Max'));
@@ -544,9 +543,9 @@ export function ModernNumberInputView({ id, name, instance, rows, read, box }: V
 
 // ─── ModernDatePicker ─────────────────────────────────────────────────────────────
 
-export function ModernDatePickerView({ id, name, instance, rows, read, box }: ViewProps) {
+export function ModernDatePickerView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const key = cellKey({ instance, control: name, property: 'SelectedDate', rows });
+  const key = cell('SelectedDate');
   // Le moteur publie SelectedDate en texte (format ISO court yyyy-MM-dd)
   const remote = textOf(read('SelectedDate'));
   const placeholder = textOf(read('Placeholder')) || undefined;
@@ -676,11 +675,11 @@ export function InteractiveTextView({ id, read, box }: ViewProps) {
 
 // ─── Breadcrumb (FluentV9) ───────────────────────────────────────────────────────
 
-export function BreadcrumbView({ id, read, box }: ViewProps) {
-  const { store, client } = useRuntime();
+export function BreadcrumbView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+  const { client } = useRuntime();
   const items = read('Items');
-  const rowIds = store.rowsOf(id) ?? [];
-  const selectedIds = store.selectedOf(id) ?? [];
+  const rowIds = rowsOf() ?? [];
+  const selectedIds = selectedOf() ?? [];
   const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, display: 'flex', alignItems: 'center' };
 
@@ -722,9 +721,9 @@ export function ToolbarView({ id, read, box, children }: ViewProps) {
 
 // ─── SpinButton (FluentV9) ───────────────────────────────────────────────────────
 
-export function SpinButtonView({ id, name, instance, rows, read, box }: ViewProps) {
+export function SpinButtonView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();
-  const key = cellKey({ instance, control: name, property: 'Value', rows });
+  const key = cell('Value');
   const value = num(read('Value')) ?? 0;
   const min = num(read('Min')) ?? 0;
   const max = num(read('Max')) ?? 100;

@@ -42,7 +42,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 
 - Le moteur est la seule source de l'état : pas d'affichage anticipé, pas d'évaluation, pas de catalogue ; seule exception, la valeur locale d'un champ pendant la frappe ([field](frontend/rendering.md#vues)). Le choix de l'app est hors de là : c'est l'hôte qui le traite (`api.ts`), pas le protocole.
 - Rien n'est singleton : store et client viennent du `RuntimeProvider`.
-- Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` puis `store.get(clé)` (valeurs d'un contrôle), jamais en s'abonnant à tout.
+- Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` (valeurs d'un contrôle), jamais en s'abonnant à tout ; `useTarget` ne donne accès qu'à sa cible ([state](frontend/state.md#hooks-et-règles-de-lecture)).
 - Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.
 - Noms Power Apps conservés tels quels (types, propriétés, enums) ; commentaires et messages en français.
 - Le chrome (bandeau, sous-fenêtre) est en composants Fluent v9 avec les tokens du thème, sans style propre hors mise en page (`index.css`) ; l'app rendue garde les styles calculés par le moteur, dans son propre `FluentProvider` monté depuis le champ `theme`.
