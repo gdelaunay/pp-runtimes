@@ -203,9 +203,12 @@ export function IconView({ id, read, box }: ViewProps) {
     overflow: 'hidden',
   };
   // Sans correspondance dans `icons.ts`, le nom s'affiche : ce qui reste à cartographier est visible.
+  // L'icône vient d'une table de module (composants stables, pas créés au rendu) : la règle static-components s'y trompe
+  // eslint-disable-next-line react-hooks/static-components
+  const glyph = Icon ? <Icon style={{ width: size, height: size }} /> : null;
   return (
     <div id={id} className={classicFocus} style={style} {...nameProps(read)} tabIndex={tabIndex(read)}>
-      {Icon ? <Icon style={{ width: size, height: size }} /> : name ? name : textOf(read('Icon'))}
+      {glyph ?? (name ? name : textOf(read('Icon')))}
     </div>
   );
 }

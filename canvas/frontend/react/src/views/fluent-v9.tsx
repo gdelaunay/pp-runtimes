@@ -74,7 +74,7 @@ export function BreadcrumbView({ id, read, box, rowsOf, selectedOf }: ViewProps)
   // Le player nomme le groupe de navigation ; sans `AccessibleLabel` publié, on garde « Breadcrumb »
   const a11y = nameProps(read);
   return (
-    <nav id={id} aria-label={a11y['aria-label'] ?? 'Breadcrumb'} lang={a11y.lang}>
+    <nav id={id} style={style} aria-label={a11y['aria-label'] ?? 'Breadcrumb'} lang={a11y.lang}>
       <Breadcrumb>
         {rowIds.map((rid, i) => (
           <BreadcrumbItem key={rid}>

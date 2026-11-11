@@ -35,13 +35,17 @@ export interface Field {
  */
 export function useField({ cell, target, remote, toValue }: FieldOptions): Field {
   const { client } = useRuntime();
-  const [draft, setDraft] = useState<string | null>(null);
+  // Le brouillon porte l'écran qui l'a vu naître : un nouveau lot d'écran (nouvel écran, reconnexion) l'abandonne,
+  // sans état à remettre à zéro
+  const [draft, setDraft] = useState<{ screen: typeof screen; text: string } | null>(null);
   const sent = useRef(0);
   const ack = useStatus((s) => s.ack);
   const screen = useStatus((s) => s.screen);
 
   const keys = useMemo(
     () =>
+      // Le callback ne tourne qu'à la frappe ou à la pause écoulée (événement, timer), jamais pendant le rendu
+      // eslint-disable-next-line react-hooks/refs
       keystrokes((text) => {
         sent.current = client.input(cell, toValue ? toValue(text) : text);
       }),
@@ -52,16 +56,16 @@ export function useField({ cell, target, remote, toValue }: FieldOptions): Field
   useEffect(() => {
     if (ack >= sent.current && !keys.pending()) setDraft(null);
   }, [ack, keys]);
+  // Nouvel écran : le moteur n'attend plus de réponse, la frappe en cours est coupée
   useEffect(() => {
     keys.stop();
-    setDraft(null);
     sent.current = 0;
   }, [screen, keys]);
 
   return {
-    value: draft ?? remote,
+    value: draft && draft.screen === screen ? draft.text : remote,
     type: (next, delay) => {
-      setDraft(next);
+      setDraft({ screen, text: next });
       if (delay === null) keys.hold(next);
       else keys.type(next, delay);
     },

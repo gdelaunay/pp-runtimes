@@ -72,11 +72,9 @@ export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => 
   // injoignable : « reprendre aux racines » ne ferait que retenter la même chose — pas de bouton dans ce cas
   const [unreachable, setUnreachable] = useState(false);
 
-  const go = useCallback(
+  // La lecture : ses réponses posent l'état depuis les callbacks, jamais pendant le rendu
+  const browse = useCallback(
     (path: string | null) => {
-      setError(null);
-      setUnreachable(false);
-      setListing(null);
       api
         .browse(path)
         .then((read) => {
@@ -92,9 +90,20 @@ export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => 
     [api],
   );
 
+  // Navigation : l'état repart de zéro, puis la lecture ; au montage, l'état initial est déjà vide
+  const go = useCallback(
+    (path: string | null) => {
+      setError(null);
+      setUnreachable(false);
+      setListing(null);
+      browse(path);
+    },
+    [browse],
+  );
+
   useEffect(() => {
-    go(lastDir());
-  }, [go]);
+    browse(lastDir());
+  }, [browse]);
 
   return (
     <div className="explorer">

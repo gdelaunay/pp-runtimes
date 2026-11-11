@@ -3,22 +3,21 @@
 // cercle rouge barré, celui des messages d'erreur de Power Apps.
 import { Button, MessageBar, MessageBarActions, MessageBarBody } from '@fluentui/react-components';
 import { Dismiss20Regular, ErrorCircle20Filled } from '@fluentui/react-icons';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 /** `singleLine` : une ligne avec ellipse, le texte complet au survol (le bandeau de l'app est étroit). */
 export function ErrorBar({ message, singleLine = false }: { message: string; singleLine?: boolean }) {
-  // Dismissible ; il revient quand le message change (la notice de l'hôte, effacée d'elle-même après 8 s, repart
-  // d'ailleurs un montage neuf à chaque erreur)
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => setHidden(false), [message]);
-  if (hidden) return null;
+  // Dismissible ; il revient quand le message change : l'état garde le message effacé, pas un booléen à remettre
+  // (la notice de l'hôte, effacée d'elle-même après 8 s, repart d'ailleurs un montage neuf à chaque erreur)
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  if (dismissed === message) return null;
   return (
     <MessageBar intent="error" icon={<ErrorCircle20Filled />}>
       <MessageBarBody className={singleLine ? 'error' : undefined} title={message}>
         {message}
       </MessageBarBody>
       <MessageBarActions>
-        <Button size="small" appearance="transparent" icon={<Dismiss20Regular />} aria-label="Fermer le message" onClick={() => setHidden(true)} />
+        <Button size="small" appearance="transparent" icon={<Dismiss20Regular />} aria-label="Fermer le message" onClick={() => setDismissed(message)} />
       </MessageBarActions>
     </MessageBar>
   );

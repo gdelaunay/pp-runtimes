@@ -473,7 +473,10 @@ export function ModernIconView({ id, read, box }: ViewProps) {
     transform: rotation ? `rotate(${rotation}deg)` : undefined,
     overflow: 'hidden',
   };
-  return <div id={id} {...nameProps(read)} style={style}>{Icon ? <Icon style={{ width: size, height: size }} /> : name ?? textOf(read('Icon'))}</div>;
+  // L'icône vient d'une table de module (composants stables, pas créés au rendu) : la règle static-components s'y trompe
+  // eslint-disable-next-line react-hooks/static-components
+  const glyph = Icon ? <Icon style={{ width: size, height: size }} /> : null;
+  return <div id={id} {...nameProps(read)} style={style}>{glyph ?? name ?? textOf(read('Icon'))}</div>;
 }
 
 // ─── ModernNumberInput ────────────────────────────────────────────────────────────
