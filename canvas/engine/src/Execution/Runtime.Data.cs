@@ -578,8 +578,9 @@ sealed partial class Runtime
             }
             if (store == null) return await base.PatchCoreAsync(baseRecord, changes, cancel);
             // Seules les colonnes qui diffèrent de la ligne connue sont écrites, comme le player (relevé)
-            var current = runtime.Raw(source!, _sourceMutableIndex[index].Value);
-            var changed = runtime.Raw(source!, changes).Where(c => !current.TryGetValue(c.Key, out var v) || !Equals(v, c.Value))
+            var raw = runtime.Raw(source!, changes);
+            var current = runtime.Raw(source!.Columns!.Where(c => raw.ContainsKey(c.Name)), _sourceMutableIndex[index].Value);
+            var changed = raw.Where(c => !current.TryGetValue(c.Key, out var v) || !Equals(v, c.Value))
                 .ToDictionary(StringComparer.Ordinal);
             if (await Write(() => store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), changed), baseRecord) is { } error)
                 return DValue<RecordValue>.Of(error);

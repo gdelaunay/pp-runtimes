@@ -312,4 +312,19 @@ public sealed class WebApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, (await _http.DeleteAsync($"pptst_ppprojets({projet})")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"pptst_pptaches({tache})")).StatusCode);
     }
+
+    // Lookup vidé par "_<lookup>_value": null, comme le player : accepté avec l'en-tête AutoDisassociate, refusé sans
+    [Fact]
+    public async Task LookupClearedByValueProperty()
+    {
+        var projet = await Create("pptst_ppprojets", new { pptst_nom = "Parent" });
+        var tache = await Create("pptst_pptaches", new Dictionary<string, object> { ["pptst_titre"] = "T", ["pptst_Projet@odata.bind"] = $"/pptst_ppprojets({projet})" });
+        var body = new Dictionary<string, object?> { ["_pptst_projet_value"] = null };
+        Assert.Equal(HttpStatusCode.BadRequest, (await _http.PatchAsJsonAsync($"pptst_pptaches({tache})", body)).StatusCode);
+
+        var request = new HttpRequestMessage(HttpMethod.Patch, $"pptst_pptaches({tache})") { Content = JsonContent.Create(body) };
+        request.Headers.Add("AutoDisassociate", "true");
+        Assert.True((await _http.SendAsync(request)).IsSuccessStatusCode);
+        Assert.Null((await Get($"pptst_pptaches({tache})"))["_pptst_projet_value"]);
+    }
 }

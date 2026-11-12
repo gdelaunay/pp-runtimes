@@ -24,7 +24,7 @@ Routes, écritures, métadonnées et erreurs, sous `/api/data/v9.2/`, sans authe
 | `GET` | `<set>` | lignes ([odata](odata.md#lecture)), ou agrégat avec `$apply` |
 | `GET` | `<set>(<id>)` | ligne ; absente : 404 |
 | `POST` | `<set>` | 204 et `OData-EntityId` ; `Prefer: return=representation` : 201 et la ligne (`$select` respecté) |
-| `PATCH` | `<set>(<id>)` | 204 (200 et la ligne avec `return=representation`) |
+| `PATCH` | `<set>(<id>)` | 204 (200 et la ligne avec `return=representation`) ; avec l'en-tête `AutoDisassociate: true` (envoyé par le player), un lookup se vide aussi par `"_<lookup>_value": null` |
 | `DELETE` | `<set>(<id>)` | 204 |
 | `GET` | `<set>(<id>)/<navigation>` | lignes liées : 1-N (propriété de la table visée par le lookup), N-N ; mêmes options qu'une lecture |
 | `PUT` | `<set>(<id>)/<navigation>/$ref` | lookup posé (`{ "@odata.id": "<set>(<id>)" }`) |

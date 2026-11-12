@@ -1,6 +1,6 @@
 // Écritures, comme Dataverse : création (clé fournie ou générée), modification (If-Match : * ou etag de la ligne ; sans
 // If-Match, création si la ligne n'existe pas), suppression avec le comportement de chaque relation (Cascade, RemoveLink,
-// Restrict), lookups posés par @odata.bind et vidés ou posés par $ref. Colonnes système renseignées par le service : createdon,
+// Restrict), lookups posés par @odata.bind, vidés ou posés par $ref, ou vidés par _<lookup>_value: null avec AutoDisassociate. Colonnes système renseignées par le service : createdon,
 // modifiedon, createdby, modifiedby, ownerid, owninguser (utilisateur du service), versionnumber, statecode et statuscode ;
 // colonnes non modifiables ignorées ; booléen absent à la création : sa valeur par défaut.
 using System.Text.Json.Nodes;
@@ -15,6 +15,9 @@ sealed partial class Writes(Database db, Guid user)
 {
     [GeneratedRegex(@"(?<set>[A-Za-z_]\w*)\((?<id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\)$")]
     private static partial Regex Reference();
+
+    [GeneratedRegex("^_(.+)_value$")]
+    private static partial Regex LookupValue();
 
     public Guid Create(Table table, JsonObject body)
     {
@@ -47,13 +50,13 @@ sealed partial class Writes(Database db, Guid user)
 
     // Modification ; sans If-Match, ligne absente créée (upsert) ; If-None-Match: * : création seulement. Renvoie vrai si la
     // ligne a été créée
-    public bool Update(Table table, Guid id, JsonObject body, string? ifMatch, string? ifNoneMatch = null)
+    public bool Update(Table table, Guid id, JsonObject body, string? ifMatch, string? ifNoneMatch = null, bool autoDisassociate = false)
     {
         if (ifNoneMatch == "*" && Exists(table, id)) throw new ODataException(412, "0x80040237", "A record with matching key values already exists.");
         if (!Exists(table, id))
         {
             if (ifMatch != null) throw ODataException.NotFound(table.LogicalName, id);
-            var created = Changes(table, body, create: true);
+            var created = Changes(table, body, create: true, autoDisassociate);
             created[table.PrimaryId] = Values.Guid(id);
             Insert(table, created);
             return true;
@@ -64,7 +67,7 @@ sealed partial class Writes(Database db, Guid user)
             if (ifMatch != $"W/\"{command.ExecuteScalar()}\"")
                 throw new ODataException(412, "0x80060882", "The version of the existing record doesn't match the RowVersion property provided.");
         }
-        Set(table, id, Changes(table, body, create: false));
+        Set(table, id, Changes(table, body, create: false, autoDisassociate));
         return false;
     }
 
@@ -156,8 +159,9 @@ sealed partial class Writes(Database db, Guid user)
         return (long)command.ExecuteScalar()! == 1;
     }
 
-    // Corps d'une écriture → valeurs au format du stockage
-    Dictionary<string, object?> Changes(Table table, JsonObject body, bool create)
+    // Corps d'une écriture → valeurs au format du stockage. Avec l'en-tête AutoDisassociate (le player l'envoie), un lookup se
+    // vide aussi par sa propriété de valeur : "_<lookup>_value": null
+    Dictionary<string, object?> Changes(Table table, JsonObject body, bool create, bool autoDisassociate = false)
     {
         var changes = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var (name, value) in body)
@@ -171,6 +175,12 @@ sealed partial class Writes(Database db, Guid user)
                 continue;
             }
             if (name.Contains('@')) continue;
+            if (autoDisassociate && value == null && LookupValue().Match(name) is { Success: true } m
+                && table.Lookups.FirstOrDefault(l => l.Attribute == m.Groups[1].Value) is { } cleared)
+            {
+                changes[cleared.Attribute] = null;
+                continue;
+            }
             var attribute = table.Attribute(name);
             if (attribute == null || attribute.Kind == Kind.Lookup)
                 throw ODataException.BadRequest($"Invalid property '{name}' was found in entity '{table.ODataType}'.");

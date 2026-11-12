@@ -165,7 +165,8 @@ static partial class WebApi
                 return Written(table, created, url, read, representation, 201, db);
             case ("PATCH", Guid key):
                 writes.Update(table, key, body ?? throw ODataException.BadRequest("Request body expected."),
-                    request.Headers.IfMatch.FirstOrDefault(), request.Headers.IfNoneMatch.FirstOrDefault());
+                    request.Headers.IfMatch.FirstOrDefault(), request.Headers.IfNoneMatch.FirstOrDefault(),
+                    string.Equals(request.Headers["AutoDisassociate"].FirstOrDefault(), "true", StringComparison.OrdinalIgnoreCase));
                 return Written(table, key, url, read, representation, 200, db);
             case ("DELETE", Guid key):
                 writes.Delete(table, key);
