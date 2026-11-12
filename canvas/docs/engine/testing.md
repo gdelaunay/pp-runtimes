@@ -100,7 +100,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `TypingTests` | formules refusées au typage |
 | `TestDataTests` | données de test, erreurs |
 | `ConnectorTests` | connecteurs simulés ; `Live*` en direct (lecture seule) |
-| `DataverseTests` | tables en direct : lecture, écritures (dont lookup vidé sur une ligne recréée par l'upsert), refus, mêmes requêtes que la mémoire |
+| `DataverseTests` | tables en direct : lecture, écritures (dont lookup vidé sur une ligne recréée par l'upsert), refus, mêmes requêtes que la mémoire, colonne image (`SourceImage` : Dataverse seulement, sans objet sur DataWorld) |
 | `ManyToManyTests` | N-N hors exécution : colonnes posées des deux côtés, typage (table de l'autre côté), associations des données de test, suivi mémoire partagé |
 | `DataverseN2NTests` | N-N en direct (DataWorld) : lecture par navigation des deux côtés, `Relate` / `Unrelate`, doublon refusé, ligne introuvable |
 | `SharePointTests` | liste ; en direct : `DelegationMatchesMemory`, `MissingRowWrites` (`Patch` et `Remove` d'une ligne supprimée entre-temps) |

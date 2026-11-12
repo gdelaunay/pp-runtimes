@@ -51,7 +51,7 @@ try
     if (command == "dev")
     {
         if (!int.TryParse(options.GetValueOrDefault("--port", "5180"), out var port)) throw new InvalidDataException("--port : nombre attendu");
-        var registry = new AppRegistry(appOptions, (id, name) => DevServer.MediaUrl(port, id, name));
+        var registry = new AppRegistry(appOptions, (id, name) => DevServer.MediaUrl(port, id, name), (id, link) => DevServer.ImageUrl(port, id, link));
         // App donnée sur la ligne de commande : ouverte avant de servir, une erreur de chargement arrête (code 2)
         if (dir != null) await registry.OpenAsync(dir);
         await DevServer.RunAsync(registry, port);

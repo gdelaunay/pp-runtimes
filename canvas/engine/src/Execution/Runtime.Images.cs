@@ -1,14 +1,44 @@
 // Mesures du contrôle Image : OriginalWidth/Height, EXIFOrientation, DisplayedWidth/Height et OffsetX/OffsetY d'après
 // ImagePosition et la boîte Width × Height. Les dimensions viennent de l'en-tête du fichier (ImageInfo) : média de l'app
-// (octets connus), data URI ; une URL externe n'est pas téléchargée (mesures blank).
+// (octets connus), data URI, image gardée par la source (téléchargée par son store) ; une URL externe n'est pas téléchargée
+// (mesures blank).
+using System.Collections.Concurrent;
 using Microsoft.PowerFx.Types;
+using PpCanvas.Data;
 using PpCanvas.Model;
 using PpCanvas.Typing;
 
 namespace PpCanvas.Execution;
 
+// Image d'une ligne gardée par la source (colonne image Dataverse) : table, clé de la ligne, colonne, format réel ou miniature,
+// version (change avec l'image : une URL par version, que le navigateur peut garder en cache)
+sealed record ImageLink(string Source, string Key, string Column, bool Full, string Version)
+{
+    // Nom que le moteur lui donne sans hôte (RunContext.ImageUrl absente)
+    public override string ToString() =>
+        $"image:{Uri.EscapeDataString(Source)}/{Key}/{Uri.EscapeDataString(Column)}?size={(Full ? "full" : "thumbnail")}&v={Version}";
+}
+
 sealed partial class Runtime
 {
+    // Images gardées par la source rendues en URL : URL → image, et octets déjà téléchargés pour les mesures
+    readonly ConcurrentDictionary<string, ImageLink> _imageLinks = new(StringComparer.Ordinal);
+    readonly ConcurrentDictionary<ImageLink, Task<byte[]?>> _imageBytes = new();
+
+    // Record {Full, Value} d'une image gardée par la source : deux URL, que l'hôte sert en la téléchargeant (miniature, format
+    // réel), comme le player (Image/download.aspx, &Full=true)
+    FormulaValue SourceImageRecord(DataSource source, object key, string column, SourceImage image, FormulaType type)
+    {
+        string Url(bool full)
+        {
+            var link = new ImageLink(source.Name, key.ToString()!, column, full, image.Version);
+            var url = _context.ImageUrl?.Invoke(link) ?? link.ToString();
+            _imageLinks.TryAdd(url, link);
+            return url;
+        }
+        return ImageRecord(Url(false), Url(true), type);
+    }
+
     static readonly HashSet<string> ImageMeasures = new(StringComparer.Ordinal)
     {
         "OriginalWidth", "OriginalHeight", "DisplayedWidth", "DisplayedHeight", "OffsetX", "OffsetY", "EXIFOrientation",
@@ -23,7 +53,7 @@ sealed partial class Runtime
     async Task<FormulaValue?> ImagePropertyAsync(Element e, string property, FormulaType type)
     {
         if (e.Control != "Image" || !ImageMeasures.Contains(property)) return null;
-        if (ImageInfo.Decode(ImageBytes(await PropertyAsync(e, "Image", Types.Image))) is not { } img) return FormulaValue.NewBlank(type);
+        if (ImageInfo.Decode(await ImageBytesAsync(await PropertyAsync(e, "Image", Types.Image))) is not { } img) return FormulaValue.NewBlank(type);
 
         var applyExif = await ImageBoolAsync(e, "ApplyEXIFOrientation", true);
         if (property == "EXIFOrientation") return FormulaValue.New(applyExif ? (double)img.Exif : 1);
@@ -70,6 +100,18 @@ sealed partial class Runtime
             }
         }
     }
+
+    // Octets de l'image : ceux d'ImageBytes, sinon une image gardée par la source, téléchargée une fois par son store
+    async Task<byte[]?> ImageBytesAsync(FormulaValue value)
+    {
+        if (ImageBytes(value) is { } bytes) return bytes;
+        if (value is not StringValue { Value: { } url } || !_imageLinks.TryGetValue(url, out var link)) return null;
+        if (Source(link.Source) is not { } source || StoreOf(source) is not { } store) return null;
+        return await _imageBytes.GetOrAdd(link, l => store.ImageAsync(KeyOf(l.Key), l.Column, l.Full));
+    }
+
+    // Clé d'une ligne sous sa forme de texte (ImageLink) → valeur du store : Guid pour Dataverse
+    static object KeyOf(string key) => Guid.TryParse(key, out var id) ? id : key;
 
     // Octets de l'image : un média de l'app par son nom ou l'URL que l'hôte lui donne, une data URI ; sinon null (URL externe)
     byte[]? ImageBytes(FormulaValue value)

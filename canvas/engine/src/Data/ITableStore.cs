@@ -7,6 +7,10 @@ namespace PpCanvas.Data;
 
 sealed class RejectedException(string message) : Exception(message);
 
+// Valeur d'une colonne image gardée par la source (Dataverse) : la ligne a une image, dont les octets se téléchargent à part
+// (ITableStore.ImageAsync). Version : change à chaque modification de l'image.
+sealed record SourceImage(string Version);
+
 interface ITableStore
 {
     // Plafond de lignes d'une lecture non déléguée : celui de Power Apps par défaut (paramètre de l'app, 2000 au maximum)
@@ -34,6 +38,9 @@ interface ITableStore
 
     // false : la ligne est absente de la source (le runtime en fait son message d'erreur)
     Task<bool> DeleteAsync(object key);
+
+    // Octets de l'image d'une ligne (colonne lue en SourceImage) : miniature, ou format réel (full) ; null : pas d'image
+    Task<byte[]?> ImageAsync(object key, string column, bool full);
 
     // ---- Relations N-N ----
     // navigation : propriété de navigation de CETTE table (Column.Name d'une colonne « ManyToMany »). Clés : Guid (Dataverse).

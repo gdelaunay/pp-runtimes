@@ -28,6 +28,7 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 | `RelatedKeys(navigation, clé)` | relations N-N : clés des lignes de l'autre table associées (navigation = `Column.Name` d'une colonne `ManyToMany`) |
 | `RelateAsync(navigation, clé, cléLiée)` | associer deux lignes ; déjà associée : `RejectedException` (Dataverse 412) |
 | `UnrelateAsync(navigation, clé, cléLiée)` | dissocier ; non associée : sans effet |
+| `ImageAsync(clé, colonne, full)` | octets de l'image d'une ligne dont la colonne vaut `SourceImage` (miniature, ou format réel) ; `null` : pas d'image. Dataverse seulement |
 
 **Format des lignes** (aussi celui des données de test) : colonne (`Column.Name`) → `string`, `double`, `bool`, `DateTime`, `Guid`, liste de libellés (choix multiple), dictionnaire des champs (colonne record), liste de dictionnaires (colonne table). Choix en libellé, lookup en `Guid` de la ligne visée, colonne absente : vide. Clé : `Guid` (Dataverse), `double` (SharePoint), texte (Excel).
 
@@ -51,7 +52,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 
 `Dataverse(url, data, credential?)` : `HttpClient` sur `<org>/api/data/v9.2/`, jeton `<org>/.default` (adresse locale : aucun jeton, service compatible de `database/`). `Store(source)` → `DataverseStore`. `EnvironmentIdAsync()` : identifiant de l'environnement Power Platform (`RetrieveCurrentOrganization`).
 
-`DataverseStore` : colonnes lues = types `Text`, `Number`, `Boolean`, `Guid`, `Date`, `DateTime`, `Choice`, `Choices`, `Lookup` (attribut `_x_value` pour un lookup).
+`DataverseStore` : colonnes lues = types `Text`, `Number`, `Boolean`, `Guid`, `Date`, `DateTime`, `Choice`, `Choices`, `Lookup` (attribut `_x_value` pour un lookup), `Image` (sa version `<colonne>_timestamp` seule, en `SourceImage` ; vide sans image).
 
 | Opération | Web API |
 |---|---|
@@ -61,6 +62,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 | ajout | `POST`, `Prefer: return=representation` |
 | modification | `PATCH <entité>(<clé>)` sans `If-Match`, `Prefer: return=representation` (upsert : une ligne absente est créée avec sa clé — forme relevée sur le réseau du player, qui ajoute `odata.include-annotations=*`, sans usage ici) ; lookup : `@odata.bind` ; lookup vidé : `DELETE …/$ref`, 404 toléré (non relevé) |
 | suppression | `DELETE` (404 : `false`, sans erreur) |
+| image | `GET <set>(<clé>)/<colonne>/$value` (miniature), `?size=full` (format réel ; 204 si la colonne ne le garde pas : la miniature) |
 
 Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur booléenne). Date : `yyyy-MM-dd` ; date-heure : UTC ISO. Erreur serveur : `RejectedException` (message du serveur).
 

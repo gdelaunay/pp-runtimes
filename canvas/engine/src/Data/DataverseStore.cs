@@ -17,8 +17,14 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
 {
     // Colonne et son attribut dans la Web API
     readonly List<(Column Column, string Attribute)> _columns = [.. source.Columns!
-        .Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Lookup")
-        .Select(c => (c, c.Type == "Lookup" ? $"_{c.Logical ?? c.Name}_value" : c.Name))];
+        .Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Lookup" or "Image")
+        .Select(c => (c, c.Type switch
+        {
+            "Lookup" => $"_{c.Logical ?? c.Name}_value",
+            // Image : sa version seule (vide sans image) ; les octets se téléchargent à part (ImageAsync)
+            "Image" => $"{c.Logical ?? c.Name}_timestamp",
+            _ => c.Name,
+        }))];
 
     string Select => string.Join(",", _columns.Select(c => c.Attribute));
 
@@ -102,6 +108,28 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         // Référence absente (ligne créée par l'upsert, lookup déjà vide) : le 404 n'est pas une erreur
         foreach (var lookup in cleared)
             (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})/{Navigation(lookup)}/$ref"), absent: true)).Json?.Dispose();
+    }
+
+    // Image d'une ligne : GET <set>(<id>)/<colonne>/$value, miniature par défaut, format réel avec ?size=full. Colonne qui ne
+    // garde pas le format réel (CanStoreFullImage faux) : 204, la miniature tient lieu de format réel (à relever au player).
+    public async Task<byte[]?> ImageAsync(object key, string column, bool full)
+    {
+        var path = $"{source.EntitySet}({key})/{Column(column).Logical ?? column}/$value";
+        if (full && await DownloadAsync(path + "?size=full") is { } image) return image;
+        return await DownloadAsync(path);
+    }
+
+    async Task<byte[]?> DownloadAsync(string path)
+    {
+        using var response = await http.SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
+        if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotFound) return null;
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        if (!response.IsSuccessStatusCode)
+        {
+            using var json = bytes.Length > 0 ? JsonDocument.Parse(bytes) : null;
+            throw new RejectedException(Message(json, response));
+        }
+        return bytes.Length > 0 ? bytes : null;
     }
 
     public async Task<bool> DeleteAsync(object key) =>
@@ -192,8 +220,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
             _ => value.GetInt32().ToString(CultureInfo.InvariantCulture),
         }),
         "Choices" => value.GetString()!.Split(',').Select(v => Label(column, v)).OfType<string>().ToList(),
-        // Colonne image : la Web API la rend en base64 (miniature) ; octets, mis en data URI par le runtime
-        "Image" => Convert.FromBase64String(value.GetString()!),
+        "Image" => new SourceImage(value.ToString()),
         _ => null,
     };
 

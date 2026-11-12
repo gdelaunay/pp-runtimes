@@ -45,6 +45,11 @@ Screens:
                 Control: Label
                 Properties:
                   Text: =ThisItem.Projet.Nom
+      - imgPhoto:
+          Control: Image
+          Properties:
+            Image: =First('Projets pp').Photo.Full
+            CalculateOriginalDimensions: =true
       - frmProjet:
           Control: Form
           Layout: Vertical

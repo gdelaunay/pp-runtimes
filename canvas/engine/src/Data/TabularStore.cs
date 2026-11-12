@@ -41,6 +41,10 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
     public Task UnrelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
     static NotSupportedException Unsupported() => new("relations N-N non prises en charge par un connecteur tabulaire");
 
+    // Images d'une liste : en URL dans la valeur de la colonne, jamais de SourceImage
+    public Task<byte[]?> ImageAsync(object key, string column, bool full) =>
+        throw new NotSupportedException("image téléchargée à part non prise en charge par un connecteur tabulaire");
+
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => QueryAsync(new TableQuery(null, [], null)).GetAwaiter().GetResult();
 
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)

@@ -242,6 +242,10 @@ sealed partial class Runtime
                 && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid rowKey
                 ? new RelatedManyTable(this, source, linked, rowKey, many.ToRecord(), column.Name)
                 : EmptyOf(type);
+        // Image gardée par la source : Value (miniature) et Full (format réel) en URL, téléchargées à la demande
+        if (column?.Type == "Image" && row.TryGetValue(name, out var cell) && cell is SourceImage image
+            && source.PrimaryKey is { } primary && row.TryGetValue(primary, out var imageKey))
+            return SourceImageRecord(source, imageKey, column.Name, image, type);
         return column != null && row.TryGetValue(name, out var value) ? Value(column, value, type) : EmptyOf(type);
     }
 
@@ -291,14 +295,19 @@ sealed partial class Runtime
         return EmptyOf(type);
     }
 
-    // Image d'un enregistrement : les deux champs portent la même image (le retrieve ne donne que la miniature ; Full au
-    // format réel demande un téléchargement séparé, à relever en direct). Valeur texte typée Image (le moteur rend les images
-    // en URL/data URI) : le ctor interne de StringValue porte le type du champ, exigé par InMemoryRecordValue
-    static FormulaValue ImageRecord(string image, FormulaType type)
+    // Image d'un enregistrement dont la valeur porte l'image (données en mémoire : URL, data URI, nom de média) : la même
+    // image dans les deux champs
+    static FormulaValue ImageRecord(string image, FormulaType type) => ImageRecord(image, image, type);
+
+    // Valeur texte typée Image (le moteur rend les images en URL/data URI) : le ctor interne de StringValue porte le type du
+    // champ, exigé par InMemoryRecordValue
+    static FormulaValue ImageRecord(string thumbnail, string full, FormulaType type)
     {
-        if (type is not RecordType record) return FormulaValue.New(image);
-        var value = new StringValue(IRContext.NotInSource(record.GetFieldType("Value")), image);
-        return FormulaValue.NewRecordFromFields(record, new NamedValue("Full", value), new NamedValue("Value", value));
+        if (type is not RecordType record) return FormulaValue.New(full);
+        var fieldType = record.GetFieldType("Value");
+        return FormulaValue.NewRecordFromFields(record,
+            new NamedValue("Full", new StringValue(IRContext.NotInSource(fieldType), full)),
+            new NamedValue("Value", new StringValue(IRContext.NotInSource(fieldType), thumbnail)));
     }
 
     // Lignes actuelles d'une table

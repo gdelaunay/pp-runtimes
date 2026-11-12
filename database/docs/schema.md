@@ -33,7 +33,7 @@ Un dossier donné à `serve` : tous ses `.msapr`.
 | `Picklist`, `State`, `Status` | `Choice` |
 | `Virtual` (`MultiSelectPicklistType`) | `Choices` |
 
-Absentes : colonnes non lisibles (`IsValidForRead` faux), techniques (`AttributeOf` renseigné : `xxxname`, `xxxyominame`, `xxx_base`…), images, fichiers, autres virtuelles.
+Absentes : colonnes non lisibles (`IsValidForRead` faux), techniques (`AttributeOf` renseigné : `xxxname`, `xxxyominame`, `xxx_base`…), images, fichiers, autres virtuelles. D'une image, seule sa version (`<image>_timestamp`) est gardée, calculée (lue vide : aucune image stockée), pour qu'un client qui la demande dans `$select` lise « pas d'image ».
 
 Gardé par colonne : `IsValidForCreate`, `IsValidForUpdate` ; `Computed` (`SourceType` 1, 2, 3 : calculée, cumul, formule) ; `MaxLength` (texte) ; `MinValue`, `MaxValue` (nombres) ; `Precision` (décimal) ; options (valeur, libellé, `State` d'un statut, `DefaultStatus` d'un état ; booléen : `TrueOption` 1, `FalseOption` 0) ; `DefaultValue` d'un booléen.
 

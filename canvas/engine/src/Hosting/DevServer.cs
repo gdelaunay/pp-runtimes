@@ -1,6 +1,7 @@
 // Runtime de dev : serveur local (Kestrel) qui sert le front construit sur GET / et ses ressources (WebAssets,
 // embarqué dans l'assembly), les apps ouvertes depuis la page (AppRegistry : GET/POST /app, GET /fs pour les choisir),
-// une session par WebSocket sur /ws/<id> (DevSession), et les médias d'une app sur /media/<id>/<nom>.
+// une session par WebSocket sur /ws/<id> (DevSession), les médias d'une app sur /media/<id>/<nom> et les images de ses
+// tables (colonne image Dataverse) sur /image/<id>/<table>/<clé>/<colonne>.
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using PpCanvas.Data;
 using PpCanvas.Execution;
 using PpCanvas.Model;
 
@@ -39,12 +41,15 @@ static class DevServer
         web.MapDelete("/app/{id}", (string id) => registry.Close(id) ? Results.NoContent() : Results.NotFound());
         web.MapGet("/fs", (HttpContext http) => Browse(http));
         // Ressources du front (assets/… et autres sous-dossiers de dist) : seule la table répond ; plus bas que les routes
-        // littérales /app, /fs, /media/{id}/{nom} et /ws, qui gardent la main sur leurs chemins. Pas de fallback SPA :
+        // littérales /app, /fs, /media/{id}/{nom}, /image/{id}/… et /ws, qui gardent la main sur leurs chemins. Pas de fallback SPA :
         // le front n'a pas de routage client, / suffit.
         web.MapGet("/{**path}", (HttpContext http) => ServeAsset(http));
         web.MapGet("/media/{id}/{name}", (string id, string name) =>
             registry.Find(id) is { } entry && Find(entry.App, name) is { } media
                 ? Results.File(media.Content!, media.ContentType) : Results.NotFound());
+        web.MapGet("/image/{id}/{source}/{key}/{column}", async Task<IResult> (string id, string source, string key, string column, string? size) =>
+            registry.Find(id) is { } entry && await ImageAsync(entry, source, key, column, size == "full") is { } image
+                ? Results.File(image, ImageInfo.Mime(image)) : Results.NotFound());
         web.Map("/ws/{id}", async (HttpContext http, string id) => await ConnectAsync(http, registry.Find(id)));
         // /ws sans id : la seule app ouverte (dev <app>, bouts d'essai) ; à zéro ou plusieurs, l'id est requis
         web.Map("/ws", async http => await ConnectAsync(http, registry.Sole));
@@ -179,6 +184,21 @@ static class DevServer
     // URL d'un média sur ce serveur : le chemin que sert GET /media/<id>/<nom> (nom encodé)
     public static string MediaUrl(int port, string id, string name) =>
         $"http://localhost:{port}/media/{id}/{Uri.EscapeDataString(name)}";
+
+    // URL d'une image de table sur ce serveur : le chemin que sert GET /image/<id>/<table>/<clé>/<colonne> ; la version la
+    // change à chaque modification de l'image (cache du navigateur)
+    public static string ImageUrl(int port, string id, ImageLink link) =>
+        $"http://localhost:{port}/image/{id}/{Uri.EscapeDataString(link.Source)}/{Uri.EscapeDataString(link.Key)}/{Uri.EscapeDataString(link.Column)}"
+        + $"?size={(link.Full ? "full" : "thumbnail")}&v={Uri.EscapeDataString(link.Version)}";
+
+    // Image servie par GET /image/… : demandée au store de la table (Dataverse en direct) ; null : table, ligne ou image inconnue (404)
+    static async Task<byte[]?> ImageAsync(AppRegistry.Entry entry, string name, string key, string column, bool full)
+    {
+        if (entry.App.Data.Sources.FirstOrDefault(s => s.Name == name && s.Columns != null) is not { } source
+            || entry.Context.Store?.Invoke(source) is not { } store || !Guid.TryParse(key, out var id)) return null;
+        try { return await store.ImageAsync(id, column, full); }
+        catch (RejectedException e) { Log.Warn($"image {name}/{key}/{column} : {e.Message}"); return null; }
+    }
 
     // Média servi par GET /media/<id>/<nom> : par nom exact, avec ses octets ; null : inconnu ou sans fichier (404)
     public static Media? Find(CanvasApp app, string name) =>

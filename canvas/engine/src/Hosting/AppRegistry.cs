@@ -1,4 +1,4 @@
-// Apps ouvertes dans le runtime de dev : un id opaque par chemin (il vaut capacité — /ws/<id> et /media/<id>/<nom>
+// Apps ouvertes dans le runtime de dev : un id opaque par chemin (il vaut capacité — /ws/<id>, /media/<id>/<nom> et /image/<id>/…
 // ne répondent que pour un id donné), une app chargée une fois et partagée par les onglets qui l'ouvrent, chaque
 // onglet gardant son propre état (DevSession). Le chargement est celui de la CLI (Apps.LoadAsync) : mêmes options,
 // mêmes erreurs.
@@ -10,10 +10,10 @@ using PpCanvas.Model;
 
 namespace PpCanvas.Hosting;
 
-sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaUrl)
+sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaUrl, Func<string, ImageLink, string> imageUrl)
 {
     // Une app ouverte : son id, le chemin d'où elle vient, ce que le moteur en a fait, et l'heure d'ouverture.
-    // Context : celui du chargement, avec l'URL des médias de cette app (RunContext.MediaUrl, portée par l'id).
+    // Context : celui du chargement, avec l'URL des médias et des images de cette app (RunContext.MediaUrl, ImageUrl, portées par l'id).
     // Name : le nom d'affichage de l'archive (Properties.json), sinon le nom du dossier.
     public sealed record Entry(string Id, string Path, CanvasApp App, RunContext Context, DateTime Opened, string Name);
 
@@ -76,7 +76,7 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
     Entry Register(string path, LoadedApp app)
     {
         var id = _ids.TryGetValue(path, out var known) ? known : NewId();
-        var entry = new Entry(id, path, app.App, app.Context with { MediaUrl = name => mediaUrl(id, name) },
+        var entry = new Entry(id, path, app.App, app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link) },
             DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path));
         _entries[id] = entry;
         _ids[path] = id;

@@ -7,7 +7,7 @@ Serveur local qui sert des apps à une UI : il rend le front construit (page et 
 | Fichier | Rôle |
 |---|---|
 | `Apps.cs` | un chemin → l'app et son contexte d'exécution : le même chargement pour `test`, pour `dev <app>` et pour une app ouverte depuis la page |
-| `Hosting/DevServer.cs` | Kestrel ; sert le front (`GET /` et ses ressources, via `WebAssets`), l'HTTP de l'hôte (`/app`, `/fs`), une session par WebSocket sur `/ws/<id>` (`DevSession`), et les médias d'une app sur `GET /media/<id>/<nom>` ; garde-fou d'origine |
+| `Hosting/DevServer.cs` | Kestrel ; sert le front (`GET /` et ses ressources, via `WebAssets`), l'HTTP de l'hôte (`/app`, `/fs`), une session par WebSocket sur `/ws/<id>` (`DevSession`), les médias d'une app sur `GET /media/<id>/<nom>` et les images de ses tables sur `GET /image/<id>/…` ; garde-fou d'origine |
 | `Hosting/AppRegistry.cs` | les apps ouvertes : un id opaque par chemin, une app chargée une fois, rechargée sous le même id, fermée sur demande |
 | `Hosting/Upload.cs` | le dépôt depuis la page : voie HTTP vers le cache d'empreinte du chargement (`Loading/Staging.cs`) ; le `.zip` d'export ouvre le `.msapp` unique qu'il contient |
 | `Hosting/Folders.cs` | l'explorateur de la page (`GET /fs`) : les dossiers d'un chemin, marqués « app » quand `Src/*.pa.yaml` s'y trouve, et les fichiers `.msapp` (`package`, ouvrables tels quels) |
@@ -28,6 +28,7 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 | `DELETE /app/<id>` | décharge l'app |
 | `GET /fs?path=…` | les dossiers de ce chemin (les racines sans `path`), marqués `app` s'ils sont ouvrables — `package` pour un fichier (`.msapp`, ou `.zip` **contenant** un `.msapp` unique : les autres zips ne sont pas listés) ; noms et chemins seulement, jamais le contenu |
 | `GET /media/<id>/<nom>` | les octets d'un média de cette app |
+| `GET /image/<id>/<table>/<clé>/<colonne>?size=thumbnail\|full&v=<version>` | l'image d'une ligne (colonne image Dataverse), téléchargée à la demande par le store de la table ; 404 sans image |
 | `/ws/<id>` | la session d'une UI sur cette app ; `/ws` sans id ne répond que s'il n'y a qu'une app ouverte |
 
 **Identifiants.** Un id est aléatoire (8 octets en hexadécimal) et vaut capacité : sans lui, ni session ni média. Deux apps ouvertes ne se partagent donc rien, et le chemin d'une app ne circule pas dans les URL.
@@ -52,6 +53,7 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 - File : événements traités un à un (le moteur n'est pas thread-safe). Une saisie qui suit une saisie en attente de la même cible la remplace ; un resize qui suit un resize en attente le remplace — une taille est un état, seule la dernière compte.
 - Un message par événement traité : lots publiés pendant l'action ([`Runtime.OnUpdate`](runtime.md#publication)) fusionnés ; nouvel écran : seulement ce qui suit. `error` : erreur renvoyée par l'événement.
 - Médias de l'app : servis sur `GET /media/<id>/<nom>` (octets et type de contenu du `.msapr`, nom exact ; 404 pour un média sans fichier, comme `SampleImage`). L'hôte donne au `Runtime` une fonction d'URL (`RunContext.MediaUrl`), posée à l'ouverture de l'app avec son id : une valeur d'`Image` qui nomme un média arrive sur le fil comme cette URL (blank pour un média sans fichier), une URL ou une data URI telle quelle. Le moteur ne construit aucune URL et ne lit aucun fichier : un autre hôte (WebAssembly en prod) sert les médias comme il veut, ou s'en passe et publie les noms.
+- Images des tables : une colonne image Dataverse arrive en `SourceImage` (sa version) ; le moteur en fait deux `ImageLink` (miniature, format réel) que l'hôte change en URL (`RunContext.ImageUrl`) et sert sur `GET /image/<id>/…` en demandant les octets au store (`ITableStore.ImageAsync`). La version est dans l'URL : une image modifiée change d'URL. Sans hôte, le moteur nomme le lien lui-même (`image:<table>/<clé>/<colonne>?size=…`).
 - `resize` : la taille de la sous-fenêtre rapportée par l'hôte alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent par la formule par défaut de l'écran, `Max(App.Width, App.MinScreenWidth)` (`Runtime.Layout`, atome `layout` ; dimensions de conception en Fixe, où le message est sans effet).
 - Thème : `App.Theme` est un record, il n'entre donc pas dans `props` ; sa valeur complète part dans `theme` au premier lot qui la publie, puis seulement quand elle change (une règle `App.Theme` de l'app, par exemple).
 - `{"busy": true}` quand une action dure plus de 150 ms.

@@ -1,4 +1,5 @@
 // Tables de l'app Donnees lues en direct (Data/Dataverse), dans l'environnement de PP_CANVAS_ENV (Live)
+using System.Net.Http.Json;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
 using PpCanvas.Execution;
@@ -116,6 +117,43 @@ public class DataverseTests
         finally
         {
             foreach (var step in cleanup) await runtime.EvalAsync(null, step, true, null);
+        }
+    }
+
+    // Colonne image (Photo, sans format réel) : image envoyée par la Web API sur une ligne créée par le test, lue par le store
+    // (version, octets) et par le moteur (URL) ; Dataverse rend une miniature carrée (8×4 → 4×4), le format réel retombe sur elle
+    [LiveFact]
+    public async Task SourceImage()
+    {
+        var url = new Uri(LiveFactAttribute.Url(LiveFactAttribute.Tables)!);
+        // DataWorld ne stocke pas d'images (version toujours vide) : rien à vérifier
+        if (url.IsLoopback) return;
+        var app = Fixtures.Load("Donnees");
+        var source = app.Data.Sources.Single(s => s.Name == "Projets pp");
+        var store = new Dataverse(url, app.Data).Store(source);
+        var png = Fixtures.Load("Runtime").Media.Single(m => m.Name == "banniere").Content!;
+        var key = (Guid)(await store.InsertAsync(new Dictionary<string, object?> { ["pptst_nom"] = $"RT-{Guid.NewGuid():N}"[..12] }))[source.PrimaryKey!];
+        try
+        {
+            using (var http = new HttpClient(new TokenHandler(new Azure.Identity.DefaultAzureCredential(), $"{url.GetLeftPart(UriPartial.Authority)}/.default")))
+            {
+                var body = JsonContent.Create(new Dictionary<string, string> { ["pptst_photo"] = Convert.ToBase64String(png) });
+                using var response = await http.PatchAsync($"{url.GetLeftPart(UriPartial.Authority)}/api/data/v9.2/{source.EntitySet}({key})", body);
+                response.EnsureSuccessStatusCode();
+            }
+            var row = (await store.QueryAsync(new TableQuery(new Comparison(source.PrimaryKey!, Op.Eq, key), [], null))).Single();
+            Assert.IsType<SourceImage>(row["pptst_photo"]);
+            Assert.Equal(new ImageInfo(4, 4, 1), ImageInfo.Decode(await store.ImageAsync(key, "pptst_photo", false)));
+            Assert.Equal(new ImageInfo(4, 4, 1), ImageInfo.Decode(await store.ImageAsync(key, "pptst_photo", true)));
+
+            var runtime = new Runtime(app, null, RunContext.Empty with { Store = new Dataverse(url, app.Data).Store, ImageUrl = l => $"{l.Key}/{l.Full}" });
+            var photo = await runtime.EvalAsync(null, $"LookUp('Projets pp', 'Projet pp' = GUID(\"{key}\")).Photo", false, null);
+            Assert.Equal($"{key}/False", Assert.IsType<StringValue>(((RecordValue)photo).GetField("Value")).Value);
+            Assert.Equal($"{key}/True", Assert.IsType<StringValue>(((RecordValue)photo).GetField("Full")).Value);
+        }
+        finally
+        {
+            await store.DeleteAsync(key);
         }
     }
 

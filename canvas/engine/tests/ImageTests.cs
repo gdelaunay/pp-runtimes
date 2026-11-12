@@ -2,7 +2,9 @@
 // EXIFOrientation, taille affichée et offsets d'après ImagePosition et la boîte Width × Height. Fixture : banniere, PNG 8×4,
 // boîte 100×60 (non proportionnelle) ; les valeurs relevées au player (PNG 300×100 dans 200×200) dans Studio*.
 using Microsoft.PowerFx.Types;
+using PpCanvas.Data;
 using PpCanvas.Execution;
+using PpCanvas.Model;
 using PpCanvas.Testing;
 
 namespace PpCanvas.Tests;
@@ -116,6 +118,8 @@ public class ImageTests
         return "data:image/png;base64," + Convert.ToBase64String(b);
     }
 
+    static byte[] Bytes(string dataUri) => Convert.FromBase64String(dataUri.Split(',')[1]);
+
     static string JpegWithoutExif(int w, int h)
     {
         byte[] b = [0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, (byte)(h >> 8), (byte)h, (byte)(w >> 8), (byte)w, 3,
@@ -195,5 +199,64 @@ public class ImageTests
         // Full porte la même image (le retrieve ne donne que la miniature)
         var full = await runtime.EvalAsync(null, "First('Projets pp').Photo.Full", false, null);
         Assert.Equal(text.Value, Assert.IsType<StringValue>(full).Value);
+    }
+    // Colonne image gardée par la source (Dataverse en direct : SourceImage) : Value et Full en URL distinctes, données par
+    // l'hôte ; les mesures du contrôle téléchargent le format réel par le store
+    [Fact]
+    public async Task SourceImageColumn()
+    {
+        var app = Fixtures.Load("Donnees");
+        var data = TestData.Load(Fixtures.Dir("Donnees"), app.Data);
+        var store = new ImageStore(Bytes(Png(2, 1)), Bytes(Png(8, 4)));
+        var context = RunContext.Empty with
+        {
+            Data = data,
+            Store = s => s.Name == "Projets pp" ? store.Over(s, data[s.Name]) : null,
+            ImageUrl = link => $"http://hote/{link.Source}/{link.Key}/{link.Column}/{(link.Full ? "full" : "thumb")}/{link.Version}",
+        };
+        var runtime = new Runtime(app, null, context);
+        var props = new Dictionary<string, FormulaValue>();
+        runtime.OnUpdate = batch => { foreach (var (key, value) in batch.Props) props[key] = value; };
+        await runtime.StartAsync();
+
+        var value = Assert.IsType<StringValue>(await runtime.EvalAsync(null, "First('Projets pp').Photo.Value", false, null)).Value;
+        var full = Assert.IsType<StringValue>(await runtime.EvalAsync(null, "First('Projets pp').Photo.Full", false, null)).Value;
+        Assert.Matches("^http://hote/Projets pp/[0-9a-f-]{36}/pptst_photo/thumb/7$", value);
+        Assert.Equal(value.Replace("/thumb/", "/full/"), full);
+        Assert.Equal(full, Assert.IsType<StringValue>(props["imgPhoto.Image"]).Value);
+        Assert.Equal(8, Num(props, "imgPhoto.OriginalWidth"));
+        Assert.Equal(4, Num(props, "imgPhoto.OriginalHeight"));
+        Assert.Equal([true], store.Requests.Distinct());
+    }
+
+    // Store en mémoire dont la colonne Photo est gardée par la source, comme Dataverse : SourceImage dans les lignes, octets
+    // servis par ImageAsync (miniature, format réel)
+    sealed class ImageStore(byte[] thumbnail, byte[] full)
+    {
+        public List<bool> Requests { get; } = [];
+        byte[] Thumbnail { get; } = thumbnail;
+        byte[] Full { get; } = full;
+
+        public ITableStore Over(DataSource source, IEnumerable<IReadOnlyDictionary<string, object>> rows) => new Store(this, new MemoryStore(source,
+            rows.Select(r => (IReadOnlyDictionary<string, object>)r.ToDictionary(c => c.Key, c => c.Key == "pptst_photo" ? new SourceImage("7") : c.Value))));
+
+        sealed class Store(ImageStore images, MemoryStore inner) : ITableStore
+        {
+            public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => inner.Read();
+            public Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query) => inner.QueryAsync(query);
+            public Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column) => inner.AggregateAsync(query, aggregate, column);
+            public Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values) => inner.InsertAsync(values);
+            public Task UpdateAsync(object key, IReadOnlyDictionary<string, object?> changes) => inner.UpdateAsync(key, changes);
+            public Task<bool> DeleteAsync(object key) => inner.DeleteAsync(key);
+            public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) => inner.RelatedKeys(navigation, key);
+            public Task RelateAsync(string navigation, object key, object relatedKey) => inner.RelateAsync(navigation, key, relatedKey);
+            public Task UnrelateAsync(string navigation, object key, object relatedKey) => inner.UnrelateAsync(navigation, key, relatedKey);
+
+            public Task<byte[]?> ImageAsync(object key, string column, bool full)
+            {
+                images.Requests.Add(full);
+                return Task.FromResult<byte[]?>(full ? images.Full : images.Thumbnail);
+            }
+        }
     }
 }

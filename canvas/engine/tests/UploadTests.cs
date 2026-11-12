@@ -12,7 +12,7 @@ public class UploadTests
     [Fact]
     public async Task SameBytesOpenTheSameApp()
     {
-        var registry = new AppRegistry(new AppOptions(), (id, name) => DevServer.MediaUrl(5180, id, name));
+        var registry = new AppRegistry(new AppOptions(), (id, name) => DevServer.MediaUrl(5180, id, name), (id, link) => DevServer.ImageUrl(5180, id, link));
         var bytes = MsappBytes();
         var staged = Upload.Stage(bytes, "Runtime.msapp");
         Assert.Equal(staged, Upload.Stage(bytes, "Runtime.msapp")); // contenu immuable : même empreinte, même chemin

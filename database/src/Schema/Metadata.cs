@@ -11,8 +11,16 @@ static class Metadata
     {
         var logical = Str(meta["LogicalName"]) ?? throw new InvalidDataException("EntityMetadata sans LogicalName");
         var attributes = new List<Attribute>();
-        foreach (var a in Array(meta["Attributes"]).OfType<JsonObject>())
+        var all = Array(meta["Attributes"]).OfType<JsonObject>().ToList();
+        foreach (var a in all)
             if (Read(a) is { } attribute) attributes.Add(attribute);
+        // Images non stockées : de chaque colonne image, seule sa version (<image>_timestamp) est gardée, lue vide (aucune image)
+        var images = all.Where(a => Str(a["AttributeTypeName"]?["Value"]) == "ImageType").Select(a => Str(a["AttributeOf"])).OfType<string>().ToHashSet();
+        foreach (var a in all.Where(a => Str(a["AttributeType"]) == "BigInt" && Str(a["AttributeOf"]) is { } of && images.Contains(of)))
+        {
+            var name = Str(a["LogicalName"])!;
+            attributes.Add(new Attribute(name, Str(a["SchemaName"]) ?? name, null, Kind.Integer, false, false, Computed: true));
+        }
         var lookups = Array(meta["ManyToOneRelationships"]).OfType<JsonObject>()
             .Where(r => Str(r["ReferencingEntity"]) == logical && attributes.Any(a => a.LogicalName == Str(r["ReferencingAttribute"]) && a.Kind == Kind.Lookup))
             .Select(r => new Relationship(Str(r["SchemaName"])!, Str(r["ReferencingAttribute"])!, Str(r["ReferencedEntity"])!,

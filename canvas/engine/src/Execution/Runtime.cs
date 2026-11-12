@@ -23,7 +23,8 @@ sealed record Trace(string Message, DateTime Timestamp);
 // elle, ou si elle renvoie null pour une table, en mémoire avec Data. Connectors : appels des connecteurs (simulés par les
 // données de test, ou en direct) ; sans lui, aucun appel simulé. MediaUrl : l'URL d'un média de l'app pour l'UI (Hosting en dev,
 // autre selon l'hôte) ; sans elle, la valeur d'une image nommée reste son nom : le moteur ne construit pas d'URL. Elle n'est
-// appelée que pour un média qui a des octets (Media.Content)
+// appelée que pour un média qui a des octets (Media.Content). ImageUrl : l'URL d'une image gardée par la source (colonne image
+// Dataverse), que l'hôte sert en la demandant au store (ITableStore.ImageAsync) ; sans elle, le moteur la nomme lui-même (ImageLink)
 sealed record RunContext(
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Data,
     IReadOnlyDictionary<string, string> User,
@@ -31,7 +32,8 @@ sealed record RunContext(
     Func<DataSource, ITableStore?>? Store = null,
     IConnectorService? Connectors = null,
     Func<string, string>? MediaUrl = null,
-    IReadOnlyList<SeedAssociation>? Associations = null)
+    IReadOnlyList<SeedAssociation>? Associations = null,
+    Func<ImageLink, string>? ImageUrl = null)
 {
     public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
         new Dictionary<string, string>(), new Dictionary<string, string>());

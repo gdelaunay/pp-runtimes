@@ -12,7 +12,7 @@ WebSocket sur `ws://localhost:5180/ws/<id>`, messages texte en JSON. L'id est ce
 
 ## Une origine
 
-`pp-canvas dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](engine/hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
+`pp-canvas dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](engine/hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>`, `/image/<id>/…` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
 
 ## Messages du runtime
 
@@ -154,7 +154,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 
 ## Limites actuelles
 
-- Images : les médias de l'app sont servis par l'hôte de dev (`GET /media/<id>/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Les images dans un enregistrement (`ThisItem.Image`, `User().Image`) ne sont pas résolues ([support](support.md#navigation-et-app)).
+- Images : les médias de l'app sont servis par l'hôte de dev (`GET /media/<id>/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Image d'une colonne Dataverse : son URL sur l'hôte (`/image/<id>/…`), miniature (`Value`) ou format réel (`Full`) ([support](support.md#navigation-et-app)).
 - Thème : le champ `theme` porte le record `App.Theme` complet (rampe calculée par le moteur), que l'UI monte en thème Fluent pour l'app ([frontend/layout](frontend/layout.md)). Limites de parité des thèmes : [support](support.md#navigation-et-app).
 - Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés. `App.Size` n'existe pas dans Power Apps, le protocole ne la porte pas ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table. Formules par défaut et relevés : [support](support.md#navigation-et-app).
 - Sources lues à l'ouverture de l'app : le bouton « Recharger » de la page les relit (`POST /app/<id>/reload`), sans relancer le runtime ([hosting](engine/hosting.md#http-de-lhôte)).

@@ -7,7 +7,7 @@ namespace PpCanvas.Tests;
 
 public class AppRegistryTests
 {
-    static AppRegistry Registry() => new(new AppOptions(), (id, name) => DevServer.MediaUrl(5180, id, name));
+    static AppRegistry Registry() => new(new AppOptions(), (id, name) => DevServer.MediaUrl(5180, id, name), (id, link) => DevServer.ImageUrl(5180, id, link));
 
     // Ouvrir un chemin charge l'app et donne l'id qui la sert : /ws/<id>, /media/<id>/<nom>
     [Fact]

@@ -67,6 +67,9 @@ public sealed class WebApiTests : IAsyncLifetime
         Assert.True(projet.Attribute("pptst_fxtexte")!.Computed);
         Assert.Contains(projet.Attribute("pptst_statut")!.Options!, o => o.Label == "Actif");
         Assert.Null(projet.Attribute("pptst_clientname"));
+        // Image non stockée : sa version seule, lue vide (le client sait ainsi qu'il n'y a pas d'image)
+        Assert.Null(projet.Attribute("pptst_photo"));
+        Assert.True(projet.Attribute("pptst_photo_timestamp")!.Computed);
         var tache = _db.Table("pptst_pptache")!;
         Assert.Contains(tache.Lookups, l => l is { Attribute: "pptst_projet", Target: "pptst_ppprojet", Navigation: "pptst_Projet", Delete: "Cascade" });
     }
@@ -97,6 +100,7 @@ public sealed class WebApiTests : IAsyncLifetime
         Assert.True((bool)projet["pptst_actif"]!);
         Assert.Equal(0, (int)projet["statecode"]!);
         Assert.Equal(1, (int)projet["statuscode"]!);
+        Assert.Null((await Get("pptst_ppprojets?$select=pptst_photo_timestamp"))["value"]![0]!["pptst_photo_timestamp"]);
         var taches = await Get($"pptst_pptaches?$filter=_pptst_projet_value eq {projet["pptst_ppprojetid"]}");
         Assert.Equal(2, ((JsonArray)taches["value"]!).Count);
     }

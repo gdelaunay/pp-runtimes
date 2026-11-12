@@ -91,6 +91,10 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
 
     Dictionary<string, object>? Find(object id) => _rows.FirstOrDefault(r => Equals(r.GetValueOrDefault(_key), id));
 
+    // Images en mémoire : la valeur de la colonne porte l'image (texte ou octets), jamais de SourceImage
+    public Task<byte[]?> ImageAsync(object key, string column, bool full) =>
+        throw new NotSupportedException($"{source.Name} : image téléchargée à part non prise en charge en mémoire");
+
     // ---- Relations N-N (suivi des associations, partagé entre les deux tables du rapport) ----
 
     ManyToMany Relation(string navigation) =>

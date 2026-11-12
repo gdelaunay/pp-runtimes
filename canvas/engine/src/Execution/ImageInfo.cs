@@ -106,7 +106,7 @@ readonly record struct ImageInfo(int Width, int Height, int Exif)
     // Data URI d'octets d'image : type MIME d'après l'en-tête, à défaut jpeg (le format réel est relu au décodage)
     public static string DataUri(byte[] bytes) => $"data:{Mime(bytes)};base64,{Convert.ToBase64String(bytes)}";
 
-    static string Mime(byte[] b) =>
+    public static string Mime(byte[] b) =>
         b.Length >= 4 && b[0] == 0x89 && b[1] == 'P' ? "image/png"
         : b.Length >= 2 && b[0] == 0xFF && b[1] == 0xD8 ? "image/jpeg"
         : b.Length >= 3 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' ? "image/gif"

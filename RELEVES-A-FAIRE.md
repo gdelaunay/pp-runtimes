@@ -105,7 +105,13 @@ Sur un player **publié** (l'aperçu ne suffit pas) : `Relate` d'une association
 
 ### Images : colonne image Dataverse
 
-`Text(ThisItem.Photo.Value)` et `Text(ThisItem.Photo.Full)` au player (forme de l'URL : `Image/download.aspx?…&Full=true` ?), et la requête que fait le player pour `Full` (Monitor / réseau). Décide comment le runtime sert `Full` au format réel.
+Le runtime sert `Value` (miniature) et `Full` (format réel) en URL de l'hôte, téléchargées à la demande. À relever :
+
+| Mesure | Détail |
+|---|---|
+| Forme des valeurs | `Text(ThisItem.Photo.Value)`, `Text(ThisItem.Photo.Full)` (`Image/download.aspx?…&Full=true` ?) |
+| `Full` sans format réel | colonne à `CanStoreFullImage` faux (`pptst_photo` de gd-dev) : `Full` affiche la miniature (hypothèse du runtime), rien, ou une erreur ? |
+| Mesures | `OriginalWidth`/`Height` d'un contrôle Image sur `ThisItem.Photo.Full` et `.Value` |
 
 ### Patch d'une ligne recréée, lookup vidé
 
