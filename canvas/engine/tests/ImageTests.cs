@@ -139,7 +139,7 @@ public class ImageTests
             .Select(p => Num(props, "imgFit." + p))];
     }
 
-    // URL externe : téléchargée par l'hôte (RunContext.Download), une fois ; injoignable ou sans hôte : mesures blank
+    // URL externe : téléchargée par l'hôte (RunContext.Download), une fois ; injoignable ou sans hôte : mesures à 0, EXIFOrientation à 1 (relevé au player)
     [Fact]
     public async Task ExternalUrl()
     {
@@ -165,7 +165,12 @@ public class ImageTests
                 Assert.Equal(w, Num(props, "imgFit.OriginalWidth"));
                 Assert.Equal(Third, Num(props, "imgFit.DisplayedHeight"), 9);
             }
-            else Assert.IsType<BlankValue>(props["imgFit.OriginalWidth"]);
+            else
+            {
+                Assert.Equal(0d, Num(props, "imgFit.OriginalWidth"));
+                Assert.Equal(0d, Num(props, "imgFit.DisplayedHeight"));
+                Assert.Equal(1d, Num(props, "imgFit.EXIFOrientation"));
+            }
         }
         Assert.Equal([Url, Missing], downloads.Where(d => d.StartsWith("https://exemple.test/")));
     }

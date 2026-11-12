@@ -62,7 +62,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 | ajout | `POST`, `Prefer: return=representation` |
 | modification | `PATCH <entité>(<clé>)` sans `If-Match`, `Prefer: return=representation` (upsert : une ligne absente est créée avec sa clé — forme relevée sur le réseau du player, qui ajoute `odata.include-annotations=*`, sans usage ici) ; lookup : `@odata.bind` ; lookup vidé : `DELETE …/$ref`, 404 toléré (non relevé) |
 | suppression | `DELETE` (404 : `false`, sans erreur) |
-| image | `GET <set>(<clé>)/<colonne>/$value` (miniature), `?size=full` (format réel ; 204 si la colonne ne le garde pas : la miniature) |
+| image | `GET <set>(<clé>)/<colonne>/$value` (miniature), `?size=full` (format réel ; 204 si la colonne ne le garde pas : pas d'image) |
 
 Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur booléenne). Date : `yyyy-MM-dd` ; date-heure : UTC ISO. Erreur serveur : `RejectedException` (message du serveur).
 

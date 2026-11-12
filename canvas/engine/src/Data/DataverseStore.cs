@@ -111,13 +111,9 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     }
 
     // Image d'une ligne : GET <set>(<id>)/<colonne>/$value, miniature par défaut, format réel avec ?size=full. Colonne qui ne
-    // garde pas le format réel (CanStoreFullImage faux) : 204, la miniature tient lieu de format réel (à relever au player).
-    public async Task<byte[]?> ImageAsync(object key, string column, bool full)
-    {
-        var path = $"{source.EntitySet}({key})/{Column(column).Logical ?? column}/$value";
-        if (full && await DownloadAsync(path + "?size=full") is { } image) return image;
-        return await DownloadAsync(path);
-    }
+    // garde pas le format réel (CanStoreFullImage faux) : 204, pas d'image (le player n'affiche rien, relevé)
+    public Task<byte[]?> ImageAsync(object key, string column, bool full) =>
+        DownloadAsync($"{source.EntitySet}({key})/{Column(column).Logical ?? column}/$value{(full ? "?size=full" : "")}");
 
     async Task<byte[]?> DownloadAsync(string path)
     {

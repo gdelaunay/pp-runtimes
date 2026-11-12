@@ -48,7 +48,6 @@ Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte
 
 - **Export d'app hors solution** (écriture, côté pp-toolkit) : produire le dossier classique `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`. La **lecture** est faite ici même : `.msapp` direct, dossier d'export et son `.zip` s'ouvrent sans `pac unpack`, en CLI, depuis le panneau d'exploration ou par dépôt ([hosting](docs/engine/hosting.md#http-de-lhôte)) ; fixtures `apps/Packaged/Runtime.msapp`, `apps/Exportee` et `apps/Exportee.zip`. Une app en archive n'a ni `tests/` ni `libraries/` : à fournir à côté.
 - **Pagination SharePoint** : une liste de plus de 250 éléments (non mesurée : la liste de test est sur un autre environnement), et la mesure du défilement lui-même — qui demandent une galerie rendue (layouts composés).
-- **Images** : au player, la forme de l'URL d'une colonne image et son `Full` quand la colonne ne garde pas le format réel, et les mesures d'une URL externe pendant son chargement ([relevés](../RELEVES-A-FAIRE.md#images--url-externes)).
 - **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés) et le comportement sous `MinScreenWidth` (non testé).
 
 

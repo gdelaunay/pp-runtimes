@@ -90,20 +90,6 @@ Pour chacun : défauts, look (états normal, hover, pressed, focus, disabled), s
 
 ## À combler
 
-### Images : URL externes
-
-Le runtime télécharge l'image et attend la fin du téléchargement pour la mesurer ; injoignable : mesures blank. À relever, `Image` = URL externe (`https://…png`) avec `CalculateOriginalDimensions` vrai : `OriginalWidth`/`Height`, `Displayed*`, `EXIFOrientation` au player, leur valeur pendant le chargement (blank puis valeur ?) et pour une URL injoignable (blank ou 0 ?).
-
-### Images : colonne image Dataverse
-
-Le runtime sert `Value` (miniature) et `Full` (format réel) en URL de l'hôte, téléchargées à la demande. À relever :
-
-| Mesure | Détail |
-|---|---|
-| Forme des valeurs | `Text(ThisItem.Photo.Value)`, `Text(ThisItem.Photo.Full)` (`Image/download.aspx?…&Full=true` ?) |
-| `Full` sans format réel | colonne à `CanStoreFullImage` faux (`pptst_photo` de gd-dev) : `Full` affiche la miniature (hypothèse du runtime), rien, ou une erreur ? |
-| Mesures | `OriginalWidth`/`Height` d'un contrôle Image sur `ThisItem.Photo.Full` et `.Value` |
-
 ### Patch d'une ligne recréée, lookup vidé
 
 Requêtes du player (Monitor / réseau) pour `Patch(T, ligneSupprimée, {Lookup: Blank()})` : un seul `PATCH` avec `…@odata.bind: null`, ou `PATCH` puis `DELETE …/$ref` comme le runtime ?

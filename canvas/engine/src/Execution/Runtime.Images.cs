@@ -1,7 +1,8 @@
 // Mesures du contrôle Image : OriginalWidth/Height, EXIFOrientation, DisplayedWidth/Height et OffsetX/OffsetY d'après
 // ImagePosition et la boîte Width × Height. Les dimensions viennent de l'en-tête du fichier (ImageInfo) : média de l'app
 // (octets connus), data URI, image gardée par la source (téléchargée par son store), URL externe (téléchargée par l'hôte,
-// RunContext.Download ; sans lui, mesures blank).
+// RunContext.Download). Sans image lisible (URL injoignable, pas d'hôte, format réel absent) : mesures à 0, EXIFOrientation à 1,
+// comme au player (relevé).
 using System.Collections.Concurrent;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
@@ -55,7 +56,8 @@ sealed partial class Runtime
     async Task<FormulaValue?> ImagePropertyAsync(Element e, string property, FormulaType type)
     {
         if (e.Control != "Image" || !ImageMeasures.Contains(property)) return null;
-        if (ImageInfo.Decode(await ImageBytesAsync(await PropertyAsync(e, "Image", Types.Image))) is not { } img) return FormulaValue.NewBlank(type);
+        if (ImageInfo.Decode(await ImageBytesAsync(await PropertyAsync(e, "Image", Types.Image))) is not { } img)
+            return FormulaValue.New(property == "EXIFOrientation" ? 1d : 0d);
 
         var applyExif = await ImageBoolAsync(e, "ApplyEXIFOrientation", true);
         if (property == "EXIFOrientation") return FormulaValue.New(applyExif ? (double)img.Exif : 1);
