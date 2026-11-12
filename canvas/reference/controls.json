@@ -14658,7 +14658,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "225"
+    "default": "200"
    },
    "RadiusBottomLeft": {
     "type": "Number",

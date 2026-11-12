@@ -1,5 +1,5 @@
 import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ButtonView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView } from './views/classic';
+import { ButtonView, GroupContainerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView } from './views/classic';
 import {
   ModernAvatarView,
   ModernBadgeView,
@@ -43,6 +43,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   'Classic/Icon': IconView,
   Image: ImageView,
   Rectangle: RectangleView,
+  GroupContainer: GroupContainerView,
   // famille React : les contrôles `Modern*`, un composant Fluent v9 par vue
   ModernButton: ModernButtonView,
   ModernTextInput: ModernTextInputView,

@@ -28,17 +28,6 @@ Comportements à mesurer dans Studio et au player avant de coder les items « Fr
 
 ## Frontend à rendre
 
-### GroupContainer
-
-| Mesure | Détail |
-|---|---|
-| Défauts | `Variant` (manuel, horizontal, vertical), `Fill`, `BorderColor`, `BorderThickness`, `RadiusTopLeft`…, `DropShadow`, `Padding*` d'un conteneur inséré |
-| Auto-layout horizontal / vertical | `LayoutJustifyContent`, `LayoutAlignItems`, `LayoutGap`, `LayoutWrap`, `LayoutOverflowX/Y` : position (`X`, `Y`) et taille rendues des enfants pour chaque valeur |
-| Enfants | `FillPortions`, `LayoutMinWidth`/`LayoutMinHeight`, `AlignInContainer` (dont `SetByContainer`) ; `X`/`Y` d'un enfant lus en formule (valent-ils la position calculée ?) |
-| Débordement | contenu plus grand que le conteneur : barre de défilement, rognage |
-| Grid | `gridLayoutInputs` du catalogue : colonnes, lignes, placement d'un enfant |
-| Accessibilité | rôle et nom du conteneur, ordre de tabulation des enfants |
-
 ### Gallery
 
 | Mesure | Détail |

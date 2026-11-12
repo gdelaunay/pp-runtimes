@@ -6,6 +6,8 @@ import { formatDate, fromIso } from './date';
 import { RuntimeProvider } from './runtime';
 import { Store } from './store';
 import { ELEMENTS, START } from './testdata';
+import { GroupContainerView } from './views/classic';
+import type { ViewProps } from './views/view';
 
 // Projection d'un lot du runtime, sans navigateur : `react-dom/server` sur le même arbre que
 // l'application. Les valeurs sont celles que publie `pp-canvas dev` sur la fixture `Runtime`.
@@ -487,5 +489,18 @@ describe('contrôle image', () => {
     store.apply({ ack: 0, busy: false, props: { 'imgDemo.Image': null } });
     expect(img()).toBe('');
     expect(html()).toContain('id="imgDemo"');
+  });
+});
+
+describe('conteneur', () => {
+  // Positions des enfants calculées par le moteur ; la boîte visuelle porte l'ombre `Light` relevée et rogne, le div
+  // intérieur défile sur l'axe en `Scroll`
+  it('ombre relevée, défilement par axe', () => {
+    const values: Record<string, unknown> = { DropShadow: 'Light', LayoutOverflowX: 'Scroll', LayoutOverflowY: 'Hide' };
+    const props = { id: 'cH', name: 'cH', box: {}, read: (p: string) => values[p] } as unknown as ViewProps;
+    const out = renderToStaticMarkup(<GroupContainerView {...props}><span /></GroupContainerView>);
+    expect(out).toContain('box-shadow:rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px');
+    expect(out).toContain('overflow-x:auto;overflow-y:hidden');
+    expect(out).not.toContain('role=');
   });
 });

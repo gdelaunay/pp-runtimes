@@ -67,7 +67,7 @@ sealed partial class Runtime
 
     // Calculée (composant, timer, écran courant, galerie, formulaire, carte, sélection), sinon valeur saisie, formule, entrée
     // qui l'initialise, défaut du catalogue
-    async Task<FormulaValue> ComputePropertyAsync(Element e, string property, FormulaType type, string key)
+    async Task<FormulaValue> ComputePropertyAsync(Element e, string property, FormulaType type, string key, bool laidOut = true)
     {
         if (await ComponentPropertyAsync(e, property, type) is { } c) return c;
         if (TimerProperty(e, property) is { } timer) return timer;
@@ -84,6 +84,8 @@ sealed partial class Runtime
             Track("layout");
             return FormulaValue.New(size);
         }
+        // Enfant d'un conteneur auto ou grille : la position calculée (Runtime.Containers)
+        if (laidOut && await LaidOutAsync(e, property) is { } laid) return laid;
         // Thème de l'app sans formule : le thème par défaut
         if (e.Kind == ElementKind.App && property == "Theme" && Formula(e, property) == null) return _types.ThemeValue("PowerAppsTheme");
         if (await ImagePropertyAsync(e, property, type) is { } image) return image;

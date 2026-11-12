@@ -36,7 +36,7 @@ describe('REGISTRY face au catalogue', () => {
       if (!family || HORS_CATALOGUE.includes(type)) continue;
       if (family === 'React') expect(view.name, type).toMatch(/^Modern/);
       if (family === 'FluentV9' && type !== 'Switch') expect(view.name, type).not.toMatch(/^Modern/);
-      if (family === 'Classic') expect(['ScreenView', 'LabelView', 'ButtonView', 'TextView', 'RectangleView', 'IconView', 'ImageView'], `${type} → ${view.name}`).toContain(view.name);
+      if (family === 'Classic') expect(['ScreenView', 'LabelView', 'ButtonView', 'TextView', 'RectangleView', 'GroupContainerView', 'IconView', 'ImageView'], `${type} → ${view.name}`).toContain(view.name);
     }
   });
 });

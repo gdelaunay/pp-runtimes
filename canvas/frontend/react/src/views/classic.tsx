@@ -173,6 +173,24 @@ export function TextView({ id, cell, read, box }: ViewProps) {
   );
 }
 
+// Ombre d'un conteneur au player : `DropShadow.Light` (le défaut) relevé, les autres valeurs non relevées
+const CONTAINER_SHADOWS: Record<string, string> = {
+  None: 'none',
+  Light: 'rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px',
+};
+
+// Conteneur : le moteur place les enfants (auto et grille compris, X/Y relatifs au conteneur, padding inclus). Comme au
+// player, la boîte visuelle rogne et un div intérieur défile quand `LayoutOverflowX/Y` vaut `Scroll` ; sans rôle, nom ni
+// tabulation (relevé).
+export function GroupContainerView({ id, read, box, children }: ViewProps) {
+  const scroll = (axis: 'X' | 'Y') => (word(read(`LayoutOverflow${axis}`)) === 'Scroll' ? 'auto' : 'hidden');
+  return (
+    <div id={id} style={{ ...box, ...boxStyle(read), boxShadow: CONTAINER_SHADOWS[word(read('DropShadow')) ?? 'Light'], overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0, overflowX: scroll('X'), overflowY: scroll('Y') }}>{children}</div>
+    </div>
+  );
+}
+
 export function RectangleView({ id, read, box }: ViewProps) {
   const style: CSSProperties = {
     ...box,

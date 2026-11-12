@@ -55,7 +55,7 @@ enum ElementKind { App, Screen, Component, Control }
 // Props : propriétés lisibles (entrées et sorties) et leur type. Defaults : formules par défaut des propriétés sans formule
 // (catalogue ; instance de composant : Default des entrées et des fonctions de l'instance). Functions : fonctions d'un
 // composant (Comp.Fn(x)). Component : définition d'une instance de composant. OuterScope : galerie imbriquée, portée de
-// ses Items (galerie ou formulaire qui l'englobe).
+// ses Items (galerie ou formulaire qui l'englobe). Variant : variante du contrôle dans le YAML (disposition d'un conteneur).
 sealed record Element(
     string Name,
     ElementKind Kind,
@@ -69,7 +69,8 @@ sealed record Element(
     IReadOnlyDictionary<string, string> Defaults,
     IReadOnlyDictionary<string, ComponentFunction> Functions,
     string? Component = null,
-    string? OuterScope = null)
+    string? OuterScope = null,
+    string? Variant = null)
 {
     // Nom dans les formules
     public string Symbol => Kind == ElementKind.App ? "App" : Name;

@@ -388,7 +388,7 @@ sealed class AppLoader
         // Galerie imbriquée : ses Items dans la portée de la galerie ou du formulaire qui l'englobe
         var outerScope = ownScope == name ? parent.Scope : null;
         Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs,
-            control?.Outputs, outerScope: outerScope, template: Template(reference));
+            control?.Outputs, outerScope: outerScope, template: Template(reference), variant: variant);
         Children(Get(node, "Children"), new Container(name, parent.Screen, childScope, control, variant));
     }
 
@@ -425,7 +425,7 @@ sealed class AppLoader
     void Add(string name, ElementKind kind, string? control, string? parent, string? screen, string? itemScope, string? items,
         IReadOnlyDictionary<string, string> props, IReadOnlyDictionary<string, ComponentFunction> functions,
         YamlNode? properties, IReadOnlyDictionary<string, PropertyDef> inputs, IReadOnlyDictionary<string, PropertyDef>? outputs = null,
-        string? component = null, string? outerScope = null, IReadOnlyDictionary<string, string>? template = null)
+        string? component = null, string? outerScope = null, IReadOnlyDictionary<string, string>? template = null, string? variant = null)
     {
         var formulas = new Dictionary<string, Formula>();
         foreach (var (property, node) in Pairs(properties))
@@ -451,7 +451,7 @@ sealed class AppLoader
             if (value == null || def.Type == "Enum" && value == "\"\"") continue;
             defaults.TryAdd(property, value);
         }
-        _elements.Add(new Element(name, kind, control, parent, screen, itemScope, items, props, formulas, defaults, functions, component, outerScope));
+        _elements.Add(new Element(name, kind, control, parent, screen, itemScope, items, props, formulas, defaults, functions, component, outerScope, variant));
     }
 
     // ---- YAML ----

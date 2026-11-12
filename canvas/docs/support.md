@@ -277,6 +277,12 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 - **Raccourcis** : le player ne réserve que F5 (rechargement) ; Échap et `Ctrl`+`+`/`-` dans un champ focusé ne lui font pas perdre le focus. Rien à câbler côté front.
 - **Limites** : l'écran du player est une `<iframe id="fullscreen-app-host" title="application">` et son focus sort de l'app après le dernier contrôle — notre sous-fenêtre de dev n'est pas une iframe, la suite de tabulation y rejoint la page hôte. **Non établi** : les noms calculés (panneau Accessibilité) n'ont été lus que sur un `Classic/TextInput`, pas sur un moderne ; l'ordre de focus d'un moderne désigné par un conteneur (`SetFocus` refusé par Studio) ; l'effet visuel du zoom `Ctrl`+`+`/`-` ; et tout comportement en aperçu de Studio.
 
+### Conteneurs
+
+- `GroupContainer` : le moteur place les enfants d'un conteneur auto (`AutoLayout`, modèle flexbox) ou en grille (`GridLayout`, modèle CSS grid) ; leurs `X`, `Y`, `Width`, `Height`, publiés comme lus en formule, valent la position calculée, relative au conteneur, padding compris (relevé). Auto : `LayoutDirection`, `LayoutJustifyContent` (dont `SpaceBetween`), `LayoutAlignItems`, `LayoutGap`, `LayoutWrap` (lignes serrées en haut), `Padding*` ; enfant : `FillPortions` (part de l'espace restant, au moins `LayoutMinWidth`/`Height`, au plus `LayoutMaxWidth`/`Height` s'ils sont posés), `AlignInContainer`. Parts arrondies à l'entier. Grille : `LayoutGridColumns`/`Rows` en pistes égales (au moins `LayoutGridColumnMinWidth`/`RowMinHeight`), placement `LayoutGridColumnStart`/`End`, `RowStart`/`End` (fin exclusive), sinon automatique ligne par ligne ; l'enfant remplit sa zone. Manuel : `X`, `Y` des enfants tels quels.
+- Rendu comme au player : boîte visuelle (`Fill`, bordure, rayons, ombre `DropShadow.Light` relevée) qui rogne, div intérieur qui défile sur l'axe dont `LayoutOverflowX`/`Y` vaut `Scroll` (barre native) ; sans rôle, nom accessible ni arrêt de tabulation.
+- **Limites** : un enfant masqué (`Visible` faux) sort du calcul (supposé, comme `display:none`) ; les ombres autres que `Light` et `None` ne sont pas rendues (non relevées) ; Studio met à jour les positions lues en formule avec un temps de retard, le moteur aussitôt.
+
 ### Instances de composants
 
 - Instance (`CanvasComponent`) : conteneur à ses `X`, `Y`, `Width`, `Height`, contenu rogné ; ses contrôles viennent de la définition (`screen.components`), valeurs préfixées par l'instance (`cmpA/lblValeur.Text`).
@@ -297,7 +303,7 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 
 ### Non rendu
 
-Galeries, formulaires et cartes, conteneurs (`GroupContainer`, auto-layout), `Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
+Galeries, formulaires et cartes, `Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
 
 ## Moteur Power Fx
 

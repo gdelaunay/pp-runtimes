@@ -286,12 +286,13 @@ sealed partial class Runtime
     }
 
     // Propriété dont la valeur ne vient que de sa formule (ou de son défaut) : pas l'état d'un contrôle (galerie, formulaire,
-    // carte, liste, timer, instance de composant), ni la sortie d'un contrôle de saisie. Les autres propriétés ne se saisissent
+    // carte, liste, timer, instance de composant, position d'un enfant de conteneur auto ou grille), ni la sortie d'un contrôle de saisie. Les autres propriétés ne se saisissent
     // pas depuis l'UI (InputAsync)
     bool FormulaOnly(Element e, string property) =>
         e.Kind == ElementKind.Control && e.Control is { } control && control != "Timer" && !IsGallery(e) && !IsForm(e) && !IsCard(e)
         && !IsList(e) && Definition(e) == null && !(Inputs.TryGetValue(control, out var io) && io.Output == property)
-        && !(control == "Image" && ImageMeasures.Contains(property));
+        && !(control == "Image" && ImageMeasures.Contains(property))
+        && !(property is "X" or "Y" or "Width" or "Height" && LayoutContainer(e) != null);
 
     // Sans formule de l'app, défaut constant du catalogue (Runtime.Recalc : IsConstant) ou aucun (vide) : la même valeur partout
     // et toujours
