@@ -2,7 +2,7 @@
 // Theme Designer de Fluent UI v9), et ce qu'en publie le moteur. Les teintes attendues sont relevées au player et dans
 // Studio (docs/support.md) : Orange et Bleu marin (torsion et dynamisme à 0), unLocked et Locked (torsion 59, dynamisme
 // −47, verrou ou pas sur la même clé), la série powerappsred (dont torsion 91 et dynamisme −71, et une teinte retouchée à
-// la main), RedTheme (thème prédéfini du produit, que l'archive ne décrit que par son nom).
+// la main), RedTheme (thème prédéfini du produit, que l'archive ne décrit que par son nom, rampe relevée au player).
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 using PpCanvas.Model;
@@ -33,16 +33,60 @@ public class ThemeTests
     [InlineData("powerappsred-unlocked-modified-torsion-variance", "050203,201317,371e24,4a262d,5e2e34,73363b,883f40,9d4944,b35245,1b55d1,b97e69,c19079,c9a18a,d1b29d,dac3b1,e3d4c6")]
     public void Rampe(string name, string expected) => Assert.Equal(expected.Split(','), BrandPalette.Ramp(Theme(name)));
 
-    // Le texte sur Primary : celui de blanc ou noir qui contraste le plus. Relevé : noir sur #3ec0c9 (Locked), blanc sur
-    // les autres (#0f6cbd, #a84310, #57628a, #45706b, #bd3133)
+    // Le texte sur Primary : noir si la luminosité YIQ atteint 128, blanc sinon (relevé : frontière entre 7f7f7f et 808080 ;
+    // 767676, 777777 et 00a000 en blanc excluent un seuil de contraste WCAG ; 00e000 et 4040ff excluent la luminosité HSL)
     [Theory]
-    [InlineData("Locked", "000000")]
-    [InlineData("unLocked", "ffffff")]
-    [InlineData("Orange", "ffffff")]
-    [InlineData("Bleu marin", "ffffff")]
-    [InlineData("PowerAppsTheme", "ffffff")]
-    [InlineData("powerappsred-locked-modified", "ffffff")]
-    public void TexteSurPrimary(string name, string expected) => Assert.Equal(expected, BrandPalette.Foreground(BrandPalette.Ramp(Theme(name))[7]));
+    [InlineData("757575", "ffffff")]
+    [InlineData("767676", "ffffff")]
+    [InlineData("777777", "ffffff")]
+    [InlineData("7f7f7f", "ffffff")]
+    [InlineData("808080", "000000")]
+    [InlineData("00a000", "ffffff")]
+    [InlineData("00e000", "000000")]
+    [InlineData("4040ff", "ffffff")]
+    [InlineData("796618", "ffffff")]
+    [InlineData("3ec0c9", "000000")]
+    [InlineData("6a7a7f", "ffffff")]
+    [InlineData("0f6cbd", "ffffff")]
+    public void TexteSurPrimary(string primary, string expected) => Assert.Equal(expected, BrandPalette.Foreground(primary));
+
+    // Thèmes personnalisés à couleur principale verrouillée, relevés au player : rampe (mélange sRGB par pas de 10 %) et texte
+    [Theory]
+    [InlineData("808080", "262626 333333 404040 4d4d4d 5a5a5a 666666 737373 808080 8d8d8d 999999 a6a6a6 b3b3b3 c0c0c0 cccccc d9d9d9 e6e6e6 000000")]
+    [InlineData("767676", "232323 2f2f2f 3b3b3b 474747 535353 5e5e5e 6a6a6a 767676 848484 919191 9f9f9f adadad bbbbbb c8c8c8 d6d6d6 e4e4e4 ffffff")]
+    [InlineData("757575", "232323 2f2f2f 3b3b3b 464646 525252 5e5e5e 696969 757575 838383 919191 9e9e9e acacac bababa c8c8c8 d6d6d6 e3e3e3 ffffff")]
+    [InlineData("777777", "242424 303030 3c3c3c 474747 535353 5f5f5f 6b6b6b 777777 858585 929292 a0a0a0 adadad bbbbbb c9c9c9 d6d6d6 e4e4e4 ffffff")]
+    [InlineData("7f7f7f", "262626 333333 404040 4c4c4c 595959 666666 727272 7f7f7f 8c8c8c 999999 a5a5a5 b2b2b2 bfbfbf cccccc d9d9d9 e5e5e5 ffffff")]
+    [InlineData("00a000", "003000 004000 005000 006000 007000 008000 009000 00a000 1aaa1a 33b333 4dbd4d 66c666 80d080 99d999 b3e3b3 cceccc ffffff")]
+    [InlineData("00e000", "004300 005a00 007000 008600 009d00 00b300 00ca00 00e000 1ae31a 33e633 4de94d 66ec66 80f080 99f399 b3f6b3 ccf9cc 000000")]
+    [InlineData("4040ff", "13134d 1a1a66 202080 262699 2d2db3 3333cc 3a3ae6 4040ff 5353ff 6666ff 7979ff 8c8cff a0a0ff b3b3ff c6c6ff d9d9ff ffffff")]
+    public void RampeVerrouillée(string key, string expected)
+    {
+        var ramp = BrandPalette.Locked("#" + key);
+        Assert.Equal(expected.Split(' '), ramp.Append(BrandPalette.Foreground(ramp[7])).ToArray());
+    }
+
+    // Rampe calculée d'une clé très claire (OrLibre : ffd700, torsion et dynamisme 0, non verrouillé) : Primary recalé à 796618
+    [Fact]
+    public void RampeCalculéeCléClaire() => Assert.Equal(
+        "040301 1d190a 302911 3d3413 4c4015 5b4d16 6a5917 796618 897418 998118 aa8f17 bb9d15 ccac13 ddba0f efc908 ffd929".Split(' '),
+        BrandPalette.Brand("#ffd700", 0, 0));
+
+    // Thèmes prédéfinis du produit : l'archive ne porte que leur nom, la rampe est la table relevée au player ; texte blanc
+    [Theory]
+    [InlineData("TeamsTheme", "2b2b40 2f2f4a 333357 383966 3d3e78 444791 4f52b2 5b5fc7 7579eb 7f85f5 9299f7 aab1fa b6bcfa c5cbfa dce0fa e8ebfa")]
+    [InlineData("SharePointTheme", "091e1f 0b2829 0d3133 0e3d40 0f4b4f 0f575c 0e656b 0c757d 17878f 2799a1 3babb2 55b9c2 74ccd4 94dae0 b6eaf0 d7f2f5")]
+    [InlineData("SteelTheme", "000000 0a1518 0e232a 0d323d 094150 005164 0f6176 287086 3e8095 5390a4 68a0b3 7eb0c2 96c0d0 aed0dd c8e0e9 e3f0f5")]
+    [InlineData("RedTheme", "000000 200f0b 361613 4f1d1a 692220 842826 a02c2c bd3133 d73a3c e94f4c f8665e ff8176 ff9d92 ffb8ae ffd0ca ffe8e5")]
+    [InlineData("OrangeTheme", "270f02 311302 441b03 5c2504 7c3003 a04008 ba4a08 e05606 f0620f f77426 f98845 faa06b fbbf9d fdcfb4 fee5d7 ffefe4")]
+    [InlineData("GreenTheme", "092108 12250d 123410 113d0f 164412 154412 196b14 2d8028 34982f 48a33e 51ae4c 66b962 83c87d a6d799 c2e5b9 e0f3db")]
+    [InlineData("PlatinumTheme", "121414 1e2122 292e30 353d3f 424b4e 4f5a5e 5c6a6e 6a7a7f 7a8a8f 8b9a9f 9cabaf afbbbf c2cccf d6dde0 eaeef0 f3f5f6")]
+    public void ThèmePrédéfini(string name, string expected)
+    {
+        var ramp = BrandPalette.Ramp(new ModernTheme(name));
+        Assert.Equal(expected.Split(' '), ramp);
+        Assert.Equal("ffffff", BrandPalette.Foreground(ramp[7]));
+    }
 
     // Ce que l'archive porte pour chaque thème : clé, torsion, dynamisme, verrou, police (liste CSS) et overrides. Une
     // entrée sans clé est un thème que l'archive ne décrit pas (PowerAppsTheme, RedTheme) ; une case vide d'override vaut
@@ -63,10 +107,13 @@ public class ThemeTests
         Assert.Null(Theme("Orange").Overrides);
     }
 
-    // Un thème que l'archive ne décrit que par son nom : le moteur n'a pas sa rampe. PowerAppsTheme vaut celle de Fluent
-    // (rampe statique relevée au player) ; un thème prédéfini du produit comme RedTheme tombe sur la même, à défaut
+    // RedTheme de l'archive (décrit par son seul nom) prend la rampe relevée du produit ; un nom inconnu, la statique de Fluent
     [Fact]
-    public void ThemePredéfiniSansDonnées() => Assert.Equal(BrandPalette.Default, BrandPalette.Ramp(Theme("RedTheme")));
+    public void ThèmeSansClé()
+    {
+        Assert.Equal(BrandPalette.Predefined["RedTheme"], BrandPalette.Ramp(Theme("RedTheme")));
+        Assert.Equal(BrandPalette.Default, BrandPalette.Ramp(new ModernTheme("Inconnu")));
+    }
 
     // Les teintes retouchées d'un thème sans clé ne touchent pas la rampe statique partagée
     [Fact]
@@ -109,6 +156,9 @@ public class ThemeTests
         Assert.Equal("#45706bff", Json(await runtime.EvalAsync(null, "unLocked.Colors.Primary", true, null)));
         Assert.Equal("#000000ff", Json(await runtime.EvalAsync(null, "Locked.Colors.PrimaryForeground", true, null)));
         Assert.Equal("#0f6cbdff", Json(await runtime.EvalAsync(null, "PowerAppsTheme.Colors.Primary", true, null)));
+        // Thème prédéfini que l'archive ne décrit que par son nom : la rampe relevée du produit
+        Assert.Equal("#bd3133ff", Json(await runtime.EvalAsync(null, "RedTheme.Colors.Primary", true, null)));
+        Assert.Equal("#000000ff", Json(await runtime.EvalAsync(null, "RedTheme.Colors.Darker70", true, null)));
         // La teinte retouchée à la main arrive dans les formules comme les autres
         Assert.Equal("#1b55d1ff", Json(await runtime.EvalAsync(null, "'powerappsred-locked-modified'.Colors.Lighter20", true, null)));
         // Un nom d'appellation courante (« Bleu marin ») s'écrit entre apostrophes dans une formule, comme dans l'app réelle

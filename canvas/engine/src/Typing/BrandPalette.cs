@@ -23,12 +23,29 @@ static class BrandPalette
         "2886de", "479ef5", "62abf5", "77b7f7", "96c6fa", "b4d6fa", "cfe4fa", "ebf3fc",
     ];
 
-    // Les 16 teintes d'un thème : la rampe calculée depuis sa clé, ou la statique de Fluent sans clé, puis les teintes
+    // Thèmes prédéfinis du produit : l'archive ne porte que leur nom ; rampes relevées au player (Copy(JSON(App.Theme))).
+    // Ce sont des tables, pas un calcul : GreenTheme n'est pas monotone (Darker30 plus clair que Darker20).
+    public static readonly IReadOnlyDictionary<string, string[]> Predefined = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["PowerAppsTheme"] = Default,
+        ["TeamsTheme"] = Split("2b2b40 2f2f4a 333357 383966 3d3e78 444791 4f52b2 5b5fc7 7579eb 7f85f5 9299f7 aab1fa b6bcfa c5cbfa dce0fa e8ebfa"),
+        ["SharePointTheme"] = Split("091e1f 0b2829 0d3133 0e3d40 0f4b4f 0f575c 0e656b 0c757d 17878f 2799a1 3babb2 55b9c2 74ccd4 94dae0 b6eaf0 d7f2f5"),
+        ["SteelTheme"] = Split("000000 0a1518 0e232a 0d323d 094150 005164 0f6176 287086 3e8095 5390a4 68a0b3 7eb0c2 96c0d0 aed0dd c8e0e9 e3f0f5"),
+        ["RedTheme"] = Split("000000 200f0b 361613 4f1d1a 692220 842826 a02c2c bd3133 d73a3c e94f4c f8665e ff8176 ff9d92 ffb8ae ffd0ca ffe8e5"),
+        ["OrangeTheme"] = Split("270f02 311302 441b03 5c2504 7c3003 a04008 ba4a08 e05606 f0620f f77426 f98845 faa06b fbbf9d fdcfb4 fee5d7 ffefe4"),
+        ["GreenTheme"] = Split("092108 12250d 123410 113d0f 164412 154412 196b14 2d8028 34982f 48a33e 51ae4c 66b962 83c87d a6d799 c2e5b9 e0f3db"),
+        ["PlatinumTheme"] = Split("121414 1e2122 292e30 353d3f 424b4e 4f5a5e 5c6a6e 6a7a7f 7a8a8f 8b9a9f 9cabaf afbbbf c2cccf d6dde0 eaeef0 f3f5f6"),
+    };
+
+    static string[] Split(string ramp) => ramp.Split(' ');
+
+    // Les 16 teintes d'un thème : la rampe calculée depuis sa clé ; sans clé, celle du thème prédéfini de ce nom, sinon la
+    // statique de Fluent ; puis les teintes
     // retouchées à la main dans le dialogue, qui remplacent la teinte de l'indice correspondant — verrou ou pas, calcul
     // extrême ou pas (relevé avec torsion 91 et dynamisme −71).
     public static string[] Ramp(ModernTheme theme)
     {
-        var ramp = theme.Key is null ? [.. Default] : theme.PrimaryLocked ? Locked(theme.Key) : Brand(theme.Key, theme.HueTorsion, theme.Vibrancy);
+        var ramp = theme.Key is null ? [.. Predefined.GetValueOrDefault(theme.Name, Default)] : theme.PrimaryLocked ? Locked(theme.Key) : Brand(theme.Key, theme.HueTorsion, theme.Vibrancy);
         // Les overrides de l'archive sont déjà réduits à « rrggbb » en minuscules, ou null (Loading/Msapr.Hex)
         if (theme.Overrides is not { } overrides) return ramp;
         for (var i = 0; i < ramp.Length && i < overrides.Count; i++)
@@ -61,11 +78,14 @@ static class BrandPalette
         string Mix(Func<int, double> channel) => Hex([.. rgb.Select(c => (int)Math.Round(channel(c), MidpointRounding.AwayFromZero))]);
     }
 
-    // Couleur du texte sur Primary : blanche ou noire selon celle des deux qui contraste le plus (rapport WCAG 2.1 sur la
-    // luminance relative sRGB, seuil équivalent à une luminance de 0,179). Relevé au player : #000000 sur #3ec0c9,
-    // #ffffff sur #0f6cbd, #a84310, #57628a et #45706b.
-    public static string Foreground(string key) =>
-        Luminance([.. HexToBytes(key).Select(c => c / 255.0)]) > 0.179 ? "000000" : "ffffff";
+    // Couleur du texte sur Primary : noire si sa luminosité YIQ (299·R + 587·G + 114·B) / 1000 atteint 128, blanche sinon.
+    // Relevé au player sur 17 thèmes (prédéfinis, verrouillés, calculés) : frontière entre 127 (blanc) et 128 (noir) ; un
+    // seuil de contraste WCAG se trompe sur #767676, #7f7f7f, #00a000 et #6a7a7f.
+    public static string Foreground(string key)
+    {
+        var rgb = HexToBytes(key);
+        return 299 * rgb[0] + 587 * rgb[1] + 114 * rgb[2] >= 128_000 ? "000000" : "ffffff";
+    }
 
     // 16 teintes en hex minuscules, sans #, de l'indice 10 à l'indice 160
     static string[] HexColors(string keyColor, double[] lch, double darkCp, double lightCp, double hueTorsion)
@@ -241,8 +261,6 @@ static class BrandPalette
         [0.012314001688319899, -0.020507696433477912, 1.3303659366080753]], v);
 
     static double[] Mul(double[][] m, double[] v) => [.. m.Select(r => r.Select((x, i) => x * v[i]).Sum())];
-
-    static double Luminance(double[] rgb) => LinSrgbToXyz(LinSrgb(rgb))[1];
 
     // [min, centre, max] en fraction de 1 pour une teinte HSL. La table de Fluent n'a que 360 entrées (0…359) : une teinte
     // arrondie à 360 (clé quasi rouge pur) retombe sur 359 au lieu de sortir du tableau.
