@@ -13,7 +13,8 @@ namespace PpCanvas.Hosting;
 sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaUrl, Func<string, ImageLink, string> imageUrl)
 {
     // Une app ouverte : son id, le chemin d'où elle vient, ce que le moteur en a fait, et l'heure d'ouverture.
-    // Context : celui du chargement, avec l'URL des médias et des images de cette app (RunContext.MediaUrl, ImageUrl, portées par l'id).
+    // Context : celui du chargement, avec l'URL des médias et des images de cette app (RunContext.MediaUrl, ImageUrl, portées par l'id)
+    // et le téléchargement des images externes (Download).
     // Name : le nom d'affichage de l'archive (Properties.json), sinon le nom du dossier.
     public sealed record Entry(string Id, string Path, CanvasApp App, RunContext Context, DateTime Opened, string Name);
 
@@ -76,7 +77,7 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
     Entry Register(string path, LoadedApp app)
     {
         var id = _ids.TryGetValue(path, out var known) ? known : NewId();
-        var entry = new Entry(id, path, app.App, app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link) },
+        var entry = new Entry(id, path, app.App, app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link), Download = ImageDownload.FetchAsync },
             DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path));
         _entries[id] = entry;
         _ids[path] = id;

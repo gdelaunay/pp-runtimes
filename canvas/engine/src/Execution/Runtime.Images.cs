@@ -1,7 +1,7 @@
 // Mesures du contrôle Image : OriginalWidth/Height, EXIFOrientation, DisplayedWidth/Height et OffsetX/OffsetY d'après
 // ImagePosition et la boîte Width × Height. Les dimensions viennent de l'en-tête du fichier (ImageInfo) : média de l'app
-// (octets connus), data URI, image gardée par la source (téléchargée par son store) ; une URL externe n'est pas téléchargée
-// (mesures blank).
+// (octets connus), data URI, image gardée par la source (téléchargée par son store), URL externe (téléchargée par l'hôte,
+// RunContext.Download ; sans lui, mesures blank).
 using System.Collections.Concurrent;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
@@ -24,6 +24,8 @@ sealed partial class Runtime
     // Images gardées par la source rendues en URL : URL → image, et octets déjà téléchargés pour les mesures
     readonly ConcurrentDictionary<string, ImageLink> _imageLinks = new(StringComparer.Ordinal);
     readonly ConcurrentDictionary<ImageLink, Task<byte[]?>> _imageBytes = new();
+    // Images d'URL externes, téléchargées une fois par l'hôte
+    readonly ConcurrentDictionary<string, Task<byte[]?>> _downloads = new(StringComparer.Ordinal);
 
     // Record {Full, Value} d'une image gardée par la source : deux URL, que l'hôte sert en la téléchargeant (miniature, format
     // réel), comme le player (Image/download.aspx, &Full=true)
@@ -101,13 +103,19 @@ sealed partial class Runtime
         }
     }
 
-    // Octets de l'image : ceux d'ImageBytes, sinon une image gardée par la source, téléchargée une fois par son store
+    // Octets de l'image : ceux d'ImageBytes, sinon une image gardée par la source (téléchargée une fois par son store), sinon
+    // une URL externe (téléchargée une fois par l'hôte)
     async Task<byte[]?> ImageBytesAsync(FormulaValue value)
     {
         if (ImageBytes(value) is { } bytes) return bytes;
-        if (value is not StringValue { Value: { } url } || !_imageLinks.TryGetValue(url, out var link)) return null;
-        if (Source(link.Source) is not { } source || StoreOf(source) is not { } store) return null;
-        return await _imageBytes.GetOrAdd(link, l => store.ImageAsync(KeyOf(l.Key), l.Column, l.Full));
+        if (value is not StringValue { Value: { } url }) return null;
+        if (_imageLinks.TryGetValue(url, out var link))
+            return Source(link.Source) is { } source && StoreOf(source) is { } store
+                ? await _imageBytes.GetOrAdd(link, l => store.ImageAsync(KeyOf(l.Key), l.Column, l.Full))
+                : null;
+        return _context.Download is { } download && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
+            ? await _downloads.GetOrAdd(url, _ => download(uri))
+            : null;
     }
 
     // Clé d'une ligne sous sa forme de texte (ImageLink) → valeur du store : Guid pour Dataverse

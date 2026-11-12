@@ -101,7 +101,7 @@ Sur un player **publié** (l'aperçu ne suffit pas) : `Relate` d'une association
 
 ### Images : URL externes
 
-`Image` = URL externe (`https://…png`) avec `CalculateOriginalDimensions` vrai : `OriginalWidth`/`Height`, `Displayed*`, `EXIFOrientation` au player, et le délai avant qu'elles soient connues (blank puis valeur ?). URL injoignable : blank ou 0 ?
+Le runtime télécharge l'image et attend la fin du téléchargement pour la mesurer ; injoignable : mesures blank. À relever, `Image` = URL externe (`https://…png`) avec `CalculateOriginalDimensions` vrai : `OriginalWidth`/`Height`, `Displayed*`, `EXIFOrientation` au player, leur valeur pendant le chargement (blank puis valeur ?) et pour une URL injoignable (blank ou 0 ?).
 
 ### Images : colonne image Dataverse
 

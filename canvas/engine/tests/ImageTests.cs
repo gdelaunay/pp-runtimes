@@ -139,6 +139,37 @@ public class ImageTests
             .Select(p => Num(props, "imgFit." + p))];
     }
 
+    // URL externe : téléchargée par l'hôte (RunContext.Download), une fois ; injoignable ou sans hôte : mesures blank
+    [Fact]
+    public async Task ExternalUrl()
+    {
+        const string Url = "https://exemple.test/image.png", Missing = "https://exemple.test/absente.png";
+        var downloads = new List<string>();
+        var context = RunContext.Empty with
+        {
+            Download = uri =>
+            {
+                downloads.Add(uri.ToString());
+                return Task.FromResult(uri.ToString() == Url ? Bytes(Png(300, 100)) : null);
+            },
+        };
+        foreach (var (ctx, image, width) in new[] { (context, Url, (double?)300), (context, Missing, null), (RunContext.Empty, Url, null) })
+        {
+            var runtime = new Runtime(Fixtures.Load("Runtime"), null, ctx);
+            var props = new Dictionary<string, FormulaValue>();
+            runtime.OnUpdate = batch => { foreach (var (k, v) in batch.Props) props[k] = v; };
+            await runtime.StartAsync();
+            await runtime.EvalAsync(null, $"SetProperty(imgFit.Image, \"{image}\"); SetProperty(imgFit.Width, 200); SetProperty(imgFit.Height, 200)", true, null);
+            if (width is { } w)
+            {
+                Assert.Equal(w, Num(props, "imgFit.OriginalWidth"));
+                Assert.Equal(Third, Num(props, "imgFit.DisplayedHeight"), 9);
+            }
+            else Assert.IsType<BlankValue>(props["imgFit.OriginalWidth"]);
+        }
+        Assert.Equal([Url, Missing], downloads.Where(d => d.StartsWith("https://exemple.test/")));
+    }
+
     const double Third = 200d / 3; // 66,66666667 au player : pas d'arrondi
 
     [Theory]
