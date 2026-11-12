@@ -252,6 +252,35 @@ describe('sous-fenêtre de l app', () => {
     await until('champ vidé tenu', () => num().value === '');
   });
 
+  // Rythme relevé : rien ne part pendant la frappe ; la date part à la sortie du champ, puis `OnChange`.
+  // Un texte refusé ne part pas ; un champ vidé part en blank.
+  it('ModernDatePicker saisissable : date publiée à la validation, pas à la frappe', async () => {
+    const { socket } = await mount({ ...START, props: { ...START.props, 'dateModerne.IsEditable': true } });
+    const field = () => document.getElementById('dateModerne') as HTMLInputElement;
+    await until('champ date rendu', () => field() !== null);
+    const sent = () => socket.sent.filter((message) => message.input === 'dateModerne.SelectedDate' || message.change === 'dateModerne');
+    await wait(); // effets de montage passés : le DatePicker y pose son texte
+
+    typeInto(field(), '15/03/2025');
+    await wait();
+    expect(sent()).toEqual([]);
+    field().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await until('date validée', () => sent().length === 2);
+    expect(sent()[0]!.value).toBe('2025-03-15');
+    expect(sent()[1]!.change).toBe('dateModerne');
+
+    socket.sent.length = 0;
+    typeInto(field(), 'abc');
+    field().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await wait();
+    expect(sent()).toEqual([]);
+
+    typeInto(field(), '');
+    field().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await until('date vidée', () => sent().length === 2);
+    expect(sent()[0]!.value).toBeNull();
+  });
+
   // `DisplayMode.View` d'un moderne : le geste est refusé au moteur, le contrôle reste atteignable.
   // Le cas « Edit » ci-dessus sert de témoin : si jsdom ne transmettait pas le clic, il échouerait.
   it('View moderne : clic refusé, contrôle toujours atteignable', async () => {

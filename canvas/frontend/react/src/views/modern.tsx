@@ -1,6 +1,8 @@
-import type { ChangeEvent, CSSProperties } from 'react';
+import { useCallback, useMemo, useState, type ChangeEvent, type CSSProperties } from 'react';
 import { Avatar, Badge, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
+import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
+import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
 import { CLASSIC_ICONS } from '../icons';
 import { useField } from '../field';
 import { triggerDelay } from '../input';
@@ -265,13 +267,18 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
   const texts = textsOf();
   const { disabled, view, inert } = interaction(read);
   const placeholder = textOf(read('InputTextPlaceholder')) || undefined;
-  const multi = bool(read('SelectMultiple')) ?? false;
+  const multi = bool(read('SelectMultiple')) ?? true;
+  const [open, setOpen] = useState(false);
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
   const table = Array.isArray(items) ? items : [];
   const indexOf = rowIndexOf(rowIds);
   const selectedOptions = selectedIds.map((sid) => String(indexOf(sid))).filter((s) => s !== '-1');
-  const value = selectedOptions.length === 1 ? optionText(texts, Number(selectedOptions[0]), table[Number(selectedOptions[0])]) : '';
+  // Fermé : libellés joints par « , » dans l'ordre d'`Items` (pas celui de la sélection), rognés par une ellipse ;
+  // ouvert en multiple : vide, le placeholder revient (relevé)
+  const value = open && multi
+    ? ''
+    : selectedOptions.map(Number).sort((a, b) => a - b).map((i) => optionText(texts, i, table[i])).join(', ');
 
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; selectedOptions: string[] }) => {
     if (inert) return;
@@ -288,8 +295,10 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
       aria-disabled={view || undefined}
       placeholder={placeholder}
       value={value}
+      input={{ style: { textOverflow: 'ellipsis' } }}
       selectedOptions={selectedOptions}
       multiselect={multi}
+      onOpenChange={(_, data) => setOpen(data.open)}
       onOptionSelect={onOptionSelect}
     >
       {rowIds.map((rid, i) => (
@@ -539,33 +548,48 @@ export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
 
 // ─── ModernDatePicker ─────────────────────────────────────────────────────────────
 
+// Saisie au rythme « validation » (relevé) : rien ne part pendant la frappe, la date part à Entrée ou au blur,
+// d'où un composant à part plutôt que `useField`. Le DatePicker de Fluent valide déjà ainsi : texte refusé
+// restauré, champ vidé → blank, Entrée rouvre le calendrier.
+const WEEK_START: Record<string, number> = { Sunday: 0, Monday: 1, MondayZero: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
+const CALENDAR = { ...defaultDatePickerStrings, ...calendarNames() };
+
 export function ModernDatePickerView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();
   const key = cell('SelectedDate');
-  // Le moteur publie SelectedDate en texte (format ISO court yyyy-MM-dd)
+  // Le moteur publie SelectedDate en texte (yyyy-MM-dd)
   const remote = textOf(read('SelectedDate'));
+  // `value` et `formatDate` stables : le DatePicker remet son texte à chaque nouvelle valeur de l'un ou l'autre
+  const value = useMemo(() => fromIso(remote) ?? null, [remote]);
+  const format = word(read('Format'));
+  const show = useCallback((date?: Date) => (date ? formatDate(date, format) : ''), [format]);
   const placeholder = textOf(read('Placeholder')) || undefined;
-  const { disabled, view } = interaction(read);
+  const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, ...modernFieldCursor(read) };
 
-  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (disabled) return;
-    const v = e.target.value;
-    client.input(key, v || null);
+  const onSelectDate = (date: Date | null | undefined) => {
+    if (inert) return;
+    const next = date ? toIso(date) : null;
+    if (next === (remote || null)) return;
+    client.input(key, next);
     client.change(id);
   };
 
   return (
-    <input
+    <DatePicker
       id={id}
       {...nameProps(read)}
-      type="date"
-      value={remote}
+      style={style}
+      value={value}
       placeholder={placeholder}
       disabled={disabled}
-      readOnly={view}
-      style={style}
-      onChange={onChange}
+      aria-disabled={view || undefined}
+      allowTextInput={(bool(read('IsEditable')) ?? false) && !view}
+      firstDayOfWeek={WEEK_START[word(read('StartOfWeek')) ?? 'Sunday'] ?? 0}
+      strings={CALENDAR}
+      formatDate={show}
+      parseDateFromString={parseDate}
+      onSelectDate={onSelectDate}
     />
   );
 }

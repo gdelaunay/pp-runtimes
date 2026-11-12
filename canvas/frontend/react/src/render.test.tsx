@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { Client } from './client';
+import { formatDate, fromIso } from './date';
 import { RuntimeProvider } from './runtime';
 import { Store } from './store';
 import { ELEMENTS, START } from './testdata';
@@ -274,10 +275,20 @@ describe('contrôles modernes', () => {
     expect(out).toContain('value="42"');
   });
 
-  it('ModernDatePicker : input date avec valeur ISO', () => {
-    const out = html();
-    expect(out).toContain('type="date"');
-    expect(out).toContain('value="2025-06-15"');
+  it('ModernCombobox multiple : libellés joints par « , » dans l ordre d Items', () => {
+    expect(html()).toContain('value="Pommes, Poires"');
+    store.apply({ ack: 0, busy: false, selected: { cmbModerne: ['@5', '@4'] } });
+    expect(html()).toContain('value="Pommes, Poires"'); // l'ordre de sélection ne compte pas
+    store.apply({ ack: 0, busy: false, selected: { cmbModerne: [] } });
+    expect(html()).toMatch(/id="cmbModerne"[^>]*value=""/);
+  });
+
+  it('ModernDatePicker : date au Format, non saisissable par défaut', () => {
+    const tag = /<input[^>]*id="dateModerne"[^>]*>/.exec(html())?.[0] ?? '';
+    expect(tag).toContain(`value="${formatDate(fromIso('2025-06-15')!, undefined)}"`);
+    expect(tag).toMatch(/readonly/i); // IsEditable faux par défaut : le clic ouvre le calendrier
+    store.apply({ ack: 0, busy: false, props: { 'dateModerne.IsEditable': true } });
+    expect(/<input[^>]*id="dateModerne"[^>]*>/.exec(html())?.[0]).not.toMatch(/readonly/i);
   });
 
   it('l app a son propre FluentProvider, au thème que publie le moteur', () => {
