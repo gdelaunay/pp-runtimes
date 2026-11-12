@@ -245,6 +245,16 @@ describe('contrôles modernes', () => {
     expect(out).toContain('Non');
   });
 
+  // Relevé : un ItemDisplayText blank ou en erreur laisse la ligne, libellé vide, sans repli sur une colonne d'Items
+  it('listes modernes : libellé vide publié → option vide, pas de repli', () => {
+    store.apply({ ack: 0, busy: false, texts: { radModerne: ['', 'Non'] } });
+    expect(html()).not.toContain('>Oui<');
+    expect(html()).toContain('>Non<');
+    // Aucun libellé publié : vide aussi, le front ne dérive rien d'Items
+    store.apply({ ack: 0, busy: false, texts: { radModerne: [] } });
+    expect(html()).not.toContain('>Non<');
+  });
+
   it('ModernSlider : valeur et plage', () => {
     const out = html();
     expect(out).toContain('id="sldModerne"');

@@ -190,7 +190,7 @@ export const PROPS: Record<string, unknown> = {
   'ddModerne.DisplayMode': 'Edit',
   'ddModerne.Visible': true,
   ...geometry('cmbModerne', 20, 860, 300, 32),
-  'cmbModerne.Items': [{ Value: 'Pommes' }, { Value: 'Poires' }],
+  'cmbModerne.Items': [{ Value1: 'Pommes' }, { Value1: 'Poires' }],
   'cmbModerne.SelectMultiple': true,
   'cmbModerne.DisplayMode': 'Edit',
   'cmbModerne.Visible': true,
@@ -314,5 +314,6 @@ export const START: Batch = {
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
   rows: { ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'] },
   selected: { ddModerne: ['@2'], cmbModerne: ['@4', '@5'], radModerne: ['@7'], tabModerne: ['@8'] },
+  texts: { ddModerne: ['[Rouge]', '[Bleu]', '[Vert]'], cmbModerne: ['Pommes', 'Poires'], radModerne: ['Oui', 'Non'], tabModerne: ['Onglet 1', 'Onglet 2'] },
   props: PROPS as Batch['props'],
 };

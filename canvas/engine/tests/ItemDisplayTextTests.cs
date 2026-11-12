@@ -1,7 +1,7 @@
 // ItemDisplayText des listes modernes (ModernDropdown/Combobox/Radio/TabList) : ThisItem par ligne sans réplication des
 // enfants (nesting.replicates faux au catalogue). Évalué par ligne (ThisItem = la ligne) et publié dans le canal texts, aligné
-// sur les identités de rows. Fixture ddModerne : ItemDisplayText = "[" & ThisItem.Value & "]". Le rendu et le défaut exact
-// (Value1 vs Value) restent à relever en Studio (ROADMAP).
+// sur les identités de rows. Fixture ddModerne : ItemDisplayText = "[" & ThisItem.Value & "]". Relevé Studio : défaut
+// ThisItem.Value1 (Dropdown, Combobox) ou ThisItem.Value (Radio, TabList), libellé blank ou en erreur → vide, sans repli.
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 
@@ -25,7 +25,25 @@ public class ItemDisplayTextTests
         Assert.Equal(["[Rouge]", "[Bleu]", "[Vert]"], texts["ddModerne"]);
     }
 
-    // Réactivité : changer Items recalcule le texte de chaque ligne
+    // Défaut du catalogue : ThisItem.Value1 pour un Combobox (cmbModerne, Items en Value1), ThisItem.Value pour Radio et TabList
+    [Fact]
+    public async Task CatalogDefault()
+    {
+        var (_, texts) = await Started();
+        Assert.Equal(["Pommes", "Poires"], texts["cmbModerne"]);
+        Assert.Equal(["Oui", "Non"], texts["radModerne"]);
+        Assert.Equal(["Onglet 1", "Onglet 2"], texts["tabModerne"]);
+    }
+
+    // Libellé en erreur ou blank : vide, la ligne reste (relevé : aucun repli sur une autre colonne)
+    [Fact]
+    public async Task ErrorOrBlankIsEmpty()
+    {
+        var (runtime, texts) = await Started();
+        await runtime.EvalAsync(null, "Set(gCouleurs, Table({Value: Text(1/0)}, {Value: Blank()}, {Value: \"c\"}))", true, null);
+        Assert.Equal(["", "", "c"], texts["ddReactif"]);
+    }
+
     // Réactivité : Items dépend d'une globale ; la changer recalcule le texte de chaque ligne (ddReactif, Items = gCouleurs)
     [Fact]
     public async Task ItemsChange()

@@ -205,7 +205,13 @@ sealed partial class Runtime
             if (formula == null) { texts[i] = ""; continue; }
             var locals = FormulaValue.NewRecordFromFields(new NamedValue("ThisItem", lines.Records[i]));
             var value = await EvalAsync(list, formula, false, FormulaType.String, locals);
-            texts[i] = value is StringValue s ? s.Value : value.ToObject()?.ToString() ?? "";
+            // Blank ou erreur : libellé vide, sans repli sur une autre colonne (relevé)
+            texts[i] = value switch
+            {
+                StringValue s => s.Value,
+                ErrorValue or BlankValue => "",
+                _ => value.ToObject()?.ToString() ?? "",
+            };
         }
         return texts;
     }

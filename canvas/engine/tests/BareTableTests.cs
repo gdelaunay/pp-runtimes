@@ -25,29 +25,31 @@ public class BareTableTests
     }
 
     // Colonne Value des lignes publiées (une table de choix)
-    static string[] Values(FormulaValue value) =>
-        Assert.IsAssignableFrom<TableValue>(value).Rows.Select(r => Assert.IsAssignableFrom<RecordValue>(r.Value).GetField("Value")).Cast<StringValue>().Select(v => v.Value).ToArray();
+    static string[] Values(FormulaValue value, string column = "Value") =>
+        Assert.IsAssignableFrom<TableValue>(value).Rows.Select(r => Assert.IsAssignableFrom<RecordValue>(r.Value).GetField(column)).Cast<StringValue>().Select(v => v.Value).ToArray();
 
     [Fact]
     public async Task ModernListItemsPublished()
     {
         var (runtime, screen) = await Started();
         Assert.Equal(["Rouge", "Bleu", "Vert"], Values(screen.Props["ddModerne.Items"]));
-        Assert.Equal(["Pommes", "Poires"], Values(screen.Props["cmbModerne.Items"]));
+        Assert.Equal(["Pommes", "Poires"], Values(screen.Props["cmbModerne.Items"], "Value1"));
         Assert.Equal(["Oui", "Non"], Values(screen.Props["radModerne.Items"]));
         Assert.Equal(["Onglet 1", "Onglet 2"], Values(screen.Props["tabModerne.Items"]));
         // Default (Record nu) : typé par sa formule, plus en erreur ; un record ne se publie pas (sélection par identités)
         Assert.DoesNotContain("ddModerne.Default", screen.Props.Keys);
 
-        // Lignes et sélection : l'entrée par défaut désigne sa ligne (Default record, DefaultSelectedItems table, première ligne)
+        // Lignes et sélection : l'entrée par défaut désigne sa ligne (Default record, DefaultSelectedItems table)
         Assert.Equal([screen.Rows["ddModerne"][1]], screen.Selected["ddModerne"]);
         Assert.Equal(screen.Rows["cmbModerne"], screen.Selected["cmbModerne"]);
         Assert.Equal([screen.Rows["radModerne"][1]], screen.Selected["radModerne"]);
         Assert.Equal([screen.Rows["tabModerne"][0]], screen.Selected["tabModerne"]);
+        // Sans entrée : aucune sélection pour un Dropdown (relevé), la première ligne pour un TabList (ci-dessus)
+        Assert.Empty(screen.Selected["ddReactif"]);
 
         // Le type inféré se lit dans les formules : colonnes accessibles
         Assert.Equal(3d, Assert.IsType<NumberValue>(await runtime.EvalAsync(null, "CountRows(ddModerne.Items)", false, null)).Value);
-        Assert.Equal("Pommes", Assert.IsType<StringValue>(await runtime.EvalAsync(null, "First(cmbModerne.Items).Value", false, null)).Value);
+        Assert.Equal("Pommes", Assert.IsType<StringValue>(await runtime.EvalAsync(null, "First(cmbModerne.Items).Value1", false, null)).Value);
 
         // Choix depuis l'UI : la ligne désignée par son identité devient la sélection
         var batches = new List<Publication>();

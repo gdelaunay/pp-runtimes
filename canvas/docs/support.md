@@ -14,7 +14,7 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
 
 ## Listes de choix
 
-`Classic/DropDown`, `Classic/ComboBox`, `Classic/Radio`, `ListBox`, et les modernes `ModernDropdown`, `ModernCombobox`, `ModernRadio`, `ModernTabList` : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`) ; à défaut d'entrée, la première ligne pour une liste déroulante et un `TabList`. `SetProperty(dd.Selected, {…})`. Depuis une UI : choix par l'identité des lignes de `Items`, puis `OnChange` si la sélection a changé.
+`Classic/DropDown`, `Classic/ComboBox`, `Classic/Radio`, `ListBox`, et les modernes `ModernDropdown`, `ModernCombobox`, `ModernRadio`, `ModernTabList` : `Selected` et `SelectedItems` d'après `Items` et l'entrée par défaut (`Default`, `DefaultSelectedItems`) ; à défaut d'entrée, la première ligne pour `Classic/DropDown` et `ModernTabList`, aucune pour les autres (relevé : `ModernDropdown`, `ModernCombobox`, `ModernRadio` sans sélection). `SetProperty(dd.Selected, {…})`. Depuis une UI : choix par l'identité des lignes de `Items`, puis `OnChange` si la sélection a changé.
 
 ## Galeries
 
@@ -231,16 +231,16 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
 | `ModernCheckbox` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
 | `ModernToggle` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
-| `ModernDropdown` | `Items` (table publiée), `ItemDisplayText` (par ligne, canal `texts`), `DisplayMode` ; texte affiché = `ItemDisplayText` sinon dérivé d'`Items` ; sélection → `pick` | défaut exact de `ItemDisplayText` et schéma des Items (`Value1`…) à relever |
-| `ModernCombobox` | `Items`, `ItemDisplayText`, `SelectMultiple` (vrai par défaut), `InputTextPlaceholder`, `DisplayMode` ; sélection → `pick` ; en multiple, champ fermé : libellés joints par `, ` dans l'ordre d'`Items` (pas celui de la sélection, que garde `SelectedItems`), rognés par une ellipse ; ouvert : vide, placeholder | idem `ModernDropdown` ; le bouton ✕ d'effacement du player n'est pas rendu (Fluent ne le prend pas en multiple) |
-| `ModernRadio` | `Items`, `ItemDisplayText`, `Layout` (Vertical/Horizontal), `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
+| `ModernDropdown` | `Items` (table publiée), `ItemDisplayText` (par ligne, canal `texts` ; défaut `ThisItem.Value1`), `DisplayMode` ; libellé blank ou en erreur → option vide, sélectionnable, sans repli sur une colonne d'`Items` ; sélection → `pick` | Studio refuse à la compilation un défaut qui ne colle pas au schéma d'`Items` (`{Value:…}` sur un Dropdown) et les fonctions hors de son ensemble restreint (`Blank()`) ; ici la formule s'évalue et le libellé sort vide |
+| `ModernCombobox` | `Items`, `ItemDisplayText` (défaut `ThisItem.Value1`), `SelectMultiple` (vrai par défaut), `InputTextPlaceholder`, `DisplayMode` ; sélection → `pick` ; en multiple, champ fermé : libellés joints par `, ` dans l'ordre d'`Items` (pas celui de la sélection, que garde `SelectedItems`), rognés par une ellipse ; ouvert : vide, placeholder | idem `ModernDropdown` ; le bouton ✕ d'effacement du player n'est pas rendu (Fluent ne le prend pas en multiple) |
+| `ModernRadio` | `Items`, `ItemDisplayText` (défaut `ThisItem.Value`), `Layout` (Vertical/Horizontal), `DisplayMode` ; sélection → `pick` | idem `ModernDropdown` |
 | `ModernSlider` | `Value`, `Min`, `Max`, `LayoutDirection`, `DisplayMode` ; chaque cran franchi (glissé, flèche, clic sur la piste) → `input` + `change`, comme le player | |
 | `ModernText` | `Text`, `Color`, `Size`, `Align`, `Wrap` | |
 | `ModernSpinner` | `Label` | |
 | `ModernProgressBar` | `Value`, `Min`, `Max` (ratio calculé) | |
 | `ModernBadge` | `Text` | |
 | `ModernRating` | `Value`, `Max` ; changement → `input` + `change` | |
-| `ModernTabList` | `Items`, `ItemDisplayText`, sélection → `pick` | idem `ModernDropdown` |
+| `ModernTabList` | `Items`, `ItemDisplayText` (défaut `ThisItem.Value`), sélection → `pick` | idem `ModernDropdown` |
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` | |
 | `ModernNumberInput` | `Value`, `Min`, `Max`, `HintText`, `TriggerOutput`, `DisplayMode` ; saisie → `input` + `change` | champ effacé envoyé en `null` (`Blank`) et affiché vide, non en `0` |
 | `ModernDatePicker` | `SelectedDate` (texte ISO), `Format` (`LongAbbreviated` par défaut : « samedi 15 mars 2025 »), `IsEditable` (faux par défaut : le clic ouvre le calendrier), `StartOfWeek`, `Placeholder`, `DisplayMode` ; DatePicker Fluent (`react-datepicker-compat`) à la locale du navigateur. Saisie : rien ne part pendant la frappe, la date part à Entrée (qui rouvre le calendrier) ou au blur → `input` + `change`, seulement si elle change ; formats jj/mm/aaaa, aaaa-mm-jj, séparateurs `/ . -` ou espace, mois en lettres, année sur 2 chiffres en 20xx, jours et mois qui débordent reportés (`31/02/2025` → 3 mars) ; texte refusé : date inchangée, texte restauré ; champ vidé → blank | une suite de chiffres sans séparateur (`15032025`) est refusée et son texte restauré, là où le player le garde ; `Short` et `YearMonth` mis en forme sans relevé |

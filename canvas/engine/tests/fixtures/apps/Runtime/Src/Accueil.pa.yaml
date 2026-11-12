@@ -174,7 +174,7 @@ Screens:
           Control: ModernCombobox
           Properties:
             Items: |-
-              =Table({Value: "Pommes"}, {Value: "Poires"})
+              =Table({Value1: "Pommes"}, {Value1: "Poires"})
             SelectMultiple: =true
             DefaultSelectedItems: =Self.Items
             X: =20

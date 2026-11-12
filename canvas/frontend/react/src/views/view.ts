@@ -36,8 +36,7 @@ export function rowIndexOf(ids: string[]): (id: string) => number {
 }
 
 /**
- * Libellé d'une ligne de liste, à partir de la table `Items` que le protocole publie pour ces seuls
- * contrôles : la colonne `Value` (celle qu'une table de choix porte par défaut), sinon la première
+ * Libellé d'une ligne de `Items` sans `ItemDisplayText` (`Breadcrumb`) : la colonne `Value`, sinon la première
  * colonne scalaire.
  */
 export function itemText(row: unknown): string {
@@ -48,7 +47,10 @@ export function itemText(row: unknown): string {
   return first !== undefined ? String(first) : '';
 }
 
-/** Texte d'une option de liste moderne : ItemDisplayText publié par ligne (texts) s'il y est, sinon le libellé dérivé de la ligne. */
-export function optionText(texts: string[] | undefined, i: number, row: unknown): string {
-  return texts?.[i] ?? itemText(row);
+/**
+ * Texte d'une option de liste moderne : l'`ItemDisplayText` que le moteur publie par ligne (canal `texts`). Pas de
+ * repli sur une colonne : un libellé blank ou en erreur s'affiche vide, comme au player.
+ */
+export function optionText(texts: string[] | undefined, i: number): string {
+  return texts?.[i] ?? '';
 }

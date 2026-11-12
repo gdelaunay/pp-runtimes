@@ -216,7 +216,6 @@ export function ModernToggleView({ id, cell, read, box }: ViewProps) {
 
 export function ModernDropdownView({ id, read, box, rowsOf, selectedOf, textsOf }: ViewProps) {
   const { client } = useRuntime();
-  const items = read('Items');
   const rowIds = rowsOf() ?? [];
   const selectedIds = selectedOf() ?? [];
   const texts = textsOf();
@@ -224,11 +223,10 @@ export function ModernDropdownView({ id, read, box, rowsOf, selectedOf, textsOf 
   const placeholder = textOf(read('Placeholder')) || undefined;
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
-  // Texte affiché : SelectedText (publié par le moteur), sinon dérivé de la ligne sélectionnée
-  const table = Array.isArray(items) ? items : [];
+  // Texte affiché : SelectedText (publié par le moteur), sinon le libellé de la ligne sélectionnée
   const indexOf = rowIndexOf(rowIds);
   const selectedText = textOf(read('SelectedText'))
-    || (selectedIds.length > 0 && rowIds.length > 0 ? optionText(texts, indexOf(selectedIds[0]!), table[indexOf(selectedIds[0]!)] ?? '') : '');
+    || (selectedIds.length > 0 && rowIds.length > 0 ? optionText(texts, indexOf(selectedIds[0]!)) : '');
 
   const selectedOptions = selectedIds.length > 0 ? [String(indexOf(selectedIds[0]!))] : [];
 
@@ -251,7 +249,7 @@ export function ModernDropdownView({ id, read, box, rowsOf, selectedOf, textsOf 
       onOptionSelect={onOptionSelect}
     >
       {rowIds.map((rid, i) => (
-        <Option key={rid} value={String(i)}>{optionText(texts, i, table[i])}</Option>
+        <Option key={rid} value={String(i)}>{optionText(texts, i)}</Option>
       ))}
     </Dropdown>
   );
@@ -261,7 +259,6 @@ export function ModernDropdownView({ id, read, box, rowsOf, selectedOf, textsOf 
 
 export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf }: ViewProps) {
   const { client } = useRuntime();
-  const items = read('Items');
   const rowIds = rowsOf() ?? [];
   const selectedIds = selectedOf() ?? [];
   const texts = textsOf();
@@ -271,14 +268,13 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
   const [open, setOpen] = useState(false);
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
-  const table = Array.isArray(items) ? items : [];
   const indexOf = rowIndexOf(rowIds);
   const selectedOptions = selectedIds.map((sid) => String(indexOf(sid))).filter((s) => s !== '-1');
   // Fermé : libellés joints par « , » dans l'ordre d'`Items` (pas celui de la sélection), rognés par une ellipse ;
   // ouvert en multiple : vide, le placeholder revient (relevé)
   const value = open && multi
     ? ''
-    : selectedOptions.map(Number).sort((a, b) => a - b).map((i) => optionText(texts, i, table[i])).join(', ');
+    : selectedOptions.map(Number).sort((a, b) => a - b).map((i) => optionText(texts, i)).join(', ');
 
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; selectedOptions: string[] }) => {
     if (inert) return;
@@ -302,7 +298,7 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
       onOptionSelect={onOptionSelect}
     >
       {rowIds.map((rid, i) => (
-        <Option key={rid} value={String(i)}>{optionText(texts, i, table[i])}</Option>
+        <Option key={rid} value={String(i)}>{optionText(texts, i)}</Option>
       ))}
     </Combobox>
   );
@@ -312,7 +308,6 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
 
 export function ModernRadioView({ id, read, box, rowsOf, selectedOf, textsOf }: ViewProps) {
   const { client } = useRuntime();
-  const items = read('Items');
   const rowIds = rowsOf() ?? [];
   const selectedIds = selectedOf() ?? [];
   const texts = textsOf();
@@ -326,7 +321,6 @@ export function ModernRadioView({ id, read, box, rowsOf, selectedOf, textsOf }: 
     ...modernCheckCursor(read),
   };
 
-  const table = Array.isArray(items) ? items : [];
   const indexOf = rowIndexOf(rowIds);
   const checkedValue = selectedIds.length > 0 ? String(indexOf(selectedIds[0]!)) : undefined;
 
@@ -339,7 +333,7 @@ export function ModernRadioView({ id, read, box, rowsOf, selectedOf, textsOf }: 
   return (
     <RadioGroup id={id} {...nameProps(read)} style={style} disabled={disabled} aria-disabled={view || undefined} value={checkedValue} onChange={onChange} name={id}>
       {rowIds.map((rid, i) => (
-        <Radio key={rid} value={String(i)} label={optionText(texts, i, table[i])} />
+        <Radio key={rid} value={String(i)} label={optionText(texts, i)} />
       ))}
     </RadioGroup>
   );
@@ -445,14 +439,12 @@ export function ModernRatingView({ id, cell, read, box }: ViewProps) {
 
 export function ModernTabListView({ id, read, box, rowsOf, selectedOf, textsOf }: ViewProps) {
   const { client } = useRuntime();
-  const items = read('Items');
   const rowIds = rowsOf() ?? [];
   const selectedIds = selectedOf() ?? [];
   const texts = textsOf();
   const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, ...modernButtonCursor(read) };
 
-  const table = Array.isArray(items) ? items : [];
   const indexOf = rowIndexOf(rowIds);
   const selectedIdx = selectedIds.length > 0 ? indexOf(selectedIds[0]!) : -1;
 
@@ -465,7 +457,7 @@ export function ModernTabListView({ id, read, box, rowsOf, selectedOf, textsOf }
   return (
     <TabList id={id} {...nameProps(read)} style={style} disabled={disabled} aria-disabled={view || undefined} selectedValue={selectedIdx >= 0 ? String(selectedIdx) : undefined} onTabSelect={onTabSelect}>
       {rowIds.map((rid, i) => (
-        <Tab key={rid} value={String(i)}>{optionText(texts, i, table[i])}</Tab>
+        <Tab key={rid} value={String(i)}>{optionText(texts, i)}</Tab>
       ))}
     </TabList>
   );
