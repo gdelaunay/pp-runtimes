@@ -13,6 +13,7 @@
 // - ConnecteurPerso : connecteur personnalisé (jsonplaceholder, corps de requête aplati en arguments), réponses simulées ;
 // - SharePoint : liste SharePoint (schéma et capacités du .msapr), données de test.
 // - Conteneurs : conteneurs auto, grille et manuel aux configurations relevées (positions calculées des enfants).
+// - Galeries : galeries de l'écran de relevé Screen10 (RELEVES-STUDIO « Gallery ») ; libellés à hauteur automatique.
 // Bibliothèques de composants : fixtures/libraries (LibTest, lue par Runtime).
 using PpCanvas.Loading;
 using PpCanvas.Model;

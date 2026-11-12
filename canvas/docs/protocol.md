@@ -109,6 +109,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 { "seq": 45, "pick": "cmbTaches", "ids": ["@1", "@2"] }
 { "seq": 46, "viewport": "galItems", "from": 0, "count": 60 }
 { "seq": 47, "resize": { "width": 800, "height": 600 } }
+{ "seq": 48, "heights": { "lblTexte": 51.6, "lblNom#@3": 93.2 } }
 ```
 
 | Message | Effet | Cible |
@@ -119,6 +120,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 | `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé | clé de liste ; `ids` : identités de ses `rows` |
 | `viewport` | lignes visibles d'une galerie : `from` (0 = la première), `count` | clé de galerie |
 | `resize` | taille de la sous-fenêtre de l'app : alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent ; sans effet en `Fixed` | — |
+| `heights` | hauteurs rendues des contrôles à `AutoHeight` vrai, en px de l'app : `Height` les vaut, arrondies à l'entier | cibles de contrôles (`AutoHeight` posé par l'app) |
 
 `value` : texte, nombre, booléen ou `null` ; une date en texte ISO, convertie au type de la propriété.
 
@@ -141,6 +143,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 
   Le runtime ne joue `OnChange` que si la sortie a changé depuis le dernier `OnChange` (ou depuis l'entrée) : `change` peut partir à chaque Entrée et chaque sortie. Une entrée (`Default`) changée par l'app remplace la saisie, sans `OnChange` ; la nouvelle valeur arrive dans `props`.
 - **Sous-fenêtre de l'app** : le viewport de l'app est une sous-fenêtre de la page, pas la fenêtre du navigateur. En `Fixed`, le canvas des dimensions de conception est mis à l'échelle dedans. En `Responsive`, pas d'échelle : le canvas prend la taille de la sous-fenêtre et l'envoie en `resize` à chaque changement, au plus un envoi par image. Comportement du player (letterbox et bandes, échelle non recalculée au redimensionnement, pixels physiques) : [support](support.md#écran-et-sous-fenêtre).
+- **Hauteur automatique** : un contrôle à `AutoHeight` vrai se rend à la hauteur de son contenu, que le moteur ne sait pas mesurer (texte, police, retours à la ligne). L'UI lui envoie sa hauteur rendue (taille de mise en page, hors mise à l'échelle) quand elle diffère, arrondie, de `Height` publiée ; les hauteurs d'une même image partent en un message. Une ligne de galerie non rendue n'a pas de hauteur rapportée : `Height` y vaut la déclarée.
 - **Champ qui a le focus** : il garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un message dont l'`ack` est antérieur à son dernier `seq` (sinon le texte saute pendant la frappe).
 - **Focus demandé** : un lot qui porte `focus` pose le focus sur la cible nommée (les deux identifiants sont les mêmes : `[instance/]nom[#ligne…]`). Le moteur ne désigne que ce qui peut le recevoir — le player ne pose le focus sur une galerie, un contrôle hors tabulation (`TabIndex` négatif), un contrôle invisible ou d'un autre écran, et n'y met aucun modernes ([support](support.md#interaction)). `Navigate` ne le déplace pas ; au démarrage de l'app, aucun contrôle n'en est doté s'il n'y a pas de `SetFocus`.
 - **Pas d'affichage anticipé** : un clic n'a d'effet qu'à la réponse ; le moteur est la seule source de l'état.
@@ -148,7 +151,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 
 ## Côté runtime
 
-- Une action à la fois (le moteur n'est pas thread-safe) ; une saisie qui suit une saisie en attente de la même cible la remplace, un resize qui suit un resize en attente le remplace (seule la dernière taille compte).
+- Une action à la fois (le moteur n'est pas thread-safe) ; une saisie qui suit une saisie en attente de la même cible la remplace, un resize qui suit un resize en attente le remplace (seule la dernière taille compte), des hauteurs qui suivent des hauteurs en attente s'y ajoutent (la dernière par cible).
 - Une valeur n'est renvoyée que si elle change ; seules les valeurs dont une dépendance a changé sont relues ([réactivité](engine/runtime.md#réactivité)).
 - `Select` et `SetProperty` des tests prennent le même chemin dans le moteur que `select`, `input` + `change` : le protocole ne demande rien de plus que les tests.
 

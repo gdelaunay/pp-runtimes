@@ -210,6 +210,36 @@ describe('montage dans le DOM', () => {
     socket.emit({ ack: 0, busy: false, app: { ...responsive } });
     await until('resize renvoyé', () => resizes().length === 2);
   });
+
+  // Hauteur automatique : le libellé se rend au contenu, sa hauteur rendue part au moteur (un message pour la même image),
+  // et plus rien quand le moteur publie la même hauteur arrondie
+  it('AutoHeight : hauteur rendue rapportée au moteur', async () => {
+    const real = (globalThis as Record<string, unknown>).ResizeObserver;
+    (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
+    FakeResizeObserver.instances = [];
+    try {
+      const { socket } = await mount({ ...START, props: { ...START.props, 'lblTitre.AutoHeight': true, 'lblCache.AutoHeight': true, 'lblCache.Visible': true } });
+      const label = () => document.getElementById('lblTitre') as HTMLElement;
+      expect(label().style.height).toBe('');
+      const observed = (id: string) => FakeResizeObserver.instances.findLast((o) => o.target === document.getElementById(id));
+      const report = (id: string, blockSize: number) => (observed(id)?.callback as (entries: unknown[]) => void)([{ borderBoxSize: [{ blockSize }] }]);
+      await until('observateurs posés', () => observed('lblTitre') !== undefined && observed('lblCache') !== undefined);
+      report('lblTitre', 51.6);
+      report('lblCache', 93.2);
+      const heights = () => socket.sent.filter((message) => 'heights' in message);
+      await until('hauteurs envoyées', () => heights().length === 1);
+      expect(heights()[0]?.heights).toEqual({ lblTitre: 51.6, lblCache: 93.2 });
+
+      const before = FakeResizeObserver.instances.length;
+      socket.emit({ ack: heights()[0]?.seq as number, busy: false, props: { 'lblTitre.Height': 52 } });
+      await until('observateur reposé sur la hauteur publiée', () => FakeResizeObserver.instances.length > before);
+      report('lblTitre', 51.8);
+      await wait();
+      expect(heights()).toHaveLength(1);
+    } finally {
+      (globalThis as Record<string, unknown>).ResizeObserver = real;
+    }
+  });
 });
 
 describe('sous-fenêtre de l app', () => {

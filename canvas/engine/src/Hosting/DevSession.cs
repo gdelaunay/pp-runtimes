@@ -1,7 +1,8 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/protocol.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
-// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées). Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// {seq, pick, ids}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
+// {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées). Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Diagnostics;
 using System.Text.Json;
@@ -35,12 +36,23 @@ sealed class DevSession
     }
 
     // Message de l'UI, mis en file ; une saisie qui suit une saisie en attente de la même cible la remplace.
-    // Un resize qui suit un resize en attente le remplace : une taille est un état, seule la dernière compte
+    // Un resize qui suit un resize en attente le remplace : une taille est un état, seule la dernière compte. Des hauteurs qui
+    // suivent des hauteurs en attente s'y ajoutent (la dernière par cible)
     public void Receive(string text)
     {
         if (JsonNode.Parse(text) is not JsonObject message) return;
         lock (_pending)
         {
+            if (message["heights"] is JsonObject heights && _pending.Last?.Value["heights"] is JsonObject waiting)
+            {
+                foreach (var (target, height) in heights.ToList())
+                {
+                    heights.Remove(target);
+                    waiting[target] = height;
+                }
+                _pending.Last.Value["seq"] = message["seq"]?.DeepClone();
+                return;
+            }
             if (message["input"] is { } input && _pending.Last?.Value["input"]?.GetValue<string>() == input.GetValue<string>())
             {
                 _pending.RemoveLast();
@@ -137,6 +149,8 @@ sealed class DevSession
             await _runtime.ResizeAsync(width, height);
             return null;
         }
+        if (message["heights"] is JsonObject heights)
+            return await _runtime.MeasureAsync(heights.Where(h => Dim(h.Value) != null).ToDictionary(h => h.Key, h => Dim(h.Value)!.Value, StringComparer.Ordinal));
         if (Text("viewport") is not { } viewport) return "message inconnu";
         await _runtime.ViewportAsync(viewport, Number("from"), Number("count"));
         return null;

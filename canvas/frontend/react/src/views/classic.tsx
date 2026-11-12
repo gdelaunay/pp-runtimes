@@ -2,6 +2,7 @@ import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } 
 import { classicFocus, focusRing, nameProps, tabIndex } from '../a11y';
 import { CLASSIC_ICONS } from '../icons';
 import { useField } from '../field';
+import { useAutoHeight } from '../measure';
 import { useRuntime } from '../runtime';
 import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, iconSize, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from '../style';
 import { textOf, type ViewProps } from './view';
@@ -37,6 +38,9 @@ const HEADING: Record<string, 'h1' | 'h2' | 'h3' | 'h4'> = { Heading1: 'h1', Hea
 const LIVE: Record<string, 'polite' | 'assertive'> = { Polite: 'polite', Assertive: 'assertive' };
 
 export function LabelView({ id, read, box }: ViewProps) {
+  // Hauteur automatique : rendue au contenu, rapportée au moteur (`Height` en formule)
+  const auto = bool(read('AutoHeight')) === true;
+  const ref = useAutoHeight<HTMLDivElement>(id, read, auto);
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -47,7 +51,7 @@ export function LabelView({ id, read, box }: ViewProps) {
     ...focusRing(read),
     display: 'flex',
     flexDirection: 'column',
-    height: bool(read('AutoHeight')) ? undefined : box.height,
+    height: auto ? undefined : box.height,
     whiteSpace: bool(read('Wrap')) ?? true ? 'normal' : 'nowrap',
     overflow: word(read('Overflow')) === 'Scroll' ? 'auto' : 'hidden',
   };
@@ -56,6 +60,7 @@ export function LabelView({ id, read, box }: ViewProps) {
   const index = tabIndex(read);
   return (
     <Tag
+      ref={ref}
       id={id}
       className={classicFocus}
       style={style}

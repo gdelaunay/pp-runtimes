@@ -10,7 +10,7 @@
 | `Execution/Runtime.Recalc.cs` | réactivité : cellules, dépendances, invalidation, vérification |
 | `Execution/Runtime.Publish.cs` | UI à l'écoute : lot publié après chaque action |
 | `Execution/Runtime.Events.cs` | événements de l'UI : saisie, `OnChange`, clic, `resize` |
-| `Execution/Runtime.Layout.cs` | dimensions de l'app : layout du `.msapr`, taille rapportée par l'hôte en Réactif (l'écran les suit par ses formules par défaut) |
+| `Execution/Runtime.Layout.cs` | dimensions de l'app : layout du `.msapr`, taille rapportée par l'hôte en Réactif (l'écran les suit par ses formules par défaut) ; hauteurs rendues des contrôles à `AutoHeight` (`MeasureAsync`) |
 | `Execution/Lines.cs` | lignes d'une galerie : identités et positions |
 | `Execution/Runtime.Functions.cs` | `InvokeMoreAsync` : autres fonctions canvas |
 | `Execution/ControlRecord.cs` | valeur d'un contrôle dans les formules |
@@ -93,6 +93,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 | `t:<timer>` | `Value` | avancée des timers, `Reset` |
 | `e:<table>` | `Errors` | écriture en échec ou réussie, `Revert` |
 | `screen` | `App.ActiveScreen`, formules de l'App | `Navigate`, `Back` |
+| `h:<clé de Height>` | `Height` d'un contrôle à `AutoHeight` vrai | `MeasureAsync` (hauteur rendue rapportée par l'hôte) |
 | `layout` | dimensions de l'app (`Runtime.Layout`), dont celles de l'écran dépendent par ses formules par défaut | `ResizeAsync` (taille rapportée par l'hôte, en Réactif) |
 
 - **Défauts constants** : un défaut du catalogue qui ne cite ni `Self`, `Parent`, `ThisItem`, élément, variable ou objet global, ni fonction volatile (`Now`, `Rand`, `User`…) vaut la même chose partout (`4`, `RGBA(0, 0, 0, 0)`, `Align.Left`). Calculé une fois par type et texte (`ConstantAsync`), partagé par toutes les cellules (valeurs simples seulement). Les défauts du catalogue font l'essentiel des évaluations d'un écran.

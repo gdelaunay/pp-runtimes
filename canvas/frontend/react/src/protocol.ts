@@ -73,7 +73,8 @@ export type EventFields =
   | { select: string }
   | { pick: string; ids: string[] }
   | { viewport: string; from: number; count: number }
-  | { resize: { width: number; height: number } };
+  | { resize: { width: number; height: number } }
+  | { heights: Record<string, number> };
 
 /** Message de l'UI vers le runtime : `seq` croissant, renvoyé dans `ack`. */
 export type Event = { seq: number } & EventFields;

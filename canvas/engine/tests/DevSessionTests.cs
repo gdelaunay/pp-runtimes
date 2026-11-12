@@ -190,4 +190,19 @@ public class DevSessionTests
         Assert.Equal(1000d, merged["props"]!["App.Width"]!.GetValue<double>());
         Assert.Equal(700d, merged["props"]!["Ecran.Height"]!.GetValue<double>());
     }
+
+    // Hauteurs rendues en attente : réunies en un message, la dernière par cible l'emporte
+    [Fact]
+    public async Task HeightsMerge()
+    {
+        await using var ui = new Ui("Galeries");
+        ui.Session.Receive("""{"seq": 1, "heights": {"lblAuto": 30}}""");
+        ui.Session.Receive("""{"seq": 2, "heights": {"lblAuto": 51.6}}""");
+        ui.Start();
+        await ui.NextAsync();
+        var merged = await ui.NextAsync();
+        Assert.Equal(2, merged["ack"]!.GetValue<long>());
+        Assert.Equal(52d, merged["props"]!["lblAuto.Height"]!.GetValue<double>());
+        Assert.Equal(52d, merged["props"]!["lblSuite.Y"]!.GetValue<double>());
+    }
 }

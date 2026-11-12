@@ -1,0 +1,40 @@
+# Galeries (relevé RELEVES-STUDIO « Gallery ») : hauteur automatique d'un libellé lue en formule, hors galerie et par ligne
+Screens:
+  Ecran:
+    Children:
+      - lblAuto:
+          Control: Label
+          Properties:
+            AutoHeight: =true
+            Text: ="Un texte sur plusieurs lignes"
+            Width: =280
+      - lblSuite:
+          Control: Label
+          Properties:
+            Y: =lblAuto.Y + lblAuto.Height
+      - lblFixe:
+          Control: Label
+          Properties:
+            AutoHeight: =false
+            Y: =200
+      - galF:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Flexible_SocialFeed_ver5.0
+          Properties:
+            Height: =400
+            Items: =colF
+            Width: =320
+            X: =400
+          Children:
+            - lblF:
+                Control: Label
+                Properties:
+                  AutoHeight: =true
+                  Text: =ThisItem.txt
+                  Width: =280
+            - btnF:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  Height: =24
+                  Text: ="f" & ThisItem.Value
+                  Y: =lblF.Y + lblF.Height

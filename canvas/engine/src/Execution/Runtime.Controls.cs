@@ -48,6 +48,7 @@ sealed partial class Runtime
         _committed.Clear();
         _loaded.Clear();
         _items.Clear();
+        _heights.Clear();
         ResetTimers();
     }
 
@@ -86,6 +87,8 @@ sealed partial class Runtime
         }
         // Enfant d'un conteneur auto ou grille : la position calculée (Runtime.Containers)
         if (laidOut && await LaidOutAsync(e, property) is { } laid) return laid;
+        // Hauteur automatique : la hauteur rendue (Runtime.Layout)
+        if (await MeasuredHeightAsync(e, property, key) is { } measured) return measured;
         // Thème de l'app sans formule : le thème par défaut
         if (e.Kind == ElementKind.App && property == "Theme" && Formula(e, property) == null) return _types.ThemeValue("PowerAppsTheme");
         if (await ImagePropertyAsync(e, property, type) is { } image) return image;

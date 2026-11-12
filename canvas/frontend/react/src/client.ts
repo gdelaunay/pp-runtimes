@@ -11,6 +11,8 @@ export class Client {
   private socket: WebSocket | null = null;
   private seq = 0;
   private closed = false;
+  /** Hauteurs rendues en attente d'envoi (`height`). */
+  private heights: Record<string, number> | null = null;
 
   constructor(
     private store: Store,
@@ -79,6 +81,22 @@ export class Client {
   /** Taille de la sous-fenêtre de l'app, seulement utile en Réactif : elle alimente `App.Width/Height`. */
   resize(width: number, height: number): number {
     return this.send({ resize: { width, height } });
+  }
+
+  /**
+   * Hauteur rendue d'un contrôle à hauteur automatique (`AutoHeight`), en px de l'app : le moteur ne mesure pas le texte.
+   * Les hauteurs rapportées pendant la même tâche (un rendu, les observateurs d'une image) partent en un message.
+   */
+  height(target: string, px: number): void {
+    const flush = this.heights === null;
+    this.heights ??= {};
+    this.heights[target] = px;
+    if (!flush) return;
+    setTimeout(() => {
+      const heights = this.heights;
+      this.heights = null;
+      if (heights) this.send({ heights });
+    });
   }
 
   /** Ferme sans se reconnecter (fin de vie du front, test). */

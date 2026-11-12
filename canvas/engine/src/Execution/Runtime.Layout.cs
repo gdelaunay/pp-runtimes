@@ -2,6 +2,7 @@
 // L'écran suit l'app par ses formules par défaut (catalogue, relevées des exports Studio) : Max(App.Width, App.MinScreenWidth)
 // et Max(App.Height, App.MinScreenHeight) pour ses dimensions, Screen.Size d'après App.SizeBreakpoints, Orientation d'après
 // Width et Height. Pas d'App.Size : elle n'existe pas dans Power Apps (relevé : erreur de formule).
+// Hauteur automatique (AutoHeight) : le moteur ne mesure pas le texte, l'hôte rapporte la hauteur rendue (MeasureAsync).
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 
@@ -33,5 +34,47 @@ sealed partial class Runtime
         _host = (Math.Max(0, width), Math.Max(0, height));
         Invalidate("layout");
         await SettleAsync();
+    }
+
+    // Hauteurs rendues des contrôles à hauteur automatique, par clé de cellule de Height (une par ligne de galerie)
+    readonly Dictionary<string, double> _heights = new(StringComparer.Ordinal);
+
+    // L'app pose AutoHeight : Height peut venir du rendu, elle n'est donc ni constante ni commune aux lignes d'une galerie
+    static bool AutoSized(Element e) => e.Formulas.ContainsKey("AutoHeight");
+
+    // Height d'un contrôle dont AutoHeight est vrai : la hauteur rendue rapportée par l'hôte ; null sans rapport (la valeur
+    // déclarée vaut alors)
+    async Task<FormulaValue?> MeasuredHeightAsync(Element e, string property, string key)
+    {
+        if (property != "Height" || !AutoSized(e)) return null;
+        if (await PropertyAsync(e, "AutoHeight", FormulaType.Boolean) is not BooleanValue { Value: true }) return null;
+        Track("h:" + key);
+        return _heights.TryGetValue(key, out var height) ? FormulaValue.New(height) : null;
+    }
+
+    // Hauteurs rendues, par cible de contrôle (lblTexte, lblTexte#@3) ; arrondies à l'entier comme au player (relevé : 2 lignes
+    // de 20,8 px + 10 de padding → 52)
+    public async Task<string?> MeasureAsync(IReadOnlyDictionary<string, double> heights)
+    {
+        var errors = new List<string>();
+        foreach (var (target, height) in heights)
+        {
+            if (Target(target, withProperty: false) is not { } t || !AutoSized(t.Element))
+            {
+                errors.Add($"{target} : pas de hauteur automatique");
+                continue;
+            }
+            var rounded = Math.Round(Math.Max(0, height), MidpointRounding.AwayFromZero);
+            var found = await InRowsAsync(t.Rows, t.Instances, async () =>
+            {
+                var key = await KeyAsync(t.Element, "Height");
+                if (_heights.TryGetValue(key, out var known) && known == rounded) return;
+                _heights[key] = rounded;
+                Invalidate("h:" + key);
+            });
+            if (!found) errors.Add($"{target} : ligne introuvable");
+        }
+        await SettleAsync();
+        return errors.Count > 0 ? string.Join(" ; ", errors) : null;
     }
 }

@@ -221,7 +221,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | Type | Propriétés rendues | Limites |
 |---|---|---|
 | `Screen` | `Fill` ; nommé par son nom Power Apps (`aria-label`, sans rôle), `lang` si `ContentLanguage` | |
-| `Label` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `VerticalAlign`, `Wrap` (vrai par défaut), `AutoHeight`, `Overflow` (`Scroll`) ; `Role` (`Heading1`…`Heading4` : balises `h1`…`h4`, sans effet sur la taille), `Live` (`Polite`/`Assertive` : `aria-live` et `aria-atomic`, `Off` : rien), `TabIndex` (à `-1` par défaut : hors tabulation ; atteignable, il prend `role="button"`) | |
+| `Label` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `VerticalAlign`, `Wrap` (vrai par défaut), `AutoHeight` (hauteur du contenu, que `Height` vaut en formule : [hauteur automatique](#hauteur-automatique)), `Overflow` (`Scroll`) ; `Role` (`Heading1`…`Heading4` : balises `h1`…`h4`, sans effet sur la taille), `Live` (`Polite`/`Assertive` : `aria-live` et `aria-atomic`, `Off` : rien), `TabIndex` (à `-1` par défaut : hors tabulation ; atteignable, il prend `role="button"`) | |
 | `Classic/Button` | `Text`, texte, fond et bordure (ci-dessous), `Padding*`, `Align`, `Tooltip` ; clic → `select` | |
 | `Classic/TextInput` | `Text`, `HintText`, `Mode` (`MultiLine` : zone de texte), `Format` (`Password`), `MaxLength`, `Tooltip`, texte, fond et bordure, `Padding*` | |
 | `Rectangle` | fond et bordure | |
@@ -282,6 +282,11 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 - `GroupContainer` : le moteur place les enfants d'un conteneur auto (`AutoLayout`, modèle flexbox) ou en grille (`GridLayout`, modèle CSS grid) ; leurs `X`, `Y`, `Width`, `Height`, publiés comme lus en formule, valent la position calculée, relative au conteneur, padding compris (relevé). Auto : `LayoutDirection`, `LayoutJustifyContent` (dont `SpaceBetween`), `LayoutAlignItems`, `LayoutGap`, `LayoutWrap` (lignes serrées en haut), `Padding*` ; enfant : `FillPortions` (part de l'espace restant, au moins `LayoutMinWidth`/`Height`, au plus `LayoutMaxWidth`/`Height` s'ils sont posés), `AlignInContainer`. Parts arrondies à l'entier. Grille : `LayoutGridColumns`/`Rows` en pistes égales (au moins `LayoutGridColumnMinWidth`/`RowMinHeight`), placement `LayoutGridColumnStart`/`End`, `RowStart`/`End` (fin exclusive), sinon automatique ligne par ligne ; l'enfant remplit sa zone. Manuel : `X`, `Y` des enfants tels quels.
 - Rendu comme au player : boîte visuelle (`Fill`, bordure, rayons, ombre `DropShadow.Light` relevée) qui rogne, div intérieur qui défile sur l'axe dont `LayoutOverflowX`/`Y` vaut `Scroll` (barre native) ; sans rôle, nom accessible ni arrêt de tabulation.
 - **Limites** : un enfant masqué (`Visible` faux) sort du calcul (supposé, comme `display:none`) ; les ombres autres que `Light` et `None` ne sont pas rendues (non relevées) ; Studio met à jour les positions lues en formule avec un temps de retard, le moteur aussitôt.
+
+### Hauteur automatique
+
+- `AutoHeight` vrai : le contrôle se rend à la hauteur de son contenu, et `Height` lue en formule vaut cette hauteur rendue, arrondie à l'entier, comme au player (relevé `galF` : libellé de 2 lignes de 20,8 px, `Size` 13 en points × `LineHeight` 1,2, plus 10 de `Padding*` → 52). Le moteur ne mesure pas le texte : le front lui rapporte la hauteur rendue ([protocole](protocol.md#ce-que-lui-doit-faire)), une par ligne dans une galerie.
+- **Limites** : rendu sur `Label` seulement (`HtmlViewer`, `ModernText`, `ModernLink`, `InteractiveText` ont la propriété, non rendue) ; `Height` vaut la déclarée tant que rien n'est rapporté (premier rendu, ligne de galerie hors de la fenêtre, contrôle d'un autre écran), puis la dernière hauteur rapportée, un aller-retour après le rendu ; un enfant de conteneur auto ou grille garde la position calculée par le conteneur, la hauteur rendue n'y entre que comme taille déclarée (non relevé).
 
 ### Instances de composants
 
