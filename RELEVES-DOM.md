@@ -101,7 +101,7 @@ rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px
 | `cH`, `gGrid`, `Container1` (wrapper et `.appmagic-group`) | `null` | `null` | `null` |
 
 - ➕ Les conteneurs ne portent **aucun rôle ARIA, nom accessible ni tabindex** : non exposés comme groupe/landmark à l'arbre d'accessibilité. Enfants rectangles `aria-hidden=true`.
-- ⛔ Ordre de tabulation des boutons dans un conteneur : non relevé (aucun bouton posé dans les conteneurs de cet écran).
+- **Ordre de tabulation des boutons dans un conteneur** (posé par l'utilisateur : `Container5`, Screen21, manuel `display:block`, contenant `Button2/3/4`) : les 3 boutons sont des `<button>` natifs `tabindex=0`. Tab depuis Button2 → **Button3 → Button4** (ordre du DOM, contrôle par contrôle). Le conteneur lui-même reste sans rôle/tabindex (cf. ci-dessus) : il n'ajoute pas d'étape de tabulation.
 
 ## Gallery
 
@@ -166,7 +166,7 @@ div[data-control-name=galA]
 - Clic zone vide ligne 2 : `a.sel=2`, `ev=gal:2/` ✅ (OnSelect galerie). Clic btnA ligne 1 : `a.sel=1`, `ev=… child:1/1` ✅ (Selected déjà sur sa ligne, OnSelect galerie non parti).
 - `galB` (`Default` ligne 5) : `scrollTop` 580 px d'app, lignes 3–7 rendues, ligne 5 « Élément 5. Sélectionné. », `b.sel=5`, `b.vi=5` ✅.
 - IDs `pa-gallery-label-N` globaux à l'écran (galA 1–3, galB 4–8…).
-- ⛔ `ShowNavigation` : non posé, non relevé.
+- **`ShowNavigation`** (posé par l'utilisateur sur `Gallery1`, Screen21, publié) : boutons de navigation natifs `<button class="appmagic-gallery-navigation-button">`, sans attribut `role`, `aria-label` « **Afficher les éléments suivants** » / « **Afficher les éléments précédents** ». En haut (`scrollTop` 0) : seul « suivants » visible ; un clic → `scrollTop` 0 → **104** (un `TemplateSize`, `NavigationStep` 1) et « précédents » apparaît. `scrollHeight` 312 / `clientHeight` 185.
 
 ## Form / DataCard
 
@@ -301,7 +301,26 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 - `cTM` : Fill normal `rgb(121,102,24)` → **hover `rgb(106,89,23)`** → **pressed `rgb(61,52,19)`** (bordure suit).
 - `cDD` : hover bordure `rgb(61,52,19)` → `rgb(90,82,54)` (fond transparent inchangé).
 - **Focus** : pas d'`outline` ni `box-shadow` (classe `no-focus-outline`) ; l'indicateur est un **épaississement de bordure** sur `.appmagic-borderfill-container`, couleur `rgb(61,52,19)` : `cCB` **0 → 2px**, `cDD` **2 → 4px** (vérifié blur/focus).
-- ⛔ **Disabled** : non relevé (aucune copie `DisplayMode.Disabled` posée sur cet écran).
+- **Disabled** (Screen12, tous les classiques passés `DisplayMode.Disabled` par l'utilisateur, publié) : gris disabled **`rgb(166,166,166)`** (`#A6A6A6`) pour bordures/texte ; fond disabled **`rgb(244,244,244)`** (`#F4F4F4`) pour les contrôles pleins (`cDP`, `cTM`). `opacity` reste 1 (grisage par couleur, pas par opacité).
+
+| Contrôle | Indicateur disabled | Bordure / texte / fond | Tabindex |
+|---|---|---|---|
+| `cDD` | `aria-disabled=true` | bordure 2px gris, texte gris | retiré |
+| `cCB` | `<input>` `disabled=true` | texte `rgb(84,84,84)` | −1 |
+| `cTG` | `switch` `aria-disabled` + `disabled=true` | — | retiré |
+| `cRD` | `radiogroup` `aria-disabled`, 3 radios `disabled` | — | retiré |
+| `cSL` | `<input>` `disabled=true` | texte `rgb(197,197,197)` | attribut 0, focus bloqué |
+| `cDP` | `<input>` `disabled` + `aria-disabled` | fond `#F4F4F4`, bordure 2px gris | −1 |
+| `cCMB` | `aria-disabled=true` | bordure 2px gris, texte gris | retiré |
+| `cRT` | `radiogroup` `aria-disabled`, 5 radios `disabled` | étoiles `rgb(109,109,109)` | retiré |
+| `cLB` | `listbox` `aria-disabled=true` | bordure 2px gris | retiré |
+| `cTM` | `<button>` `disabled=true` | fond/bordure `#F4F4F4`, texte gris | attribut 0, focus bloqué |
+| `cHT` | classe `disabled` seule | contenu/couleurs inchangés, pas d'`aria-disabled` | — |
+| `cCI` | aucun | **fill inchangé** (Primary) | — |
+| `cAR` | aucun attribut | **fill `rgb(119,119,119,0.5)`** (grisé ~50 %) | — |
+
+- ✅ Interaction bloquée : clic `cDD` n'ouvre pas (`aria-expanded` reste false) ; `cSL`/`cTM` non focalisables (le `disabled` natif bloque le focus malgré `tabindex=0`).
+- ➕ Formes : `DisplayMode.Disabled` agit sur **Arrow** (grisé ~50 %) mais **pas sur Circle** (fill inchangé).
 
 ## Icônes
 
