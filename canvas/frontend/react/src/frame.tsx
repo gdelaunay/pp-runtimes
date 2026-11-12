@@ -66,13 +66,30 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
     return () => observer.disconnect();
   }, []);
 
+  // Écran plus grand que la sous-fenêtre (sous `MinScreenWidth`/`MinScreenHeight`) : le canvas défile, sans mise à
+  // l'échelle, et `App.Width/Height` perdent l'épaisseur des barres (relevé player : 1385 = 1400 − 15). Leur épaisseur
+  // se lit sur le canvas, que l'apparition d'une barre redimensionne.
+  const canvas = useRef<HTMLDivElement>(null);
+  const [bars, setBars] = useState<Size>({ width: 0, height: 0 });
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      const width = element.offsetWidth - element.clientWidth;
+      const height = element.offsetHeight - element.clientHeight;
+      setBars((current) => (current.width === width && current.height === height ? current : { width, height }));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   // En Réactif, la taille de la sous-fenêtre est l'affaire du moteur : rapportée à chaque changement — le player suit
   // `App.Width` en continu pendant le geste (relevé), et `ResizeObserver` ne tire déjà qu'une fois par image.
   // Un nouveau layout (runtime relancé) part de la taille de conception : la taille est renvoyée.
   useEffect(() => {
     if (!responsive) return;
-    client.resize(frame.width, frame.height);
-  }, [design, responsive, frame.width, frame.height, client]);
+    client.resize(frame.width - bars.width, frame.height - bars.height);
+  }, [design, responsive, frame.width, frame.height, bars.width, bars.height, client]);
 
   const logical = responsive || !design ? frame : { width: design.width, height: design.height };
   const scale = responsive || !design ? { x: 1, y: 1 } : fit(frame, design, design.maintainAspectRatio);
@@ -206,6 +223,7 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
           }}>
           {/* À vide aussi le canvas suit le ratio : le message est dessiné à l'échelle, pas le cadre */}
           <div
+            ref={canvas}
             className={design ? 'canvas' : 'canvas blank'}
             style={{
               left: offset.x,

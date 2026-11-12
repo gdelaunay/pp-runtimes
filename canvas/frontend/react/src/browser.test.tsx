@@ -63,7 +63,11 @@ class FakeResizeObserver {
     FakeResizeObserver.instances.push(this);
   }
 
-  observe(): void {}
+  target?: Element;
+
+  observe(target: Element): void {
+    this.target = target;
+  }
   disconnect(): void {}
 
   resize(width: number, height: number): void {
@@ -380,6 +384,26 @@ describe('sous-fenêtre de l app', () => {
       const box = root.querySelector('.box') as HTMLElement;
       expect(box.style.maxWidth).toBe('300px');
       expect(box.style.maxHeight).toBe('300px');
+    } finally {
+      (globalThis as Record<string, unknown>).ResizeObserver = real;
+    }
+  });
+
+  // Écran plus grand que la sous-fenêtre (sous `MinScreenWidth`) : le canvas défile, et le moteur reçoit la taille
+  // visible, barres déduites (relevé player : 1385 = 1400 − 15).
+  it('barres de défilement déduites de la taille rapportée', async () => {
+    const real = (globalThis as Record<string, unknown>).ResizeObserver;
+    (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
+    FakeResizeObserver.instances = [];
+    try {
+      const { root, socket, lastResize } = await mount(START);
+      socket.emit({ ack: 5, busy: false, app: { mode: 'Responsive', width: 800, height: 600, maintainAspectRatio: false, showStatusBar: false } });
+      await until('taille rapportée', () => lastResize()?.width === 800);
+      const canvas = root.querySelector('.canvas') as HTMLElement;
+      for (const [key, value] of Object.entries({ offsetWidth: 800, clientWidth: 785, offsetHeight: 600, clientHeight: 585 }))
+        Object.defineProperty(canvas, key, { configurable: true, value });
+      FakeResizeObserver.instances.findLast((observer) => observer.target === canvas)?.resize(785, 585);
+      await until('barres déduites', () => lastResize()?.width === 785 && lastResize()?.height === 585);
     } finally {
       (globalThis as Record<string, unknown>).ResizeObserver = real;
     }

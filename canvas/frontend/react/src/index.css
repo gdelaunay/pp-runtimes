@@ -182,6 +182,8 @@ textarea {
 .canvas {
   position: absolute;
   transform-origin: top left;
+  /* Écran plus grand que l'app (sous MinScreenWidth/Height) : défilement, comme au player */
+  overflow: auto;
   /* Une app canvas est claire : son fond ne suit pas le thème du chrome. Vide, ce n'est plus l'app : le fond du
      cadre (token themé) reparaît. */
   background: #fff;

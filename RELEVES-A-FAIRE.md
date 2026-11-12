@@ -90,10 +90,6 @@ Pour chacun : défauts, look (états normal, hover, pressed, focus, disabled), s
 
 ## À combler
 
-### Tailles d'écran : sous `MinScreenWidth`
-
-Fenêtre du player plus étroite que `App.MinScreenWidth` (émulation d'appareil de DevTools, 300 px) : `Screen.Width`, `App.Width`, défilement horizontal ou mise à l'échelle.
-
 ### Pagination SharePoint
 
 Liste de plus de 250 éléments (à créer sur GOULWEN-DEV), dans une galerie : taille des pages, seuil de défilement qui charge la suivante, `CountRows` de la galerie, `$top`/`$skiptoken` vus dans Monitor. Dépend de la galerie rendue.
