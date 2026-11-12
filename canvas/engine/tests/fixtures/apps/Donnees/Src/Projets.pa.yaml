@@ -50,6 +50,10 @@ Screens:
           Properties:
             Image: =First('Projets pp').Photo.Full
             CalculateOriginalDimensions: =true
+      - imgMiniature:
+          Control: Image
+          Properties:
+            Image: =First('Projets pp').Photo
       - frmProjet:
           Control: Form
           Layout: Vertical

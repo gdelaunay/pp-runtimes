@@ -224,9 +224,12 @@ public class ImageTests
         Assert.Matches("^http://hote/Projets pp/[0-9a-f-]{36}/pptst_photo/thumb/7$", value);
         Assert.Equal(value.Replace("/thumb/", "/full/"), full);
         Assert.Equal(full, Assert.IsType<StringValue>(props["imgPhoto.Image"]).Value);
+        // La colonne seule (Image: =First('Projets pp').Photo) : la miniature
+        Assert.Equal(value, Assert.IsType<StringValue>(props["imgMiniature.Image"]).Value);
         Assert.Equal(8, Num(props, "imgPhoto.OriginalWidth"));
         Assert.Equal(4, Num(props, "imgPhoto.OriginalHeight"));
-        Assert.Equal([true], store.Requests.Distinct());
+        // Une requête par image (miniature, format réel), gardée ensuite
+        Assert.Equal([false, true], store.Requests.Order());
     }
 
     // Store en mémoire dont la colonne Photo est gardée par la source, comme Dataverse : SourceImage dans les lignes, octets

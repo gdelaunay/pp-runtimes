@@ -249,12 +249,22 @@ sealed partial class Runtime : ICanvasHost, ITracer
     {
         var locals = localsType == null ? null : ReadOnlySymbolTable.NewFromRecord(localsType, "locals");
         var options = Options(behavior);
-        var check = new CheckResult(_engine)
-            .SetText(FormulaRewriter.Rewrite(_engine, text, options, owner, _names), options)
-            .SetBindingInfo(Symbols(locals, screen))
-            .SetDefaultErrorCulture(FrFr);
-        if (expected != null) check.SetExpectedReturnValue(expected, allowCoerceTo: true);
-        check.ApplyErrors();
+        CheckResult Check(string formula, FormulaType? type)
+        {
+            var result = new CheckResult(_engine)
+                .SetText(FormulaRewriter.Rewrite(_engine, formula, options, owner, _names), options)
+                .SetBindingInfo(Symbols(locals, screen))
+                .SetDefaultErrorCulture(FrFr);
+            if (type != null) result.SetExpectedReturnValue(type, allowCoerceTo: true);
+            result.ApplyErrors();
+            return result;
+        }
+        var check = Check(text, expected);
+        // Colonne image d'une table (record {Full, Value}) là où une image est attendue : sa miniature, comme Studio
+        // (Image: =ThisItem.Photo ; .Full pour le format réel)
+        if (!check.IsSuccess && expected == Types.Image && Check(text, null) is { IsSuccess: true, ReturnType: RecordType image }
+            && image.FieldNames.Contains("Full") && image.FieldNames.Contains("Value") && image.GetFieldType("Value") == Types.Image)
+            check = Check($"({text}).Value", expected);
         return check.IsSuccess
             ? (check.GetEvaluator(), locals, Reads(check.Parse.Root, screen), null)
             : (null, locals, [], string.Join(" ; ", check.Errors.Where(e => !e.IsWarning).Select(e => e.Message)));
