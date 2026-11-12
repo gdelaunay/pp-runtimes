@@ -18,7 +18,7 @@ Options de requête traduites en SQL. [Retour](database.md)
 | logique | `and`, `or`, `not`, parenthèses |
 | littéraux | `'texte'` (apostrophe doublée), nombre, `true` / `false`, `null`, GUID, date `2026-11-01`, date et heure ISO (sans fuseau : UTC) |
 
-Non analysé : `Microsoft.Dynamics.CRM.ContainValues(…)` (filtre d'une colonne N-N sur Dataverse) : 400. Le client filtre depuis l'autre côté de la relation ([api](api.md#relations-n-n)).
+Non analysés : les opérateurs lambda `any` / `all` (filtre sur une navigation N-N, que Dataverse accepte) : 400. Le client filtre depuis l'autre côté de la relation ([api](api.md#relations-n-n)).
 
 Propriété : nom de la Web API (`_x_value` pour un lookup) ; inconnue : 400. Littéral converti d'après le type de la colonne (date comparée à une date et heure : minuit UTC) ; type incompatible : 400.
 

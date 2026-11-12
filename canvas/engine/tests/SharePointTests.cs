@@ -1,6 +1,7 @@
 // Liste SharePoint de l'app SharePoint lue en direct (Data/TabularStore), dans l'environnement de PP_CANVAS_CONNECTORS_ENV
 // (Live) : connexion SharePoint active, liste test_transformation_Voitures (sandbox : lignes créées puis supprimées par le test)
 using Azure.Identity;
+using Microsoft.PowerFx;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
 using PpCanvas.Execution;
@@ -130,5 +131,39 @@ public class SharePointTests
             await live.EvalAsync(null, cleanup, true, null);
         }
         Assert.Empty(await store.QueryAsync(new TableQuery(new StartsWith("Title", code), [], null)));
+    }
+
+    // Ligne supprimée entre-temps (record gardé en variable) : pas d'upsert sur un connecteur tabulaire, Patch et Remove
+    // rendent l'erreur du service
+    [LiveFact(LiveFactAttribute.Connectors)]
+    public async Task MissingRowWrites()
+    {
+        var code = $"RT-{Guid.NewGuid():N}"[..12];
+        string[] scripts =
+        [
+            $$"""Set(gone, Collect({{List}}, {Title: "{{code}}"}))""",
+            $"Remove({List}, gone)",
+            $$"""Patch({{List}}, gone, {cr96f_marque: "X"})""",
+            $"Remove({List}, gone)",
+            $$"""CountRows(Filter({{List}}, StartsWith(Title, "{{code}}")))""",
+            $$"""RemoveIf({{List}}, StartsWith(Title, "{{code}}"))""",
+        ];
+        var (live, store) = await Live(scripts);
+        try
+        {
+            foreach (var script in scripts[..2])
+                if (await live.EvalAsync(null, script, true, null) is ErrorValue error) Assert.Fail($"{script} : {Runtime.Errors(error)}");
+            // Pas d'upsert : erreur du service (relevé : « Could not find list item. »), aucune ligne recréée
+            var patch = await live.EvalAsync(null, scripts[2], true, null);
+            Assert.True(patch is ErrorValue { Errors: [{ Kind: ErrorKind.Sync }] }, Text(patch));
+            Assert.Contains("Could not find list item", Text(patch));
+            var remove = await live.EvalAsync(null, scripts[3], true, null);
+            Assert.True(remove is ErrorValue { Errors: [{ Kind: ErrorKind.NotFound }] }, Text(remove));
+            Assert.Equal("0", Text(await live.EvalAsync(null, scripts[4], false, null)));
+        }
+        finally
+        {
+            await live.EvalAsync(null, scripts[5], true, null);
+        }
     }
 }

@@ -72,7 +72,7 @@ Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur bo
 | associer | `POST <set>(<clé>)/<navigation>/$ref`, corps `{ "@odata.id": "<autre>(<cléLiée>)" }` ; déjà présente : **412** → `RejectedException` ; ligne ou cible absente : 404 |
 | dissocier | `DELETE <set>(<clé>)/<navigation>(<cléLiée>)/$ref` ; absente : 204, sans effet |
 
-Contrat relevé sur DataWorld (miroir de Dataverse, [database/docs/api.md](../../../database/docs/api.md)). `$expand` d'une navigation N-N et filtre `ContainValues` d'une colonne N-N : non pris en charge par le serveur — d'où un filtre sur une colonne N-N **non délégable** ([delegation](delegation.md)).
+Contrat relevé sur DataWorld (miroir de Dataverse, [database/docs/api.md](../../../database/docs/api.md)). `$expand` d'une navigation N-N et filtre lambda (`any` / `all`) d'une navigation N-N : non pris en charge par le serveur — d'où un filtre sur une colonne N-N **non délégable** ([delegation](delegation.md)).
 
 ## TabularStore
 

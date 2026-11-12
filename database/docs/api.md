@@ -69,7 +69,7 @@ Forme dans le `.msapr` et retenue par la base : [schema](schema.md#relations-n-n
 
 Supprimer une ligne retire ses associations des deux côtés ([écritures](#écritures)).
 
-Non pris en charge : `$expand` d'une navigation N-N (`$expand` : lookups seuls, [odata](odata.md#lecture)) et le filtre `Microsoft.Dynamics.CRM.ContainValues(PropertyName, PropertyValues)` d'une colonne N-N (`$filter` ne l'analyse pas : 400). Le client qui veut filtrer sur un rapport N-N le délègue depuis l'autre côté (`GET <autre>(<idAutre>)/<navigation>`) ou filtre après lecture des associations.
+Non pris en charge : `$expand` d'une navigation N-N (`$expand` : lookups seuls, [odata](odata.md#lecture)) et les opérateurs lambda d'une navigation N-N (`$filter=<navigation>/any(c:c/<colonne> eq …)`, `all` : non analysés, 400). Le client qui veut filtrer sur un rapport N-N le délègue depuis l'autre côté (`GET <autre>(<idAutre>)/<navigation>`) ou filtre après lecture des associations.
 
 ## Métadonnées
 

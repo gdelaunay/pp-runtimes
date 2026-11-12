@@ -273,16 +273,16 @@ public sealed class ManyToManyTests : IAsyncLifetime
         }
     }
 
-    // $expand sur une navigation N-N et filtre ContainValues d'une colonne N-N : non pris en charge (documenté). Les lignes
+    // $expand sur une navigation N-N et filtre lambda (any / all) sur une navigation N-N : non pris en charge (documenté). Les lignes
     // liées se lisent par navigation <set>(<id>)/<nav>, pas par $expand.
     [Fact]
-    public async Task ExpandAndContainValuesUnsupported()
+    public async Task ExpandAndLambdaUnsupported()
     {
         using var expand = await _http.GetAsync($"{Essais}({Essai1})?$expand={Intersect}");
         Assert.Equal(HttpStatusCode.BadRequest, expand.StatusCode);
         Assert.Contains("single-valued navigation", await expand.Content.ReadAsStringAsync());
 
-        using var filter = await _http.GetAsync($"{Contacts}?$filter=Microsoft.Dynamics.CRM.ContainValues(PropertyName='{Intersect}',PropertyValues=[{Essai1}])");
+        using var filter = await _http.GetAsync($"{Essais}?$filter={Intersect}/any(c:c/{ContactId} eq {Anne})");
         Assert.Equal(HttpStatusCode.BadRequest, filter.StatusCode);
     }
 }

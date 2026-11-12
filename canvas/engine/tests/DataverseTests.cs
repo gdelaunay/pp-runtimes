@@ -87,6 +87,38 @@ public class DataverseTests
         AssertTrue(await Live().EvalAsync(null, $$"""IsBlank(LookUp('Projets pp', 'Code (maker)' = "{{code}}"))""", false, null));
     }
 
+    // Ligne supprimée entre-temps puis écrite avec un lookup vidé : recréée par l'upsert (PATCH), dont le lookup est déjà vide ;
+    // le DELETE …/$ref qui suit ne trouve pas de référence (404), sans erreur
+    [LiveFact]
+    public async Task RecreatedRowClearedLookup()
+    {
+        var code = $"RT-{Guid.NewGuid():N}"[..12];
+        string[] steps =
+        [
+            $$"""Collect('Projets pp', {Nom: "Runtime", 'Code (maker)': "{{code}}"})""",
+            $$"""Set(gTache, Collect('Tâches pp', {Titre: "{{code}}", Projet: LookUp('Projets pp', 'Code (maker)' = "{{code}}")}))""",
+            "Remove('Tâches pp', gTache)",
+            $$"""Patch('Tâches pp', gTache, {Titre: "{{code}}-2", Projet: Blank()})""",
+            "Refresh('Tâches pp')",
+            $$"""With({t: LookUp('Tâches pp', Titre = "{{code}}-2")}, !IsBlank(t) && IsBlank(t.Projet))""",
+        ];
+        string[] cleanup = [$$"""RemoveIf('Tâches pp', StartsWith(Titre, "{{code}}"))""", $$"""RemoveIf('Projets pp', 'Code (maker)' = "{{code}}")"""];
+        var runtime = Live([.. steps, .. cleanup]);
+        try
+        {
+            foreach (var step in steps)
+            {
+                var value = await runtime.EvalAsync(null, step, true, null);
+                if (value is ErrorValue error) Assert.Fail($"{step} : {Runtime.Errors(error)}");
+                if (value is BooleanValue) AssertTrue(value);
+            }
+        }
+        finally
+        {
+            foreach (var step in cleanup) await runtime.EvalAsync(null, step, true, null);
+        }
+    }
+
     // Délégation : mêmes lignes filtrées, recherchées, triées et comptées par Dataverse et par la table simulée (Data/MemoryStore),
     // qui doit donner le même résultat (casse, accents, colonnes et choix vides, Not, in, ordre des colonnes vides, agrégats)
     [LiveFact]

@@ -50,7 +50,7 @@ Comparaison d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un
 
 Ce que `Builder` ne traduit pas reste évalué sur le cache ; la liste des formes non déléguées est dans [support](../support.md#délégation). Deux contraintes viennent des sources :
 
-- Colonne N-N : non comparable à une valeur — le serveur ne traduit ni `ContainValues` ni `$expand` d'une navigation N-N ([DataWorld](../../../database/docs/api.md)) ; rien n'est délégué sur ce type de condition.
+- Colonne N-N : non comparable à une valeur — le serveur ne traduit ni filtre lambda (`any` / `all`) ni `$expand` d'une navigation N-N ([DataWorld](../../../database/docs/api.md)) ; rien n'est délégué sur ce type de condition.
 - Comptage et agrégats Dataverse : 50 000 lignes au plus (`MaxAggregateRows`), erreur `Sync` au-delà.
 
 ## Étendre
