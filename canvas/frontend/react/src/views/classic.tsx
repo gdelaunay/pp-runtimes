@@ -213,8 +213,9 @@ export function IconView({ id, read, box }: ViewProps) {
   );
 }
 
-// « ImagePosition » du contrôle Image classique → « object-fit ». « Tile » se rend en fond répété, « Center » sans échelle.
-const IMAGE_FIT: Record<string, CSSProperties['objectFit']> = { Fit: 'contain', Stretch: 'fill', Center: 'none', Zoom: 'scale-down' };
+// « ImagePosition » du contrôle Image classique → « object-fit » (relevé : Fit contain, Fill cover, Stretch fill, Center sans
+// échelle). « Tile » se rend en fond répété.
+const IMAGE_FIT: Record<string, CSSProperties['objectFit']> = { Fit: 'contain', Fill: 'cover', Stretch: 'fill', Center: 'none', Zoom: 'scale-down' };
 
 export function ImageView({ id, read, box }: ViewProps) {
   const source = textOf(read('Image'));
@@ -226,6 +227,8 @@ export function ImageView({ id, read, box }: ViewProps) {
   // « Transparency » : 0 opaque, 100 invisible ; le player n'atténue que l'image, pas le fond du contrôle. À 0, rien n'est posé.
   const transparency = num(read('Transparency')) ?? 0;
   const opacity = transparency ? 1 - transparency / 100 : undefined;
+  // « ApplyEXIFOrientation » faux : l'image se rend sans le quart de tour EXIF (le navigateur l'applique par défaut)
+  const imageOrientation = bool(read('ApplyEXIFOrientation')) === false ? 'none' : undefined;
   const style: CSSProperties = { ...box, ...boxStyle(read), ...paddingStyle(read), ...focusRing(read), overflow: 'hidden' };
   const tooltip = textOf(read('Tooltip')) || undefined;
   return (
@@ -235,7 +238,7 @@ export function ImageView({ id, read, box }: ViewProps) {
           // Fond répété : la répétition n'a pas d'équivalent en « object-fit »
           <div style={{ width: '100%', height: '100%', backgroundImage: `url("${source}")`, backgroundRepeat: 'repeat', opacity, transform }} />
         ) : (
-          <img src={source} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', objectFit: IMAGE_FIT[position] ?? 'contain', opacity, transform }} />
+          <img src={source} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', objectFit: IMAGE_FIT[position] ?? 'contain', imageOrientation, opacity, transform }} />
         ))}
     </div>
   );

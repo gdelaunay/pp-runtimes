@@ -1,6 +1,6 @@
 // Mesures du contrôle Image (Execution/Runtime.Images, ImageInfo) : dimensions d'origine lues dans l'en-tête du fichier,
-// EXIFOrientation, taille affichée et offsets d'après ImagePosition et la boîte de contenu. Fixture : banniere, PNG 8×4,
-// boîte 100×60 (non proportionnelle). Sémantique ImagePosition documentée ; offsets et interaction EXIF à relever (ROADMAP).
+// EXIFOrientation, taille affichée et offsets d'après ImagePosition et la boîte Width × Height. Fixture : banniere, PNG 8×4,
+// boîte 100×60 (non proportionnelle) ; les valeurs relevées au player (PNG 300×100 dans 200×200) dans Studio*.
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 using PpCanvas.Testing;
@@ -31,9 +31,6 @@ public class ImageTests
         Assert.Equal(8, Num(props, "imgFit.OriginalWidth"));
         Assert.Equal(4, Num(props, "imgFit.OriginalHeight"));
         Assert.Equal(1, Num(props, "imgFit.EXIFOrientation"));
-        // Défaut faux : OriginalWidth/Height non activées → blank
-        Assert.IsType<BlankValue>(props["imgFill.OriginalWidth"]);
-        Assert.IsType<BlankValue>(props["imgFill.OriginalHeight"]);
     }
 
     [Fact]
@@ -109,19 +106,80 @@ public class ImageTests
         Assert.Null(ImageInfo.Decode([1, 2, 3]));
     }
 
-    // EXIF orientation 6 (quart de tour) : ApplyEXIFOrientation (défaut true) échange largeur et hauteur d'origine
-    [Fact]
-    public async Task ExifQuarterTurn()
+    // ─── Relevés du player : image 300×100 dans un contrôle 200×200 (RELEVES-STUDIO, 4.1) ───
+
+    // En-têtes synthétiques : le décodeur ne lit que l'en-tête (PNG : IHDR ; JPEG : SOF, sans APP1)
+    static string Png(int w, int h)
+    {
+        byte[] b = [0x89, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R',
+            (byte)(w >> 24), (byte)(w >> 16), (byte)(w >> 8), (byte)w, (byte)(h >> 24), (byte)(h >> 16), (byte)(h >> 8), (byte)h];
+        return "data:image/png;base64," + Convert.ToBase64String(b);
+    }
+
+    static string JpegWithoutExif(int w, int h)
+    {
+        byte[] b = [0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, (byte)(h >> 8), (byte)h, (byte)(w >> 8), (byte)w, 3,
+            1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0xFF, 0xD9];
+        return "data:image/jpeg;base64," + Convert.ToBase64String(b);
+    }
+
+    // imgFit sur l'image donnée, boîte 200×200 ; renvoie les mesures (DW, DH, OX, OY, OW, OH, EXIF)
+    static async Task<double[]> Measure(string image, string settings = "")
     {
         var runtime = new Runtime(Fixtures.Load("Runtime"));
         var props = new Dictionary<string, FormulaValue>();
         runtime.OnUpdate = batch => { foreach (var (k, v) in batch.Props) props[k] = v; };
         await runtime.StartAsync();
-        await runtime.EvalAsync(null, $"SetProperty(imgFit.Image, \"data:image/jpeg;base64,{JpegOr6}\")", true, null);
-        Assert.Equal(6, Num(props, "imgFit.EXIFOrientation"));
-        Assert.Equal(4, Num(props, "imgFit.OriginalWidth"));
-        Assert.Equal(10, Num(props, "imgFit.OriginalHeight"));
+        await runtime.EvalAsync(null, $"SetProperty(imgFit.Image, \"{image}\"); SetProperty(imgFit.Width, 200); SetProperty(imgFit.Height, 200)" + settings, true, null);
+        return [.. new[] { "DisplayedWidth", "DisplayedHeight", "OffsetX", "OffsetY", "OriginalWidth", "OriginalHeight", "EXIFOrientation" }
+            .Select(p => Num(props, "imgFit." + p))];
     }
+
+    const double Third = 200d / 3; // 66,66666667 au player : pas d'arrondi
+
+    [Theory]
+    [InlineData("Fit", 200, Third, 0, Third)]
+    [InlineData("Fill", 600, 200, -200, 0)]
+    [InlineData("Stretch", 200, 200, 0, 0)]
+    [InlineData("Center", 300, 100, -50, 50)]
+    [InlineData("Tile", 300, 100, 0, 0)]
+    public async Task StudioPositions(string position, double dw, double dh, double ox, double oy)
+    {
+        var m = await Measure(Png(300, 100), $"; SetProperty(imgFit.ImagePosition, ImagePosition.{position})");
+        Same([dw, dh, ox, oy, 300, 100, 1], m);
+    }
+
+    // Padding et bordure n'entrent pas dans les mesures : la boîte est Width × Height
+    [Fact]
+    public async Task StudioPaddingAndBorderIgnored()
+    {
+        const string pad = "; SetProperty(imgFit.PaddingLeft, 10); SetProperty(imgFit.PaddingRight, 30); SetProperty(imgFit.PaddingTop, 5);" +
+            " SetProperty(imgFit.PaddingBottom, 15); SetProperty(imgFit.BorderThickness, 4)";
+        Same([200, Third, 0, Third, 300, 100, 1], await Measure(Png(300, 100), pad));
+        Same([600, 200, -200, 0, 300, 100, 1], await Measure(Png(300, 100), pad + "; SetProperty(imgFit.ImagePosition, ImagePosition.Fill)"));
+    }
+
+    // CalculateOriginalDimensions faux : toutes les mesures à 0 (pas blank), EXIFOrientation inchangée
+    [Fact]
+    public async Task StudioNoCalculation() =>
+        Same([0, 0, 0, 0, 0, 0, 1], await Measure(Png(300, 100), "; SetProperty(imgFit.CalculateOriginalDimensions, false)"));
+
+    // JPEG sans segment EXIF : EXIFOrientation 0 (1 pour un PNG)
+    [Fact]
+    public async Task StudioJpegWithoutExif() =>
+        Same([200, Third, 0, Third, 300, 100, 0], await Measure(JpegWithoutExif(300, 100)));
+
+    // EXIF 6 (JpegOr6 : 10×4 brut, 4×10 orienté) : Original* toujours orientées ; Displayed*/Offset* sur l'orientation
+    // inverse du rendu (brute si appliquée, orientée sinon) ; ApplyEXIFOrientation faux → EXIFOrientation 1
+    [Fact]
+    public async Task StudioExifQuarterTurn()
+    {
+        const string jpeg = "data:image/jpeg;base64," + JpegOr6;
+        Same([200, 80, 0, 60, 4, 10, 6], await Measure(jpeg));
+        Same([80, 200, 60, 0, 4, 10, 1], await Measure(jpeg, "; SetProperty(imgFit.ApplyEXIFOrientation, false)"));
+    }
+
+    static void Same(double[] expected, double[] actual) => Assert.Equal(expected, actual, (x, y) => Math.Abs(x - y) < 1e-9);
 
     // Colonne image d'une table : record {Full, Value} résolu depuis les données de test (Photo, PNG 2×1 en data URI)
     [Fact]

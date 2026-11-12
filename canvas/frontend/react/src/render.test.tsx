@@ -461,13 +461,19 @@ describe('contrôle image', () => {
   });
 
   it('ImagePosition : chaque mode a son échelle, « Tile » son fond répété', () => {
-    for (const [position, fit] of [['Stretch', 'fill'], ['Center', 'none'], ['Zoom', 'scale-down']] as const) {
+    for (const [position, fit] of [['Fill', 'cover'], ['Stretch', 'fill'], ['Center', 'none'], ['Zoom', 'scale-down']] as const) {
       store.apply({ ack: 0, busy: false, props: { 'imgDemo.ImagePosition': position } });
       expect(img()).toContain(`object-fit:${fit}`);
     }
     store.apply({ ack: 0, busy: false, props: { 'imgDemo.ImagePosition': 'Tile' } });
     expect(img()).toBe(''); // pas de <img> : le motif occupe la boîte
     expect(html()).toContain('background-repeat:repeat');
+  });
+
+  it('ApplyEXIFOrientation faux : rendu sans le quart de tour EXIF', () => {
+    expect(img()).not.toContain('image-orientation');
+    store.apply({ ack: 0, busy: false, props: { 'imgDemo.ApplyEXIFOrientation': false } });
+    expect(img()).toContain('image-orientation:none');
   });
 
   it('rotation, retournement et transparence se lisent sur l image, pas sur sa boîte', () => {

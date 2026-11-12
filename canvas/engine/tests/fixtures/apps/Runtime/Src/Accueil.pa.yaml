@@ -225,6 +225,7 @@ Screens:
           Properties:
             Image: =banniere
             ImagePosition: =ImagePosition.Fill
+            CalculateOriginalDimensions: =true
             X: =140
             Y: =1220
             Width: =100
@@ -234,6 +235,7 @@ Screens:
           Properties:
             Image: =banniere
             ImagePosition: =ImagePosition.Stretch
+            CalculateOriginalDimensions: =true
             X: =260
             Y: =1220
             Width: =100
@@ -243,6 +245,7 @@ Screens:
           Properties:
             Image: =banniere
             ImagePosition: =ImagePosition.Center
+            CalculateOriginalDimensions: =true
             X: =380
             Y: =1220
             Width: =100

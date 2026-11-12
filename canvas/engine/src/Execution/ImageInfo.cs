@@ -1,9 +1,10 @@
 // Dimensions intrinsèques et orientation EXIF d'une image, lues dans son en-tête (sans décodage complet ni dépendance) :
 // PNG, JPEG, GIF, BMP, WebP. Sert aux mesures du contrôle Image (OriginalWidth/Height, EXIFOrientation, Displayed*, Offset*).
-// L'orientation EXIF n'est lue que dans le JPEG (APP1 « Exif ») ; les autres formats la valent 1 (neutre).
+// L'orientation EXIF n'est lue que dans le JPEG (APP1 « Exif ») ; un JPEG sans APP1 la vaut 0, les autres formats 1 (relevé
+// au player pour PNG et JPEG ; GIF, BMP et WebP supposés comme le PNG).
 namespace PpCanvas.Execution;
 
-// Dimensions d'origine (avant orientation EXIF) et orientation EXIF (1 à 8, 1 = neutre). null si le format n'est pas reconnu.
+// Dimensions d'origine (avant orientation EXIF) et orientation EXIF (1 à 8, 1 = neutre, 0 = JPEG sans EXIF). null si le format n'est pas reconnu.
 readonly record struct ImageInfo(int Width, int Height, int Exif)
 {
     // Orientation EXIF 5 à 8 : l'image est tournée de 90° (ou 270°), largeur et hauteur d'origine échangées
@@ -53,7 +54,7 @@ readonly record struct ImageInfo(int Width, int Height, int Exif)
     // JPEG : marqueurs jusqu'au SOF (dimensions) ; APP1 « Exif » pour l'orientation
     static ImageInfo? Jpeg(byte[] b)
     {
-        int width = 0, height = 0, exif = 1;
+        int width = 0, height = 0, exif = 0;
         var i = 2;
         while (i + 4 < b.Length)
         {
@@ -73,7 +74,7 @@ readonly record struct ImageInfo(int Width, int Height, int Exif)
             }
             if (marker == 0xE1 && len >= 8 && b[seg] == 'E' && b[seg + 1] == 'x' && b[seg + 2] == 'i' && b[seg + 3] == 'f' && b[seg + 4] == 0)
                 exif = ExifOrientation(b, seg + 6, len - 6);
-            if (width > 0 && height > 0 && exif != 1) break;
+            if (width > 0 && height > 0 && exif != 0) break;
             i += 2 + len;
         }
         return width > 0 && height > 0 ? new ImageInfo(width, height, exif) : null;

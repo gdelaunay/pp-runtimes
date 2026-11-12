@@ -1,8 +1,6 @@
-// Mesures du contrôle Image : OriginalWidth/Height (activées par CalculateOriginalDimensions), EXIFOrientation, et
-// DisplayedWidth/Height, OffsetX/OffsetY d'après ImagePosition et la boîte de contenu (Width/Height moins Padding et bordure).
-// Les dimensions viennent de l'en-tête du fichier (ImageInfo) : média de l'app (octets connus), data URI ; une URL externe
-// n'est pas téléchargée (mesures blank). Sémantique ImagePosition documentée (Fill/ Fit/ Stretch/ Tile/ Center) ; le détail
-// des offsets et l'interaction EXIF restent à relever au player (ROADMAP).
+// Mesures du contrôle Image : OriginalWidth/Height, EXIFOrientation, DisplayedWidth/Height et OffsetX/OffsetY d'après
+// ImagePosition et la boîte Width × Height. Les dimensions viennent de l'en-tête du fichier (ImageInfo) : média de l'app
+// (octets connus), data URI ; une URL externe n'est pas téléchargée (mesures blank).
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
 using PpCanvas.Typing;
@@ -16,31 +14,28 @@ sealed partial class Runtime
         "OriginalWidth", "OriginalHeight", "DisplayedWidth", "DisplayedHeight", "OffsetX", "OffsetY", "EXIFOrientation",
     };
 
-    // null si ce n'est pas une mesure du contrôle Image
+    // null si ce n'est pas une mesure du contrôle Image. Relevé au player (image 300×100, contrôle 200×200) :
+    // - CalculateOriginalDimensions faux (le défaut) : toutes les mesures valent 0, sauf EXIFOrientation ;
+    // - OriginalWidth/Height sont toujours orientées (quart de tour EXIF appliqué), quelle que soit ApplyEXIFOrientation ;
+    // - ApplyEXIFOrientation faux ramène EXIFOrientation à 1 ;
+    // - Displayed*/Offset* se calculent sur l'orientation inverse de celle rendue : dimensions brutes du fichier si
+    //   l'orientation est appliquée, orientées sinon. Bizarrerie du player, reproduite telle quelle.
     async Task<FormulaValue?> ImagePropertyAsync(Element e, string property, FormulaType type)
     {
         if (e.Control != "Image" || !ImageMeasures.Contains(property)) return null;
-        var info = ImageInfo.Decode(ImageBytes(await PropertyAsync(e, "Image", Types.Image)));
+        if (ImageInfo.Decode(ImageBytes(await PropertyAsync(e, "Image", Types.Image))) is not { } img) return FormulaValue.NewBlank(type);
 
-        if (property == "EXIFOrientation")
-            return info is { } exif ? FormulaValue.New((double)exif.Exif) : FormulaValue.NewBlank(type);
-        if (info is not { } img) return FormulaValue.NewBlank(type);
-
-        // Orientation EXIF appliquée (ApplyEXIFOrientation, défaut true) : un quart de tour échange largeur et hauteur
         var applyExif = await ImageBoolAsync(e, "ApplyEXIFOrientation", true);
-        var (ow, oh) = applyExif && img.QuarterTurn ? (img.Height, img.Width) : (img.Width, img.Height);
+        if (property == "EXIFOrientation") return FormulaValue.New(applyExif ? (double)img.Exif : 1);
+        if (!await ImageBoolAsync(e, "CalculateOriginalDimensions", false)) return FormulaValue.New(0d);
 
-        if (property is "OriginalWidth" or "OriginalHeight")
-        {
-            if (!await ImageBoolAsync(e, "CalculateOriginalDimensions", false)) return FormulaValue.NewBlank(type);
-            return FormulaValue.New((double)(property == "OriginalWidth" ? ow : oh));
-        }
+        var (ow, oh) = img.QuarterTurn ? (img.Height, img.Width) : (img.Width, img.Height);
+        if (property is "OriginalWidth" or "OriginalHeight") return FormulaValue.New((double)(property == "OriginalWidth" ? ow : oh));
 
+        var (lw, lh) = applyExif ? (img.Width, img.Height) : (ow, oh);
+        // Boîte : Width × Height brut, Padding et bordure n'entrent pas dans les mesures (le rendu, lui, insère l'image dans le padding)
         var position = await ImageTextAsync(e, "ImagePosition", "Fit");
-        var border = await ImageNumAsync(e, "BorderThickness");
-        var w = await ImageNumAsync(e, "Width") - await ImageNumAsync(e, "PaddingLeft") - await ImageNumAsync(e, "PaddingRight") - 2 * border;
-        var h = await ImageNumAsync(e, "Height") - await ImageNumAsync(e, "PaddingTop") - await ImageNumAsync(e, "PaddingBottom") - 2 * border;
-        var (dw, dh, ox, oy) = ImageLayout(position, ow, oh, w, h);
+        var (dw, dh, ox, oy) = ImageLayout(position, lw, lh, await ImageNumAsync(e, "Width"), await ImageNumAsync(e, "Height"));
         return FormulaValue.New(property switch
         {
             "DisplayedWidth" => dw,
@@ -50,9 +45,9 @@ sealed partial class Runtime
         });
     }
 
-    // Boîte de contenu (w, h), dimensions d'origine (ow, oh) → taille affichée et offset du coin haut-gauche de l'image.
-    // Fit : proportionnel, entier dans la boîte (contain) ; Fill : proportionnel, remplit et recadre (cover) ; Stretch :
-    // disproportionné ; Center et Tile : sans échelle, centrée / répétée depuis le coin.
+    // Boîte (w, h), dimensions de l'image (ow, oh) → taille affichée et offset du coin haut-gauche, sans arrondi, négatif
+    // quand l'image déborde. Fit : proportionnel, entier dans la boîte (contain) ; Fill : proportionnel, remplit et recadre
+    // (cover) ; Stretch : disproportionné ; Center : sans échelle, centrée ; Tile : sans échelle, depuis le coin.
     static (double Width, double Height, double X, double Y) ImageLayout(string position, double ow, double oh, double w, double h)
     {
         if (ow <= 0 || oh <= 0 || w <= 0 || h <= 0) return (0, 0, 0, 0);
