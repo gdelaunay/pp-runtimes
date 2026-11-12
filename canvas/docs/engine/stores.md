@@ -60,7 +60,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 | requête | `$filter`, `$orderby`, `$top` |
 | agrégat | `$apply=filter(…)/aggregate(… , $count as n)` ; moyenne = somme / nombre (tronquée si entière) ; colonne vide écartée par un filtre |
 | ajout | `POST`, `Prefer: return=representation` |
-| modification | `PATCH <entité>(<clé>)` sans `If-Match`, `Prefer: return=representation` (upsert : une ligne absente est créée avec sa clé — forme relevée sur le réseau du player, qui ajoute `odata.include-annotations=*`, sans usage ici) ; lookup : `@odata.bind` ; lookup vidé : `DELETE …/$ref`, 404 toléré (non relevé) |
+| modification | `PATCH <entité>(<clé>)` sans `If-Match`, `Prefer: return=representation` (upsert : une ligne absente est créée avec sa clé — forme relevée sur le réseau du player, qui ajoute `odata.include-annotations=*`, sans usage ici) ; seules les colonnes qui diffèrent de la ligne connue ; lookup : `@odata.bind` ; lookup vidé : `"_<lookup>_value": null` dans le même `PATCH`, avec l'en-tête `AutoDisassociate: true` (relevé au player) |
 | suppression | `DELETE` (404 : `false`, sans erreur) |
 | image | `GET <set>(<clé>)/<colonne>/$value` (miniature), `?size=full` (format réel ; 204 si la colonne ne le garde pas : pas d'image) |
 

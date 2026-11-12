@@ -90,10 +90,6 @@ Pour chacun : défauts, look (états normal, hover, pressed, focus, disabled), s
 
 ## À combler
 
-### Patch d'une ligne recréée, lookup vidé
-
-Requêtes du player (Monitor / réseau) pour `Patch(T, ligneSupprimée, {Lookup: Blank()})` : un seul `PATCH` avec `…@odata.bind: null`, ou `PATCH` puis `DELETE …/$ref` comme le runtime ?
-
 ### Tailles d'écran : sous `MinScreenWidth`
 
 Fenêtre du player plus étroite que `App.MinScreenWidth` (émulation d'appareil de DevTools, 300 px) : `Screen.Width`, `App.Width`, défilement horizontal ou mise à l'échelle.

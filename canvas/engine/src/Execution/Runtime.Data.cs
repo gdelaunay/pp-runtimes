@@ -577,7 +577,11 @@ sealed partial class Runtime
                 return await base.AppendAsync(row, cancel);
             }
             if (store == null) return await base.PatchCoreAsync(baseRecord, changes, cancel);
-            if (await Write(() => store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), runtime.Raw(source!, changes)), baseRecord) is { } error)
+            // Seules les colonnes qui diffèrent de la ligne connue sont écrites, comme le player (relevé)
+            var current = runtime.Raw(source!, _sourceMutableIndex[index].Value);
+            var changed = runtime.Raw(source!, changes).Where(c => !current.TryGetValue(c.Key, out var v) || !Equals(v, c.Value))
+                .ToDictionary(StringComparer.Ordinal);
+            if (await Write(() => store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), changed), baseRecord) is { } error)
                 return DValue<RecordValue>.Of(error);
             return await base.PatchCoreAsync(baseRecord, changes, cancel);
         }

@@ -88,8 +88,7 @@ public class DataverseTests
         AssertTrue(await Live().EvalAsync(null, $$"""IsBlank(LookUp('Projets pp', 'Code (maker)' = "{{code}}"))""", false, null));
     }
 
-    // Ligne supprimée entre-temps puis écrite avec un lookup vidé : recréée par l'upsert (PATCH), dont le lookup est déjà vide ;
-    // le DELETE …/$ref qui suit ne trouve pas de référence (404), sans erreur
+    // Ligne supprimée entre-temps puis écrite avec un lookup vidé : recréée par l'upsert (PATCH), lookup vide, sans erreur
     [LiveFact]
     public async Task RecreatedRowClearedLookup()
     {

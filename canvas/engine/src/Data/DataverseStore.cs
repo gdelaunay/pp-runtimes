@@ -1,7 +1,7 @@
 // Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), au plus ITableStore.MaxRows lignes sans délégation ;
 // requête déléguée en $filter, $orderby et $top, comptage et agrégats par $apply (ITableStore.MaxAggregateRows lignes au plus).
 // Écritures : POST (ligne enregistrée renvoyée), PATCH sans If-Match (upsert : la ligne est créée avec sa clé si elle est
-// absente, comme Studio), DELETE ; lookup par @odata.bind, vidé par DELETE de sa référence ($ref). Réponse en erreur :
+// absente, comme Studio), DELETE ; lookup par @odata.bind, vidé par _x_value: null (AutoDisassociate). Réponse en erreur :
 // RejectedException, avec le message du serveur.
 // Valeurs au format de ITableStore : choix en libellé (valeurs du .msapr), lookup en Guid (_x_value).
 using System.Globalization;
@@ -97,17 +97,14 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         return Row(json!.RootElement);
     }
 
+    // Un seul PATCH, sans If-Match : une ligne absente est créée avec sa clé (upsert, comme Studio). Lookup vidé :
+    // "_<lookup>_value": null avec l'en-tête AutoDisassociate, comme le player (relevé)
     public async Task UpdateAsync(object key, IReadOnlyDictionary<string, object?> changes)
     {
-        // Lookups vidés : référence supprimée, une requête chacun
-        var cleared = changes.Where(c => c.Value == null && Column(c.Key).Type == "Lookup").Select(c => Column(c.Key)).ToList();
-        var set = changes.Where(c => !cleared.Any(l => l.Name == c.Key)).ToList();
-        // Sans If-Match : une ligne absente est créée avec sa clé (upsert, comme Studio)
-        if (set.Count > 0)
-            (await SendAsync(new HttpRequestMessage(HttpMethod.Patch, $"{source.EntitySet}({key})") { Content = Body(set) })).Json?.Dispose();
-        // Référence absente (ligne créée par l'upsert, lookup déjà vide) : le 404 n'est pas une erreur
-        foreach (var lookup in cleared)
-            (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})/{Navigation(lookup)}/$ref"), absent: true)).Json?.Dispose();
+        if (changes.Count == 0) return;
+        var request = new HttpRequestMessage(HttpMethod.Patch, $"{source.EntitySet}({key})") { Content = Body(changes) };
+        if (changes.Any(c => c.Value == null && Column(c.Key).Type == "Lookup")) request.Headers.Add("AutoDisassociate", "true");
+        (await SendAsync(request)).Json?.Dispose();
     }
 
     // Image d'une ligne : GET <set>(<id>)/<colonne>/$value, miniature par défaut, format réel avec ?size=full. Colonne qui ne
@@ -238,7 +235,8 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         foreach (var (name, value) in values)
         {
             var column = Column(name);
-            if (column.Type == "Lookup") body[$"{Navigation(column)}@odata.bind"] = $"/{Target(column)}({value})";
+            if (column.Type == "Lookup" && value == null) body[Attribute(name)] = null;
+            else if (column.Type == "Lookup") body[$"{Navigation(column)}@odata.bind"] = $"/{Target(column)}({value})";
             else body[name] = Json(column, value);
         }
         return JsonContent.Create(body);
