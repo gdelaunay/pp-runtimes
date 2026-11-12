@@ -4,6 +4,7 @@
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
+using PpCanvas.Execution;
 using PpCanvas.Loading;
 using PpCanvas.Model;
 using PpCanvas.Testing;
@@ -86,5 +87,29 @@ public class ManyToManyTests
         var fromContact = new ManyToMany(Intersect, ThisIsEntity1: false, "pptst_ppessai_contact");
         registry.RemoveRow(fromContact, Anne);
         Assert.Empty(registry.Linked(fromEssai, Essai));
+    }
+
+    // Colonne N-N dans la portée de ligne d'une fonction de table : refusée à la compilation, comme Studio (relevé)
+    [Theory]
+    [InlineData("CountRows(Filter('Essais pp', CountRows(Contacts) > 0))")]
+    [InlineData("CountRows(Filter('Essais pp', !IsEmpty(Contacts)))")]
+    [InlineData("CountRows(Filter('Essais pp' As e, CountRows(e.Contacts) > 0))")]
+    [InlineData("CountIf('Essais pp', CountRows(ThisRecord.Contacts) > 0)")]
+    [InlineData("CountRows(Filter(Contacts, CountRows('Essais pp') > 0))")]
+    public async Task RefusedInRowScope(string formula)
+    {
+        var runtime = new Runtime(App());
+        await runtime.StartAsync();
+        var error = Assert.IsType<ErrorValue>(await runtime.EvalAsync(null, formula, false, null));
+        Assert.EndsWith("La colonne spécifiée n'est pas accessible dans ce contexte.", Runtime.Errors(error));
+    }
+
+    // Sur un enregistrement, elle reste lisible
+    [Fact]
+    public async Task ReadableOnARecord()
+    {
+        var runtime = new Runtime(App());
+        await runtime.StartAsync();
+        Assert.IsNotType<ErrorValue>(await runtime.EvalAsync(null, "CountRows(First('Essais pp').Contacts)", false, null));
     }
 }

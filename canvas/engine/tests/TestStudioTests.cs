@@ -118,8 +118,7 @@ public class TestStudioTests
         { "N2N", "Relate ajoute une association", "Passed" },
         { "N2N", "Unrelate retire une association", "Passed" },
         { "N2N", "Ligne introuvable : erreur NotFound, rien de changé", "Passed" },
-        { "N2N", "Association déjà présente refusée, dissociation sans objet sans effet (alignée sur Dataverse)", "Passed" },
-        { "N2N", "Filtre sur une colonne N-N : non délégable, évalué sur les lignes en cache", "Passed" },
+        { "N2N", "Association déjà présente ou absente, sans erreur (comme au player)", "Passed" },
     };
 
     // Cache des valeurs vérifié après chaque action : une dépendance oubliée y laisse une valeur périmée (Inconsistencies)

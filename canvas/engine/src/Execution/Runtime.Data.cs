@@ -8,8 +8,11 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
+using Microsoft.PowerFx.Core.Binding;
+using Microsoft.PowerFx.Core.Binding.BindInfo;
 using Microsoft.PowerFx.Core.Entities;
 using Microsoft.PowerFx.Core.IR;
+using Microsoft.PowerFx.Syntax;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Data;
 using PpCanvas.Model;
@@ -662,11 +665,43 @@ sealed partial class Runtime
         return (FormulaValue?)replaced ?? FormulaValue.New(true);
     }
 
+    // Colonne N-N lue dans la portée de ligne d'une fonction de table (Filter, CountIf, AddColumns, ForAll, avec ou sans As) :
+    // refusée à la compilation comme dans Studio, sur la source comme sur une collection copiée (relevé). Sur un enregistrement
+    // (First(…).Contacts, ThisItem.Contacts), elle reste lisible.
+    const string ManyInRowScope = "La colonne spécifiée n'est pas accessible dans ce contexte.";
+
+    bool ReadsManyInRowScope(CheckResult check)
+    {
+        var names = _app.Data.Sources.SelectMany(s => s.Columns ?? []).Where(c => c.Type == "ManyToMany")
+            .SelectMany(c => new[] { c.Name, c.Display }).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        if (names.Count == 0 || check.Binding is not { } binding) return false;
+        var scan = new ManyScan(binding, names);
+        check.Parse.Root.Accept(scan);
+        return scan.Found;
+    }
+
+    // Champ de ligne implicite (Contacts) ou par l'enregistrement de la portée (ThisRecord.Contacts, e.Contacts), de type table
+    sealed class ManyScan(TexlBinding binding, HashSet<string> names) : IdentityTexlVisitor
+    {
+        public bool Found;
+
+        public override void Visit(FirstNameNode node) =>
+            Found |= binding.GetInfo(node) is { Kind: BindKind.LambdaField } && Many(node, node.Ident.Name.Value);
+
+        public override bool PreVisit(DottedNameNode node)
+        {
+            Found |= node.Left is FirstNameNode left && binding.GetInfo(left) is { Kind: BindKind.LambdaFullRecord }
+                && Many(node, node.Right.Name.Value);
+            return true;
+        }
+
+        bool Many(TexlNode node, string name) => names.Contains(name) && binding.GetType(node).IsTable;
+    }
+
     // Relate(relation N-N, ligne) / Unrelate : la table d'intersection associe (ou dissocie) la ligne de la relation et la ligne visée.
     // Ligne visée retrouvée dans le cache de la table liée comme pour Patch (introuvable : NotFound, rien de changé). L'association
-    // elle-même passe par la source (store) : déjà présente, refusée comme Dataverse (Relate, erreur Sync) ; non présente,
-    // Unrelate sans effet. Les règles d'erreur sur la ligne introuvable sont celles du 1-N ; les cas où Power Apps diffère
-    // (Relate déjà associé, Unrelate non associé) ne sont pas relevés au player : voir docs/support.md.
+    // elle-même passe par la source (store) : déjà présente (Relate) ou absente (Unrelate), sans effet ni erreur, comme au player
+    // (relevé). Les règles d'erreur sur la ligne introuvable sont celles du 1-N.
     async Task<FormulaValue> RelateManyAsync(string name, RelatedManyTable relation, RecordValue record, bool relate, FormulaType returnType)
     {
         if (StoreOf(relation.Source) is not { } store || relation.Source.Columns!.FirstOrDefault(c => c.Name == relation.Navigation)?.NtoN is null)

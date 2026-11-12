@@ -155,14 +155,19 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
             .Select(r => (object)r.GetProperty(pk).GetGuid())];
     }
 
-    // Association : POST <set>(<id>)/<navigation>/$ref, { "@odata.id": "<autre>(<id>)" } (déjà présente : 412 → RejectedException)
+    // Association : POST <set>(<id>)/<navigation>/$ref, { "@odata.id": "<autre>(<id>)" }. Déjà présente : la Web API répond 412,
+    // le player n'en fait pas une erreur (relevé) : sans effet
     public async Task RelateAsync(string navigation, object key, object relatedKey)
     {
         var other = Other(navigation);
-        await SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{source.EntitySet}({key})/{navigation}/$ref")
+        using var response = await http.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{source.EntitySet}({key})/{navigation}/$ref")
         {
             Content = JsonContent.Create(new Dictionary<string, string> { ["@odata.id"] = $"{other.EntitySet}({relatedKey})" }),
         });
+        if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.PreconditionFailed) return;
+        var text = await response.Content.ReadAsStringAsync();
+        using var json = text.Length > 0 ? JsonDocument.Parse(text) : null;
+        throw new RejectedException(Message(json, response));
     }
 
     // Dissociation : DELETE <set>(<id>)/<navigation>(<idAutre>)/$ref (absente : 204, sans effet)

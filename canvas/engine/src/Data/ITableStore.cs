@@ -49,9 +49,9 @@ interface ITableStore
     // Le runtime n'en retient que celles présentes dans le cache de la table liée, comme pour une relation 1-N.
     IReadOnlyCollection<object> RelatedKeys(string navigation, object key);
 
-    // Associer deux lignes. Déjà associée : RejectedException (comme Dataverse : 412 « Cannot insert duplicate key. »).
+    // Associer deux lignes. Déjà associée : sans effet (comme au player).
     Task RelateAsync(string navigation, object key, object relatedKey);
 
-    // Dissocier deux lignes. Non associée : sans effet (comme Dataverse).
+    // Dissocier deux lignes. Non associée : sans effet.
     Task UnrelateAsync(string navigation, object key, object relatedKey);
 }

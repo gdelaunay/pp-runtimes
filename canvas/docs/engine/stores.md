@@ -46,7 +46,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 - clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; modification d'une ligne absente : créée avec sa clé (upsert, comme Dataverse), propriétaire compris, refusée pour un connecteur tabulaire (`RejectedException`, comme le service) ; suppression d'une ligne absente : `false` ;
 - propriétaire (`ownerid`, table Dataverse qui l'a) : l'utilisateur courant, pour les lignes qui n'en ont pas et à l'ajout.
 
-**Relations N-N** : `MemoryStore` ne stocke pas les associations (elles portent sur deux tables) ; il les lit et écrit dans un `Associations` partagé entre les `MemoryStore` d'une app (créé au `Reset` de `Runtime`, peuplé des `SeedAssociation` des données de test). La paire est rangée sous sa forme canonique (clé Entity1, clé Entity2) par table d'intersection, lue des deux côtés. Sémantique alignée sur Dataverse : `RelateAsync` d'une association déjà présente lève `RejectedException` (`Cannot insert duplicate key.`), `UnrelateAsync` d'une association absente ne fait rien.
+**Relations N-N** : `MemoryStore` ne stocke pas les associations (elles portent sur deux tables) ; il les lit et écrit dans un `Associations` partagé entre les `MemoryStore` d'une app (créé au `Reset` de `Runtime`, peuplé des `SeedAssociation` des données de test). La paire est rangée sous sa forme canonique (clé Entity1, clé Entity2) par table d'intersection, lue des deux côtés. Sémantique du player : `RelateAsync` d'une association déjà présente et `UnrelateAsync` d'une association absente ne font rien.
 
 ## Dataverse
 
@@ -71,10 +71,10 @@ Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur bo
 | Opération | Web API |
 |---|---|
 | lignes liées | `GET <set>(<clé>)/<navigation>?$select=<clé visée>` (paresse, borné à `MaxRows`) |
-| associer | `POST <set>(<clé>)/<navigation>/$ref`, corps `{ "@odata.id": "<autre>(<cléLiée>)" }` ; déjà présente : **412** → `RejectedException` ; ligne ou cible absente : 404 |
+| associer | `POST <set>(<clé>)/<navigation>/$ref`, corps `{ "@odata.id": "<autre>(<cléLiée>)" }` ; déjà présente : **412**, ignoré (le player n'en fait pas une erreur) ; ligne ou cible absente : 404 |
 | dissocier | `DELETE <set>(<clé>)/<navigation>(<cléLiée>)/$ref` ; absente : 204, sans effet |
 
-Contrat relevé sur DataWorld (miroir de Dataverse, [database/docs/api.md](../../../database/docs/api.md)). `$expand` d'une navigation N-N et filtre lambda (`any` / `all`) d'une navigation N-N : non pris en charge par le serveur — d'où un filtre sur une colonne N-N **non délégable** ([delegation](delegation.md)).
+Contrat relevé sur DataWorld (miroir de Dataverse, [database/docs/api.md](../../../database/docs/api.md)). `$expand` d'une navigation N-N et filtre lambda (`any` / `all`) d'une navigation N-N : non pris en charge par le serveur, sans conséquence : Studio refuse une colonne N-N dans une condition ([delegation](delegation.md)).
 
 ## TabularStore
 

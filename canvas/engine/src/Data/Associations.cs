@@ -1,7 +1,7 @@
 // Suivi des associations N-N d'une exécution en mémoire : une paire (clé table 1, clé table 2) par rapport d'intersection.
 // Partagée par toutes les tables MemoryStore d'une app (les deux côtés du même rapport voient le même état), peuplée des
-// données de test (Testing/TestData) puis des Relate / Unrelate. Sémantique alignée sur Dataverse (Relate d'une association
-// déjà présente : RejectedException ; Unrelate d'une association absente : sans effet).
+// données de test (Testing/TestData) puis des Relate / Unrelate. Sémantique du player (relevé) : Relate d'une association
+// déjà présente et Unrelate d'une association absente, sans effet.
 using PpCanvas.Model;
 
 namespace PpCanvas.Data;
@@ -17,8 +17,7 @@ sealed class Associations
 
     public void Seed(string intersect, Guid one, Guid two) => Set(intersect).Add((one, two));
 
-    // false : l'association est déjà présente (Relate refuse le doublon, comme Dataverse)
-    public bool Relate(ManyToMany relation, Guid key, Guid other) =>
+    public void Relate(ManyToMany relation, Guid key, Guid other) =>
         Set(relation.Intersect).Add(One(relation, key, other));
 
     public void Unrelate(ManyToMany relation, Guid key, Guid other) =>

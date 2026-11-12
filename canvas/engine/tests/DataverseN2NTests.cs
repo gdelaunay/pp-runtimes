@@ -48,8 +48,8 @@ public class DataverseN2NTests
     }
 
     [LiveFact]
-    // Association déjà présente refusée (le serveur répond 412, le runtime rend l'erreur), dissociation sans objet sans effet
-    public async Task DuplicateRefusedAndUnrelateNoOp()
+    // Association déjà présente (le serveur répond 412) ou absente : sans erreur, comme au player
+    public async Task DuplicateAndAbsentWithoutError()
     {
         var code = $"RT-{Guid.NewGuid():N}"[..12];
         string[] steps =
@@ -58,8 +58,9 @@ public class DataverseN2NTests
             $$"""Collect(Contacts, {'Last Name': "Al", Email: "{{code}}@x.fr"})""",
             $$"""Set(gE, LookUp('Essais pp', Libellé = "{{code}}").Contacts); Set(gC, LookUp(Contacts, Email = "{{code}}@x.fr"))""",
             $$"""Relate(gE, gC)""",
-            $$"""IsError(Relate(gE, gC))""",                                   // déjà associé : refusé, comme Dataverse
-            $$"""IsError(Unrelate(gE, LookUp(Contacts, Email = "absent@x.fr")))""", // cible absente du cache : ligne introuvable
+            $$"""Relate(gE, gC)""",                                            // déjà associé : sans effet
+            $$"""Unrelate(gE, gC)""",
+            $$"""!IsError(Unrelate(gE, gC))""",                                // plus associé : sans effet
         ];
         await Run(steps, code);
     }

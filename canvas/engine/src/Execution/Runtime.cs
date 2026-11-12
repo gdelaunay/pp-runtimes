@@ -268,6 +268,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         if (!check.IsSuccess && expected == Types.Image && Check(text, null) is { IsSuccess: true, ReturnType: RecordType image }
             && image.FieldNames.Contains("Full") && image.FieldNames.Contains("Value") && image.GetFieldType("Value") == Types.Image)
             check = Check($"({text}).Value", expected);
+        if (check.IsSuccess && ReadsManyInRowScope(check)) return (null, locals, [], ManyInRowScope);
         return check.IsSuccess
             ? (check.GetEvaluator(), locals, Reads(check.Parse.Root, screen), null)
             : (null, locals, [], string.Join(" ; ", check.Errors.Where(e => !e.IsWarning).Select(e => e.Message)));

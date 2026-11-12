@@ -90,26 +90,6 @@ Pour chacun : défauts, look (états normal, hover, pressed, focus, disabled), s
 
 ## À combler
 
-### Délégation d'un filtre sur une relation N-N
-
-**Question** : Power Apps délègue-t-il une condition sur une colonne N-N à Dataverse, ou l'évalue-t-il sur les 500 lignes en cache ? Le runtime ne la délègue pas. La doc de Microsoft ne cite pas les N-N dans sa table de délégation Dataverse et dit que `in` sur une colonne d'une table liée n'est pas délégué ; Dataverse sait le faire (`$filter=<navigation>/any(c: …)`), sans que ça dise rien du player.
-
-Relation Essais pp ↔ Contacts (fixture `N2N`), `Items` d'une galerie :
-
-| Formule | Avertissement de délégation ? |
-|---|---|
-| `Filter('Essais pp', CountRows(Contacts) > 0)` | |
-| `Filter('Essais pp', !IsEmpty(Contacts))` | |
-| `Filter('Essais pp', "Anne" in Contacts.Nom)` | |
-| `Filter('Essais pp', LookUp(Contacts, Nom = "Anne") <> Blank())` | |
-| `CountIf('Essais pp', CountRows(Contacts) > 0)` | |
-
-Confirmer par Monitor (`$filter` avec `any`, ou lecture de 500 lignes). **Suite** : aucune déléguée → rien à coder, retirer l'écart de la roadmap ; sinon lambdas `any`/`all` dans DataWorld, condition N-N dans `Builder` et les trois stores, test en direct mémoire ↔ Dataverse.
-
-### Relations N-N au niveau formule
-
-Sur un player **publié** (l'aperçu ne suffit pas) : `Relate` d'une association déjà présente, `Unrelate` d'une association absente → erreur rendue ? `Errors()` ? `IfError` déclenché ?
-
 ### Images : URL externes
 
 Le runtime télécharge l'image et attend la fin du téléchargement pour la mesurer ; injoignable : mesures blank. À relever, `Image` = URL externe (`https://…png`) avec `CalculateOriginalDimensions` vrai : `OriginalWidth`/`Height`, `Displayed*`, `EXIFOrientation` au player, leur valeur pendant le chargement (blank puis valeur ?) et pour une URL injoignable (blank ou 0 ?).

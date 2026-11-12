@@ -105,11 +105,12 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         associations == null ? []
             : [.. associations.Linked(Relation(navigation), (Guid)key).Select(id => (object)id)];
 
+    // Déjà associée : sans effet (comme au player)
     public Task RelateAsync(string navigation, object key, object relatedKey)
     {
         var relation = Relation(navigation);
         if (associations == null) throw new NotSupportedException($"{source.Name} : pas de suivi des associations N-N");
-        if (!associations.Relate(relation, (Guid)key, (Guid)relatedKey)) throw new RejectedException("Cannot insert duplicate key.");
+        associations.Relate(relation, (Guid)key, (Guid)relatedKey);
         return Task.CompletedTask;
     }
 

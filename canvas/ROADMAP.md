@@ -46,7 +46,6 @@ Remisés, **non exclus** : la liste ci-dessus est un tri par usage (les apps vis
 
 Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
 
-- **Relations N-N** : deux restes assumés ([support](docs/support.md#tables)). Les cas limites au **niveau formule** (`Relate` d'une association déjà présente, `Unrelate` d'une association absente) ne sont pas relevés au player : à relever dès qu'un player publié le permet. Et le filtre sur une colonne N-N n'est **pas délégable** ici : il retombe sur les 500 lignes en cache ([délégation](docs/engine/delegation.md)). Dataverse sait le filtrer (`$filter=<navigation>/any(…)`), mais la doc de Power Apps ne dit pas que le player le délègue : à relever avant tout code ([RELEVES-A-FAIRE](../RELEVES-A-FAIRE.md)). S'il le délègue, il faut les lambdas dans DataWorld et leur traduction dans `DataverseStore`.
 - **Export d'app hors solution** (écriture, côté pp-toolkit) : produire le dossier classique `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`. La **lecture** est faite ici même : `.msapp` direct, dossier d'export et son `.zip` s'ouvrent sans `pac unpack`, en CLI, depuis le panneau d'exploration ou par dépôt ([hosting](docs/engine/hosting.md#http-de-lhôte)) ; fixtures `apps/Packaged/Runtime.msapp`, `apps/Exportee` et `apps/Exportee.zip`. Une app en archive n'a ni `tests/` ni `libraries/` : à fournir à côté.
 - **Pagination SharePoint** : une liste de plus de 250 éléments (non mesurée : la liste de test est sur un autre environnement), et la mesure du défilement lui-même — qui demandent une galerie rendue (layouts composés).
 - **Images** : au player, la forme de l'URL d'une colonne image et son `Full` quand la colonne ne garde pas le format réel, et les mesures d'une URL externe pendant son chargement ([relevés](../RELEVES-A-FAIRE.md#images--url-externes)).
@@ -99,7 +98,7 @@ Fonctions canvas sans équivalent local, à trancher (certaines avec le front) :
 
 ## Pièges
 
-- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort — d'où les tests en direct qui comparent les deux, à étendre avec chaque nouvelle fonction déléguée ([testing](docs/engine/testing.md#tests-du-moteur)). Écart possible : les conditions sur une colonne N-N, non déléguées ici, peut-être par Power Apps ([À combler](#à-combler)).
+- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort — d'où les tests en direct qui comparent les deux, à étendre avec chaque nouvelle fonction déléguée ([testing](docs/engine/testing.md#tests-du-moteur)).
 - **Réponses simulées** : vérifiées d'après les types de la WADL, pas d'après le comportement du service (champs remplis, erreurs) : un test en direct (`--env`) reste la référence.
 - **Rendu des contrôles classiques** : sans Fluent, réimplémentés d'après WinJS ; la fidélité visuelle (styles, tailles, comportements du player) se vérifie contrôle par contrôle contre Studio. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
 

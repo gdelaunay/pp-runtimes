@@ -27,14 +27,10 @@ Cases:
       - |-
         Assert(IsError(Relate(First('Essais pp').Contacts, {Email: "inconnu@contoso.fr"})), "cible absente de la table liée")
       - Assert(CountRows(First('Essais pp').Contacts) = 1, "rien n'est changé")
-  - Name: Association déjà présente refusée, dissociation sans objet sans effet (alignée sur Dataverse)
+  - Name: Association déjà présente ou absente, sans erreur (comme au player)
     Steps:
-      # déjà associé (Anne l'est par les données) : Relate refuse, comme Dataverse (412)
-      - Assert(IsError(Relate(First('Essais pp').Contacts, LookUp(Contacts, Email = "anne@contoso.fr"))), "déjà associé")
-      # non associé : Unrelate ne fait rien et ne signale pas d'erreur, comme Dataverse (204)
+      # déjà associé (Anne l'est par les données) : Relate sans effet ni erreur
+      - Assert(Not(IsError(Relate(First('Essais pp').Contacts, LookUp(Contacts, Email = "anne@contoso.fr")))), "déjà associé")
+      - Assert(CountRows(First('Essais pp').Contacts) = 1, "toujours une seule association")
+      # non associé : Unrelate sans effet ni erreur
       - Assert(Not(IsError(Unrelate(First('Essais pp').Contacts, LookUp(Contacts, Email = "boti@contoso.fr")))), "Boti non associé, sans effet")
-  - Name: "Filtre sur une colonne N-N : non délégable, évalué sur les lignes en cache"
-    Steps:
-      # DataWorld ne sait pas filtrer un rapport N-N (ContainValues refusé, $expand N-N refusé) : la condition sur la colonne N-N
-      # n'est pas traduite en requête, elle est évaluée par le moteur sur les lignes du cache — comme dans Power Apps
-      - Assert(CountRows(Filter('Essais pp', CountRows(Contacts) > 0)) = 1, "seul E1 a un contact lié")
