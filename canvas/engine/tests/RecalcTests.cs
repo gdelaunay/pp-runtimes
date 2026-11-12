@@ -57,6 +57,18 @@ public class RecalcTests
             await Updates(runtime, () => Step(runtime, "SetProperty(txtNom.Text, \"Alpha\")")));
     }
 
+    // Size omis du YAML : la valeur du player, quel que soit le thème (relevé), pas celle de la doc (21, 24)
+    [Fact]
+    public async Task ClassicSizeDefaults()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        var start = await Updates(runtime, () => runtime.StartAsync());
+        Assert.Equal("13", start["lblTitre.Size"]);
+        Assert.Equal("13", start["txtNom.Size"]);
+        Assert.Equal("15", start["btnAjouter.Size"]);
+        Assert.Equal("Semibold", start["btnAjouter.FontWeight"]);
+    }
+
     // Layout publié : dimensions de l'app et de l'écran, qui remplit l'app. En Fixe, une taille rapportée par l'hôte ne change
     // rien (c'est lui qui met à l'échelle). La fixture pose [300, 500, 640] et son écran fait 640 de large : un seuil exactement
     // à la largeur compte comme au-dessus (Screen.Size = 1 + CountRows − CountIf(Value >= Width)), donc 3 ; le relevé confirme

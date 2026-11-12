@@ -26,7 +26,7 @@ describe('styles venus des propriétés publiées', () => {
     expect(style).toMatchObject({
       color: 'rgb(0,0,0)',
       fontFamily: 'Segoe UI',
-      fontSize: 21,
+      fontSize: '21pt',
       fontWeight: '600',
       textAlign: 'center',
       fontStyle: 'italic',

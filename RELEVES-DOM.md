@@ -317,7 +317,7 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 | `cTM` | `<button>` `disabled=true` | fond/bordure `#F4F4F4`, texte gris | attribut 0, focus bloqué |
 | `cHT` | classe `disabled` seule | contenu/couleurs inchangés, pas d'`aria-disabled` | — |
 | `cCI` | aucun | **fill inchangé** (Primary) | — |
-| `cAR` | aucun attribut | **fill `rgb(119,119,119,0.5)`** (grisé ~50 %) | — |
+| `cAR` | aucun attribut | **fill `rgba(119,119,119,0.5)`** (grisé ~50 %) | — |
 
 - ✅ Interaction bloquée : clic `cDD` n'ouvre pas (`aria-expanded` reste false) ; `cSL`/`cTM` non focalisables (le `disabled` natif bloque le focus malgré `tabindex=0`).
 - ➕ Formes : `DisplayMode.Disabled` agit sur **Arrow** (grisé ~50 %) mais **pas sur Circle** (fill inchangé).
@@ -340,7 +340,7 @@ copy(JSON.stringify([...document.querySelectorAll('[data-control-name^="ic"] svg
 |---|---|
 | Rendu | chaque `Classic/Icon` = un `<svg>` (180/180), `aria-hidden` |
 | `viewBox` | ➕ **non uniformes** : 30 valeurs distinctes ; majoritaires `0 0 32 32` (83), `0 0 24 24` (33), `0 0 32 28` (10) ; contrôle posé en 64×64 mais `viewBox` intrinsèque variable |
-| Formes | `path` **180** (au moins un par icône), `rect` 39, `polygon` 36, `circle` 3 |
+| Formes | `path` **180** (sur 160 icônes ; 20 sans `path`, ex. `icAdd`), `rect` 39, `polygon` 36, `circle` 3 |
 | `fill` | **`rgb(76,64,21)`** (255 formes — olive foncé, couleur d'icône du thème, ≠ Primary `rgb(121,102,24)`), blanc (2), `none` (1) |
 
 Exemples (sortie brute, points tronqués) :

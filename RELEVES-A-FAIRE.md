@@ -110,17 +110,6 @@ Confirmer par Monitor (`$filter` avec `any`, ou lecture de 500 lignes). **Suite*
 
 Sur un player **publié** (l'aperçu ne suffit pas) : `Relate` d'une association déjà présente, `Unrelate` d'une association absente → erreur rendue ? `Errors()` ? `IfError` déclenché ?
 
-### Thèmes classiques : défauts omis du YAML
-
-`Themes.json` est lu sur les exports existants : une `palette` de 71 entrées que seuls ses `styles` référencent (`%Palette.X%`), aucune formule n'y accède ; les styles sont les valeurs que Studio écrit dans les propriétés à l'insertion. Reste un écart : dans l'app `TestStudio` (thème classique par défaut), le `Label` n'a pas de `Size` dans le YAML ; le style du thème dit 13, le catalogue 21.
-
-| Mesure | Détail |
-|---|---|
-| `Label.Size` au player | app à thème classique (`defaultTheme`), label inséré sans toucher à `Size` : 13 ou 21 ? Même question sous un thème moderne |
-| Autres omissions | `Classic/Button.Size` (catalogue 24, style ?), `Classic/TextInput.Size` (21), `FontWeight` : valeur au player d'une propriété absente du YAML |
-
-**Suite** : 13 → les défauts d'un contrôle classique dépendent du thème : lire les `styles` de `Themes.json` comme défauts ; 21 → rien à faire, retirer l'item.
-
 ### Images : URL externes
 
 Le runtime télécharge l'image et attend la fin du téléchargement pour la mesurer ; injoignable : mesures blank. À relever, `Image` = URL externe (`https://…png`) avec `CalculateOriginalDimensions` vrai : `OriginalWidth`/`Height`, `Displayed*`, `EXIFOrientation` au player, leur valeur pendant le chargement (blank puis valeur ?) et pour une URL injoignable (blank ou 0 ?).

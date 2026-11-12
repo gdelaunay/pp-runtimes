@@ -44,7 +44,8 @@ export function textStyle(read: Read): CSSProperties {
   return {
     color: cssColor(read('Color')),
     fontFamily: word(read('Font')),
-    fontSize: num(read('Size')),
+    // `Size` est en points : le player écrit `font-size: 13pt` (relevé)
+    fontSize: num(read('Size')) !== undefined ? `${num(read('Size'))}pt` : undefined,
     fontWeight: WEIGHTS[word(read('FontWeight')) ?? ''] ?? '400',
     fontStyle: bool(read('Italic')) ? 'italic' : undefined,
     textAlign: ALIGN[word(read('Align')) ?? 'Left'],
