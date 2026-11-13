@@ -1,5 +1,5 @@
 // Hauteur automatique (AutoHeight) : le moteur ne mesure pas le texte, l'hôte rapporte la hauteur rendue (MeasureAsync), que
-// Height vaut en formule, arrondie à l'entier (relevé : RELEVES-DOM « Gallery », galF)
+// Height vaut en formule, arrondie à l'entier (relevé du player « Gallery », galF)
 using PpCanvas.Execution;
 
 namespace PpCanvas.Tests;

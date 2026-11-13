@@ -14,7 +14,7 @@ const FIELD: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year:
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 /**
- * Sélecteur de date classique (relevé RELEVES-DOM « Classiques restants ») : un `role="button"` nommé « jj/mm/aaaa. Ouvrir le
+ * Sélecteur de date classique (relevé du player « Classiques restants ») : un `role="button"` nommé « jj/mm/aaaa. Ouvrir le
  * calendrier… » avec un champ en lecture seule (`IsEditable` faux) et une icône sur `IconBackground`. Le calendrier (`role="dialog"`)
  * montre en en-tête la date retenue sur fond `IconBackground`, un mois à flèches, les jours (semaine commençant par `StartOfWeek`,
  * dimanche par défaut) et les boutons OK et Annuler. Cliquer un jour ne change que la date retenue : `SelectedDate` ne bouge, avec

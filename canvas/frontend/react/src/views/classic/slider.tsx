@@ -8,7 +8,7 @@ import { textOf, type ViewProps } from '../view';
 const STEP_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
 
 /**
- * Curseur classique (relevé RELEVES-DOM « Classiques restants ») : `<input type="range">` natif (`Min`, `Max`, `Value`), rail
+ * Curseur classique (relevé du player « Classiques restants ») : `<input type="range">` natif (`Min`, `Max`, `Value`), rail
  * `RailFill`, partie parcourue `ValueFill`, poignée `HandleFill` de `HandleSize`, valeur affichée à droite si `ShowValue`. `Value` suit la
  * poignée pendant le glissé (saisie sans `OnChange`), et `OnChange` part une fois au relâchement, ou à chaque cran au clavier
  * (relevé : +1 par glissé continu, +1 par touche). Horizontal seulement.

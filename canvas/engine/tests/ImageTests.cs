@@ -108,7 +108,7 @@ public class ImageTests
         Assert.Null(ImageInfo.Decode([1, 2, 3]));
     }
 
-    // ─── Relevés du player : image 300×100 dans un contrôle 200×200 (RELEVES-STUDIO, 4.1) ───
+    // ─── Relevés du player : image 300×100 dans un contrôle 200×200 (relevé Studio, 4.1) ───
 
     // En-têtes synthétiques : le décodeur ne lit que l'en-tête (PNG : IHDR ; JPEG : SOF, sans APP1)
     static string Png(int w, int h)

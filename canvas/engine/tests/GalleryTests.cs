@@ -1,4 +1,4 @@
-// Galerie rendue (relevé RELEVES-STUDIO et RELEVES-DOM « Gallery », écran Screen10) : dimensions du modèle, fenêtre de l'UI et
+// Galerie rendue (relevés Studio et du player « Gallery », écran Screen10) : dimensions du modèle, fenêtre de l'UI et
 // VisibleIndex, défilement initial sur Default, sélection au clic d'une ligne ou d'un enfant
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;

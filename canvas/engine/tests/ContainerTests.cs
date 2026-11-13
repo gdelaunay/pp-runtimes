@@ -1,5 +1,5 @@
 // Conteneurs auto et grille (Execution/Runtime.Containers) : X, Y, Width, Height des enfants publiés et lus en formule valent
-// la position calculée, relative au conteneur (valeurs relevées : RELEVES-STUDIO « GroupContainer »)
+// la position calculée, relative au conteneur (valeurs relevées dans Studio « GroupContainer »)
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 

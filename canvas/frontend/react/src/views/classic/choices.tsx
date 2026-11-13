@@ -11,7 +11,7 @@ const overlay: CSSProperties = { position: 'absolute', inset: 0, width: '100%', 
 const rowsOfItems = (items: unknown): unknown[] => (Array.isArray(items) ? items : []);
 
 /**
- * Boutons radio classiques (relevé RELEVES-DOM « Classiques restants ») : `role="radiogroup"` et un `<input type="radio">` natif par
+ * Boutons radio classiques (relevé du player « Classiques restants ») : `role="radiogroup"` et un `<input type="radio">` natif par
  * ligne de `Items`, pastille de 0,8 × `RadioSize` (40 → 32) sur `RadioBackgroundFill`, bordure `RadioBorderColor`, point
  * `RadioSelectionFill` ; la hauteur d'une ligne est `RadioSize`, ce qui rogne la dernière quand la boîte est trop basse. `Layout`
  * vertical ou horizontal. Un choix envoie `pick` (`Selected`, puis `OnChange`). `Disabled` : groupe `aria-disabled`, radios
@@ -118,7 +118,7 @@ export function RatingView({ id, cell, read, box }: ViewProps) {
 }
 
 /**
- * Liste à choix multiple (relevé RELEVES-DOM « Classiques restants ») : `role="listbox"` et `aria-multiselectable` (`SelectMultiple`,
+ * Liste à choix multiple (relevé du player « Classiques restants ») : `role="listbox"` et `aria-multiselectable` (`SelectMultiple`,
  * vrai par défaut), une ligne `role="option"` par ligne de `Items`. Un clic ajoute la ligne à la sélection, ou la retire si elle y est ;
  * `pick` envoie la sélection dans l'ordre des choix (`SelectedItems` ; `Selected` : la dernière). Ligne choisie sur `SelectionFill` en
  * `SelectionColor`. Faux : un clic remplace la sélection.
@@ -180,7 +180,7 @@ export function ListBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
 }
 
 /**
- * Liste déroulante classique (relevé RELEVES-DOM « Classiques restants ») : un `role="button"` `aria-haspopup="listbox"` nommé
+ * Liste déroulante classique (relevé du player « Classiques restants ») : un `role="button"` `aria-haspopup="listbox"` nommé
  * « étiquette. valeur » (`AccessibleLabel` puis la ligne choisie), bordure `BorderThickness`, chevron SVG sur `ChevronBackground`.
  * Ouvert, un volet `role="listbox"` (`aria-label` « étiquette éléments ») sous le champ : une ligne `role="option"` par ligne de
  * `Items`, la choisie sur `SelectionFill` en `SelectionColor`. Un choix envoie `pick` (`Selected`, puis `OnChange`) et ferme le

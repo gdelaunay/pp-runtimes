@@ -570,7 +570,7 @@ describe('galerie', () => {
   });
 });
 
-// Table de données (relevé RELEVES-DOM « DataTable ») : table grid, en-tête du thème, sélection par le seul fond
+// Table de données (relevé du player « DataTable ») : table grid, en-tête du thème, sélection par le seul fond
 describe('table de données', () => {
   const visible = { ack: 0, busy: false, props: { 'dtTaches.Visible': true } };
   const table = () => html().split('id="dtTaches"')[1]!.split('id="micNote"')[0]!;
@@ -599,7 +599,7 @@ describe('table de données', () => {
   });
 });
 
-// Choix et formes classiques (relevé RELEVES-DOM « Classiques restants ») : input natif, role switch, SVG aria-hidden
+// Choix et formes classiques (relevé du player « Classiques restants ») : input natif, role switch, SVG aria-hidden
 describe('choix et formes classiques', () => {
   const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';
 
@@ -640,7 +640,7 @@ describe('choix et formes classiques', () => {
   });
 });
 
-// Radio, notation et liste à choix multiple classiques (relevé RELEVES-DOM « Classiques restants »)
+// Radio, notation et liste à choix multiple classiques (relevé du player « Classiques restants »)
 describe('listes de choix classiques', () => {
   const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';
 
@@ -736,7 +736,7 @@ describe('listes de choix classiques', () => {
   });
 });
 
-// Curseur et minuteur classiques (relevé RELEVES-DOM « Classiques restants »)
+// Curseur et minuteur classiques (relevé du player « Classiques restants »)
 describe('curseur et minuteur classiques', () => {
   const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';
   const slider = () => html().split('id="sldCurseur"')[1]!.split('id="tmrMinuteur"')[0]!;
@@ -769,7 +769,7 @@ describe('curseur et minuteur classiques', () => {
   });
 });
 
-// Grille moderne (relevé RELEVES-DOM « ModernDataGrid ») : grid, colonnes à l'envers, cases, tri, sélection
+// Grille moderne (relevé du player « ModernDataGrid ») : grid, colonnes à l'envers, cases, tri, sélection
 describe('grille moderne', () => {
   const visible = { 'mdgGrille.Visible': true };
   const grid = () => html().split('id="mdgGrille"')[1]!.split('id="micNote"')[0]!;
@@ -808,7 +808,7 @@ describe('grille moderne', () => {
   });
 });
 
-// Formulaire et cartes (relevés RELEVES-DOM « Form / DataCard ») : conteneur sans rôle, cartes absolues, mode View appliqué
+// Formulaire et cartes (relevé du player « Form / DataCard ») : conteneur sans rôle, cartes absolues, mode View appliqué
 // au rendu alors que les propriétés publiées restent celles d'Edit, a11y du message d'erreur et du nom de champ.
 describe('formulaire', () => {
   const ELEMENTS_FORM: import('./protocol').ScreenElement[] = [

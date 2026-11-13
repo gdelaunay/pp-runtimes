@@ -1,28 +1,7 @@
-# Relevés Power Apps Studio
-
-Fichier en cours de consommation : une section traitée est documentée dans `canvas/docs/support.md` (comportement + limites) puis effacée d'ici ; ce qui reste est la spec des items à venir.
-
-- **Date** : 2026-11-12
-- **Environnement** : gd-dev « Développement » (`https://dev-gd.crm12.dynamics.com`)
-- **App** : « Relevés » (canvas, tablette 1366×768, fr-FR), un écran par lot ; « Contrôles et thèmes modernes » désactivé (Paramètres → Mises à jour), sauf mention contraire
-- **Lecture** : bouton `Copy(JSON(…))` en aperçu Studio, puis lecture du presse-papiers ; YAML lu par clic droit sur l'écran → Copier
-- **Collage** : YAML écrit dans le presse-papiers, puis clic droit sur le canevas, Échap, clic, `Ctrl+V`
-
-Verdicts : ✅ confirmée · ❌ contredite · ➕ comportement nouveau · ⛔ non relevé
-
-## Données de test laissées sur gd-dev
-
-Aucune. Les lignes `RS-photo` (`Projets pp`), `RS-form` (`Tâches pp`) et `RS-lk` ont été supprimées (compte relu à 0 par `Copy`). L'association N-N Essai `Enfant` ↔ `Grondin` a été retirée puis rétablie.
-
-## Annexe : YAML des écrans de relevé
-
-App « Relevés » (gd-dev), un écran par lot, obtenus par « Copier » sur l'écran dans l'arborescence. Screen13 (icônes) est généré : un Classic/Icon 64×64 par valeur de l'énumération Icon (180, liste dans canvas/reference/controls.json), nommé ic<Nom>, X: =10 + (i % 18) * 75, Y: =10 + floor(i / 18) * 70.
-
-À coller par blocs : voir la méthode d'en-tête (YAML dans le presse-papiers, clic droit sur le canevas, Échap, clic, Ctrl+V).
-
-### Screen12 : Classiques restants
-
-```yaml
+# Écran Screen12 de l'app « Relevés » (gd-dev) : classiques restants, fixture des relevés à refaire.
+# Obtenu par « Copier » sur l'écran ; à recoller par blocs (méthode : studio.md). Lecteurs (Labels l…) inclus.
+# Screen13 (icônes) est généré : un Classic/Icon 64×64 par valeur de l'énumération Icon (180, canvas/reference/controls.json),
+# nommé ic<Nom>, X: =10 + (i % 18) * 75, Y: =10 + floor(i / 18) * 70.
 Screens:
   Screen12:
     Properties:
@@ -233,4 +212,3 @@ Screens:
             Width: =660
             X: =700
             Y: =586
-```

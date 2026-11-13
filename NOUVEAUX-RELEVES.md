@@ -1,6 +1,6 @@
 # Nouveaux relevés
 
-Questions ouvertes par les développements, pour une prochaine passe de relevés. Même méthode que [.releves/studio.md](.releves/studio.md) ; une fois relevée, une entrée part dans [RELEVES-STUDIO.md](RELEVES-STUDIO.md) ou [RELEVES-DOM.md](RELEVES-DOM.md).
+Questions ouvertes par les développements, pour une prochaine passe de relevés. Même méthode que [.releves/studio.md](.releves/studio.md) ; le rapport de la passe est recréé à la racine (`RELEVES-STUDIO.md`, `RELEVES-DOM.md`), consommé item par item, puis supprimé. Fixture : [.releves/screen12.yaml](.releves/screen12.yaml).
 
 ## `Size` par défaut des classiques non mesurés
 
@@ -57,7 +57,7 @@ Aucun relevé (Studio ni player) : le catalogue seul les décrit. `DataGrid` est
 
 ## Survol et appui
 
-Rendus sur `Label`, `Classic/Button`, `Classic/TextInput`, `Timer`, `Rectangle` et `Classic/DropDown`, d'après les notes de RELEVES-DOM (Timer : fond → survol → appui, bordure suit l'appui ; DropDown : bordure au survol). Les autres, et ce que ces notes ne couvrent pas :
+Rendus sur `Label`, `Classic/Button`, `Classic/TextInput`, `Timer`, `Rectangle` et `Classic/DropDown`, d'après les relevés du player (Timer : fond → survol → appui, bordure suit l'appui ; DropDown : bordure au survol). Les autres, et ce que ces notes ne couvrent pas :
 
 - **Contrôles composés** (`CheckBox`, `Radio`, `Toggle`, `Slider`, `ComboBox`, `ListBox`, `Lookup`, `Attachments`, `AddMedia`, `Icon`, `Image`, `Circle`, `Arrow`, formes) : quelle partie `HoverFill`/`HoverColor`/`HoverBorderColor` colore (boîte, case, pastille, piste, poignée, chevron, ligne d'une liste ouverte), et à l'appui.
 - **`Label` et `Classic/TextInput`** : le player les change-t-il au survol (le catalogue publie les propriétés) ? `Classic/Button` : `HoverColor` change-t-il le texte ?

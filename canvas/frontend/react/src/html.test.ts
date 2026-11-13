@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { sanitizeHtml } from './html';
 
-// Contenu relevé au player (RELEVES-DOM « Classiques restants », HtmlViewer)
+// Contenu relevé au player (relevé du player « Classiques restants », HtmlViewer)
 describe('sanitizeHtml', () => {
   const html = `<p>par <b>gras</b> <a href='https://example.com'>lien</a></p><script>x=1</script><div style='color:red;font-size:30px'>rouge</div><img src='https://example.com/a.png' width='40'>`;
 

@@ -2,7 +2,7 @@
 
 Instructions de mesure dans Power Apps Studio et au player (archive de référence ; extraites de l'ancien `RELEVES-A-FAIRE.md`). Le pendant côté DOM/player : [dom.md](dom.md).
 
-**Mission** : mesurer dans Studio et au player, **sans toucher au code** du dépôt. Le livrable est un rapport, `RELEVES-STUDIO.md` à la racine, qu'une autre session reprend **sans aucun contexte** pour implémenter.
+**Mission** : mesurer dans Studio et au player, **sans toucher au code** du dépôt. Le livrable est un rapport, `RELEVES-STUDIO.md` à la racine (recréé pour la passe, supprimé une fois consommé), qu'une autre session reprend **sans aucun contexte** pour implémenter.
 
 **Accès** : Power Apps Studio dans Chrome, environnement gd-dev (`https://dev-gd.crm12.dynamics.com`, tables `pptst_`, relation N-N Essais pp ↔ Contacts). Les listes SharePoint sont sur GOULWEN-DEV (`https://syd-sandbox-gd.crm12.dynamics.com`, solution `PPRuntimeTests` seulement). Ne jamais écrire ailleurs.
 

@@ -11,7 +11,7 @@ const FormModeContext = createContext<string | null>(null);
 export const useFormMode = () => useContext(FormModeContext);
 
 /**
- * Formulaire classique (relevés RELEVES-DOM « Form / DataCard ») : conteneur `display: block`, cartes en position absolue
+ * Formulaire classique (relevé du player « Form / DataCard ») : conteneur `display: block`, cartes en position absolue
  * (pas de grille CSS), sans rôle ni nom accessible. Sans `Item` hors mode New : « Aucun élément à afficher », les cartes ne
  * sont pas rendues (leur géométrie publiée est blank).
  */

@@ -13,10 +13,10 @@
 // - ConnecteurPerso : connecteur personnalisé (jsonplaceholder, corps de requête aplati en arguments), réponses simulées ;
 // - SharePoint : liste SharePoint (schéma et capacités du .msapr), données de test.
 // - Conteneurs : conteneurs auto, grille et manuel aux configurations relevées (positions calculées des enfants).
-// - Galeries : galeries de l'écran de relevé Screen10 (RELEVES-STUDIO « Gallery ») ; libellés à hauteur automatique.
+// - Galeries : galeries de l'écran de relevé Screen10 (relevé Studio « Gallery ») ; libellés à hauteur automatique.
 // - Formulaires : formulaire de l'écran de relevé Screen11 (cartes générées, modes, soumission) et sa copie à une colonne
 //   (Screen16) ; collection Taches et événements collectés dans colFs.
-// - Tables : table de données de l'écran de relevé Screen14 (RELEVES-STUDIO « DataTable et ModernDataGrid »).
+// - Tables : table de données de l'écran de relevé Screen14 (relevé Studio « DataTable et ModernDataGrid »).
 // Bibliothèques de composants : fixtures/libraries (LibTest, lue par Runtime).
 using PpCanvas.Loading;
 using PpCanvas.Model;

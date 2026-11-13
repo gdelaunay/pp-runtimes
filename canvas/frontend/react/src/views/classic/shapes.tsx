@@ -41,7 +41,7 @@ function Shape({ id, read, box, viewBox, fill, stroke, children }: Omit<ShapePro
 const border = (read: Read) => tone(read, 'BorderColor', 'DisabledBorderColor');
 
 /**
- * Cercle (relevé RELEVES-DOM « Classiques restants ») : SVG `ellipse` de rayon 50 dans un `viewBox` 100×100, rempli de `Fill`.
+ * Cercle (relevé du player « Classiques restants ») : SVG `ellipse` de rayon 50 dans un `viewBox` 100×100, rempli de `Fill`.
  * `Disabled` ne change rien : le remplissage reste `Fill` (relevé).
  */
 export function CircleView(props: ViewProps) {

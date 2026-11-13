@@ -21,7 +21,7 @@ const ColumnContext = createContext<ColumnPart | null>(null);
 const pt = (v: unknown) => (typeof v === 'number' ? `${v}pt` : undefined);
 
 /**
- * Table de données classique (relevé RELEVES-DOM « DataTable ») : en-tête sur `HeadingFill` en `HeadingColor`, séparé par un
+ * Table de données classique (relevé du player « DataTable ») : en-tête sur `HeadingFill` en `HeadingColor`, séparé par un
  * filet de 1 px entre colonnes ; lignes sans fond, la sélectionnée sur `SelectedFill`, la survolée sur `HoverFill`. La
  * première ligne est sélectionnée au chargement (moteur), un clic sélectionne la sienne. Comme au player : `<table
  * role="grid">`, ligne d'en-tête seule en `role="row"`, sélection sans `aria-selected`, et le clavier ne déplace rien.

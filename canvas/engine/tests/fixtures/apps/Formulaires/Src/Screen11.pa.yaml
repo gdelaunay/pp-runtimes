@@ -1,4 +1,4 @@
-# Formulaires (relevés RELEVES-STUDIO « Form / DataCard » et « Formulaire : Layout et NumberOfColumns », RELEVES-DOM
+# Formulaires (relevés Studio « Form / DataCard » et « Formulaire : Layout et NumberOfColumns », relevés du player
 # « Form / DataCard », écran Screen11) : cartes générées (DataCardKey, DataCardValue, ErrorMessage, StarVisible), modes,
 # soumission et validation. FormN : copie à une colonne (Screen16), les cartes gardent leur largeur déclarée.
 Screens:

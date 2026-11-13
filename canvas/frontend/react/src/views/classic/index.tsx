@@ -90,7 +90,7 @@ export function LabelView({ id, read, box, metadataKey }: ViewProps) {
 }
 
 /**
- * Visionneuse HTML classique (relevé RELEVES-DOM « Classiques restants ») : le `HtmlText` nettoyé ([html.ts](../../html.ts)) injecté
+ * Visionneuse HTML classique (relevé du player « Classiques restants ») : le `HtmlText` nettoyé ([html.ts](../../html.ts)) injecté
  * dans une boîte défilante (`overflow-y: auto`), sans iframe, sans rôle ; texte (`Color`, `Font`, `Size`), `Fill`, bordure. Un clic
  * envoie `OnSelect`. `AutoHeight` : hauteur rendue au contenu, rapportée au moteur comme pour `Label`.
  */
@@ -235,7 +235,7 @@ export function TextView({ id, cell, read, box }: ViewProps) {
 }
 
 /**
- * Minuteur (relevé RELEVES-DOM « Classiques restants ») : un `<button>` sur `Fill` en `Color`, dont le texte est `Text` (le temps écoulé,
+ * Minuteur (relevé du player « Classiques restants ») : un `<button>` sur `Fill` en `Color`, dont le texte est `Text` (le temps écoulé,
  * « 00:00:17 ») et le nom accessible aussi ; `Disabled` : `disabled` natif. Un clic le démarre (`select`, moteur).
  */
 export function TimerView({ id, read, box }: ViewProps) {

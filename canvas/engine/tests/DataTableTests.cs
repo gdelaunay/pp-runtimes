@@ -1,4 +1,4 @@
-// Table de données (relevé RELEVES-STUDIO et RELEVES-DOM « DataTable et ModernDataGrid », écran Screen14) : colonnes
+// Table de données (relevés Studio et du player « DataTable et ModernDataGrid », écran Screen14) : colonnes
 // répétées par ligne comme le modèle d'une galerie, défauts relevés, première ligne sélectionnée puis ligne cliquée
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;

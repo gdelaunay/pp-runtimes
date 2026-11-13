@@ -1,5 +1,5 @@
 // Conteneurs à disposition automatique (AutoLayout : flexbox) ou en grille (GridLayout : CSS grid) : X, Y, Width et Height d'un
-// enfant valent la position calculée, relative au conteneur, padding compris (relevé : RELEVES-STUDIO « GroupContainer »).
+// enfant valent la position calculée, relative au conteneur, padding compris (relevé Studio « GroupContainer »).
 // Le calcul part des valeurs déclarées des enfants (formule ou défaut), gardées dans leur propre cellule.
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;

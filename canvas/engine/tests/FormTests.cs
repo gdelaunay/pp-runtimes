@@ -1,4 +1,4 @@
-// Formulaires rendus (relevés RELEVES-STUDIO « Form / DataCard » et « Formulaire : Layout et NumberOfColumns », RELEVES-DOM
+// Formulaires rendus (relevés Studio « Form / DataCard » et « Formulaire : Layout et NumberOfColumns », relevé du player
 // « Form / DataCard », écran Screen11) : géométrie des cartes, modes, soumission et validation, erreur par carte
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;

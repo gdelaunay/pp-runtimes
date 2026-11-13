@@ -38,7 +38,7 @@ interface GridPart {
 const GridContext = createContext<GridPart | null>(null);
 
 /**
- * Grille moderne (relevés RELEVES-STUDIO et RELEVES-DOM « ModernDataGrid ») : Fluent `DataGrid` (`role="grid"`), une case
+ * Grille moderne (relevés Studio et du player « ModernDataGrid ») : Fluent `DataGrid` (`role="grid"`), une case
  * à cocher par ligne et une case « tout » (état intermédiaire) dans l'en-tête ; les colonnes s'affichent dans l'ordre inverse
  * du YAML. Rien n'est sélectionné au chargement ; une case coche sa ligne (`pick` avec toutes les lignes cochées : `Selected`
  * est la dernière), un clic d'en-tête trie (`sort`, `aria-sort`). Seules les lignes visibles et 5 de chaque côté sont

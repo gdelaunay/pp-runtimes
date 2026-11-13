@@ -3,7 +3,7 @@ import { classicFocus, focusRing, tabIndex } from '../../a11y';
 import { boxStyle, cssColor, displayMode, isDisabled, paddingStyle, textStyle, tone, valignStyle, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
-// `Lookup`, `Attachments` et `AddMedia` à l'état relevé (RELEVES-STUDIO « posés seuls ») : sans fichier déposé ni ligne source.
+// `Lookup`, `Attachments` et `AddMedia` à l'état relevé (relevé Studio « posés seuls ») : sans fichier déposé ni ligne source.
 // Le moteur ne porte pas leur logique (`Attachments`, `Media`, `Items` vides) : aucun dépôt de fichier n'est rendu.
 
 /**

@@ -6,7 +6,7 @@ import { textOf, type ViewProps } from '../view';
 const NO_ROWS: string[] = [];
 
 /**
- * Galerie classique, comme au player (relevé RELEVES-DOM « Gallery ») : seules les lignes visibles sont dans le DOM, la
+ * Galerie classique, comme au player (relevé du player « Gallery ») : seules les lignes visibles sont dans le DOM, la
  * première à `TemplatePadding` du bord ; barre de défilement native. Pas fixe (`TemplateHeight`/`TemplateWidth` +
  * `TemplatePadding`), ou hauteur flexible (variante `VariableHeight` ou `BrowseLayout_Flexible_*`, verticale) : chaque ligne
  * à la hauteur de son contenu, mesurée par le front, `TemplatePadding` en pas — décalages cumulés, `TemplateHeight` reste

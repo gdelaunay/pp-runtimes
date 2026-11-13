@@ -10,7 +10,7 @@ const overlay: CSSProperties = { position: 'absolute', inset: 0, width: '100%', 
 const ALIGN_ITEMS: Record<string, CSSProperties['alignItems']> = { Top: 'flex-start', Middle: 'center', Bottom: 'flex-end' };
 
 /**
- * Case à cocher classique (relevé RELEVES-DOM « Classiques restants ») : `<input type="checkbox">` natif sans rôle de wrapper,
+ * Case à cocher classique (relevé du player « Classiques restants ») : `<input type="checkbox">` natif sans rôle de wrapper,
  * coche en SVG sur `CheckboxBackgroundFill` / `CheckmarkFill`, libellé `Text`. `Disabled` : `input` désactivé et texte en
  * `DisabledColor`. Pas d'`OnChange` au catalogue : le clic envoie `OnCheck` / `OnUncheck`. Anneau de focus dans la boîte.
  */
