@@ -59,3 +59,25 @@ Screens:
                   FieldDisplayName: ="Texte"
                   FieldName: ="t"
                   Text: =ThisItem.t
+      - lbxA:
+          Control: ListBox@2.2.0
+          Properties:
+            Items: =["l1", "l2", "l3"]
+            Items.Value: =Value
+            OnChange: =Set(gChg, gChg + 1)
+            X: =650
+            Y: =10
+      - rdoA:
+          Control: Classic/Radio@2.3.0
+          Properties:
+            Items: =["x", "y", "z"]
+            Items.Value: =Value
+            OnChange: =Set(gChg, gChg + 1)
+            X: =650
+            Y: =160
+      - rtgA:
+          Control: Rating@2.1.0
+          Properties:
+            OnChange: =Set(gChg, gChg + 1)
+            X: =650
+            Y: =260

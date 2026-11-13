@@ -32,6 +32,10 @@ sealed partial class Runtime
         ["ModernRadio"] = ("Default", Pick.Record, false), ["ModernTabList"] = ("Default", Pick.Record, true),
     };
 
+    // Liste à choix multiple : un choix ajoute ou retire des lignes (SelectedItems, dans l'ordre des choix), Selected est la dernière
+    // choisie (relevé : ListBox, clics sur l2 puis l3 → Selected l3, 2 lignes)
+    static bool Multiple(Element e) => e.Control == "ListBox";
+
     // Entrée d'un contrôle de saisie au moment de la saisie (forme textuelle), par clé de la saisie : l'entrée qui change ensuite
     // remplace la saisie, sans OnChange (vérifié dans Power Apps : Default changé par l'app)
     readonly Dictionary<string, string> _entries = new(StringComparer.Ordinal);
@@ -358,7 +362,7 @@ sealed partial class Runtime
         var selected = await SelectionAsync(e);
         if (property == "SelectedItems")
             return type is TableType t ? FormulaValue.NewTable(t.ToRecord(), selected.Select(r => Conform(r, t.ToRecord()))) : FormulaValue.NewBlank(type);
-        return selected.Count > 0 ? Coerce(selected[0], type) : FormulaValue.NewBlank(type);
+        return selected.Count > 0 ? Coerce(Multiple(e) ? selected[^1] : selected[0], type) : FormulaValue.NewBlank(type);
     }
 
     // Lignes sélectionnées : saisies (SetProperty sur Selected ou SelectedItems), sinon d'après l'entrée par défaut

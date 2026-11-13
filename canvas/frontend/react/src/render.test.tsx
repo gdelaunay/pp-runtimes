@@ -627,6 +627,43 @@ describe('choix et formes classiques', () => {
   });
 });
 
+// Radio, notation et liste à choix multiple classiques (relevé RELEVES-DOM « Classiques restants »)
+describe('listes de choix classiques', () => {
+  const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';
+
+  it('radio : radiogroup, un radio natif par ligne, le choisi coché, libellés', () => {
+    expect(tag('rdoChoix')).toContain('role="radiogroup"');
+    const out = html().split('id="rdoChoix"')[1]!.split('id="rtgNote"')[0]!;
+    expect(out.match(/type="radio"/g)).toHaveLength(3);
+    expect(out.match(/checked=""/g)).toHaveLength(1);
+    expect(out).toMatch(/>x<[\s\S]*>y<[\s\S]*>z</);
+  });
+
+  it('notation : radiogroup nommé « N sur Max », cinq étoiles', () => {
+    expect(tag('rtgNote')).toContain('aria-label="3 sur 5"');
+    expect(tag('rtgNote')).toContain('title="3 sur 5"');
+    const out = html().split('id="rtgNote"')[1]!.split('id="lbxListe"')[0]!;
+    expect(out.match(/type="radio"/g)).toHaveLength(5);
+    expect(out.match(/<polygon[^>]*fill="rgb\(76,64,21\)"/g)).toHaveLength(3);
+  });
+
+  it('liste : listbox multiple, options sélectionnées et fond de sélection', () => {
+    expect(tag('lbxListe')).toContain('role="listbox"');
+    expect(tag('lbxListe')).toContain('aria-multiselectable="true"');
+    const out = html().split('id="lbxListe"')[1]!.split('id="')[0]!;
+    expect(out.match(/aria-selected="true"/g)).toHaveLength(2);
+    expect(out.match(/aria-selected="false"/g)).toHaveLength(1);
+    expect(out).toContain('background:rgb(121,102,24)');
+  });
+
+  it('désactivées : aria-disabled, radios disabled', () => {
+    store.apply({ ack: 0, busy: false, props: { 'rdoChoix.DisplayMode': 'Disabled', 'lbxListe.DisplayMode': 'Disabled' } });
+    expect(tag('rdoChoix')).toContain('aria-disabled="true"');
+    expect(tag('lbxListe')).toContain('aria-disabled="true"');
+    expect(html()).toMatch(/type="radio"[^>]*disabled=""/);
+  });
+});
+
 // Grille moderne (relevé RELEVES-DOM « ModernDataGrid ») : grid, colonnes à l'envers, cases, tri, sélection
 describe('grille moderne', () => {
   const visible = { 'mdgGrille.Visible': true };

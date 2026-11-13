@@ -7871,7 +7871,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "164"
+    "default": "100"
    },
    "HoverColor": {
     "type": "Color",
@@ -7948,7 +7948,7 @@
    },
    "RadioSize": {
     "type": "Number",
-    "default": "70"
+    "default": "40"
    },
    "Reset": {
     "type": "Boolean",
@@ -7980,7 +7980,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "300"
+    "default": "160"
    },
    "X": {
     "type": "Number",
@@ -18589,7 +18589,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "225"
+    "default": "135"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -18697,7 +18697,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "575"
+    "default": "328"
    },
    "X": {
     "type": "Number",
@@ -30856,7 +30856,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "77"
+    "default": "40"
    },
    "Max": {
     "type": "Number",
@@ -30896,7 +30896,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "350"
+    "default": "200"
    },
    "X": {
     "type": "Number",

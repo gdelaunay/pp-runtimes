@@ -26,6 +26,9 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'chkOption', control: 'Classic/CheckBox', parent: 'Accueil', component: null },
   { name: 'tglActif', control: 'Classic/Toggle', parent: 'Accueil', component: null },
   { name: 'ciRond', control: 'Circle', parent: 'Accueil', component: null },
+  { name: 'rdoChoix', control: 'Classic/Radio', parent: 'Accueil', component: null },
+  { name: 'rtgNote', control: 'Rating', parent: 'Accueil', component: null },
+  { name: 'lbxListe', control: 'ListBox', parent: 'Accueil', component: null },
   { name: 'arFleche', control: 'Arrow', parent: 'Accueil', component: null },
   { name: 'cmpA', control: 'CanvasComponent', parent: 'Accueil', component: 'cmpCompteur' },
   { name: 'icoNom', control: 'Classic/Icon', parent: 'Accueil', component: null },
@@ -58,7 +61,7 @@ export const ELEMENTS: ScreenElement[] = [
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'chkOption', 'tglActif', 'ciRond', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'chkOption', 'tglActif', 'ciRond', 'rdoChoix', 'rtgNote', 'lbxListe', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -228,6 +231,28 @@ export const PROPS: Record<string, unknown> = {
   'tglActif.LabelPaddingLeft': 5,
   'tglActif.LabelPaddingRight': 5,
   'tglActif.DisplayMode': 'Edit',
+  // radio, notation et liste à choix multiple classiques (relevé Screen12)
+  ...geometry('rdoChoix', 400, 930, 160, 100),
+  'rdoChoix.Items': [{ Value: 'x' }, { Value: 'y' }, { Value: 'z' }],
+  'rdoChoix.RadioSize': 40,
+  'rdoChoix.RadioBackgroundFill': '#ffffffff',
+  'rdoChoix.RadioBorderColor': '#796618ff',
+  'rdoChoix.RadioSelectionFill': '#796618ff',
+  'rdoChoix.Layout': 'Vertical',
+  'rdoChoix.DisplayMode': 'Edit',
+  ...geometry('rtgNote', 400, 1040, 200, 40),
+  'rtgNote.Value': 3,
+  'rtgNote.Max': 5,
+  'rtgNote.RatingFill': '#4c4015ff',
+  'rtgNote.DisplayMode': 'Edit',
+  ...geometry('lbxListe', 620, 930, 328, 135),
+  'lbxListe.Items': [{ Value: 'l1' }, { Value: 'l2' }, { Value: 'l3' }],
+  'lbxListe.SelectMultiple': true,
+  'lbxListe.SelectionFill': '#796618ff',
+  'lbxListe.SelectionColor': '#ffffffff',
+  'lbxListe.Fill': '#ffffffff',
+  'lbxListe.ItemPaddingLeft': 10,
+  'lbxListe.DisplayMode': 'Edit',
   ...geometry('ciRond', 200, 930, 100, 100),
   'ciRond.Fill': '#796618ff',
   'ciRond.DisplayMode': 'Edit',
@@ -422,8 +447,8 @@ export const START: Batch = {
   focus: 'txtNom',
   theme: THEME,
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
-  rows: { galItems: ['@10', '@11', '@12'], dtTaches: ['@1', '@2'], mdgGrille: ['@1', '@2'], galFlex: ['@1', '@2', '@3', '@4'], ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'] },
-  selected: { galItems: ['@11'], dtTaches: ['@1'], ddModerne: ['@2'], cmbModerne: ['@4', '@5'], radModerne: ['@7'], tabModerne: ['@8'] },
+  rows: { galItems: ['@10', '@11', '@12'], dtTaches: ['@1', '@2'], mdgGrille: ['@1', '@2'], rdoChoix: ['@1', '@2', '@3'], lbxListe: ['@1', '@2', '@3'], galFlex: ['@1', '@2', '@3', '@4'], ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'] },
+  selected: { galItems: ['@11'], dtTaches: ['@1'], rdoChoix: ['@2'], lbxListe: ['@2', '@3'], ddModerne: ['@2'], cmbModerne: ['@4', '@5'], radModerne: ['@7'], tabModerne: ['@8'] },
   texts: { ddModerne: ['[Rouge]', '[Bleu]', '[Vert]'], cmbModerne: ['Pommes', 'Poires'], radModerne: ['Oui', 'Non'], tabModerne: ['Onglet 1', 'Onglet 2'] },
   props: PROPS as Batch['props'],
 };

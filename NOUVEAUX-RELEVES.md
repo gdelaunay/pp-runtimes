@@ -53,6 +53,12 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 - **`Classic/Toggle`** : géométrie de la piste et de la poignée (hauteur, marge de la poignée, largeur de la piste quand `Width` change : le libellé fait-il toujours 40 ?), `TextPosition` Gauche, `OnSelect`, bordure (`BorderThickness`), couleur disabled de la piste.
 - **`Circle` / `Arrow`** : bordure (`BorderThickness`, `BorderStyle`) : trait SVG ? épaisseur mise à l'échelle avec la boîte ? `preserveAspectRatio` dans une boîte non carrée ; `OnSelect` au clic et `DisplayMode` View ; `Arrow` : flèche « dans un cercle cerclé » (aperçu Studio) alors que le DOM n'a qu'un polygone — lequel ?
 
+## Radio, notation et liste
+
+- **`ListBox`** : clic sur une ligne déjà sélectionnée (retire-t-elle ?), `SelectMultiple` faux (un clic remplace ?), ordre de `SelectedItems` (ordre des clics comme le runtime, ou d'`Items`), hauteur et alignement des lignes, bordure (2 au catalogue, 4 relevé en focus). Fond de la ligne choisie : `rgb(239,201,8)` relevé (= `HoverFill` Lighter70 du thème), alors que `SelectionFill` vaut Primary : relevé avec la souris dessus ? À refaire souris ailleurs. Le runtime rend `SelectionFill`. Touches (flèches, Espace, Début/Fin).
+- **`Classic/Radio`** : espacement entre pastille et libellé, bordure de la pastille, point du choisi (taille), `Layout` horizontal (écart entre options), flèches du clavier dans le groupe (relevé : `radiogroup`), `Align`.
+- **`Rating`** : taille de l'étoile (la hauteur ?), couleur de l'étoile vide (contour seul ?), `ShowValue` (que montre-t-il ?), `Max` autre que 5, étoile à moitié, flèches du clavier.
+
 ## Grille moderne
 
 - **Géométrie de `ModernDataGrid`** (`mdg`, Screen14, player) : hauteurs de l'en-tête et des lignes, marges des cellules. Le runtime suppose les 44 de Fluent (taille moyenne).

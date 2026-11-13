@@ -75,6 +75,42 @@ public class DataTableTests
         Assert.Equal(items, rows["mdg"]);
     }
 
+    // ListBox (relevé Screen12) : choix multiple, un choix ajoute ; Selected = le dernier, SelectedItems dans l'ordre des choix ;
+    // OnChange à chaque changement ; rien de sélectionné au chargement
+    [Fact]
+    public async Task ListBoxMultiple()
+    {
+        var (runtime, _, rows) = await Started();
+        var ids = rows["lbxA"];
+        Assert.Equal("0", await Eval(runtime, "Text(CountRows(lbxA.SelectedItems))"));
+        Assert.Equal("vide", await Eval(runtime, "If(IsBlank(lbxA.Selected), \"vide\", \"plein\")"));
+        Assert.Null(await runtime.PickAsync("lbxA", [ids[1]]));
+        Assert.Null(await runtime.PickAsync("lbxA", [ids[1], ids[2]]));
+        Assert.Equal("2", await Eval(runtime, "Text(CountRows(lbxA.SelectedItems))"));
+        Assert.Equal("l3", await Eval(runtime, "lbxA.Selected.Value"));
+        Assert.Equal("2", await Eval(runtime, "Text(gChg)"));
+        Assert.Equal([ids[1], ids[2]], rows["sel:lbxA"]);
+        // Même sélection : pas d'OnChange
+        Assert.Null(await runtime.PickAsync("lbxA", [ids[1], ids[2]]));
+        Assert.Equal("2", await Eval(runtime, "Text(gChg)"));
+    }
+
+    // Radio : un seul choix, Selected blank sans Default ; Rating : Value 3 par défaut, saisie puis OnChange
+    [Fact]
+    public async Task RadioAndRating()
+    {
+        var (runtime, props, rows) = await Started();
+        Assert.Equal("vide", await Eval(runtime, "If(IsBlank(rdoA.Selected), \"vide\", \"plein\")"));
+        Assert.Null(await runtime.PickAsync("rdoA", [rows["rdoA"][1]]));
+        Assert.Equal("y", await Eval(runtime, "rdoA.Selected.Value"));
+        Assert.Equal("1", await Eval(runtime, "Text(gChg)"));
+        Assert.Equal("3", await Eval(runtime, "Text(rtgA.Value)"));
+        Assert.Null(await runtime.InputAsync("rtgA.Value", FormulaValue.New(5.0)));
+        Assert.Null(await runtime.ChangeAsync("rtgA"));
+        Assert.Equal("5", await Eval(runtime, "Text(rtgA.Value)"));
+        Assert.Equal("2", await Eval(runtime, "Text(gChg)"));
+    }
+
     static async Task<string> Eval(Runtime runtime, string formula) =>
         await runtime.EvalAsync(null, formula, false, null) switch
         {
@@ -92,6 +128,7 @@ public class DataTableTests
         {
             foreach (var (k, v) in batch.Props) props[k] = v.ToObject()?.ToString() ?? "";
             foreach (var (k, v) in batch.Rows) rows[k] = v;
+            foreach (var (k, v) in batch.Selected) rows["sel:" + k] = v;
         };
         await runtime.StartAsync();
         return (runtime, props, rows);

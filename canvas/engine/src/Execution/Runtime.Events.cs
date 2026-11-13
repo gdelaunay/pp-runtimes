@@ -54,7 +54,7 @@ sealed partial class Runtime
         var lines = await LinesAsync(e);
         if (ids.FirstOrDefault(id => lines.IndexOf(id) == 0) is { } missing) return Error($"{target} : ligne {missing} introuvable", null);
         var records = ids.Select(id => lines.Records[lines.IndexOf(id) - 1]).ToList();
-        var (property, other) = list.Kind == Pick.Table ? ("SelectedItems", "Selected") : ("Selected", "SelectedItems");
+        var (property, other) = list.Kind == Pick.Table || Multiple(e) ? ("SelectedItems", "Selected") : ("Selected", "SelectedItems");
         if (PropertyType(e, property) is not { } type) return Error($"{target}.{property} : propriété inconnue", null);
         var before = await SelectedIdsAsync(e);
         var otherKey = await KeyAsync(e, other);

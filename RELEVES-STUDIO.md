@@ -17,7 +17,6 @@ Verdicts : ✅ confirmée · ❌ contredite · ➕ comportement nouveau · ⛔ n
 Contrôles collés **sans** propriétés de style ni de taille, seulement `X`, `Y`, `Items` le cas échéant et un compteur par évènement (`OnChange: =Set(nXX, nXX + 1)`, `OnCheck`, `OnUncheck`, `OnTimerStart`, `OnTimerEnd`). Un label par contrôle lit ses sorties. Les propriétés lues sont celles que le catalogue (`canvas/reference/controls.json`) déclare en sortie.
 
 - `Default`, `AllowEmptySelection`, `DefaultDate`, `StartYear`, `EndYear`, `IsSearchable`, `ReadOnly` ne sont pas des sorties.
-- `SelectMultiple` n'est une sortie que de `ListBox`.
 
 Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 
@@ -26,12 +25,9 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 | Contrôle | YAML posé | Valeurs lues |
 |---|---|---|
 | `Classic/DropDown` | `Items: =["a", "b", "c"]` | `Selected.Value` **a** (1re ligne), `SelectedText.Value` a, 328×40, `Size` 13 |
-| `Classic/Radio` | `Items: =["x", "y", "z"]` | `Selected` **blank**, `Default` blank, `Layout` vertical, `RadioSize` 40, 160×100, `Size` 13 ; la 3e option est coupée par la hauteur |
 | `Classic/Slider` | — | `Value` 50, `Min` 0, `Max` 100, `Layout` horizontal, `ShowValue` true, 320×40 ; ➕ **`OnChange` déclenché une fois au chargement** |
 | `Classic/DatePicker` | — | `SelectedDate` = date du jour (affichée « 12 novembre 2026 »), `Format` `'shortdate'`, `IsEditable` false, 328×40 |
 | `Classic/ComboBox` | `Items: =["p", "q", "r"]` | `Selected` blank, `CountRows(SelectedItems)` blank au chargement, 328×40 ; texte d'invite « Rechercher des éléments » |
-| `Rating` | — | `Value` **3**, `Default` 3, `Max` 5, 200×40 |
-| `ListBox` | `Items: =["l1", "l2", "l3"]` | `Selected` blank, `CountRows(SelectedItems)` 0, `SelectMultiple` **true**, 328×135 |
 | `Timer` | — | `Value` 0, `Duration` **60000**, `Repeat` false, `AutoStart` false, `AutoPause` true, `Text` « 00:00:00 », 160×40 |
 | `HtmlViewer` | voir plus bas | 200×40, `Size` 13 |
 
@@ -41,9 +37,6 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 |---|---|
 | Liste déroulante : ouverture | la zone prend un fond jaune vif ; liste a / b / c, la ligne sélectionnée (a) sur fond primaire |
 | Choix de « b » | `Selected.Value` b, `OnChange` 1 |
-| Clic sur « y » | `Selected.Value` y, `OnChange` 1 |
-| Clic sur la 5e étoile | `Value` 5, `OnChange` 1 |
-| ListBox : clic sur l2 puis sur l3 | **les deux** sélectionnées (un simple clic ajoute), `Selected.Value` l3 (dernier cliqué), `CountRows(SelectedItems)` 2, `OnChange` 2 |
 | ComboBox : ouverture | champ de recherche en haut, liste « **Item 1, Item 2, Item 3, Item 4…** » au lieu de p / q / r |
 | ComboBox : clic sur Item 1 | étiquette « Item 1 × » sur fond jaune, la liste **reste ouverte** (sélection multiple par défaut), `OnChange` |
 | ComboBox : deuxième clic au même endroit (Item 1, la liste ayant glissé) | désélection ; fin : `Selected` blank, `CountRows(SelectedItems)` 0, `OnChange` 2 |
@@ -71,13 +64,10 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 |---|---|
 | Défauts | ➕ voir table |
 | `DropDown` : `Default` | ➕ sans `Default`, la 1re ligne est sélectionnée |
-| `Radio` : `Selected` | ✅ blank sans `Default` |
 | `Slider` : rythme d'`OnChange` | ➕ une fois au chargement, une fois par cran clavier ; ✅ au glissé continu (aperçu Studio, `Screen12`, `cSL`, compteur `nSL`) : glissé de 50 à 100 par l'utilisateur → `val=100 n=1` ; glissé de 100 à 29 (`left_click_drag`) → `val=29 n=2` ; glissé lent par l'utilisateur de 29 à 100 → `val=100 n=3` : **+1 par glissé continu**, lent ou rapide. pendant le glissé lent, l'utilisateur voit `Value` changer progressivement mais `nSL` ne s'incrémente qu'**au relâchement** : `Value` suit en direct, `OnChange` part une fois, à la fin |
 | `DatePicker` | ➕ choix validé par OK seulement ; semaine commençant le dimanche |
 | `ComboBox` | ➕ sélection multiple par défaut. « Item N » : ✅ **reproduit** sur `cCMB` (`Screen12`, aperçu Studio, liste ouverte : « Item 1 », « Item 2 », … plus de 6 lignes, barre de défilement) alors que sa formule `Items` vaut `["p"; "q"; "r"]` ; `cCMB.DisplayFields` valait **`["Value1"]`** (défaut du catalogue, colonne des données d'exemple). Avec `DisplayFields: =["Value"]` puis `Items` réécrit à l'identique : la liste affiche des lignes **vides** (toujours plus de 3, barre de défilement) : la liste reste alimentée par les données d'exemple, pas par `Items`. Un autre ComboBox, `cmbA2` (`Screen20`, mêmes `Items`, aucun `DisplayFields` dans le YAML collé) a `DisplayFields: ["Value"]` (dérivé par Studio) et affiche p, q, r ; sélection de `q` affichée `q` (puce « q × » sans `SelectMultiple: false`). Les YAML exportés (Ctrl+C) de `cCMB` et `cmbA2` sont identiques à l'`OnChange` et à la position près (`DisplayFields` et `SearchFields: =["Value"]`, `Items: =["p", "q", "r"]`). **Test décisif** : le YAML de `cCMB` recollé dans le même `Screen12` (`cCMB_1`) affiche **p, q, r**, alors que l'original, au même moment, affiche toujours des lignes d'exemple vides. Donc : ni le YAML, ni l'écran ne sont en cause ; c'est un **état caché du contrôle d'origine** (non visible dans son YAML) qui lui faisait garder les données d'exemple du catalogue (`DisplayFields: ["Value1"]`, lignes « Item N ») malgré des `Items` corrects. Origine de cet état non établie. Conséquence pour le runtime : le « Item N » est un artefact du contrôle collé à l'origine, pas un comportement du `ComboBox` ; `Items` d'un `ComboBox` classique avec un tableau de texte donne bien les valeurs. `cCMB.DisplayFields` laissé à `["Value"]`, `cCMB_1` laissé dans `Screen12` |
 | `Timer` | ✅ `Value` en ms, `Text` = écoulé, `OnTimerStart`/`OnTimerEnd` |
-| `Rating` | ✅ `Value` 3 par défaut, clic → valeur de l'étoile ; survol (aperçu Studio, `Screen12`, `cRT`, `Value` 3) : la souris sur la 5e étoile remplit les 5 étoiles, sur la 1re ne remplit que la 1re : **aperçu de remplissage jusqu'à l'étoile survolée**, sans clic ; `Value` non relu pendant le survol |
-| `ListBox` | ➕ `SelectMultiple` vrai par défaut : un clic ajoute à la sélection |
 | `Lookup`, `Attachments`, `AddMedia` | voir la section « `Lookup`, `Attachments`, `AddMedia` posés seuls » |
 | Look, états, accessibilité, icônes | ⛔ ici ; dans [RELEVES-DOM.md](RELEVES-DOM.md) |
 
