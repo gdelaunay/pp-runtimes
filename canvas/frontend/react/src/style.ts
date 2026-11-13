@@ -27,7 +27,7 @@ export function word(v: Value | undefined): string | undefined {
 /** Lecteur des propriétés publiées d'un contrôle. */
 export type Read = (property: string) => Value | undefined;
 
-const WEIGHTS: Record<string, CSSProperties['fontWeight']> = { Lighter: '300', Normal: '400', Semibold: '600', Bold: '700' };
+export const WEIGHTS: Record<string, CSSProperties['fontWeight']> = { Lighter: '300', Normal: '400', Semibold: '600', Bold: '700' };
 /** `Align` publié → `text-align` (classiques et modernes). */
 export const ALIGN: Record<string, CSSProperties['textAlign']> = { Left: 'left', Center: 'center', Right: 'right' };
 const VALIGN: Record<string, CSSProperties['alignItems']> = { Top: 'flex-start', Middle: 'center', Bottom: 'flex-end' };

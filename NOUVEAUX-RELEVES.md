@@ -4,12 +4,12 @@ Questions ouvertes par les développements, pour une prochaine passe de relevés
 
 ## `Size` par défaut des classiques non mesurés
 
-Mesuré : `Label`, `Classic/TextInput`, `Classic/DropDown`, `Classic/CheckBox`, `Classic/Radio`, `HtmlViewer` à 13 et `Classic/Button` à 15, contre 21 et 24 dans la doc de Microsoft (environ 1,6 fois la valeur réelle). Le catalogue garde la valeur de la doc pour les autres.
+Mesuré : `Label`, `Classic/TextInput`, `Classic/DropDown`, `Classic/CheckBox`, `Classic/Radio`, `HtmlViewer`, `DataTable` à 13 et `Classic/Button` à 15, contre 21 et 24 dans la doc de Microsoft (environ 1,6 fois la valeur réelle). Le catalogue garde la valeur de la doc pour les autres.
 
 | Contrôle | Catalogue |
 |---|---|
 | `Classic/DatePicker` | 24 |
-| `Classic/ComboBox`, `Classic/Toggle`, `ListBox`, `Lookup`, `DataTable`, `DataGrid`, `Attachments` | 21 |
+| `Classic/ComboBox`, `Classic/Toggle`, `ListBox`, `Lookup`, `DataGrid`, `Attachments` | 21 |
 | `Timer` | 13 |
 | `AddMedia` | 11 |
 
@@ -37,6 +37,15 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 - Hauteur de ligne flexible au pixel : le player rend contenu + 1 et un espacement de 4 (somme = `TemplatePadding` 5) ; le runtime rend le contenu et l'espacement entier (mêmes pas et total). Écart visible sans conséquence sur le défilement.
 - **`ShowNavigation` / `NavigationStep`** (player : `Gallery1`, Screen21, `ShowNavigation` déjà posé) : géométrie et look des boutons `appmagic-gallery-navigation-button` (position dans la galerie, taille, icône, fond, bordure) ; visibilité en bas de galerie (seul « précédents » ?) et aux deux extrémités ; cas d'une galerie **horizontale** (boutons « suivants/précédents » gauche/droite ?) ; pas de défilement avec `TemplatePadding` > 0 (relevé 104 = `TemplateSize` × `NavigationStep` sur une galerie à pad 0 : `TemplateSize` × step ou (`TemplateSize` + pad) × step ?). `NavigationStep` > 1 : nombre de lignes sautées, visibilité des boutons.
 - **`WrapCount`** (> 1, aucun relevé) : disposition en grille — galerie verticale : `WrapCount` colonnes ? sens de remplissage (haut→bas puis colonne suivante, ou gauche→droite puis ligne ?) ; largeur du modèle (`TemplateWidth` divisé par `WrapCount` ? `TemplateSize` dans quel sens ?) ; galerie horizontale : `WrapCount` lignes ? interaction avec `TemplatePadding`, défilement et `VisibleIndex` ; `AllItemsCount`/fenêtre. Poser `WrapCount` 2 et 3 sur une galerie verticale et une horizontale, relever la structure DOM et les positions.
+
+## Tables de données
+
+- **Géométrie de `DataTable`** (`dtA`, Screen14, player) : hauteur de la ligne d'en-tête et des lignes de données, marges des cellules, alignement vertical du texte. Le runtime suppose 40 et 40, marge horizontale de 8.
+- **Largeur des colonnes** : `Width` lu 198 pour les trois colonnes (catalogue : 100), mais la dernière (Date) rendue à 204. Rapport à la largeur de la table (600) ? à `AutoWidth` (vrai) et au contenu ? Refaire avec une table de 900 de large et `AutoWidth` faux. Le runtime rend chaque colonne à `Width`.
+- **`Order`** d'une colonne (−1 par défaut) : poser 2/1/3 et lire l'ordre rendu. Le runtime suit l'ordre des sources.
+- **Date-heure en texte** : `Text: =ThisItem.dt` sur une colonne date-heure (et un `Label` à `Text: =Now()`) — format au player. Le runtime écrit « 01/01/2026 08:30 ».
+- **`NoDataText`** : look et position du texte quand `Items` est vide. **`IsHyperlink`** et **`OnSelect`** d'une colonne : rendu du lien, clic sur une cellule (`OnSelect` de la colonne ? sélection de la ligne d'abord ?).
+- **Virtualisation** : le player garde-t-il toutes les lignes de `dtA` dans le DOM (30 lignes) ? Le runtime les rend toutes.
 
 ## Conteneurs
 

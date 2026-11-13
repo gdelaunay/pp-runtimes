@@ -1,0 +1,35 @@
+# Table de données (relevé RELEVES-STUDIO « DataTable et ModernDataGrid », écran Screen14) : colonnes par ligne, sélection
+Screens:
+  Ecran:
+    Children:
+      - dtA:
+          Control: DataTable@1.0.3
+          Properties:
+            Height: =300
+            Items: |-
+              =ForAll(Sequence(gN), {n: Value, t: "Ligne " & Value, d: Date(2026, 1, Value)})
+            Width: =600
+            X: =10
+            Y: =10
+          Children:
+            - dtCn:
+                Control: DataTableColumn@1.0.1
+                Variant: Number
+                Properties:
+                  FieldDisplayName: ="N"
+                  FieldName: ="n"
+                  Text: =ThisItem.n
+            - dtCt:
+                Control: DataTableColumn@1.0.1
+                Variant: Textual
+                Properties:
+                  FieldDisplayName: ="Texte"
+                  FieldName: ="t"
+                  Text: =ThisItem.t
+            - dtCd:
+                Control: DataTableColumn@1.0.1
+                Variant: DateTime
+                Properties:
+                  FieldDisplayName: ="Date"
+                  FieldName: ="d"
+                  Text: =ThisItem.d

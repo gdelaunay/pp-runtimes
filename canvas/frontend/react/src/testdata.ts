@@ -17,6 +17,9 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'lblFlex', control: 'Label', parent: 'galFlex', component: null },
   { name: 'btnFlex', control: 'Classic/Button', parent: 'galFlex', component: null },
   { name: 'dtTaches', control: 'DataTable', parent: 'Accueil', component: null },
+  { name: 'dtcNom', control: 'DataTableColumn', parent: 'dtTaches', component: null },
+  { name: 'dtcDate', control: 'DataTableColumn', parent: 'dtTaches', component: null },
+  { name: 'micNote', control: 'Microphone', parent: 'Accueil', component: null },
   { name: 'cmpA', control: 'CanvasComponent', parent: 'Accueil', component: 'cmpCompteur' },
   { name: 'icoNom', control: 'Classic/Icon', parent: 'Accueil', component: null },
   { name: 'txtDiffere', control: 'Classic/TextInput', parent: 'Accueil', component: null },
@@ -46,9 +49,9 @@ export const ELEMENTS: ScreenElement[] = [
 
 // Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
-// vit sur l'écran Galeries) et `dtTaches` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
+// vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'micNote', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -162,8 +165,29 @@ export const PROPS: Record<string, unknown> = {
   'btnFlex.Y#@2': 93,
   'btnFlex.Y#@3': 135,
   'btnFlex.Y#@4': 156,
+  // table de données (relevé dtA) : en-tête Primary, sélection et survol du thème ; masquée au démarrage comme galItems
   ...geometry('dtTaches', 20, 660, 600, 200),
-  'dtTaches.Visible': true,
+  'dtTaches.Visible': false,
+  'dtTaches.HeadingFill': '#796618ff',
+  'dtTaches.HeadingColor': '#ffffffff',
+  'dtTaches.HeadingSize': 13,
+  'dtTaches.SelectedFill': '#efc908ff',
+  'dtTaches.SelectedColor': '#000000ff',
+  'dtTaches.HoverFill': '#ffd929ff',
+  'dtTaches.Size': 13,
+  'dtTaches.NoDataText': 'Nous n’avons trouvé aucune donnée à afficher pour l’instant',
+  'dtcNom.Visible': true,
+  'dtcNom.Width': 198,
+  'dtcNom.FieldDisplayName': 'Nom',
+  'dtcNom.Text#@1': 'Ana',
+  'dtcNom.Text#@2': 'Bob',
+  'dtcDate.Visible': true,
+  'dtcDate.Width': 198,
+  'dtcDate.FieldDisplayName': 'Date',
+  'dtcDate.Text#@1': '01/01/2026',
+  'dtcDate.Text#@2': '02/01/2026',
+  ...geometry('micNote', 20, 870, 100, 40),
+  'micNote.Visible': true,
   ...geometry('cmpA', 20, 250, 290, 90),
   'cmpA.Visible': null, // une instance de composant publie Visible à null (non faux : rendu)
   ...geometry('cmpA/lblValeur', 0, 0, 170, 40),
@@ -349,8 +373,8 @@ export const START: Batch = {
   focus: 'txtNom',
   theme: THEME,
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
-  rows: { galItems: ['@10', '@11', '@12'], galFlex: ['@1', '@2', '@3', '@4'], ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'] },
-  selected: { galItems: ['@11'], ddModerne: ['@2'], cmbModerne: ['@4', '@5'], radModerne: ['@7'], tabModerne: ['@8'] },
+  rows: { galItems: ['@10', '@11', '@12'], dtTaches: ['@1', '@2'], galFlex: ['@1', '@2', '@3', '@4'], ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'] },
+  selected: { galItems: ['@11'], dtTaches: ['@1'], ddModerne: ['@2'], cmbModerne: ['@4', '@5'], radModerne: ['@7'], tabModerne: ['@8'] },
   texts: { ddModerne: ['[Rouge]', '[Bleu]', '[Vert]'], cmbModerne: ['Pommes', 'Poires'], radModerne: ['Oui', 'Non'], tabModerne: ['Onglet 1', 'Onglet 2'] },
   props: PROPS as Batch['props'],
 };

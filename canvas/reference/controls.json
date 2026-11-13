@@ -10603,7 +10603,7 @@
   "deprecated": "Do not use DataTable unless it's already present in this app. Use the updated ModernDataGrid instead for any new instances in this app.",
   "nesting": {
    "supports": true,
-   "replicates": false,
+   "replicates": true,
    "yamlChildren": true,
    "componentDescendants": false,
    "parents": [
@@ -10722,7 +10722,7 @@
    },
    "HeadingSize": {
     "type": "Number",
-    "default": "21"
+    "default": "13"
    },
    "Height": {
     "type": "Number",
@@ -10753,7 +10753,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "21"
+    "default": "13"
    },
    "Visible": {
     "type": "Boolean",
@@ -10982,7 +10982,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "100"
+    "default": "198"
    }
   },
   "autoLayoutInputs": {

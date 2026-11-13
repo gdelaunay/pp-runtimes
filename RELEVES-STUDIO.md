@@ -92,27 +92,11 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 
 ## DataTable et ModernDataGrid
 
-Écran `Screen14`, aperçu Studio. Les deux contrôles reçoivent `Items: =ForAll(Sequence(30), {n: Value, t: "Ligne " & Value, d: Date(2026, 1, Value)})`.
+Écran `Screen14`, aperçu Studio. `Items: =ForAll(Sequence(30), {n: Value, t: "Ligne " & Value, d: Date(2026, 1, Value)})`. DataTable (`dtA`) traitée : [support](canvas/docs/support.md#tables-de-données).
 
-- `dtA` (`DataTable`, 600×300) : colonnes `DataTableColumn`, `Variant` Number / Textual / DateTime, `FieldName` `"n"` / `"t"` / `"d"`, `FieldDisplayName` N / Texte / Date, `Text: =ThisItem.<champ>`.
 - `mdg` (`ModernDataGrid`, 700×300, `OnChange: =Set(nMdg, nMdg + 1)`) : colonnes `ModernDataGridColumn`, mêmes `Variant`, `FieldName` et `FieldDisplayName`.
 
 Lecture par labels (sorties du catalogue).
-
-### DataTable
-
-| Mesure | Valeur |
-|---|---|
-| `Selected.n` au chargement | **1** (1re ligne, surlignée) |
-| `HeadingFill` / `HeadingColor` | `#796618ff` (Primary) / `#ffffffff` |
-| `HeadingSize` / `HeadingFontWeight` | 13 / normal |
-| `SelectedFill` / `SelectedColor` | **`#efc908ff`** / `#000000ff` |
-| `HoverFill` | `#ffd929ff` |
-| `Fill` / `Color` / `Size` | `#00000000` / `#000000ff` / 13 |
-| `NoDataText` | « Nous n'avons trouvé aucune donnée à afficher pour l'instant » |
-| Colonnes `Width` / `AutoWidth` / `Order` | 198 / true / −1, pour les trois |
-| Rendu | en-tête plein sur fond primaire, séparateurs jaunes entre en-têtes ; dates « 1 janvier 2026 » ; barres de défilement horizontale et verticale |
-| Clic sur la ligne 3 | `Selected.n` 3, ligne surlignée |
 
 ### ModernDataGrid
 
@@ -129,8 +113,6 @@ Lecture par labels (sorties du catalogue).
 
 | Mesure | Verdict |
 |---|---|
-| DataTable : en-têtes, couleurs, tailles | ✅ voir table ; ➕ `AutoWidth` vrai mais colonnes à 198 |
-| DataTable : `Selected` | ➕ 1re ligne au chargement, puis ligne cliquée |
 | ModernDataGrid : colonnes | ➕ ordre inverse du YAML. Cellules vides de `Screen14` : ✅ **expliquées** par le YAML lui-même, dont les colonnes portaient le jeton de modèle `%QUALIFIED_DATACARD_FIELD_VALUE.ID%` au lieu d'une formule. Avec `Text: =ThisItem.t` (Textual) et `Text: =Text(ThisItem.d, "yyyy-mm-dd")` (DateTime), les cellules s'affichent sur une table en mémoire (`Screen20`, aperçu). colonne `Number` : ✅ **expliquée** (trouvée à la main par l'utilisateur dans `Screen20`). Cellules vides avec `Value: =ThisItem.n` (et `=Text(ThisItem.n)`) tant que `FieldVariantName` valait le jeton `="%DATACARD_FIELD_VARIANT_NAME.ID%"`. Une colonne ajoutée par l'interface de Studio (`n_Colonne1`, `IsLocked: true`) a `FieldVariantName: ="numberColumn"` et `Value: =ThisItem.n` : elle affiche 1 à 5. Propriétés de la variante `Number` (liste Studio) : `ContentLanguage`, `FieldDisplayName`, `Icon`, `Value`, `Visible`, `Width` ; avec `Icon: ="Airplane"` et `Value: =12`, la colonne affiche une icône dans chaque ligne. L'annexe `Screen14` garde les jetons tels que collés |
 | ModernDataGrid : sélection | ➕ multiple par défaut (cases), `Selected` = dernière ligne cochée, `OnChange` à chaque case |
 | ModernDataGrid : tri | ✅ tri au clic d'en-tête (flèche) |

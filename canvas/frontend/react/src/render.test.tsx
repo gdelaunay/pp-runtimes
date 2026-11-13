@@ -84,7 +84,7 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
-    expect(html()).toContain('dtTaches · DataTable');
+    expect(html()).toContain('micNote · Microphone');
   });
 
   it('type inconnu : signalé de la même façon', () => {
@@ -416,7 +416,7 @@ describe('focus et accessible', () => {
     // La règle vaut pour chaque contrôle du tableau de support.md : une vue qui ne débitait pas
     // `nameProps` (Header, InteractiveText avant l'audit) tombe ici.
     const rendus = ELEMENTS
-      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && !['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches'].includes(el.name))
+      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && !['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'micNote'].includes(el.name))
       .map((el) => el.name);
     store.apply({
       ack: 0,
@@ -554,6 +554,35 @@ describe('galerie', () => {
     expect(flexibleRows(208, 400, offsets, sizes)).toEqual({ first: 2, last: 3 });
     expect(flexibleRows(500, 400, offsets, sizes)).toEqual({ first: 3, last: 3 });
     expect(flexibleRows(0, 400, [], [])).toEqual({ first: 0, last: -1 });
+  });
+});
+
+// Table de données (relevé RELEVES-DOM « DataTable ») : table grid, en-tête du thème, sélection par le seul fond
+describe('table de données', () => {
+  const visible = { ack: 0, busy: false, props: { 'dtTaches.Visible': true } };
+  const table = () => html().split('id="dtTaches"')[1]!.split('id="micNote"')[0]!;
+
+  it('en-têtes des colonnes sur HeadingFill, séparés par un filet', () => {
+    store.apply(visible);
+    const out = table();
+    expect(out).toContain('<table role="grid"');
+    expect(out).toMatch(/<tr role="row"[^>]*><th id="dtcNom"[^>]*background:rgb\(121,102,24\);color:rgb\(255,255,255\);font-size:13pt[^>]*border-right:1px solid rgb\(239,201,8\)[^>]*>Nom<\/th>/);
+    expect(out).toContain('width:198px');
+  });
+
+  it('cellules par ligne, ligne sélectionnée sur SelectedFill, sans rôle ni aria-selected', () => {
+    store.apply(visible);
+    const out = table();
+    expect(out).toMatch(/<tr style="[^"]*background:rgb\(239,201,8\)[^"]*"><td id="dtcNom#@1"[^>]*><div>Ana<\/div>/);
+    expect(out).toMatch(/<tr style="[^"]*"><td id="dtcNom#@2"[^>]*><div>Bob<\/div><\/td><td id="dtcDate#@2"[^>]*><div>02\/01\/2026/);
+    expect(out).not.toContain('aria-selected');
+  });
+
+  it('colonne masquée : ni en-tête ni cellules ; aucune ligne : NoDataText', () => {
+    store.apply({ ack: 0, busy: false, props: { 'dtTaches.Visible': true, 'dtcDate.Visible': false } });
+    expect(table()).not.toContain('dtcDate');
+    store.apply({ ack: 0, busy: false, rows: { dtTaches: [] } });
+    expect(html()).toContain('Nous n’avons trouvé aucune donnée');
   });
 });
 

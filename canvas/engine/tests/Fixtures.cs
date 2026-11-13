@@ -16,6 +16,7 @@
 // - Galeries : galeries de l'écran de relevé Screen10 (RELEVES-STUDIO « Gallery ») ; libellés à hauteur automatique.
 // - Formulaires : formulaire de l'écran de relevé Screen11 (cartes générées, modes, soumission) et sa copie à une colonne
 //   (Screen16) ; collection Taches et événements collectés dans colFs.
+// - Tables : table de données de l'écran de relevé Screen14 (RELEVES-STUDIO « DataTable et ModernDataGrid »).
 // Bibliothèques de composants : fixtures/libraries (LibTest, lue par Runtime).
 using PpCanvas.Loading;
 using PpCanvas.Model;

@@ -150,25 +150,13 @@ Exemples (sortie brute, points tronqués) :
 
 ## DataTable et ModernDataGrid
 
-Écran `Screen14`. `dtA` (DataTable) et `mdg` (ModernDataGrid), 30 lignes en mémoire.
+Écran `Screen14`. `mdg` (ModernDataGrid), 30 lignes en mémoire (DataTable `dtA` traitée).
 
 | Mesure | Détail |
 |---|---|
-| `dtA` | structure (`table` ? `div` + `role="grid"`), largeur réelle des colonnes (`AutoWidth` true, `Width` 198 lu), séparateurs d'en-tête, surlignage sélection/survol, rôle et `aria-selected` des lignes, clavier (flèches, Entrée) |
 | `mdg` | pourquoi les cellules sont vides (contenu DOM des cellules) ; ordre des colonnes dans le DOM ; rendu Fluent (classes `fui-*`) ; case « tout » ; tri : `aria-sort` ; sélection : `aria-selected` / `aria-checked` |
 
 ### Relevé (2026-11-12)
-
-**`dtA` (DataTable)** — px d'app :
-
-- **Structure** : vrai **`<table role="grid">`**. En-tête = `<table class="dyn-gridHeader">` séparé, **fond Primary `rgb(121,102,24)`** (le remplissage d'en-tête est sur la table d'en-tête, cellules transparentes par-dessus), texte **blanc `rgb(255,255,255)`**. Lignes de données `<tr class="dyn-row">`, cellules `td > div.dyn-container`.
-- **Largeur des colonnes** : N **198**, Texte **198**, Date **204** (`AutoWidth` true mais ~198 ; `ld1` : `w=198 aw=true ord=-1` pour les trois).
-- **Séparateurs d'en-tête** : `th` `border-right:1px rgb(239,201,8)` (jaune `#EFC908`).
-- **Sélection** : ligne 1 au chargement, classe **`dyn-activeRow`**, fond **`rgb(239,201,8)`** (`#EFC908` = `SelectedFill`), texte `rgb(36,36,36)`. ➕ **Pas d'`aria-selected` ni de `role=row` sur les lignes de données** (seule la ligne d'en-tête a `role=row`) : sélection par classe, pas par ARIA.
-- **Survol** : fond **`rgb(255,217,41)`** (`#FFD929` = `HoverFill`), classe `hoveredInactiveRow`.
-- **Dates** : rendues « **01/01/2026** » (format court jj/mm/aaaa dans le player ; l'aperçu Studio affichait « 1 janvier 2026 »).
-- **Clavier** : ➕ conteneur grille focalisable (`tabindex=-1`) mais **les flèches ne déplacent ni la ligne active ni un focus de cellule** (testé évènements trusted + synthétiques, `aria-activedescendant` null) ; un clic sélectionne la ligne mais le focus retombe sur `BODY` (pas de focus de cellule), Entrée sans effet. Navigation clavier non fonctionnelle dans cette configuration.
-- `ld0` : `sel=1 hf=#796618ff hc=#ffffffff sf=#efc908ff hov=#ffd929ff fill=#00000000 sz=13` + `NoDataText`.
 
 **`mdg` (ModernDataGrid)** :
 

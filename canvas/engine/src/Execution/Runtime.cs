@@ -303,6 +303,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
         if (type == FormulaType.String && value is OptionSetValue option) return FormulaValue.New(option.Option);
         if (type == FormulaType.String && value is PrimitiveValue<double> or PrimitiveValue<decimal> or BooleanValue)
             return FormulaValue.New(Convert.ToString(value.ToObject(), CultureInfo.InvariantCulture) ?? "");
+        // Date en texte : format court de l'app (relevé au player : « 01/01/2026 ») ; date-heure : avec l'heure (supposé)
+        if (type == FormulaType.String && value is DateValue date) return FormulaValue.New(date.GetConvertedValue(null).ToString("d", FrFr));
+        if (type == FormulaType.String && value is DateTimeValue dateTime) return FormulaValue.New(dateTime.GetConvertedValue(null).ToString("g", FrFr));
         if (type is RecordType rt && value is RecordValue record) return Conform(record, rt);
         if (type is TableType tt && value is TableValue table)
             return FormulaValue.NewTable(tt.ToRecord(), Rows(table).Select(r => Conform(r, tt.ToRecord())));

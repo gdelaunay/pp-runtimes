@@ -64,7 +64,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 
 - `elements` : l'écran, puis ses contrôles dans l'ordre des sources. `control` : type du catalogue ([reference/controls.json](../reference/controls.json), sans version) ; `CanvasComponent` pour une instance de composant, dont `component` nomme la définition ; `null` : type inconnu. `variant` : la variante du YAML quand le contrôle en a une (galerie : `VariableHeight`, `BrowseLayout_Flexible_*`…), absente sinon.
 - `components` : contrôles de chaque définition utilisée sur l'écran (leur `parent` remonte à la définition). Les valeurs d'une instance ont pour préfixe son nom : `cmpA/lblValeur.Text`.
-- Les enfants d'une galerie (`parent` = la galerie, et leurs descendants) forment son modèle, répété pour chaque ligne.
+- Les enfants d'une galerie (`parent` = la galerie, et leurs descendants) forment son modèle, répété pour chaque ligne. Une table de données (`DataTable`) suit les mêmes règles : ses colonnes sont son modèle (lignes, sélection, `viewport`, clés par ligne comme une galerie).
 
 ### Clés
 

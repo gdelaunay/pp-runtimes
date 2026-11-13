@@ -236,6 +236,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `Image` | `Image` (URL du média servie par l'hôte), `ImagePosition` (`Fit` contain, `Fill` cover, `Stretch` fill, `Center` sans échelle en `object-fit`, `Tile` en fond répété), `ApplyEXIFOrientation` (faux : `image-orientation: none`), `ImageRotation`, `FlipHorizontal`/`FlipVertical`, `Transparency` (sur l'image seule), fond, bordure, `Padding*`, `Tooltip`, focus et tabulation classiques ; mesures calculées par le moteur, relevées au player : `CalculateOriginalDimensions` faux (le défaut) → toutes à 0 sauf `EXIFOrientation` ; `OriginalWidth`/`Height` toujours orientées (EXIF 5–8 : largeur et hauteur échangées) ; `EXIFOrientation` 1 pour un PNG, 0 pour un JPEG sans EXIF, 1 si `ApplyEXIFOrientation` est faux ; `Displayed*`/`Offset*` d'après `ImagePosition` dans la boîte `Width` × `Height` (padding et bordure n'y entrent pas), sans arrondi, offsets négatifs quand l'image déborde (`Fill`, `Center`), 0 pour `Tile` ; avec une orientation EXIF, calculées sur l'orientation inverse de celle rendue (dimensions brutes si appliquée, orientées sinon), comme le player | mesures d'une URL externe pendant son téléchargement (attendu par le moteur ; au player : non relevé) ; `EXIFOrientation` de GIF, BMP et WebP supposée à 1 comme le PNG |
 | `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, réduit à la taille de la boîte moins les marges, plus petit côté, centré (confirmé au relevé ; le glyphe classique garde environ 11 % de marge propre de chaque côté, non reproduit) ; les autres s'affichent par leur nom |
 | `Form` / `FormViewer` | `Fill`, bordure ; disposition des cartes ([formulaires](#formulaires)), « Aucun élément à afficher » sans `Item` ; sans rôle ni nom accessible (relevé) | look du libellé « Aucun élément à afficher » non relevé |
+| `DataTable` / `DataTableColumn` | en-tête (`Heading*`), texte (`Font`, `Size`, `FontWeight`, `Color`), `SelectedFill`/`SelectedColor`, `HoverFill`/`HoverColor`, `NoDataText`, bordure ; colonne : `FieldDisplayName`, `Text` par ligne, `Width`, `Visible` ([tables de données](#tables-de-données)) | voir [tables de données](#tables-de-données) |
 | `DataCard` / `TypedDataCard` | `Fill`, bordure ; enfants placés par le moteur (X/Y relatifs), hauteur au contenu ([formulaires](#formulaires)) | les contrôles de la carte se rendent selon leur propre vue (`Classic/ComboBox` pas encore rendu) |
 | `ModernButton` | `Text`, `Appearance` (Primary/Secondary/Outline/Subtle/Transparent), `Tooltip`, `DisplayMode` ; clic → `select` | `Icon`/`Layout` non rendus |
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
@@ -300,6 +301,14 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 - Accessibilité : `role="list"` nommée par `AccessibleLabel`, sinon « Galerie » ; lignes `listitem` avec `aria-posinset`, `aria-setsize` (le total) et le nom « Élément N », suivi de « . Sélectionné. » sur la ligne choisie ; les lignes ne sont pas des arrêts de tabulation, les contrôles le sont un par un.
 - **Limites** : `ShowNavigation`, `WrapCount` et `Transition` non rendus ; le player rend parfois plus d'une ligne hors champ (galB : 5 lignes pour 2 visibles), nous une de chaque côté.
 
+### Tables de données
+
+- `DataTable` : ses colonnes (`DataTableColumn`) sont son modèle, évalué par ligne comme celui d'une galerie (`Text: =ThisItem.n`) ; `rows`, `selected`, `viewport` et clés par ligne comme une galerie ([protocole](protocol.md)). `Selected` : la première ligne au chargement, puis la ligne cliquée (relevé) ; mêmes règles qu'une galerie quand `Items` change.
+- Défauts relevés : `HeadingFill` Primary, `HeadingColor` PrimaryForeground, `HeadingSize` et `Size` 13, `SelectedFill` Lighter70, `HoverFill` Lighter80 ; colonne : `Width` 198, `AutoWidth` vrai, `Order` −1.
+- Rendu comme au player (relevé RELEVES-DOM) : `<table role="grid">`, en-tête sur `HeadingFill` en `HeadingColor`, filet de 1 px en `SelectedFill` entre en-têtes ; ligne sélectionnée sur `SelectedFill`, survolée sur `HoverFill`, les autres sans fond ; barres de défilement natives. Seule la ligne d'en-tête a `role="row"`, la sélection n'a pas d'`aria-selected` ; le clavier ne déplace ni la sélection ni un focus de cellule (comme au player).
+- Une date en texte (cellule `Text: =ThisItem.d`, et toute propriété texte) s'écrit au format court de l'app : « 01/01/2026 » (relevé au player ; l'aperçu de Studio écrit « 1 janvier 2026 »). Date-heure : « 01/01/2026 08:30 » (supposé).
+- **Limites** : hauteurs d'en-tête et de ligne (40), marges des cellules et `NoDataText` sans ligne non relevés ; `AutoWidth` et `Order` sans effet (colonnes à `Width`, ordre des sources ; au relevé la dernière colonne était rendue à 204 au lieu de 198) ; `IsHyperlink` et l'`OnSelect` de colonne non rendus ; texte de la ligne sélectionnée en `SelectedColor` (le player l'a rendu en `rgb(36,36,36)` pour un `SelectedColor` noir) ; toutes les lignes sont dans le DOM (pas de virtualisation).
+
 ### Hauteur automatique
 
 - `AutoHeight` vrai : le contrôle se rend à la hauteur de son contenu, et `Height` lue en formule vaut cette hauteur rendue, arrondie à l'entier, comme au player (relevé `galF` : libellé de 2 lignes de 20,8 px, `Size` 13 en points × `LineHeight` 1,2, plus 10 de `Padding*` → 52). Le moteur ne mesure pas le texte : le front lui rapporte la hauteur rendue ([protocole](protocol.md#ce-que-lui-doit-faire)), une par ligne dans une galerie.
@@ -324,7 +333,7 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 
 ### Non rendu
 
-Formulaires et cartes, `Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
+`ModernDataGrid`, `Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
 
 ## Moteur Power Fx
 

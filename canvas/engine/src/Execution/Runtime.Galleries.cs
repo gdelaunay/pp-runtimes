@@ -18,7 +18,7 @@ sealed partial class Runtime
     readonly ConditionalWeakTable<RecordValue, string> _recordIds = new();
     int _lastRecordId;
 
-    static bool IsGallery(Element e) => e.Control == "Gallery";
+    static bool IsGallery(Element e) => e.IsGallery;
 
     // Galerie dont la ligne est en portée de l'élément
     Element? GalleryOf(Element e) =>
