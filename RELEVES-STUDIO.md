@@ -16,7 +16,6 @@ Verdicts : ✅ confirmée · ❌ contredite · ➕ comportement nouveau · ⛔ n
 
 Contrôles collés **sans** propriétés de style ni de taille, seulement `X`, `Y`, `Items` le cas échéant et un compteur par évènement (`OnChange: =Set(nXX, nXX + 1)`, `OnCheck`, `OnUncheck`, `OnTimerStart`, `OnTimerEnd`). Un label par contrôle lit ses sorties. Les propriétés lues sont celles que le catalogue (`canvas/reference/controls.json`) déclare en sortie.
 
-- `Classic/CheckBox` n'a **pas** d'`OnChange` : le collage échoue avec `PA2108 : Unknown property 'OnChange' for control type 'Classic/CheckBox'`.
 - `Default`, `AllowEmptySelection`, `DefaultDate`, `StartYear`, `EndYear`, `IsSearchable`, `ReadOnly` ne sont pas des sorties.
 - `SelectMultiple` n'est une sortie que de `ListBox`.
 
@@ -27,8 +26,6 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 | Contrôle | YAML posé | Valeurs lues |
 |---|---|---|
 | `Classic/DropDown` | `Items: =["a", "b", "c"]` | `Selected.Value` **a** (1re ligne), `SelectedText.Value` a, 328×40, `Size` 13 |
-| `Classic/CheckBox` | — | `Value` false, `Text` **« Option »**, 150×50, `CheckboxSize` 40, `Size` 13 |
-| `Classic/Toggle` | — | `Value` false, `TrueText` **« Activée »**, `FalseText` **« Désactivée »**, `ShowLabel` true, 92×28 ; à l'écran, le libellé est rogné (« tivée ») |
 | `Classic/Radio` | `Items: =["x", "y", "z"]` | `Selected` **blank**, `Default` blank, `Layout` vertical, `RadioSize` 40, 160×100, `Size` 13 ; la 3e option est coupée par la hauteur |
 | `Classic/Slider` | — | `Value` 50, `Min` 0, `Max` 100, `Layout` horizontal, `ShowValue` true, 320×40 ; ➕ **`OnChange` déclenché une fois au chargement** |
 | `Classic/DatePicker` | — | `SelectedDate` = date du jour (affichée « 12 novembre 2026 »), `Format` `'shortdate'`, `IsEditable` false, 328×40 |
@@ -37,8 +34,6 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 | `ListBox` | `Items: =["l1", "l2", "l3"]` | `Selected` blank, `CountRows(SelectedItems)` 0, `SelectMultiple` **true**, 328×135 |
 | `Timer` | — | `Value` 0, `Duration` **60000**, `Repeat` false, `AutoStart` false, `AutoPause` true, `Text` « 00:00:00 », 160×40 |
 | `HtmlViewer` | voir plus bas | 200×40, `Size` 13 |
-| `Circle` | — | 100×100, `Fill` `#796618ff` |
-| `Arrow` | — | 50×50, `Fill` `#796618ff` ; rendu : flèche droite dans un cercle cerclé, sur fond transparent |
 
 ### Interactions
 
@@ -46,8 +41,6 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 |---|---|
 | Liste déroulante : ouverture | la zone prend un fond jaune vif ; liste a / b / c, la ligne sélectionnée (a) sur fond primaire |
 | Choix de « b » | `Selected.Value` b, `OnChange` 1 |
-| Clic sur la case | `Value` true, `OnCheck` 1, `OnUncheck` 0 |
-| Clic sur l'interrupteur | `Value` true, `OnChange` 1, `OnCheck` 1, `OnUncheck` 0 |
 | Clic sur « y » | `Selected.Value` y, `OnChange` 1 |
 | Clic sur la 5e étoile | `Value` 5, `OnChange` 1 |
 | ListBox : clic sur l2 puis sur l3 | **les deux** sélectionnées (un simple clic ajoute), `Selected.Value` l3 (dernier cliqué), `CountRows(SelectedItems)` 2, `OnChange` 2 |
@@ -78,8 +71,6 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 |---|---|
 | Défauts | ➕ voir table |
 | `DropDown` : `Default` | ➕ sans `Default`, la 1re ligne est sélectionnée |
-| `CheckBox` : `OnChange` | ➕ n'existe pas ; `OnCheck`/`OnUncheck` seulement |
-| `Toggle` : `TrueText`/`FalseText` | ✅ « Activée » / « Désactivée » ; `OnChange` et `OnCheck` partent tous deux |
 | `Radio` : `Selected` | ✅ blank sans `Default` |
 | `Slider` : rythme d'`OnChange` | ➕ une fois au chargement, une fois par cran clavier ; ✅ au glissé continu (aperçu Studio, `Screen12`, `cSL`, compteur `nSL`) : glissé de 50 à 100 par l'utilisateur → `val=100 n=1` ; glissé de 100 à 29 (`left_click_drag`) → `val=29 n=2` ; glissé lent par l'utilisateur de 29 à 100 → `val=100 n=3` : **+1 par glissé continu**, lent ou rapide. pendant le glissé lent, l'utilisateur voit `Value` changer progressivement mais `nSL` ne s'incrémente qu'**au relâchement** : `Value` suit en direct, `OnChange` part une fois, à la fin |
 | `DatePicker` | ➕ choix validé par OK seulement ; semaine commençant le dimanche |

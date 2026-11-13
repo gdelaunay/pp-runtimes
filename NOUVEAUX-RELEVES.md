@@ -47,6 +47,12 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 - **`NoDataText`** : look et position du texte quand `Items` est vide. **`IsHyperlink`** et **`OnSelect`** d'une colonne : rendu du lien, clic sur une cellule (`OnSelect` de la colonne ? sélection de la ligne d'abord ?).
 - **Virtualisation** : le player garde-t-il toutes les lignes de `dtA` dans le DOM (30 lignes) ? Le runtime les rend toutes.
 
+## Cases, interrupteur et formes
+
+- **`Classic/CheckBox`** : `OnSelect` au clic (en plus d'`OnCheck`/`OnUncheck`) ? Géométrie de la case (bordure 2 px ?, forme de la coche, décalage du libellé), couleurs au survol et à l'appui (`HoverFill`, `PressedFill`… : le player les pose en JS ; le runtime ne les rend pour aucun classique), touche Espace.
+- **`Classic/Toggle`** : géométrie de la piste et de la poignée (hauteur, marge de la poignée, largeur de la piste quand `Width` change : le libellé fait-il toujours 40 ?), `TextPosition` Gauche, `OnSelect`, bordure (`BorderThickness`), couleur disabled de la piste.
+- **`Circle` / `Arrow`** : bordure (`BorderThickness`, `BorderStyle`) : trait SVG ? épaisseur mise à l'échelle avec la boîte ? `preserveAspectRatio` dans une boîte non carrée ; `OnSelect` au clic et `DisplayMode` View ; `Arrow` : flèche « dans un cercle cerclé » (aperçu Studio) alors que le DOM n'a qu'un polygone — lequel ?
+
 ## Grille moderne
 
 - **Géométrie de `ModernDataGrid`** (`mdg`, Screen14, player) : hauteurs de l'en-tête et des lignes, marges des cellules. Le runtime suppose les 44 de Fluent (taille moyenne).

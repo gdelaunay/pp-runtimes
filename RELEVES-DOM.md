@@ -43,7 +43,6 @@ copy(JSON.stringify(dump('NOM'), null, 1));
 | Contrôle | En plus |
 |---|---|
 | `cDD` | liste ouverte : structure, rôle (`listbox` ? `option` ?), `aria-selected`, fond jaune de la zone ouverte (couleur exacte) ; nom accessible composé (« étiquette. valeur » ?) |
-| `cCB`, `cTG` | rôle (`checkbox` / `switch`), `aria-checked` ; libellé rogné « tivée » du Toggle (largeur du libellé) |
 | `cRD` | rôle `radiogroup` / `radio`, flèches clavier dans le groupe, `RadioSize` 40 rendu |
 | `cSL` | rôle `slider`, `aria-valuenow/min/max`, affichage de `ShowValue` ; **glissé à la main** : nombre d'`OnChange` (label `lc4`, `n=`) pendant un glissé de bout en bout |
 | `cDP` | calendrier ouvert : structure, rôle `dialog` / `grid`, jour courant, focus ; champ fermé : `readonly` (`IsEditable` false) |
@@ -52,7 +51,6 @@ copy(JSON.stringify(dump('NOM'), null, 1));
 | `cLB` | rôle `listbox`, `aria-multiselectable`, rendu sélectionné |
 | `cTM` | rôle, nom accessible, texte affiché pendant le décompte |
 | `cHT` | DOM rendu de `HtmlText` : `<script>` retiré ?, `style` inline gardé ?, `<img>` chargée ?, `<a>` : `target`, clic ; barre de défilement |
-| `cCI`, `cAR` | forme (SVG ? `border-radius` ?), chemin de la flèche |
 
 ### Relevé (2026-11-12)
 
@@ -63,8 +61,6 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 | Contrôle | Rôle / attributs clés | Structure / rendu |
 |---|---|---|
 | `cDD` DropDown | `role=button`, `aria-haspopup=listbox`, `aria-expanded`, **`aria-label=". a"** (nom composé « étiquette. valeur », étiquette vide) | bordure 2px `rgb(61,52,19)` ; chevron SVG `polygon` |
-| `cCB` CheckBox | **`<input type=checkbox>` natif**, `tabindex=0`, pas de rôle wrapper | coche SVG `polygon` ; bordure 0 au repos |
-| `cTG` Toggle | **`role=switch`**, `aria-checked=false`, `aria-describedby=…label`, `tabindex=0` | libellé « Désactivée » largeur fixe **40 px d'app** → rogné (« tivée »), nom accessible complet |
 | `cRD` Radio | **`role=radiogroup`** (`aria-label` vide), 3× `<input type=radio>` natifs, `tabindex=0` | pastille `.appmagic-radio-placeholder` **32 px d'app** (`RadioSize` 40 → 32), SVG `viewBox 0 0 36 36`, cercle fond blanc |
 | `cSL` Slider | **`<input type=range>` natif**, `min=0 max=100`, `tabindex=0`, `aria-label` lié à `AccessibleLabel` (null) | `ShowValue` true ; pas de rôle wrapper (slider implicite) |
 | `cDP` DatePicker | `role=button`, **`aria-label="12/11/2026. Ouvrir le calendrier pour sé…"`**, `aria-controls=…popup`, `tabindex=0` | `<input type=text>` **`readonly=true`** `tabindex=-1` (`IsEditable` false) ; fond blanc, bordure 2px |
@@ -73,8 +69,6 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 | `cLB` ListBox | **`role=listbox`**, **`aria-multiselectable=true`**, `tabindex=0` ; options `role=option` | bordure 4px `rgb(90,82,54)` |
 | `cTM` Timer | rendu **bouton**, `aria-label="00:00:00"`, région live « Dernier état du minuteur : » | fond Primary `rgb(121,102,24)`, bordure 2px Primary |
 | `cHT` HtmlViewer | pas de rôle | `.appmagic-htmlviewer-container > .appmagic-htmlviewer > .appmagic-htmlviewer-div` (`overflow-y:auto`) ; **pas d'iframe** |
-| `cCI` Circle | `aria-hidden` | SVG **`ellipse`** rx50 ry50 cx50 cy50, `fill rgba(121,102,24,1)`, `viewBox 0 0 100 100` |
-| `cAR` Arrow | `aria-hidden` | SVG **`polygon`** `fill` Primary, `viewBox 0 0 50 50`, points `13.75,22.75 28.15,22.75 21.4,16 28.15,16 38.5,25 28.15,34 21.4,34 28.15,27.25 13.75,27.25` (flèche droite) |
 
 **Comportements spécifiques** :
 
@@ -98,8 +92,6 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 | Contrôle | Indicateur disabled | Bordure / texte / fond | Tabindex |
 |---|---|---|---|
 | `cDD` | `aria-disabled=true` | bordure 2px gris, texte gris | retiré |
-| `cCB` | `<input>` `disabled=true` | texte `rgb(84,84,84)` | −1 |
-| `cTG` | `switch` `aria-disabled` + `disabled=true` | — | retiré |
 | `cRD` | `radiogroup` `aria-disabled`, 3 radios `disabled` | — | retiré |
 | `cSL` | `<input>` `disabled=true` | texte `rgb(197,197,197)` | attribut 0, focus bloqué |
 | `cDP` | `<input>` `disabled` + `aria-disabled` | fond `#F4F4F4`, bordure 2px gris | −1 |
@@ -108,11 +100,8 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 | `cLB` | `listbox` `aria-disabled=true` | bordure 2px gris | retiré |
 | `cTM` | `<button>` `disabled=true` | fond/bordure `#F4F4F4`, texte gris | attribut 0, focus bloqué |
 | `cHT` | classe `disabled` seule | contenu/couleurs inchangés, pas d'`aria-disabled` | — |
-| `cCI` | aucun | **fill inchangé** (Primary) | — |
-| `cAR` | aucun attribut | **fill `rgba(119,119,119,0.5)`** (grisé ~50 %) | — |
 
 - ✅ Interaction bloquée : clic `cDD` n'ouvre pas (`aria-expanded` reste false) ; `cSL`/`cTM` non focalisables (le `disabled` natif bloque le focus malgré `tabindex=0`).
-- ➕ Formes : `DisplayMode.Disabled` agit sur **Arrow** (grisé ~50 %) mais **pas sur Circle** (fill inchangé).
 
 ## Icônes
 

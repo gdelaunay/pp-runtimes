@@ -1275,7 +1275,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "100"
+    "default": "50"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -1311,7 +1311,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "100"
+    "default": "50"
    },
    "X": {
     "type": "Number",
@@ -5380,7 +5380,7 @@
    },
    "CheckboxSize": {
     "type": "Number",
-    "default": "70"
+    "default": "40"
    },
    "CheckmarkFill": {
     "type": "Color",
@@ -5466,7 +5466,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "85"
+    "default": "50"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -5568,7 +5568,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "280"
+    "default": "150"
    },
    "X": {
     "type": "Number",
@@ -9431,7 +9431,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "49"
+    "default": "28"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -9524,7 +9524,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "154"
+    "default": "92"
    },
    "X": {
     "type": "Number",

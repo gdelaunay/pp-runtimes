@@ -1,6 +1,8 @@
 import { memo, useCallback, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { GalleryView } from './views/classic/gallery';
 import { DataCardView, FormView } from './views/classic/form';
+import { CheckBoxView, ToggleView } from './views/classic/toggles';
+import { ArrowView, CircleView } from './views/classic/shapes';
 import { DataTableColumnView, DataTableView } from './views/classic/datatable';
 import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-grid';
 import { ButtonView, GroupContainerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView } from './views/classic';
@@ -47,6 +49,10 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   'Classic/Icon': IconView,
   Image: ImageView,
   Rectangle: RectangleView,
+  'Classic/CheckBox': CheckBoxView,
+  'Classic/Toggle': ToggleView,
+  Circle: CircleView,
+  Arrow: ArrowView,
   GroupContainer: GroupContainerView,
   Gallery: GalleryView,
   DataTable: DataTableView,

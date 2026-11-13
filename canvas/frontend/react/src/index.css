@@ -30,6 +30,16 @@ textarea {
   outline-offset: var(--pp-focus-offset, 0);
 }
 
+/* Case et interrupteur : l'input natif qui les recouvre prend le focus, l'anneau est sur la boîte. */
+.pp-classic-within {
+  outline: none;
+}
+
+.pp-classic-within:focus-within {
+  outline: var(--pp-focus-ring, none);
+  outline-offset: var(--pp-focus-offset, 0);
+}
+
 /* Chrome de la page hôte : mise en page seulement. Couleurs et espacements viennent des tokens posés
    par `FluentProvider`, donc le thème clair/sombre suit sans rien changer ici. L'app rendue garde ses
    propres styles (moteur). */

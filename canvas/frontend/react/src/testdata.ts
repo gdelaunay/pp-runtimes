@@ -23,6 +23,10 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'mdgcNom', control: 'ModernDataGridColumn', parent: 'mdgGrille', component: null },
   { name: 'mdgcNum', control: 'ModernDataGridColumn', parent: 'mdgGrille', component: null },
   { name: 'micNote', control: 'Microphone', parent: 'Accueil', component: null },
+  { name: 'chkOption', control: 'Classic/CheckBox', parent: 'Accueil', component: null },
+  { name: 'tglActif', control: 'Classic/Toggle', parent: 'Accueil', component: null },
+  { name: 'ciRond', control: 'Circle', parent: 'Accueil', component: null },
+  { name: 'arFleche', control: 'Arrow', parent: 'Accueil', component: null },
   { name: 'cmpA', control: 'CanvasComponent', parent: 'Accueil', component: 'cmpCompteur' },
   { name: 'icoNom', control: 'Classic/Icon', parent: 'Accueil', component: null },
   { name: 'txtDiffere', control: 'Classic/TextInput', parent: 'Accueil', component: null },
@@ -54,7 +58,7 @@ export const ELEMENTS: ScreenElement[] = [
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'chkOption', 'tglActif', 'ciRond', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -202,6 +206,35 @@ export const PROPS: Record<string, unknown> = {
   'mdgcNum.FieldDisplayName': 'N',
   'mdgcNum.Value#@1': 1,
   'mdgcNum.Value#@2': 2,
+  // choix et formes classiques (relevé Screen12) : défauts du thème OrLibre
+  ...geometry('chkOption', 20, 930, 150, 50),
+  'chkOption.Value': true,
+  'chkOption.Text': 'Option',
+  'chkOption.CheckboxSize': 40,
+  'chkOption.CheckboxBackgroundFill': '#ffffffff',
+  'chkOption.CheckboxBorderColor': '#796618ff',
+  'chkOption.CheckmarkFill': '#796618ff',
+  'chkOption.DisabledColor': '#bababaff',
+  'chkOption.DisabledBorderColor': '#383838ff',
+  'chkOption.DisplayMode': 'Edit',
+  ...geometry('tglActif', 20, 990, 92, 28),
+  'tglActif.Value': false,
+  'tglActif.TrueText': 'Activée',
+  'tglActif.FalseText': 'Désactivée',
+  'tglActif.ShowLabel': true,
+  'tglActif.TrueFill': '#796618ff',
+  'tglActif.FalseFill': '#808285ff',
+  'tglActif.HandleFill': '#ffffffff',
+  'tglActif.LabelPaddingLeft': 5,
+  'tglActif.LabelPaddingRight': 5,
+  'tglActif.DisplayMode': 'Edit',
+  ...geometry('ciRond', 200, 930, 100, 100),
+  'ciRond.Fill': '#796618ff',
+  'ciRond.DisplayMode': 'Edit',
+  ...geometry('arFleche', 320, 930, 50, 50),
+  'arFleche.Fill': '#796618ff',
+  'arFleche.DisabledFill': '#77777780',
+  'arFleche.DisplayMode': 'Edit',
   ...geometry('micNote', 20, 870, 100, 40),
   'micNote.Visible': true,
   ...geometry('cmpA', 20, 250, 290, 90),

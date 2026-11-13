@@ -586,6 +586,47 @@ describe('table de données', () => {
   });
 });
 
+// Choix et formes classiques (relevé RELEVES-DOM « Classiques restants ») : input natif, role switch, SVG aria-hidden
+describe('choix et formes classiques', () => {
+  const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';
+
+  it('case à cocher : input natif coché, libellé, coche SVG', () => {
+    const out = tag('chkOption');
+    expect(out).toContain('type="checkbox"');
+    expect(out).toContain('checked=""');
+    expect(html()).toMatch(/id="chkOption"[\s\S]*?<svg[^>]*aria-hidden="true"[\s\S]*?>Option</);
+  });
+
+  it('case désactivée : input disabled, texte en DisabledColor', () => {
+    store.apply({ ack: 0, busy: false, props: { 'chkOption.DisplayMode': 'Disabled' } });
+    expect(tag('chkOption')).toContain('disabled=""');
+    expect(html()).toContain('color:rgb(186,186,186)');
+  });
+
+  it('interrupteur : role switch, aria-checked, libellé selon la valeur', () => {
+    expect(tag('tglActif')).toContain('role="switch"');
+    expect(tag('tglActif')).toContain('aria-checked="false"');
+    expect(html()).toContain('Désactivée');
+    store.apply({ ack: 0, busy: false, props: { 'tglActif.Value': true } });
+    expect(tag('tglActif')).toContain('aria-checked="true"');
+    expect(html()).toContain('Activée');
+  });
+
+  it('interrupteur : ShowLabel faux sans libellé', () => {
+    store.apply({ ack: 0, busy: false, props: { 'tglActif.ShowLabel': false } });
+    expect(html()).not.toContain('Désactivée');
+  });
+
+  it('cercle et flèche : SVG aria-hidden, remplissage publié ; flèche grisée en Disabled, cercle inchangé', () => {
+    expect(tag('ciRond')).toContain('aria-hidden="true"');
+    expect(html()).toMatch(/<ellipse[^>]*>/);
+    store.apply({ ack: 0, busy: false, props: { 'ciRond.DisplayMode': 'Disabled', 'arFleche.DisplayMode': 'Disabled' } });
+    const out = html();
+    expect(out).toMatch(/<g fill="rgb\(121,102,24\)"[^>]*><ellipse/);
+    expect(out).toMatch(/<g fill="rgba\(119,119,119,0\.50[0-9]*\)"[^>]*><polygon/);
+  });
+});
+
 // Grille moderne (relevé RELEVES-DOM « ModernDataGrid ») : grid, colonnes à l'envers, cases, tri, sélection
 describe('grille moderne', () => {
   const visible = { 'mdgGrille.Visible': true };
