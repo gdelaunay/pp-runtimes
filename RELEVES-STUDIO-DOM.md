@@ -5,18 +5,18 @@
 - Conditions : tablette 1366×768, fr-FR, thème classiques ; contrôles classiques passés en `DisplayMode.Edit` pour la passe. Échelle ≈ 0,7877 (1076/1366).
 - **Navigation player** : le player restaure le dernier écran ; le hub **Screen8** (StartScreen) est atteint au refresh. Screen10 porte des boutons de nav (`Screen12_btn_1`, `Screen13_btn_2`, `Screen14_btn`, `Screen21_btn_3`, `Screen22_btn_6`, `Screen23_btn_4`, `Screen24_btn_5`, `Screen27_btn_7`, `Screen9_btn_8`, `Screen29_btn_9`, `Screen30_btn_10`) + boutons « Back » sur chaque écran cible. Le deep-link `screen=` est ignoré.
 - Méthode : `.releves/dom.md` — JS dans la frame via `Target.attachToTarget` ; **molette trusted** pour scroller les galeries (le `scrollTop` programmatique désynchronise la virtualisation) ; **`Input.dispatchMouseEvent`** pour survol/appui ; coordonnées = centre du rect dans la frame.
-- Chantier : `NOUVEAUX-RELEVES-DOM.md`. Livrable autonome ; les éléments non relevés exigent une pose Studio (voir synthèse en fin).
+- Chantier : `NOUVEAUX-RELEVES-DOM.md`. Livrable autonome ; les poses Studio sont faites (section « Fixtures prêtes »), il reste leurs relevés CDP et les gestes listés en fin de fichier.
 
 ## Lots relevés
 
 1. Galeries hors champ (virtualisation) — ✅
-2. ShowNavigation (verticale + horizontale), WrapCount — ✅ (pad>0 / step>1 : à poser)
-3. DataTable + ModernDataGrid — ✅ (NoDataText / AutoWidth faux / SelectMultiple faux : à poser)
+2. ShowNavigation (verticale + horizontale), WrapCount — ✅ (pad>0 / step>1 / WrapCount horizontal : fixtures posées, à relever)
+3. DataTable + ModernDataGrid — ✅ (NoDataText / AutoWidth faux / SelectMultiple faux : fixtures posées, à relever)
 4. Classiques : géométrie — ✅
-5. DropDown + DatePicker — ✅ ; ComboBox partiel (à configurer)
-6. HtmlViewer + Icon — ✅ (sanitisation étendue / Icon variantes : à poser)
-7. AutoHeight (line-height) — ✅ ; formulaire « Aucun élément » / FluidGrid focus / DataGrid données — à poser
-8. Conteneurs (rayons, DropShadow Light) + survol/appui — ✅ (autres DropShadow / composés : à poser)
+5. DropDown + DatePicker — ✅ ; ComboBox configuré, volet multi vu (géométrie à mesurer)
+6. HtmlViewer + Icon — ✅ (sanitisation étendue / variantes d'icône : relevé visuel, DOM à confirmer)
+7. AutoHeight (line-height) — ✅ ; formulaire « Aucun élément » : fixture posée, à relever ; FluidGrid focus : relevé (aucun changement visible) ; DataGrid avec données : relevé
+8. Conteneurs (rayons, DropShadow Light) + survol/appui — ✅ survol de tous les composés ; autres DropShadow posés (box-shadow à lire) ; appui à relever
 9. Lookup / Attachments / AddMedia — ✅
 
 ## Relevés
@@ -168,7 +168,7 @@ Valeurs fixture (labels `lc0…lc12`) : DD 328×40 sz13 ; CB 150×50 CheckboxSiz
 - Piste `appmagic-toggleSwitch` : **52×28**, border-radius **14** (= hauteur/2, pilule). 92 = 40 (libellé) + 52 (piste) → piste = `Width − 40`.
 - Poignée `appmagic-toggleSwitch-handle` : **20×20**, radius ~10 (cercle), **marge 4px** ((28−20)/2).
 - Piste off : `rgb(186,186,186)` ; poignée `rgb(70,68,64)` (état disabled relevé).
-- ⛔ `TextPosition` Gauche, `BorderThickness`, couleur disabled « vraie » : à poser/confirmer (Studio).
+- ✅ `TextPosition` Gauche, `BorderThickness` 4 et rendu disabled : fixtures `xtgL`, `xtgB`, `xtgD` (Screen35), relevés visuels dans « Gestes relevés ».
 
 #### `Classic/Radio` (`cRD`, RadioSize 40, vertical, 3 options)
 - Chaque option `appmagic-radio-control` 145×40 ; `LABEL.radio-label` > INPUT + `DIV.appmagic-radio-placeholder` (**32×32** = 0,8×RadioSize) + libellé.
@@ -405,27 +405,88 @@ Méthode : `Input.dispatchMouseEvent` (mouseMoved / mousePressed / mouseReleased
 
 ---
 
-## Synthèse — reste à faire (handoff)
+## Fixtures prêtes (2026-11-13)
 
-Tout ce qui est mesurable au player publié est relevé ci-dessus. Les points ci-dessous exigent de **poser une propriété/fixture dans Studio, publier, puis relever au player** (méthode : `.releves/dom.md` ; questions d'origine : `NOUVEAUX-RELEVES-DOM.md`). Les marqueurs ⛔ dans chaque lot renvoient à ces items.
+Posées dans l'app « Relevés » et publiées. Accès : hub Screen8 → `Screen33_btn`, `Screen34_btn`, `Screen35_btn`, `Screen36_btn` (chaque écran a un « Back »). Les contrôles de l'écran 24 (`xBlankItem`) et du hub sont les seuls ajouts sur des écrans existants. « À relever » = mesure CDP restante ; les relevés visuels sont dans « Gestes relevés ».
 
-| Écran / contrôle | À poser dans Studio | À relever ensuite |
+| Écran | Contrôle | Fixture | État / relève |
+|---|---|---|---|
+| Screen33 | `xgWH` | Horizontale, `WrapCount` 2, 20 items, `TemplateSize` 120, pad 5, 400×300 | à relever : N lignes ? sens de remplissage, défilement |
+| Screen33 | `xgHW3` | Horizontale, `WrapCount` 3, 24 items, taille 100, pad 0, 400×180 | à relever : idem avec 3 |
+| Screen33 | `xgPad` | Verticale, `ShowNavigation`, pad 10, step 1, 8 items, taille 100, 250×185 | à relever : pas de scroll `TemplateSize×step` ou `(TemplateSize+pad)×step` |
+| Screen33 | `xgStep` | Verticale, pad 0, step 2, 12 items, taille 60 | à relever : lignes sautées |
+| Screen33 | `xgPS` | Verticale, pad 10, step 2, 12 items, taille 60 | à relever : idem avec pad |
+| Screen33 | `xgHN` | Horizontale, nav, pad 10, step 2, 10 items, taille 100, 400×120 | à relever : idem en horizontal |
+| Screen33 | `xgFL` | `SocialFeed` flexible, 50 items, hauteurs variées (`AutoHeight`), 320×400 | à relever : hauteur des lignes non rendues, ancrage du scroll |
+| Screen33 | `xgVH` | Variante `VariableHeight`, 50 items, hauteurs variées, 320×400 | à relever : le player rend-il la hauteur variable ? |
+| Screen34 | `xdtE` | `DataTable` avec `Items` vide, 600×200 | à relever : look/position du `NoDataText` par défaut |
+| Screen34 | `xdtW` | `DataTable` 900 de large, colonnes `AutoWidth` faux (100 / 300 / 200) | à relever : largeur de chaque colonne |
+| Screen34 | `xmdgS` | `ModernDataGrid`, `SelectMultiple` faux, 8 lignes | à relever : cases rondes ? |
+| Screen24 | `xBlankItem` | Bouton `Set(gI, Blank()); EditForm(FxF)` | à relever : « Aucun élément à afficher » (police, couleur, position) |
+| Screen35 | `xcmM` | ComboBox multi (`DisplayFields`/`SearchFields` = Value), 5 éléments choisis sur 7, 250 de large | vu : volet et pastilles ; à relever : géométrie pastille/×, liste restée vide (à revoir) |
+| Screen35 | `xcmS` | ComboBox simple configuré | à relever : volet ouvert |
+| Screen35 | `xcCB`, `xcTG` | CheckBox et Toggle, Hover/Pressed distincts | survol ✅ ; appui à relever |
+| Screen35 | `xcBT` | Bouton `HoverColor` rouge, `PressedColor` bleu, fonds identiques au normal | survol ✅ ; appui à relever |
+| Screen35 | `xcRH` | Radio `Layout.Horizontal` | vu ✅ ; espacement exact à mesurer |
+| Screen35 | `xcSV`, `xcSH` | Slider vertical et horizontal, `HandleSize` 42 (`xcSH` : `ShowValue`) | bulle de valeur ✅ ; taille de poignée à mesurer |
+| Screen35 | `xicR`, `xicN`, `xicP`, `xicD`, `xicV`, `xicA` | Icône `ArrowRight` fond vert clair : `Rotation` 45, boîte 120×40, `PaddingLeft` 20 / `PaddingTop` 10, `Disabled`, `View`, `AccessibleLabel` | vu ✅ ; couleur de grisage, centrage et aria-label à lire en CDP |
+| Screen35 | `xhtm` | `HtmlViewer` avec `on*`, `iframe`, `object`, `embed`, `javascript:`, `form`, `svg`, `style`, `link`, `button`, `h1`, `table` | vu ✅ ; attributs conservés à confirmer dans le DOM |
+| Screen35 | `xshL`, `xshS`, `xshR`, `xshM`, `xshB`, `xshX`, `xshL2` | Conteneurs blancs 120×80 : `DropShadow` None, Semilight, Regular, Semibold, Bold, ExtraBold, Light | vu ✅ ; `box-shadow` à lire en CDP |
+| Screen36 | `xrdH`, `xlbH`, `xImgH`, `xrcH`, `xciH`, `xicH` | Radio, ListBox, Image (bordure 4), Rectangle, Circle, Icône avec Hover/Pressed distincts (survol jaune, `HoverColor` magenta, `HoverBorderColor` vert ; appui rouge, `PressedColor` cyan, `PressedBorderColor` bleu) | survol ✅ ; appui à relever |
+| Screen36 | `xdg` | `DataGrid` avec `Items` (collection locale), colonne `n` ajoutée dans Studio (« Champs ») | à relever : en-tête, lignes (le YAML ne crée pas les colonnes) |
+| Screen35 | `xtgL`, `xtgB`, `xtgD`, `xtgDT` | Toggle : `TextPosition` Gauche ; `BorderThickness` 4 ; `Disabled` ; `Disabled` + `Default` vrai | vu ✅ ; couleurs et épaisseurs exactes à lire en CDP |
+
+Gestes restants (CDP) : appui maintenu (l'outil Chrome n'envoie pas de `mousedown` isolé), toucher, clavier (Espace), durée de transition, DropDown ouvert, focus de `ListBox`.
+
+## Gestes relevés (player, 2026-11-13)
+
+Relevés visuels (captures zoomées, survol réel de la souris) sur les fixtures ci-dessus, **pas de valeurs CSS calculées** : la frame du player est cross-origin pour l'outil Chrome. Les couleurs identifient la propriété appliquée (valeurs posées en fixture).
+
+| Contrôle | Au survol | Verdict |
 |---|---|---|
-| Screen10 galeries | `WrapCount` 2/3 sur une galerie **horizontale** | disposition en N lignes ? sens de remplissage, défilement, `VisibleIndex` |
-| Screen10 galF | flexible **longue** (50 lignes, hauteurs variées ; bouton « LP » ?) | hauteur des lignes non rendues (estimation `TemplateHeight` ?), ancrage du scroll, `VisibleIndex` vers ligne non mesurée |
-| Screen10 galH | flexible **horizontale** `VariableHeight` | le player rend-il la largeur variable ? (runtime : vertical seulement) |
-| Screen21 Gallery1 | `TemplatePadding`>0 ; `NavigationStep`>1 | pas de scroll = `TemplateSize×step` ou `(TemplateSize+pad)×step` ? lignes sautées, visibilité boutons |
-| Screen14 dtA | `Items` vide | look/position du `NoDataText` |
-| Screen14 dtA | largeur 900 + `AutoWidth` faux | chaque colonne rend-elle à son `Width` ? |
-| Screen14 mdg | `SelectMultiple` faux | cases **rondes** ? (runtime le suppose) |
-| Screen24 FxF | mode Edit + `Item` blank (bouton `Set(gI,Blank())`+`EditForm`) | police/couleur/position de « Aucun élément à afficher » |
-| Screen27 fg | focus (clic/clavier) | `FocusedBorderThickness` 4, `EnableChildFocus` (survol/focus enfants) |
-| Screen27 dg | source de données chargée + colonnes | rôle, en-têtes `Heading*`, lignes, `HoverFill`/`HoverColor` |
-| Screen9 conteneurs | `DropShadow` Semilight/Regular/Semibold/Bold/ExtraBold (un conteneur par niveau) | `box-shadow` de `.appmagic-borderfill-container` par niveau |
-| Screen12 cCMB | `DisplayFields`/`SearchFields`=["Value"] + `SelectMultiple` vrai + choix multiples | pastilles qui débordent (rognées/ligne ?), géométrie pastille + ×, hauteur du volet |
-| Screen12 cCB/cTG | `HoverFill`/`PressedFill`/`HoverBorderColor` distincts du normal | quelle partie colore au survol/appui (case, piste, poignée) |
-| Screen13 icônes | `Rotation`, boîte non carrée, `PaddingLeft/Top`, `DisplayMode` View/Disabled | dessin centré/échelle du plus petit côté ? grisage ? `AccessibleLabel` |
-| Screen12 cHT | `HtmlText` avec `iframe`, `object`, `on*`, `javascript:` (href/src) | balises/attributs retirés en plus de `script` |
-| Lot 8b (divers) | — | appui maintenu + pointeur sortant, toucher, clavier (Espace), durée de transition, DropDown ouvert (survol persistant ?), survol des autres composés (Radio, ComboBox, ListBox, Icon, Image, formes) |
+| `Classic/CheckBox` (`xcCB`) | Fond jaune (`HoverFill`) sur **tout le contrôle, libellé compris** ; libellé magenta (`HoverColor`) ; bordure de la case verte (`HoverBorderColor`) | ✅ répond au « quelle partie colore » |
+| `Classic/Toggle` (`xcTG`) | Off : la **piste** passe en rouge (`FalseHoverFill`), poignée blanche. On : piste bleue (`TrueHoverFill`), cadre vert (`HoverBorderColor`) autour du contrôle (libellé compris) | ✅ ; cadre vert absent en off dans nos captures (à confirmer) |
+| `Classic/Button` (`xcBT`) | **Texte** rouge (`HoverColor`), fond inchangé (`HoverFill` = fond normal) | ✅ `HoverColor` colore le texte |
+| `Classic/Slider` (`xcSH`, `ShowValue`) | Bulle sombre sous la poignée avec la valeur (« 50 ») | ✅ répond à `ShowValue` |
+| `Classic/Radio` (`xrdH`) | Seule l'option survolée est remplie en jaune, de la pastille exclue au bout du libellé ; pas de fond sur le contrôle entier | ✅ |
+| `ListBox` (`xlbH`) | Ligne survolée jaune pleine largeur, texte magenta ; **bordure de tout le ListBox verte** | ✅ |
+| `Image` (`xImgH`) | Fond jaune derrière l'image transparente ; bordure verte | ✅ |
+| `Rectangle`, `Circle` | Fond jaune | ✅ |
+| `Classic/Icon` (`xicH`) | Fond jaune, glyphe magenta, bordure verte | ✅ |
+| `Classic/Radio` `Layout` horizontal (`xcRH`) | 3 options en ligne (x, y, z) espacées d'environ 72 px écran (≈ 78 px locaux) ; pas de survol posé | ✅ géométrie à mesurer en CDP |
 
-**Aussi à confirmer** (relevés partiels) : `Classic/Button` `HoverColor` change-t-il le **texte** (isolé l'élément texte) ; `Slider` `ShowValue` (bulle au survol/drag ?), `HandleSize`, `Layout` vertical ; `Radio` `Layout` horizontal / `Align` ; `ListBox` bordure au focus + fond ligne choisie souris ailleurs.
+Autres constats (Screen27 et Screen35, rendu et survol) :
+- **`Classic/Toggle`** (Screen35) : `TextPosition` Gauche place le libellé à gauche de la piste ; `BorderThickness` 4 dessine un cadre autour du contrôle entier (piste et libellé) ; `Disabled` : piste gris clair, poignée gris plus foncé, libellé grisé. `xtgDT` (`Default` vrai + `Disabled`) reste affiché désactivé à gauche : `Default` n'a pas basculé la valeur, à vérifier en CDP.
+- **`FluidGrid`** (`fg`, Screen27) : après un clic dans la zone puis `Tab`, la bordure reste noire à 2 px, sans anneau de focus visible ; `FocusedBorderThickness` 4 n'apparaît pas (le focus clavier n'est pas confirmé sur ce contrôle).
+- **`DataGrid`** (`dg`, Screen27, avec données) : en-têtes sur fond foncé à texte blanc, ligne sélectionnée jaune soutenu, ligne survolée jaune plus clair (`HoverFill` ≠ `SelectedFill`), barres de défilement verticale et horizontale.
+- **Bouton pressé** : juste après un clic, un `Classic/Button` rend un style pressé (fond blanc cassé, texte gris, bordure grise) le temps de la navigation.
+- **ComboBox multi ouvert** (`xcmM`, 250 de large) : volet de la largeur du contrôle, zone de **pastilles** (fond jaune, « × » à droite) qui passent à la ligne et défilent (barre propre), champ de recherche, puis la liste (lignes vides à l'écran : `DisplayFields` Value n'a rien affiché, à revoir) ; hauteur du volet ≈ 515 px locaux. Fermé : texte « 5 éléments » sur fond jaune.
+- **Icônes** : `Disabled` rendu en blanc cassé (clair, pas gris foncé), `View` rendu normal ; `Rotation` 45 tourne le glyphe dans la boîte ; boîte 120×40 : glyphe centré à sa taille ; marges 20/10 décalent le glyphe.
+- **HtmlViewer** (`xhtm`) : retiré — `iframe`, `object`, `embed`, `svg`, `style`/`link` (sans effet), l'`img` à `src` `javascript:` ; conservé — `p` (`on*` sans effet visible), `a` (texte « js » sans lien visible), `form` + `input` (champ grisé affiché), `button`, `h1`, `table`.
+- **Conteneurs** : sept niveaux de `DropShadow` visibles (None, Light, Semilight, Regular, Semibold, Bold, ExtraBold) avec ombres croissantes ; valeurs CSS à lire en CDP.
+
+## Synthèse — état des relevés (handoff)
+
+Tout ce qui est mesurable au player publié est relevé ci-dessus. Les poses Studio sont faites (voir « Fixtures prêtes ») ; le tableau donne l'état de chaque point d'origine (méthode : `.releves/dom.md` ; questions d'origine : `NOUVEAUX-RELEVES-DOM.md`). Les marqueurs ⛔ dans chaque lot renvoient à ces points.
+
+| Écran / contrôle d'origine | Fixture | État |
+|---|---|---|
+| Screen10 galeries, `WrapCount` horizontal | `xgWH`, `xgHW3` | posé, à relever |
+| Screen10 galF flexible longue | `xgFL` | posé, à relever |
+| Screen10 galH `VariableHeight` | `xgVH` | posé, à relever |
+| Screen21 Gallery1, pad>0 / `NavigationStep`>1 | `xgPad`, `xgStep`, `xgPS`, `xgHN` | posé, à relever |
+| Screen14 dtA vide / 900 + `AutoWidth` faux | `xdtE`, `xdtW` | posé, à relever |
+| Screen14 mdg `SelectMultiple` faux | `xmdgS` | posé, à relever |
+| Screen24 FxF `Item` blank | `xBlankItem` | posé, à relever |
+| Screen27 fg focus | `fg` existant | relevé : pas de changement visible (CDP pour confirmer le focus clavier) |
+| Screen27 dg avec données | `dg` existant (déjà chargé), `xdg` | `dg` relevé ✅ ; `xdg` à relever |
+| Screen9 conteneurs `DropShadow` | `xsh*` | rendu vu ; `box-shadow` à lire en CDP |
+| Screen12 cCMB configuré, multi | `xcmM`, `xcmS` | volet et pastilles vus ; géométrie à mesurer, liste vide à revoir |
+| Screen12 cCB/cTG Hover distincts | `xcCB`, `xcTG` | survol ✅ ; appui à relever |
+| Screen13 icônes (`Rotation`, boîte, marges, `DisplayMode`, `AccessibleLabel`) | `xic*` | rendu vu ; mesures et aria-label en CDP |
+| Screen12 cHT balises étendues | `xhtm` | rendu vu ; attributs à confirmer dans le DOM |
+| Lot 8b : survol Radio, ListBox, Icon, Image, formes | `xrdH`, `xlbH`, `xicH`, `xImgH`, `xrcH`, `xciH` | survol ✅ ; appui à relever |
+| Lot 8b : survol ComboBox | — | à relever |
+| Lot 8b : appui maintenu, toucher, clavier, transition, DropDown ouvert | — | gestes restants (CDP) |
+
+**Confirmés** : `Classic/Button` `HoverColor` colore le texte ; `Slider` `ShowValue` = bulle au survol ; `Radio` `Layout` horizontal rend les options en ligne ; `ListBox` : la bordure suit `HoverBorderColor` au survol. **Encore à faire** : `Slider` au glissé, `HandleSize` et `Layout` vertical (géométrie), `Radio` `Align`, `ListBox` bordure au focus et fond de la ligne choisie quand la souris est ailleurs.
