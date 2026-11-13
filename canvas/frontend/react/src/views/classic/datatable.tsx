@@ -6,7 +6,7 @@ import { textOf, type ViewProps } from '../view';
 
 const NO_ROWS: string[] = [];
 
-// Hauteurs d'en-tête et de ligne : non relevées (NOUVEAUX-RELEVES « DataTable »)
+// Hauteurs d'en-tête et de ligne : non relevées (NOUVEAUX-RELEVES-DOM « Tables de données »)
 const HEADER = 40;
 const ROW = 40;
 

@@ -17,7 +17,7 @@ import { textOf, type ViewProps } from './view';
 
 const NO_ROWS: string[] = [];
 
-// Hauteurs d'en-tête et de ligne de Fluent (taille moyenne) : non relevées au pixel (NOUVEAUX-RELEVES « ModernDataGrid »)
+// Hauteurs d'en-tête et de ligne de Fluent (taille moyenne) : non relevées au pixel (NOUVEAUX-RELEVES-DOM « Grille moderne »)
 const HEADER = 44;
 const ROW = 44;
 // Lignes gardées dans le DOM de part et d'autre des lignes visibles
