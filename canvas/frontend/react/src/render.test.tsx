@@ -614,6 +614,15 @@ describe('grille moderne', () => {
     store.apply({ ack: 0, busy: false, props: { ...visible, 'mdgcNum.Visible': false } });
     expect(grid()).not.toContain('mdgcNum');
   });
+
+  it('beaucoup de lignes : seules les visibles et leurs voisines sont dans le DOM, le reste en espaceur', () => {
+    const ids = Array.from({ length: 100 }, (_, i) => `@${i + 1}`);
+    store.apply({ ack: 0, busy: false, props: visible, rows: { mdgGrille: ids } });
+    const out = grid();
+    expect(out).toContain('aria-rowcount="101"');
+    expect(out.match(/<tr role="row" aria-rowindex/g)!.length).toBeLessThan(15);
+    expect(out).toMatch(/<tr aria-hidden="true" style="height:\d+px">/);
+  });
 });
 
 // Formulaire et cartes (relevés RELEVES-DOM « Form / DataCard ») : conteneur sans rôle, cartes absolues, mode View appliqué
