@@ -3,6 +3,7 @@ import { GalleryView } from './views/classic/gallery';
 import { DataCardView, FormView } from './views/classic/form';
 import { CheckBoxView, ToggleView } from './views/classic/toggles';
 import { SliderView } from './views/classic/slider';
+import { DatePickerView } from './views/classic/datepicker';
 import { DropDownView, ListBoxView, RadioView, RatingView } from './views/classic/choices';
 import { ArrowView, CircleView } from './views/classic/shapes';
 import { DataTableColumnView, DataTableView } from './views/classic/datatable';
@@ -59,6 +60,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   Timer: TimerView,
   ListBox: ListBoxView,
   'Classic/DropDown': DropDownView,
+  'Classic/DatePicker': DatePickerView,
   Circle: CircleView,
   Arrow: ArrowView,
   GroupContainer: GroupContainerView,

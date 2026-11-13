@@ -138,6 +138,18 @@ public class DataTableTests
         Assert.Null(runtime.NextTimerWake);
     }
 
+    // DatePicker (relevé Screen12) : SelectedDate vient de DefaultDate ; la date validée (OK) devient SelectedDate, puis OnChange
+    [Fact]
+    public async Task DatePickerCommit()
+    {
+        var (runtime, _, _) = await Started();
+        Assert.Equal("2026-11-12", await Eval(runtime, "Text(dpA.SelectedDate, \"yyyy-mm-dd\")"));
+        Assert.Null(await runtime.InputAsync("dpA.SelectedDate", FormulaValue.New("2026-11-20")));
+        Assert.Null(await runtime.ChangeAsync("dpA"));
+        Assert.Equal("2026-11-20", await Eval(runtime, "Text(dpA.SelectedDate, \"yyyy-mm-dd\")"));
+        Assert.Equal("1", await Eval(runtime, "Text(gChg)"));
+    }
+
     static async Task<string> Eval(Runtime runtime, string formula) =>
         await runtime.EvalAsync(null, formula, false, null) switch
         {

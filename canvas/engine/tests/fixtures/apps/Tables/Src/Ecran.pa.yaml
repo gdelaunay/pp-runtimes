@@ -89,3 +89,10 @@ Screens:
             OnTimerStart: =Set(gStart, gStart + 1)
             X: =650
             Y: =320
+      - dpA:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            DefaultDate: =Date(2026, 11, 12)
+            OnChange: =Set(gChg, gChg + 1)
+            X: =650
+            Y: =380

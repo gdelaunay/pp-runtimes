@@ -62,6 +62,10 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 
 - **`Classic/DropDown`** : largeur et glyphe du chevron (carré de la hauteur ?), hauteur d'une ligne du volet et hauteur maximale avant défilement, bordure du volet (`HoverBorderColor` ?), `AllowEmptySelection` vrai (clic sur la ligne choisie : la retire ?), liste vide, volet qui dépasse le bas de l'écran (s'ouvre vers le haut ?), clavier (flèches, Entrée, Échap, `aria-activedescendant`), `DisplayMode` View, texte long (rogné ?).
 
+## Sélecteur de date
+
+- **`Classic/DatePicker`** : `IsEditable` vrai (saisie, formats acceptés, validation), `Format` (`LongDate`, `ShortDate`… : texte du champ ; relevé : `ShortDate` s'affiche « 12 novembre 2026 »), nom accessible complet (le relevé l'a tronqué à « …pour sé… »), jour courant et jours des mois voisins dans la grille, `StartYear`/`EndYear` (navigation bornée ? année affichée ?), largeur et glyphe de l'icône, `DefaultDate` blank, clavier (flèches dans la grille), ouverture en bas d'écran.
+
 ## Radio, notation et liste
 
 - **`ListBox`** : clic sur une ligne déjà sélectionnée (retire-t-elle ?), `SelectMultiple` faux (un clic remplace ?), ordre de `SelectedItems` (ordre des clics comme le runtime, ou d'`Items`), hauteur et alignement des lignes, bordure (2 au catalogue, 4 relevé en focus). Fond de la ligne choisie : `rgb(239,201,8)` relevé (= `HoverFill` Lighter70 du thème), alors que `SelectionFill` vaut Primary : relevé avec la souris dessus ? À refaire souris ailleurs. Le runtime rend `SelectionFill`. Touches (flèches, Espace, Début/Fin).

@@ -667,6 +667,16 @@ describe('listes de choix classiques', () => {
     expect(html().split('id="ddClassique"')[1]!.split('id="')[0]).toContain('<polygon');
   });
 
+  it('sélecteur de date : bouton nommé par la date courte, champ en lecture seule, calendrier fermé', () => {
+    const out = tag('dpClassique');
+    expect(out).toContain('role="button"');
+    expect(out).toContain('aria-label="12/11/2026. Ouvrir le calendrier pour sélectionner une date"');
+    expect(out).toContain('aria-expanded="false"');
+    const inner = html().split('id="dpClassique"')[1]!.split('id="')[0]!;
+    expect(inner).toMatch(/<input[^>]*readOnly=""[^>]*value="12 novembre 2026"/);
+    expect(inner).not.toContain('role="dialog"');
+  });
+
   it('liste déroulante désactivée : aria-disabled, hors tabulation', () => {
     store.apply({ ack: 0, busy: false, props: { 'ddClassique.DisplayMode': 'Disabled' } });
     expect(tag('ddClassique')).toContain('aria-disabled="true"');

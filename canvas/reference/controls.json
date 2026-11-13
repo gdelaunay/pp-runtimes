@@ -6454,7 +6454,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "70"
+    "default": "40"
    },
    "IconBackground": {
     "type": "Color",
@@ -6544,7 +6544,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "575"
+    "default": "328"
    },
    "X": {
     "type": "Number",
