@@ -4,7 +4,7 @@ import { DataCardView, FormView } from './views/classic/form';
 import { CheckBoxView, ToggleView } from './views/classic/toggles';
 import { SliderView } from './views/classic/slider';
 import { DatePickerView } from './views/classic/datepicker';
-import { DropDownView, ListBoxView, RadioView, RatingView } from './views/classic/choices';
+import { ComboBoxView, DropDownView, ListBoxView, RadioView, RatingView } from './views/classic/choices';
 import { ArrowView, CircleView } from './views/classic/shapes';
 import { DataTableColumnView, DataTableView } from './views/classic/datatable';
 import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-grid';
@@ -61,6 +61,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   ListBox: ListBoxView,
   'Classic/DropDown': DropDownView,
   'Classic/DatePicker': DatePickerView,
+  'Classic/ComboBox': ComboBoxView,
   Circle: CircleView,
   Arrow: ArrowView,
   GroupContainer: GroupContainerView,

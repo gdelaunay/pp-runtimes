@@ -667,6 +667,23 @@ describe('listes de choix classiques', () => {
     expect(html().split('id="ddClassique"')[1]!.split('id="')[0]).toContain('<polygon');
   });
 
+  it('liste à recherche : bouton, pastilles des choix avec ×, volet fermé', () => {
+    const out = tag('cbClassique');
+    expect(out).toContain('role="button"');
+    expect(out).toContain('aria-haspopup="dialog"');
+    expect(out).toContain('aria-expanded="false"');
+    const inner = html().split('id="cbClassique"')[1]!.split('id="')[0]!;
+    expect(inner).toMatch(/>p<span[^>]*>×<\/span><\/span>/);
+    expect(inner).toMatch(/>r<span[^>]*>×/);
+    expect(inner).not.toContain('>q<');
+    expect(inner).not.toContain('role="dialog"');
+  });
+
+  it('liste à recherche sans choix : invite « Rechercher des éléments »', () => {
+    store.apply({ ack: 0, busy: false, selected: { cbClassique: [] } });
+    expect(html().split('id="cbClassique"')[1]!.split('id="')[0]).toContain('Rechercher des éléments');
+  });
+
   it('sélecteur de date : bouton nommé par la date courte, champ en lecture seule, calendrier fermé', () => {
     const out = tag('dpClassique');
     expect(out).toContain('role="button"');

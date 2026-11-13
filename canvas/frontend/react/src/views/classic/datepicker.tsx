@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, tabIndex } from '../../a11y';
 import { formatDate, fromIso, toIso } from '../../date';
 import { useRuntime } from '../../runtime';
 import { boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
+import { useDismiss } from './popup';
 
 const WEEK_START: Record<string, number> = { Sunday: 0, Monday: 1, MondayZero: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
 const nameOf = (options: Intl.DateTimeFormatOptions, date: Date) => new Intl.DateTimeFormat(undefined, options).format(date);
@@ -28,15 +29,8 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<Date>(new Date());
   const [shown, setShown] = useState<Date>(new Date());
-  const root = useRef<HTMLDivElement>(null);
   const visible = open && !inert;
-
-  useEffect(() => {
-    if (!visible) return;
-    const away = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener('mousedown', away);
-    return () => document.removeEventListener('mousedown', away);
-  }, [visible]);
+  const root = useDismiss<HTMLDivElement>(visible, useCallback(() => setOpen(false), []));
 
   const show = () => {
     const start = selected ?? new Date();

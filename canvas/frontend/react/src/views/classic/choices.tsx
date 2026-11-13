@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
 import { itemText, textOf, type ViewProps } from '../view';
+import { useDismiss } from './popup';
 
 // L'`<input>` natif (focalisable, nommé, cible des événements) recouvre la boîte visuelle du choix sans se voir
 const overlay: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', margin: 0, appearance: 'none', background: 'transparent', border: 0, cursor: 'inherit' };
@@ -194,15 +195,8 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const disabled = isDisabled(read);
   const inert = displayMode(read) !== 'Edit';
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
   const shown = open && !inert;
-
-  useEffect(() => {
-    if (!shown) return;
-    const away = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener('mousedown', away);
-    return () => document.removeEventListener('mousedown', away);
-  }, [shown]);
+  const root = useDismiss<HTMLDivElement>(shown, useCallback(() => setOpen(false), []));
 
   const label = word(read('AccessibleLabel')) ?? '';
   const text = current >= 0 ? itemText(items[current]) : '';
@@ -277,6 +271,154 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
               </div>
             );
           })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Texte d'une ligne de `ComboBox` : la première colonne de `DisplayFields` quand elle existe dans la ligne, sinon `Value` ou la
+// première colonne scalaire
+function comboText(row: unknown, fields: unknown): string {
+  const column = Array.isArray(fields) ? fields[0] : undefined;
+  const record = row as Record<string, unknown> | null;
+  return typeof column === 'string' && record && typeof record === 'object' && column in record ? String(record[column] ?? '') : itemText(row);
+}
+
+/**
+ * Liste déroulante à recherche classique (relevé « Classiques restants ») : un `role="button"` `aria-haspopup="dialog"` dont le
+ * champ montre une pastille « texte × » par choix sur `SelectionTagFill` (le × retire le choix), ou l'invite « Rechercher des
+ * éléments » sans choix. Ouvert, un volet `role="dialog"` : champ `role="searchbox"` (`IsSearchable`, filtre sur le texte des lignes)
+ * et liste `role="listbox"` à choix multiple (`SelectMultiple`, vrai par défaut). Un clic sur une ligne la choisit ou la retire et
+ * laisse le volet ouvert (relevé) ; `pick` envoie la sélection dans l'ordre des choix (`SelectedItems`). `SelectMultiple` faux : un
+ * choix remplace la sélection et ferme le volet.
+ */
+export function ComboBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+  const { client } = useRuntime();
+  const ids = rowsOf() ?? [];
+  const items = rowsOfItems(read('Items'));
+  const fields = read('DisplayFields');
+  const selected = selectedOf() ?? [];
+  const isSelected = new Set(selected);
+  const multiple = bool(read('SelectMultiple')) ?? true;
+  const searchable = bool(read('IsSearchable')) ?? true;
+  const disabled = isDisabled(read);
+  const inert = displayMode(read) !== 'Edit';
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const shown = open && !inert;
+  const root = useDismiss<HTMLDivElement>(shown, useCallback(() => setOpen(false), []));
+
+  const label = word(read('AccessibleLabel')) ?? '';
+  const placeholder = textOf(read('InputTextPlaceholder')) || 'Rechercher des éléments';
+  const textOfRow = (row: string) => comboText(items[ids.indexOf(row)], fields);
+  const height = typeof box.height === 'number' ? box.height : 0;
+  const style: CSSProperties = {
+    ...box,
+    ...boxStyle(read),
+    ...textStyle(read),
+    ...paddingStyle(read),
+    ...focusRing(read),
+    color: tone(read, 'Color', 'DisabledColor'),
+    display: 'flex',
+    alignItems: 'center',
+    boxSizing: 'border-box',
+    cursor: disabled ? 'default' : 'pointer',
+  };
+  const tagFill = cssColor(read('SelectionTagFill'));
+  const tagColor = cssColor(read('SelectionTagColor'));
+  const toggle = (row: string) => {
+    if (inert) return;
+    client.pick(id, !multiple ? [row] : isSelected.has(row) ? selected.filter((r) => r !== row) : [...selected, row]);
+    if (!multiple) setOpen(false);
+  };
+  const visibleRows = ids.filter((row) => !searchable || !query || textOfRow(row).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const toggleOpen = () => {
+    setQuery('');
+    setOpen(!open);
+  };
+  return (
+    <div
+      ref={root}
+      id={id}
+      role="button"
+      className={classicFocus}
+      style={style}
+      aria-haspopup="dialog"
+      aria-expanded={shown}
+      aria-disabled={disabled || undefined}
+      aria-label={label || undefined}
+      title={textOf(read('Tooltip')) || undefined}
+      tabIndex={disabled ? undefined : tabIndex(read)}
+      lang={word(read('ContentLanguage')) || undefined}
+      onClick={() => !inert && toggleOpen()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+        else if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && !inert) {
+          e.preventDefault();
+          toggleOpen();
+        }
+      }}
+    >
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap' }}>
+        {selected.length === 0 && <span style={{ opacity: 0.6 }}>{placeholder}</span>}
+        {selected.length > 0 && !multiple && textOfRow(selected[0]!)}
+        {multiple &&
+          selected.map((row) => (
+            <span key={row} style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '0 6px', background: tagFill, color: tagColor }}>
+              {textOfRow(row)}
+              <span
+                role="presentation"
+                style={{ cursor: 'pointer' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!inert) client.pick(id, selected.filter((r) => r !== row));
+                }}
+              >
+                ×
+              </span>
+            </span>
+          ))}
+      </span>
+      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', width: height, display: 'flex', alignItems: 'center', justifyContent: 'center', background: tone(read, 'ChevronBackground', 'ChevronDisabledBackground') }}>
+        <svg viewBox="0 0 12 12" width="12" height="12">
+          <polygon points="1,3 11,3 6,9" fill={tone(read, 'ChevronFill', 'ChevronDisabledFill')} />
+        </svg>
+      </span>
+      {shown && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'absolute', top: '100%', left: 0, minWidth: '100%', zIndex: 1000, boxSizing: 'border-box', background: '#ffffff', color: '#000000', border: `2px solid ${cssColor(read('BorderColor'))}`, cursor: 'default' }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {searchable && (
+            <input
+              type="text"
+              role="searchbox"
+              autoFocus
+              value={query}
+              placeholder={placeholder}
+              style={{ width: '100%', boxSizing: 'border-box', padding: 6, border: 0, borderBottom: '1px solid #c8c6c4', outline: 0, font: 'inherit' }}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          )}
+          <div role="listbox" aria-multiselectable={multiple} style={{ maxHeight: 300, overflowY: 'auto' }}>
+            {visibleRows.map((row) => {
+              const on = isSelected.has(row);
+              return (
+                <div
+                  key={row}
+                  role="option"
+                  aria-selected={on}
+                  style={{ padding: '4px 10px', background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'nowrap', cursor: 'pointer' }}
+                  onClick={() => toggle(row)}
+                >
+                  {textOfRow(row)}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

@@ -24,16 +24,12 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 
 | Contrôle | YAML posé | Valeurs lues |
 |---|---|---|
-| `Classic/ComboBox` | `Items: =["p", "q", "r"]` | `Selected` blank, `CountRows(SelectedItems)` blank au chargement, 328×40 ; texte d'invite « Rechercher des éléments » |
 | `HtmlViewer` | voir plus bas | 200×40, `Size` 13 |
 
 ### Interactions
 
 | Action | Résultat |
 |---|---|
-| ComboBox : ouverture | champ de recherche en haut, liste « **Item 1, Item 2, Item 3, Item 4…** » au lieu de p / q / r |
-| ComboBox : clic sur Item 1 | étiquette « Item 1 × » sur fond jaune, la liste **reste ouverte** (sélection multiple par défaut), `OnChange` |
-| ComboBox : deuxième clic au même endroit (Item 1, la liste ayant glissé) | désélection ; fin : `Selected` blank, `CountRows(SelectedItems)` 0, `OnChange` 2 |
 
 ### `HtmlViewer`
 
@@ -50,7 +46,6 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 | Mesure | Verdict |
 |---|---|
 | Défauts | ➕ voir table |
-| `ComboBox` | ➕ sélection multiple par défaut. « Item N » : ✅ **reproduit** sur `cCMB` (`Screen12`, aperçu Studio, liste ouverte : « Item 1 », « Item 2 », … plus de 6 lignes, barre de défilement) alors que sa formule `Items` vaut `["p"; "q"; "r"]` ; `cCMB.DisplayFields` valait **`["Value1"]`** (défaut du catalogue, colonne des données d'exemple). Avec `DisplayFields: =["Value"]` puis `Items` réécrit à l'identique : la liste affiche des lignes **vides** (toujours plus de 3, barre de défilement) : la liste reste alimentée par les données d'exemple, pas par `Items`. Un autre ComboBox, `cmbA2` (`Screen20`, mêmes `Items`, aucun `DisplayFields` dans le YAML collé) a `DisplayFields: ["Value"]` (dérivé par Studio) et affiche p, q, r ; sélection de `q` affichée `q` (puce « q × » sans `SelectMultiple: false`). Les YAML exportés (Ctrl+C) de `cCMB` et `cmbA2` sont identiques à l'`OnChange` et à la position près (`DisplayFields` et `SearchFields: =["Value"]`, `Items: =["p", "q", "r"]`). **Test décisif** : le YAML de `cCMB` recollé dans le même `Screen12` (`cCMB_1`) affiche **p, q, r**, alors que l'original, au même moment, affiche toujours des lignes d'exemple vides. Donc : ni le YAML, ni l'écran ne sont en cause ; c'est un **état caché du contrôle d'origine** (non visible dans son YAML) qui lui faisait garder les données d'exemple du catalogue (`DisplayFields: ["Value1"]`, lignes « Item N ») malgré des `Items` corrects. Origine de cet état non établie. Conséquence pour le runtime : le « Item N » est un artefact du contrôle collé à l'origine, pas un comportement du `ComboBox` ; `Items` d'un `ComboBox` classique avec un tableau de texte donne bien les valeurs. `cCMB.DisplayFields` laissé à `["Value"]`, `cCMB_1` laissé dans `Screen12` |
 | `Lookup`, `Attachments`, `AddMedia` | voir la section « `Lookup`, `Attachments`, `AddMedia` posés seuls » |
 | Look, états, accessibilité, icônes | ⛔ ici ; dans [RELEVES-DOM.md](RELEVES-DOM.md) |
 
