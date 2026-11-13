@@ -87,6 +87,8 @@ sealed partial class Runtime
         }
         // Enfant d'un conteneur auto ou grille : la position calculée (Runtime.Containers)
         if (laidOut && await LaidOutAsync(e, property) is { } laid) return laid;
+        // Carte de formulaire : la géométrie calculée (Runtime.Forms)
+        if (laidOut && IsCard(e) && await CardGeometryAsync(e, property, type) is { } card) return card;
         // Hauteur automatique : la hauteur rendue (Runtime.Layout)
         if (await MeasuredHeightAsync(e, property, key) is { } measured) return measured;
         // Thème de l'app sans formule : le thème par défaut
@@ -95,6 +97,7 @@ sealed partial class Runtime
         if (IsGallery(e) && await GalleryPropertyAsync(e, property, type) is { } g) return g;
         if (IsForm(e) && await FormPropertyAsync(e, property, type) is { } f) return f;
         if (property == "Valid" && IsCard(e)) return FormulaValue.New(await CardValidAsync(e));
+        if (property == "Error" && IsCard(e)) return FormulaValue.New(await CardErrorAsync(e));
         if (e.Control != null && Selections.ContainsKey(e.Control) && property is "Selected" or "SelectedItems" or "SelectedText")
             return await SelectionPropertyAsync(e, property, type);
         if (TryInput(key, out var value)) return Coerce(await InputOrNewEntryAsync(e, property, key, value), type);

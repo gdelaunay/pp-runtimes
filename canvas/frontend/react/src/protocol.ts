@@ -18,6 +18,8 @@ export interface ScreenElement {
   component: string | null;
   /** Variante du YAML, quand le contrôle en a une (galerie : hauteur flexible…). */
   variant?: string | null;
+  /** `MetadataKey` du YAML : rôle du contrôle dans une carte générée (`FieldName`, `FieldValue`, `ErrorMessage`, `FieldRequired`). */
+  metadataKey?: string | null;
 }
 
 export interface ScreenTree {

@@ -1,0 +1,367 @@
+# Formulaires (relevés RELEVES-STUDIO « Form / DataCard » et « Formulaire : Layout et NumberOfColumns », RELEVES-DOM
+# « Form / DataCard », écran Screen11) : cartes générées (DataCardKey, DataCardValue, ErrorMessage, StarVisible), modes,
+# soumission et validation. FormN : copie à une colonne (Screen16), les cartes gardent leur largeur déclarée.
+Screens:
+  Screen11:
+    Children:
+      - Form1:
+          Control: Form@2.4.4
+          Variant: Classic
+          Layout: Vertical
+          Properties:
+            BorderColor: =RGBA(89, 0, 0, 1)
+            DataSource: =Taches
+            Item: =gItem
+            OnFailure: |-
+              =Collect(colFs, {e: "failure", mode: Text(Form1.Mode), ls: Form1.Error})
+            OnReset: |-
+              =Collect(colFs, {e: "reset", mode: Text(Form1.Mode), ls: ""})
+            OnSuccess: |-
+              =Collect(colFs, {e: "success", mode: Text(Form1.Mode), ls: Form1.LastSubmit.Titre})
+            X: =40
+            Y: =40
+          Children:
+            - Projet_DataCard1:
+                Control: TypedDataCard@1.0.7
+                Variant: ClassicComboBoxEdit
+                Properties:
+                  BorderColor: =RGBA(89, 0, 0, 1)
+                  DataField: ="Projet"
+                  Default: =ThisItem.Projet
+                  DisplayName: ="Projet"
+                  Required: =false
+                  Update: =DataCardValue1.Selected
+                  Width: =266
+                  X: =0
+                  Y: =0
+                Children:
+                  - DataCardKey1:
+                      Control: Label@2.5.1
+                      MetadataKey: FieldName
+                      Properties:
+                        AutoHeight: =true
+                        Height: =34
+                        Text: =Parent.DisplayName
+                        Width: =Parent.Width - 60
+                        Wrap: =false
+                        X: =30
+                        Y: =10
+                  - DataCardValue1:
+                      Control: Classic/ComboBox@2.4.0
+                      MetadataKey: FieldValue
+                      Properties:
+                        DefaultSelectedItems: =Parent.Default
+                        DisplayMode: =Parent.DisplayMode
+                        Height: =40
+                        Items: =["A", "B"]
+                        SelectMultiple: =false
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =DataCardKey1.Y + DataCardKey1.Height + 5
+                  - ErrorMessage1:
+                      Control: Label@2.5.1
+                      MetadataKey: ErrorMessage
+                      Properties:
+                        AutoHeight: =true
+                        Color: =RGBA(168, 0, 0, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Height: =10
+                        Live: =Live.Assertive
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =14
+                        Text: =Parent.Error
+                        Visible: =Parent.DisplayMode=DisplayMode.Edit
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =DataCardValue1.Y + DataCardValue1.Height
+                  - StarVisible1:
+                      Control: Label@2.5.1
+                      MetadataKey: FieldRequired
+                      Properties:
+                        Align: =Align.Center
+                        Height: =DataCardKey1.Height
+                        Text: ="*"
+                        Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
+                        Width: =30
+                        Wrap: =false
+                        Y: =DataCardKey1.Y
+            - Version Number_DataCard1:
+                Control: TypedDataCard@1.0.7
+                Variant: ClassicTextualView
+                Properties:
+                  BorderColor: =RGBA(89, 0, 0, 1)
+                  DataField: ="VersionNumber"
+                  Default: =ThisItem.VersionNumber
+                  DisplayName: ="Version Number"
+                  Required: =false
+                  Width: =266
+                  X: =1
+                  Y: =0
+                Children:
+                  - DataCardKey2:
+                      Control: Label@2.5.1
+                      MetadataKey: FieldName
+                      Properties:
+                        AutoHeight: =true
+                        Height: =34
+                        Text: =Parent.DisplayName
+                        Width: =Parent.Width - 60
+                        Wrap: =false
+                        X: =30
+                        Y: =10
+                  - DataCardValue2:
+                      Control: Label@2.5.1
+                      MetadataKey: FieldValue
+                      Properties:
+                        AutoHeight: =true
+                        DisplayMode: =Parent.DisplayMode
+                        Height: =27
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Text: =Parent.Default
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =DataCardKey2.Y + DataCardKey2.Height + 5
+            - Titre_DataCard1:
+                Control: TypedDataCard@1.0.7
+                Variant: ClassicTextualEdit
+                Properties:
+                  BorderColor: =RGBA(89, 0, 0, 1)
+                  DataField: ="Titre"
+                  Default: =ThisItem.Titre
+                  DisplayName: ="Titre"
+                  MaxLength: =100
+                  Required: =true
+                  Update: =DataCardValue3.Text
+                  Width: =266
+                  X: =2
+                  Y: =0
+                Children:
+                  - DataCardKey3:
+                      Control: Label@2.5.1
+                      MetadataKey: FieldName
+                      Properties:
+                        AutoHeight: =true
+                        Height: =34
+                        Text: =Parent.DisplayName
+                        Width: =Parent.Width - 60
+                        Wrap: =false
+                        X: =30
+                        Y: =10
+                  - DataCardValue3:
+                      Control: Classic/TextInput@2.3.2
+                      MetadataKey: FieldValue
+                      Properties:
+                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, Color.Red)
+                        Default: =Parent.Default
+                        DelayOutput: =true
+                        DisplayMode: =Parent.DisplayMode
+                        Height: =40
+                        MaxLength: =Parent.MaxLength
+                        PaddingLeft: =5
+                        Tooltip: =Parent.DisplayName
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =DataCardKey3.Y + DataCardKey3.Height + 5
+                  - ErrorMessage2:
+                      Control: Label@2.5.1
+                      MetadataKey: ErrorMessage
+                      Properties:
+                        AutoHeight: =true
+                        Color: =RGBA(168, 0, 0, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Height: =10
+                        Live: =Live.Assertive
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =14
+                        Text: =Parent.Error
+                        Visible: =Parent.DisplayMode=DisplayMode.Edit
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =DataCardValue3.Y + DataCardValue3.Height
+                  - StarVisible2:
+                      Control: Label@2.5.1
+                      MetadataKey: FieldRequired
+                      Properties:
+                        Align: =Align.Center
+                        Height: =DataCardKey3.Height
+                        Text: ="*"
+                        Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
+                        Width: =30
+                        Wrap: =false
+                        Y: =DataCardKey3.Y
+      - FormN:
+          Control: Form@2.4.4
+          Variant: Classic
+          Layout: Vertical
+          Properties:
+            DataSource: =Taches
+            Item: =First(Taches)
+            NumberOfColumns: =1
+            Width: =400
+            X: =40
+            Y: =600
+          Children:
+            - ProjetN:
+                Control: TypedDataCard@1.0.7
+                Variant: ClassicTextualEdit
+                Properties:
+                  DataField: ="Projet"
+                  Default: =ThisItem.Projet.Value
+                  DisplayName: ="Projet"
+                  Update: =valeurProjetN.Text
+                  Width: =266
+                  X: =0
+                  Y: =0
+                Children:
+                  - cleProjetN:
+                      Control: Label
+                      MetadataKey: FieldName
+                      Properties:
+                        AutoHeight: =true
+                        Height: =34
+                        Text: =Parent.DisplayName
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =10
+                  - valeurProjetN:
+                      Control: Classic/TextInput
+                      MetadataKey: FieldValue
+                      Properties:
+                        Default: =Parent.Default
+                        Height: =40
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =cleProjetN.Y + cleProjetN.Height + 5
+                  - erreurProjetN:
+                      Control: Label
+                      MetadataKey: ErrorMessage
+                      Properties:
+                        AutoHeight: =true
+                        Height: =10
+                        Text: =Parent.Error
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =valeurProjetN.Y + valeurProjetN.Height
+            - VersionN:
+                Control: TypedDataCard@1.0.7
+                Variant: ClassicTextualView
+                Properties:
+                  DataField: ="VersionNumber"
+                  Default: =ThisItem.VersionNumber
+                  DisplayName: ="Version Number"
+                  Width: =266
+                  X: =1
+                  Y: =0
+                Children:
+                  - cleVersionN:
+                      Control: Label
+                      MetadataKey: FieldName
+                      Properties:
+                        AutoHeight: =true
+                        Height: =34
+                        Text: =Parent.DisplayName
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =10
+                  - valeurVersionN:
+                      Control: Label
+                      MetadataKey: FieldValue
+                      Properties:
+                        AutoHeight: =true
+                        Height: =27
+                        Text: =Parent.Default
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =cleVersionN.Y + cleVersionN.Height + 5
+            - TitreN:
+                Control: TypedDataCard@1.0.7
+                Variant: ClassicTextualEdit
+                Properties:
+                  DataField: ="Titre"
+                  Default: =ThisItem.Titre
+                  DisplayName: ="Titre"
+                  Required: =true
+                  Update: =valeurTitreN.Text
+                  Width: =266
+                  X: =2
+                  Y: =0
+                Children:
+                  - cleTitreN:
+                      Control: Label
+                      MetadataKey: FieldName
+                      Properties:
+                        AutoHeight: =true
+                        Height: =34
+                        Text: =Parent.DisplayName
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =10
+                  - valeurTitreN:
+                      Control: Classic/TextInput
+                      MetadataKey: FieldValue
+                      Properties:
+                        Default: =Parent.Default
+                        Height: =40
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =cleTitreN.Y + cleTitreN.Height + 5
+                  - erreurTitreN:
+                      Control: Label
+                      MetadataKey: ErrorMessage
+                      Properties:
+                        AutoHeight: =true
+                        Height: =10
+                        Text: =Parent.Error
+                        Width: =Parent.Width - 60
+                        X: =30
+                        Y: =valeurTitreN.Y + valeurTitreN.Height
+      - bItem:
+          Control: Classic/Button
+          Properties:
+            OnSelect: =Set(gItem, First(Taches))
+            Text: ="Item=First"
+            X: =40
+            Y: =560
+      - bNew:
+          Control: Classic/Button
+          Properties:
+            OnSelect: =NewForm(Form1)
+            Text: ="NewForm"
+            X: =160
+            Y: =560
+      - bEdit:
+          Control: Classic/Button
+          Properties:
+            OnSelect: =EditForm(Form1)
+            Text: ="EditForm"
+            X: =280
+            Y: =560
+      - bView:
+          Control: Classic/Button
+          Properties:
+            OnSelect: =ViewForm(Form1)
+            Text: ="ViewForm"
+            X: =400
+            Y: =560
+      - bSubmit:
+          Control: Classic/Button
+          Properties:
+            OnSelect: =SubmitForm(Form1)
+            Text: ="SubmitForm"
+            X: =520
+            Y: =560
+      - bReset:
+          Control: Classic/Button
+          Properties:
+            OnSelect: =ResetForm(Form1)
+            Text: ="ResetForm"
+            X: =640
+            Y: =560

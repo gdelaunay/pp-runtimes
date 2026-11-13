@@ -1,5 +1,6 @@
 import { memo, useCallback, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { GalleryView } from './views/classic/gallery';
+import { DataCardView, FormView } from './views/classic/form';
 import { ButtonView, GroupContainerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView } from './views/classic';
 import {
   ModernAvatarView,
@@ -46,6 +47,10 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   Rectangle: RectangleView,
   GroupContainer: GroupContainerView,
   Gallery: GalleryView,
+  Form: FormView,
+  FormViewer: FormView,
+  DataCard: DataCardView,
+  TypedDataCard: DataCardView,
   // famille React : les contrôles `Modern*`, un composant Fluent v9 par vue
   ModernButton: ModernButtonView,
   ModernTextInput: ModernTextInputView,
@@ -152,7 +157,7 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
   const children = childrenOf(tree, el.name).map((child) => (
     <ControlNode key={child.name} el={child} tree={tree} instance={instance} rows={rows} />
   ));
-  return <View id={id} name={el.name} box={box} children={children} {...target} />;
+  return <View id={id} name={el.name} box={box} children={children} metadataKey={el.metadataKey} {...target} />;
 });
 
 /** Contrôle pas encore rendu, ou type inconnu : son emprise, annotée. */

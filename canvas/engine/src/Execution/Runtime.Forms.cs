@@ -29,6 +29,14 @@ sealed partial class Runtime
         return _forms[f.Name] = state;
     }
 
+    // Formulaire en mode View : les contrôles de saisie qu'il contient n'acceptent pas d'écriture (rendu en lecture seule)
+    async Task<bool> InFormViewAsync(Element e)
+    {
+        for (var p = e.Parent; p != null; p = _elements.TryGetValue(p, out var parent) ? parent.Parent : null)
+            if (_elements.TryGetValue(p, out var el) && IsForm(el) && (await FormAsync(el)).Mode == "View") return true;
+        return false;
+    }
+
     async Task<string> DefaultModeAsync(Element f) =>
         f.Control == "FormViewer" ? "View"
         : await FormulaCellAsync(f, "DefaultMode", rowScope: false) is OptionSetValue mode ? mode.Option
@@ -92,6 +100,54 @@ sealed partial class Runtime
         return !(Formula(card, "Required") is { } required && await EvalAsync(card, required, false, null) is BooleanValue { Value: true });
     }
 
+    // Error d'une carte : champ requis vide → « <DisplayName> est obligatoire. » (relevé), sinon vide
+    async Task<string> CardErrorAsync(Element card)
+    {
+        if (await CardValidAsync(card)) return "";
+        return $"{Text(await PropertyAsync(card, "DisplayName", FormulaType.String))} est obligatoire.";
+    }
+
+    // Géométrie d'une carte (relevés Screen11/Screen16) : X = colonne × floor(Form.Width / NumberOfColumns) — le X du YAML est
+    // l'index de colonne, les cartes suivent leur ordre en lignes de NumberOfColumns ; Y = somme des hauteurs des lignes
+    // précédentes ; Height = hauteur de sa ligne (la carte la plus haute de la ligne — relevé : la carte en vue mesure 99
+    // comme ses voisines sur 3 colonnes, 76 seule sur une colonne). Hauteur d'une carte : bas du contenu (max Y + Height des
+    // enfants visibles). Width est déclarée : Studio l'écrit à la génération, les cartes ne s'étirent pas en largeur. Sans
+    // Item (mode Edit) : tout est blank. En View, ErrorMessage sort du calcul et FieldRequired compte pour 0 (l'étoile se rend
+    // 0×0) : les propriétés lues de l'extérieur restent celles d'Edit, la disposition suit le mode du formulaire.
+    async Task<FormulaValue?> CardGeometryAsync(Element card, string property, FormulaType type)
+    {
+        if (property is not ("X" or "Y" or "Width" or "Height")) return null;
+        var form = _elements[card.Parent!];
+        Track("f:" + form.Name);
+        if (await FormRecordAsync(form) == null) return FormulaValue.NewBlank(type);
+        if (property == "Width") return null;
+        var cards = Cards(form).ToList();
+        var index = cards.FindIndex(c => c.Name == card.Name);
+        var columns = Math.Max(1, (int)await NumAsync(form, "NumberOfColumns"));
+        if (property == "X") return FormulaValue.New(index % columns * Math.Floor(await NumAsync(form, "Width") / columns));
+        var heights = new List<double>();
+        foreach (var c in cards) heights.Add(await CardHeightAsync(c));
+        // Hauteur de chaque ligne : sa carte la plus haute ; les cartes de la ligne la prennent
+        var rows = new List<double>();
+        for (var row = 0; row * columns < cards.Count; row++) rows.Add(heights.Skip(row * columns).Take(columns).Max());
+        if (property == "Height") return FormulaValue.New(rows[index / columns]);
+        return FormulaValue.New(rows.Take(index / columns).Sum());
+    }
+
+    async Task<double> CardHeightAsync(Element card)
+    {
+        var view = (await FormAsync(_elements[card.Parent!])).Mode == "View";
+        double bottom = 0;
+        foreach (var child in _elements.Values.Where(e => e.Parent == card.Name))
+        {
+            if (view && child.MetadataKey == "ErrorMessage") continue;
+            if (await PropertyAsync(child, "Visible", FormulaType.Boolean) is BooleanValue { Value: false }) continue;
+            var height = view && child.MetadataKey == "FieldRequired" ? 0 : await NumAsync(child, "Height");
+            bottom = Math.Max(bottom, await NumAsync(child, "Y") + height);
+        }
+        return bottom;
+    }
+
     async Task<bool> FormValidAsync(Element f)
     {
         foreach (var card in Cards(f))
@@ -122,12 +178,13 @@ sealed partial class Runtime
             case "SubmitForm":
                 return await SubmitAsync(f, state);
             case "NewForm" or "EditForm" or "ViewForm":
-                (state.Mode, state.Record, state.Error, state.ErrorKind) = (action[..^4], null, "", "None");
+                // L'erreur survit au changement de mode (relevé en Edit) ; seuls une soumission réussie et ResetForm l'effacent
+                (state.Mode, state.Record) = (action[..^4], null);
                 Invalidate("f:" + f.Name);
                 ResetFormControls(f);
                 return FormulaValue.New(true);
             default:
-                (state.Mode, state.Record, state.Error, state.ErrorKind) = (await DefaultModeAsync(f), null, "", "None");
+                (state.Mode, state.Record, state.LastSubmit, state.Error, state.ErrorKind) = (await DefaultModeAsync(f), null, null, "", "None");
                 Invalidate("f:" + f.Name);
                 ResetFormControls(f);
                 return await RunAsync(f, "OnReset");
@@ -145,14 +202,19 @@ sealed partial class Runtime
 
     // SubmitForm : mode View, sans effet. Formulaire invalide : rien n'est écrit (Error, ErrorKind.Validation), puis OnFailure.
     // Sinon Patch de l'enregistrement (mode Edit) ou Collect d'un nouveau (mode New) dans DataSource, puis OnSuccess (le
-    // formulaire passe en mode Edit sur l'enregistrement soumis) ou OnFailure (ErrorKind.Sync, erreur notée pour Errors)
+    // formulaire repasse en Edit et réaffiche son Item, pas la ligne créée — relevé) ou OnFailure (ErrorKind.Sync, erreur notée
+    // pour Errors)
     async Task<FormulaValue> SubmitAsync(Element f, FormState state)
     {
         if (state.Mode == "View") return FormulaValue.New(true);
         if (Formula(f, "DataSource") is not { } source) return Error($"{f.Name} : DataSource absent", null);
-        if (!await FormValidAsync(f))
+        var invalid = new List<string>();
+        foreach (var card in Cards(f))
+            if (!await CardValidAsync(card)) invalid.Add(Text(await PropertyAsync(card, "DisplayName", FormulaType.String)));
+        if (invalid.Count > 0)
         {
-            (state.Error, state.ErrorKind) = ("Valeur obligatoire absente", "Validation");
+            // Message relevé (un champ) ; plusieurs champs : les noms séparés par des virgules (non relevé, NOUVEAUX-RELEVES)
+            (state.Error, state.ErrorKind) = ($"Une entrée est obligatoire ou la valeur d'une entrée n'est pas valide. Champ(s) présentant des problèmes : {string.Join(", ", invalid.Select(n => $"« {n} »"))}. Veuillez la corriger et réessayer.", "Validation");
             Invalidate("f:" + f.Name);
             return await RunAsync(f, "OnFailure");
         }
@@ -175,7 +237,8 @@ sealed partial class Runtime
             SetSourceErrors(FormSourceName(source), [(state.Error, state.ErrorKind, await FormRecordAsync(f), null)]);
             return await RunAsync(f, "OnFailure");
         }
-        (state.Mode, state.Record, state.LastSubmit, state.Error, state.ErrorKind) = ("Edit", submitted, submitted, "", "None");
+        // Record à null : le formulaire réaffiche son Item (relevé) ; LastSubmit porte la ligne soumise
+        (state.Mode, state.Record, state.LastSubmit, state.Error, state.ErrorKind) = ("Edit", null, submitted, "", "None");
         Invalidate("f:" + f.Name);
         ClearSourceErrors(FormSourceName(source), submitted);
         ResetFormControls(f);

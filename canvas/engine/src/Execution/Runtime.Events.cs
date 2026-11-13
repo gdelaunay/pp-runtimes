@@ -17,6 +17,7 @@ sealed partial class Runtime
     {
         if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || io.Output != property || PropertyType(e, property) is not { } type)
             return Error($"{target} : pas la sortie d'un contrôle de saisie", null);
+        if (await InFormViewAsync(e)) return FormulaValue.New(true);
         await SetInputAsync(e, property, await KeyAsync(e, property), Coerce(FromInput(value, type), type));
         return FormulaValue.New(true);
     });
@@ -27,6 +28,7 @@ sealed partial class Runtime
     {
         if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || PropertyType(e, io.Output) is not { } type)
             return await ChangeAsync(e, FormulaValue.NewBlank());
+        if (await InFormViewAsync(e)) return FormulaValue.New(true);
         var key = await KeyAsync(e, io.Output);
         var value = await PropertyAsync(e, io.Output, type);
         var text = Canonical(value);
@@ -42,6 +44,7 @@ sealed partial class Runtime
     public Task<string?> PickAsync(string target, IReadOnlyList<string> ids) => ActAsync(target, false, async (e, _) =>
     {
         if (e.Control == null || !Selections.TryGetValue(e.Control, out var list)) return Error($"{target} : pas une liste", null);
+        if (await InFormViewAsync(e)) return FormulaValue.New(true);
         var lines = await LinesAsync(e);
         if (ids.FirstOrDefault(id => lines.IndexOf(id) == 0) is { } missing) return Error($"{target} : ligne {missing} introuvable", null);
         var records = ids.Select(id => lines.Records[lines.IndexOf(id) - 1]).ToList();

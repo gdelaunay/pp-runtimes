@@ -413,6 +413,17 @@ sealed class AppTypes
                         changed |= Merge(_collections, c.Ident.Name.Value, null);
                         foreach (var item in args.Skip(1))
                         {
+                            // Record : ses champs connus seulement — un champ non typé (Form1.LastSubmit.Titre, record sans
+                            // schéma) ne_pollue pas la colonne, les autres écritures lui donnent leur type
+                            if (item is RecordNode record)
+                            {
+                                var fields = new List<TypedName>();
+                                for (var i = 0; i < record.Ids.Count; i++)
+                                    if (Known(binding.GetType(record.ChildNodes[i])) is { } field && field.Kind != DKind.UntypedObject)
+                                        fields.Add(new TypedName(field, record.Ids[i].Name));
+                                if (fields.Count > 0) changed |= Merge(_collections, c.Ident.Name.Value, DType.CreateTable([.. fields]));
+                                continue;
+                            }
                             if (Known(binding.GetType(item)) is not { } it) continue;
                             var rows = it.IsTable ? it : it.IsRecord ? it.ToTable() : DType.CreateTable(new TypedName(it, new DName("Value")));
                             changed |= Merge(_collections, c.Ident.Name.Value, rows);

@@ -17,9 +17,15 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 
 ## Hauteur automatique
 
-- `Label` à `AutoHeight` vrai, `Text` vide : `Height` lue en formule (une ligne + padding, ou le padding seul ?).
 - Modernes à `AutoHeight` (`ModernText`, `ModernLink`) et `HtmlViewer` : `Height` lue en formule pour un texte de 1, 2 et 4 lignes, `Size` par défaut et à 20 ; `line-height` du nœud de texte dans le DOM (hypothèse de l'utilisateur : 1,4 × `Size` pour les modernes).
 - `Label` à `AutoHeight` vrai dans un conteneur auto (`AlignInContainer` `Stretch` et `Start`) : `Height` et `Y` lus en formule.
+
+## Formulaires
+
+- **Message global à plusieurs champs en erreur** : `Form.Error` après `SubmitForm` invalide avec 2+ cartes requises vides — les noms sont-ils joints par `, ` (« Champ(s) présentant des problèmes : « A », « B ». ») ou autrement ? Le runtime joint par `, ` (un seul champ relevé : « Titre »).
+- **`Error` après `NewForm` / `ViewForm`** : le message d'échec survit au repassage en Edit (relevé). Survit-il aussi à `NewForm` et `ViewForm` ? Le runtime le garde pour les trois modes ; seuls une soumission réussie et `ResetForm` l'effacent.
+- **`Error` d'une carte pour une valeur non vide invalide** : au-delà du champ requis vide (« <Nom> est obligatoire. »), quel message pour une valeur saisie invalide (contrainte de colonne) ? Le runtime ne rend que le cas requis vide.
+- **Look de « Aucun élément à afficher »** : le texte est relevé (mode Edit sans `Item`), pas son style (police, couleur, position dans le formulaire).
 
 ## Galeries
 

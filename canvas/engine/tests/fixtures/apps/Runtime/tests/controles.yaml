@@ -111,7 +111,8 @@ Cases:
       - SetProperty(txtCarteNom.Text, "Créer")
       - SubmitForm(frmTache)
       - Assert(CountRows(Taches) = 3 && Last(Taches).Nom = "Créer")
-      - Assert(frmTache.Mode = FormMode.Edit && txtCarteNom.Text = "Créer")
+      # Le formulaire réaffiche son Item (galTaches.Selected), pas la ligne créée (relevé Screen11)
+      - Assert(frmTache.Mode = FormMode.Edit && txtCarteNom.Text = galTaches.Selected.Nom && frmTache.LastSubmit.Nom = "Créer", txtCarteNom.Text)
   - Name: Listes de choix
     Steps:
       - Assert(lblStatut.Text = "Fermé", lblStatut.Text)

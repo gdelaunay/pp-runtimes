@@ -12258,7 +12258,7 @@
    },
    "NumberOfColumns": {
     "type": "Number",
-    "default": "1"
+    "default": "3"
    },
    "OnFailure": {
     "type": "Boolean",
@@ -12282,7 +12282,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "640"
+    "default": "800"
    },
    "X": {
     "type": "Number",
@@ -34599,7 +34599,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -34641,7 +34641,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -34680,7 +34680,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -34758,7 +34758,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -34797,7 +34797,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -34836,7 +34836,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -34914,7 +34914,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -34992,7 +34992,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35109,7 +35109,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35148,7 +35148,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35187,7 +35187,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35262,7 +35262,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35409,7 +35409,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35451,7 +35451,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35526,7 +35526,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35565,7 +35565,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35684,7 +35684,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35723,7 +35723,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35806,7 +35806,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35881,7 +35881,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35928,7 +35928,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -35970,7 +35970,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36012,7 +36012,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36087,7 +36087,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36126,7 +36126,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36201,7 +36201,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36312,7 +36312,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36351,7 +36351,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36390,7 +36390,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36465,7 +36465,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36540,7 +36540,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36651,7 +36651,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36690,7 +36690,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36729,7 +36729,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36768,7 +36768,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36915,7 +36915,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36957,7 +36957,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -36999,7 +36999,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37038,7 +37038,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37110,7 +37110,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37149,7 +37149,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37221,7 +37221,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37293,7 +37293,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37398,7 +37398,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37443,7 +37443,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37515,7 +37515,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37593,7 +37593,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37673,7 +37673,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37718,7 +37718,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37760,7 +37760,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37835,7 +37835,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -37907,7 +37907,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38012,7 +38012,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38051,7 +38051,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38090,7 +38090,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38129,7 +38129,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38204,7 +38204,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38279,7 +38279,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38390,7 +38390,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38429,7 +38429,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38468,7 +38468,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38507,7 +38507,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38546,7 +38546,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38589,7 +38589,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38629,7 +38629,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38676,7 +38676,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38718,7 +38718,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38793,7 +38793,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38868,7 +38868,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38907,7 +38907,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38946,7 +38946,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -38989,7 +38989,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -39029,7 +39029,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -39076,7 +39076,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -39118,7 +39118,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -39193,7 +39193,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",
@@ -39268,7 +39268,7 @@
     },
     "DisplayMode": {
      "type": "Enum",
-     "default": "Parent.DisplayMode",
+     "default": "DisplayMode.Edit",
      "enum": "DisplayMode",
      "values": [
       "Disabled",

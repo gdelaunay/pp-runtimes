@@ -2,6 +2,7 @@ import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } 
 import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
 import { CLASSIC_ICONS } from '../../icons';
 import { useField } from '../../field';
+import { useFormMode } from './form';
 import { useAutoHeight } from '../../measure';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, iconSize, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from '../../style';
@@ -37,9 +38,12 @@ export function ScreenView({ id, name, read, box, children }: ViewProps) {
 const HEADING: Record<string, 'h1' | 'h2' | 'h3' | 'h4'> = { Heading1: 'h1', Heading2: 'h2', Heading3: 'h3', Heading4: 'h4' };
 const LIVE: Record<string, 'polite' | 'assertive'> = { Polite: 'polite', Assertive: 'assertive' };
 
-export function LabelView({ id, read, box }: ViewProps) {
-  // Hauteur automatique : rendue au contenu, rapportée au moteur (`Height` en formule)
-  const auto = bool(read('AutoHeight')) === true;
+export function LabelView({ id, read, box, metadataKey }: ViewProps) {
+  const formView = useFormMode() === 'View';
+  const text = textOf(read('Text'));
+  // Hauteur automatique : rendue au contenu, rapportée au moteur (`Height` en formule) ; texte vide, la hauteur déclarée
+  // (relevé : ErrorMessage vide garde 10)
+  const auto = bool(read('AutoHeight')) === true && text !== '';
   const ref = useAutoHeight<HTMLDivElement>(id, read, auto);
   const style: CSSProperties = {
     ...box,
@@ -55,6 +59,13 @@ export function LabelView({ id, read, box }: ViewProps) {
     whiteSpace: bool(read('Wrap')) ?? true ? 'normal' : 'nowrap',
     overflow: word(read('Overflow')) === 'Scroll' ? 'auto' : 'hidden',
   };
+  // Carte en View : l'étoile du champ requis se rend 0×0 (encore dans le DOM, relevé), le message d'erreur est masqué —
+  // leurs propriétés publiées (`Visible`) restent celles d'Edit
+  if (formView && metadataKey === 'FieldRequired') {
+    style.width = 0;
+    style.height = 0;
+  }
+  if (formView && metadataKey === 'ErrorMessage') style.display = 'none';
   const Tag = HEADING[word(read('Role')) ?? ''] ?? 'div';
   const live = LIVE[word(read('Live')) ?? ''];
   const index = tabIndex(read);
@@ -66,12 +77,13 @@ export function LabelView({ id, read, box }: ViewProps) {
       style={style}
       {...nameProps(read)}
       tabIndex={index}
-      // Un libellé rendu atteignable prend un rôle de bouton (A5) ; un titre a déjà le sien par sa balise (E3)
-      role={Tag === 'div' && index === 0 ? 'button' : undefined}
+      // Un libellé rendu atteignable prend un rôle de bouton (A5) ; un titre a déjà le sien par sa balise (E3) ; le nom d'un
+      // champ de carte (`DataCardKey`) est `presentation`, non associé au champ (relevé Form/DataCard)
+      role={Tag === 'div' && index === 0 ? 'button' : metadataKey === 'FieldName' ? 'presentation' : undefined}
       aria-live={live}
       aria-atomic={live ? true : undefined}
     >
-      {textOf(read('Text'))}
+      {text}
     </Tag>
   );
 }
@@ -120,8 +132,10 @@ export function TextView({ id, cell, read, box }: ViewProps) {
   const multiline = word(read('Mode')) === 'MultiLine';
   const password = word(read('Format')) === 'Password';
   const maxLength = num(read('MaxLength')) ?? 0;
-  // `View` : le champ du player n'est pas `disabled`, seulement non éditable (relevé) ; `Disabled` l'est
-  const view = displayMode(read) === 'View';
+  // `View` : le champ du player n'est pas `disabled`, seulement non éditable (relevé) ; `Disabled` l'est. Un formulaire en
+  // View rend ses champs ainsi alors que leur `DisplayMode` publié reste Edit (relevé Form/DataCard)
+  const formView = useFormMode() === 'View';
+  const view = displayMode(read) === 'View' || formView;
   const disabled = isDisabled(read);
 
   const field = useField({ cell: key, target: id, remote });
@@ -139,6 +153,12 @@ export function TextView({ id, cell, read, box }: ViewProps) {
     ...focusRing(read),
     resize: 'none',
   };
+  // Formulaire en View : fond blanc, bordure non dessinée (relevé)
+  if (formView) {
+    style.background = '#ffffff';
+    style.borderStyle = 'hidden';
+    style.cursor = 'default';
+  }
 
   const onBlur = () => field.commit();
   const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {

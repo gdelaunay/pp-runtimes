@@ -70,7 +70,8 @@ sealed record Element(
     IReadOnlyDictionary<string, ComponentFunction> Functions,
     string? Component = null,
     string? OuterScope = null,
-    string? Variant = null)
+    string? Variant = null,
+    string? MetadataKey = null)
 {
     // Nom dans les formules
     public string Symbol => Kind == ElementKind.App ? "App" : Name;

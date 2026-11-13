@@ -21,6 +21,8 @@ export interface ViewProps extends Target {
   template?: (row: string) => ReactNode;
   /** Galerie : variante du YAML (`VariableHeight`, `BrowseLayout_Flexible_*` : hauteur flexible). */
   variant?: string | null;
+  /** `MetadataKey` du YAML (cartes générées : `FieldName`, `FieldValue`, `ErrorMessage`, `FieldRequired`). */
+  metadataKey?: string | null;
 }
 
 /** Texte affiché d'une valeur publiée ; une formule en échec se voit, ne se tait pas. */

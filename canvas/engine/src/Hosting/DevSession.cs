@@ -207,14 +207,15 @@ sealed class DevSession
         return layout;
     }
 
-    // Arbre statique d'un écran : ses éléments (nom, type, parent, composant, variante), et les définitions des composants
-    // qu'il utilise
+    // Arbre statique d'un écran : ses éléments (nom, type, parent, composant, variante, MetadataKey des cartes générées), et les
+    // définitions des composants qu'il utilise
     JsonObject Screen(string name)
     {
         static JsonArray Elements(IEnumerable<Element> elements) => [.. elements.Select(e =>
         {
             var element = new JsonObject { ["name"] = e.Name, ["control"] = e.Control, ["parent"] = e.Parent, ["component"] = e.Component };
             if (e.Variant is { } variant) element["variant"] = variant;
+            if (e.MetadataKey is { } metadataKey) element["metadataKey"] = metadataKey;
             return element;
         })];
         var elements = _app.Elements.Where(e => e.Screen == name).ToList();

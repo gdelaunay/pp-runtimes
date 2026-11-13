@@ -556,3 +556,82 @@ describe('galerie', () => {
     expect(flexibleRows(0, 400, [], [])).toEqual({ first: 0, last: -1 });
   });
 });
+
+// Formulaire et cartes (relevés RELEVES-DOM « Form / DataCard ») : conteneur sans rôle, cartes absolues, mode View appliqué
+// au rendu alors que les propriétés publiées restent celles d'Edit, a11y du message d'erreur et du nom de champ.
+describe('formulaire', () => {
+  const ELEMENTS_FORM: import('./protocol').ScreenElement[] = [
+    { name: 'Ecran', control: 'Screen', parent: null, component: null },
+    { name: 'Form1', control: 'Form', parent: 'Ecran', component: null },
+    { name: 'crdTitre', control: 'TypedDataCard', parent: 'Form1', component: null },
+    { name: 'DataCardKey3', control: 'Label', parent: 'crdTitre', component: null, metadataKey: 'FieldName' },
+    { name: 'DataCardValue3', control: 'Classic/TextInput', parent: 'crdTitre', component: null, metadataKey: 'FieldValue' },
+    { name: 'ErrorMessage2', control: 'Label', parent: 'crdTitre', component: null, metadataKey: 'ErrorMessage' },
+    { name: 'StarVisible2', control: 'Label', parent: 'crdTitre', component: null, metadataKey: 'FieldRequired' },
+  ];
+  const PROPRIETES: Record<string, import('./protocol').Value> = {
+    'Ecran.Width': 1000, 'Ecran.Height': 800,
+    'Form1.X': 40, 'Form1.Y': 40, 'Form1.Width': 800, 'Form1.Height': 500,
+    'Form1.Mode': 'Edit', 'Form1.DisplayMode': 'Edit', 'Form1.Item': { Titre: 'Cadrage' },
+    'crdTitre.X': 532, 'crdTitre.Y': 0, 'crdTitre.Width': 266, 'crdTitre.Height': 99,
+    'DataCardKey3.Text': 'Titre', 'DataCardKey3.X': 30, 'DataCardKey3.Y': 10, 'DataCardKey3.Width': 206, 'DataCardKey3.Height': 34,
+    'DataCardValue3.Text': 'Cadrage', 'DataCardValue3.X': 30, 'DataCardValue3.Y': 49, 'DataCardValue3.Width': 206, 'DataCardValue3.Height': 40,
+    'DataCardValue3.DisplayMode': 'Edit', 'DataCardValue3.Tooltip': 'Titre',
+    'ErrorMessage2.Text': 'Titre est obligatoire.', 'ErrorMessage2.X': 30, 'ErrorMessage2.Y': 89, 'ErrorMessage2.Width': 206, 'ErrorMessage2.Height': 10,
+    'ErrorMessage2.Live': 'Assertive', 'ErrorMessage2.Visible': true,
+    'StarVisible2.Text': '*', 'StarVisible2.Y': 10, 'StarVisible2.Width': 30, 'StarVisible2.Height': 34, 'StarVisible2.Visible': true,
+  };
+  const lot = (props: Record<string, import('./protocol').Value> = {}) => ({
+    ack: 0, busy: false,
+    screen: { name: 'Ecran', elements: ELEMENTS_FORM, components: {} },
+    props: { ...PROPRIETES, ...props },
+  });
+
+  it('conteneur sans rôle ni nom, cartes en position absolue (pas de grille CSS)', () => {
+    store.apply(lot());
+    const out = html();
+    const form = /<div id="Form1"[^>]*>/.exec(out)?.[0] ?? '';
+    expect(form).not.toContain('role=');
+    expect(form).not.toContain('aria-label=');
+    expect(out).toContain('id="crdTitre"');
+    expect(out).toContain('left:532px'); // X de la carte, en pixels
+  });
+
+  it('sans Item hors mode New : « Aucun élément à afficher », pas de cartes', () => {
+    store.apply(lot({ 'Form1.Item': null }));
+    const out = html();
+    expect(out).toContain('Aucun élément à afficher');
+    expect(out).not.toContain('id="crdTitre"');
+    store.apply(lot({ 'Form1.Item': null, 'Form1.Mode': 'New' }));
+    expect(html()).toContain('id="crdTitre"');
+  });
+
+  it('message d erreur : aria-live assertive, nom de champ en presentation, champ nommé par title', () => {
+    store.apply(lot());
+    const out = html();
+    const erreur = /<div id="ErrorMessage2"[^>]*>/.exec(out)?.[0] ?? '';
+    expect(erreur).toContain('aria-live="assertive"');
+    expect(erreur).toContain('aria-atomic="true"');
+    expect(erreur).not.toContain(' id="ErrorMessage2" aria-describedby');
+    const cle = /<div id="DataCardKey3"[^>]*>/.exec(out)?.[0] ?? '';
+    expect(cle).toContain('role="presentation"');
+    const champ = /<input id="DataCardValue3"[^>]*>/.exec(out)?.[0] ?? '';
+    expect(champ).toContain('title="Titre"');
+    expect(champ).not.toContain('aria-required');
+    expect(champ).not.toContain('aria-invalid');
+  });
+
+  it('mode View : étoile 0×0, message masqué, champ sans bordure en lecture seule — propriétés publiées inchangées', () => {
+    store.apply(lot({ 'Form1.Mode': 'View', 'Form1.DisplayMode': 'View' }));
+    const out = html();
+    const etoile = /<div id="StarVisible2"[^>]*>/.exec(out)?.[0] ?? '';
+    expect(etoile).toContain('width:0');
+    expect(etoile).toContain('height:0');
+    const erreur = /<div id="ErrorMessage2"[^>]*>/.exec(out)?.[0] ?? '';
+    expect(erreur).toContain('display:none');
+    const champ = /<input id="DataCardValue3"[^>]*>/.exec(out)?.[0] ?? '';
+    expect(champ).toContain('readOnly');
+    expect(champ).toContain('border-style:hidden');
+    expect(champ).toContain('background:#ffffff');
+  });
+});

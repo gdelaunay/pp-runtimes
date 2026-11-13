@@ -301,6 +301,9 @@ sealed partial class Runtime
             }
             var key = await KeyAsync(e, property);
             var value = await PropertyAsync(e, property, fieldType);
+            // Item d'un formulaire : publié sans ses colonnes de navigation (tables paresseuses d'une ligne de source, leur
+            // contenu change sans invalider la cellule) ; le front n'en lit que la présence (« Aucun élément à afficher »)
+            if (IsForm(e) && property == "Item") value = WithoutNavigation(value);
             var spot = Add(into, new Spot(Part.Prop, e, property, fieldType, [.. _walk], [.. _instances], key, key));
             spot.Cell = _cells.GetValueOrDefault(key);
             spot.Text = Canonical(value);
@@ -388,9 +391,18 @@ sealed partial class Runtime
     }
 
     // Propriété affichée par l'UI : pas les records et tables (Items, Selected, AllItems d'une galerie, Selected, SelectedItems
-    // d'une liste : publiés par Rows et Selected ; Item d'un formulaire), sauf Items d'une liste (textes de ses choix)
+    // d'une liste : publiés par Rows et Selected), sauf Items d'une liste (textes de ses choix) et Item d'un formulaire (vide ou
+    // record : le front distingue l'état « Aucun élément à afficher »)
     static bool Rendered(Element e, string property, FormulaType type) =>
-        type is not (RecordType or TableType) || IsList(e) && property == "Items";
+        type is not (RecordType or TableType) || IsList(e) && property == "Items" || IsForm(e) && property == "Item";
+
+    // Record sans ses tables (récursif) : les colonnes de navigation d'une ligne se chargent à la demande et changent sans
+    // que la cellule qui porte la ligne soit invalidée. Un contrôle (ControlRecord) reste tel quel : son nom canonique
+    static FormulaValue WithoutNavigation(FormulaValue value)
+    {
+        if (value is not RecordValue record || value is ControlRecord) return value;
+        return FormulaValue.NewRecordFromFields(record.Fields.Where(f => f.Value is not TableValue).Select(f => new NamedValue(f.Name, WithoutNavigation(f.Value))));
+    }
 
     static Spot Add(Dictionary<(Part, string), Spot> into, Spot spot) => into[(spot.Part, spot.Key)] = spot;
 
@@ -432,6 +444,7 @@ sealed partial class Runtime
                 return;
             }
             var value = spot.Template ? await TemplateValueAsync(spot.Element, spot.Property, spot.Type!) : await PropertyAsync(spot.Element, spot.Property, spot.Type!);
+            if (IsForm(spot.Element) && spot.Property == "Item") value = WithoutNavigation(value);
             spot.Cell = _cells.GetValueOrDefault(spot.CellKey);
             var text = Canonical(value);
             if (text == spot.Text) return;

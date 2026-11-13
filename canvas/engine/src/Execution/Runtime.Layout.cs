@@ -43,11 +43,12 @@ sealed partial class Runtime
     static bool AutoSized(Element e) => e.Formulas.ContainsKey("AutoHeight");
 
     // Height d'un contrôle dont AutoHeight est vrai : la hauteur rendue rapportée par l'hôte ; null sans rapport (la valeur
-    // déclarée vaut alors)
+    // déclarée vaut alors). Texte vide : la hauteur déclarée (relevé : ErrorMessage vide garde 10, la carte mesure 99)
     async Task<FormulaValue?> MeasuredHeightAsync(Element e, string property, string key)
     {
         if (property != "Height" || !AutoSized(e)) return null;
         if (await PropertyAsync(e, "AutoHeight", FormulaType.Boolean) is not BooleanValue { Value: true }) return null;
+        if (await PropertyAsync(e, "Text", FormulaType.String) is BlankValue or StringValue { Value: "" }) return null;
         Track("h:" + key);
         return _heights.TryGetValue(key, out var height) ? FormulaValue.New(height) : null;
     }
