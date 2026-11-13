@@ -3,6 +3,7 @@ import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
 import { CLASSIC_ICONS } from '../../icons';
 import { useField } from '../../field';
 import { useFormMode } from './form';
+import { sanitizeHtml } from '../../html';
 import { useAutoHeight } from '../../measure';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, iconSize, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from '../../style';
@@ -85,6 +86,37 @@ export function LabelView({ id, read, box, metadataKey }: ViewProps) {
     >
       {text}
     </Tag>
+  );
+}
+
+/**
+ * Visionneuse HTML classique (relevé RELEVES-DOM « Classiques restants ») : le `HtmlText` nettoyé ([html.ts](../../html.ts)) injecté
+ * dans une boîte défilante (`overflow-y: auto`), sans iframe, sans rôle ; texte (`Color`, `Font`, `Size`), `Fill`, bordure. Un clic
+ * envoie `OnSelect`. `AutoHeight` : hauteur rendue au contenu, rapportée au moteur comme pour `Label`.
+ */
+export function HtmlViewerView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const auto = bool(read('AutoHeight')) === true;
+  const ref = useAutoHeight<HTMLDivElement>(id, read, auto);
+  const style: CSSProperties = {
+    ...box,
+    ...boxStyle(read),
+    ...textStyle(read),
+    color: tone(read, 'Color', 'DisabledColor'),
+    height: auto ? undefined : box.height,
+    overflowX: 'hidden',
+    overflowY: auto ? 'hidden' : 'auto',
+  };
+  return (
+    <div
+      ref={ref}
+      id={id}
+      style={style}
+      title={textOf(read('Tooltip')) || undefined}
+      lang={word(read('ContentLanguage')) || undefined}
+      onClick={() => client.select(id)}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(textOf(read('HtmlText'))) }}
+    />
   );
 }
 

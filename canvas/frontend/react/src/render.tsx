@@ -8,7 +8,7 @@ import { ComboBoxView, DropDownView, ListBoxView, RadioView, RatingView } from '
 import { ArrowView, CircleView } from './views/classic/shapes';
 import { DataTableColumnView, DataTableView } from './views/classic/datatable';
 import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-grid';
-import { ButtonView, GroupContainerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, TimerView } from './views/classic';
+import { ButtonView, GroupContainerView, HtmlViewerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, TimerView } from './views/classic';
 import {
   ModernAvatarView,
   ModernBadgeView,
@@ -52,6 +52,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   'Classic/Icon': IconView,
   Image: ImageView,
   Rectangle: RectangleView,
+  HtmlViewer: HtmlViewerView,
   'Classic/CheckBox': CheckBoxView,
   'Classic/Toggle': ToggleView,
   'Classic/Radio': RadioView,

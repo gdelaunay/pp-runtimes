@@ -20,32 +20,10 @@ Contrôles collés **sans** propriétés de style ni de taille, seulement `X`, `
 
 Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 
-### Défauts (chargement)
-
-| Contrôle | YAML posé | Valeurs lues |
-|---|---|---|
-| `HtmlViewer` | voir plus bas | 200×40, `Size` 13 |
-
-### Interactions
-
-| Action | Résultat |
-|---|---|
-
-### `HtmlViewer`
-
-`HtmlText` posé :
-
-```
-<p>par <b>gras</b> <i>it</i> <a href='https://example.com'>lien</a></p><script>x=1</script><div style='color:red;font-size:30px'>rouge</div><img src='https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png' width='40'>
-```
-
-À l'écran (200×40) : « par **gras** *it* lien » sur une ligne, la suite coupée par la hauteur, avec une barre de défilement verticale. Le traitement des balises (`script`, `style`, `img`, lien) est à lire dans le DOM.
-
 ### Verdicts
 
 | Mesure | Verdict |
 |---|---|
-| Défauts | ➕ voir table |
 | `Lookup`, `Attachments`, `AddMedia` | voir la section « `Lookup`, `Attachments`, `AddMedia` posés seuls » |
 | Look, états, accessibilité, icônes | ⛔ ici ; dans [RELEVES-DOM.md](RELEVES-DOM.md) |
 

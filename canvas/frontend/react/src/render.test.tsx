@@ -684,6 +684,13 @@ describe('listes de choix classiques', () => {
     expect(html().split('id="cbClassique"')[1]!.split('id="')[0]).toContain('Rechercher des éléments');
   });
 
+  it('visionneuse HTML : boîte défilante sans rôle ni iframe', () => {
+    const out = tag('htmlInfo');
+    expect(out).toContain('overflow-y:auto');
+    expect(out).not.toContain('role=');
+    expect(html()).not.toContain('<iframe');
+  });
+
   it('sélecteur de date : bouton nommé par la date courte, champ en lecture seule, calendrier fermé', () => {
     const out = tag('dpClassique');
     expect(out).toContain('role="button"');

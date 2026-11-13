@@ -15749,7 +15749,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "70"
+    "default": "40"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -15793,7 +15793,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "560"
+    "default": "200"
    },
    "X": {
     "type": "Number",

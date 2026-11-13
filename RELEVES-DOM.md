@@ -42,7 +42,6 @@ copy(JSON.stringify(dump('NOM'), null, 1));
 
 | Contrôle | En plus |
 |---|---|
-| `cHT` | DOM rendu de `HtmlText` : `<script>` retiré ?, `style` inline gardé ?, `<img>` chargée ?, `<a>` : `target`, clic ; barre de défilement |
 
 ### Relevé (2026-11-12)
 
@@ -52,11 +51,9 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 
 | Contrôle | Rôle / attributs clés | Structure / rendu |
 |---|---|---|
-| `cHT` HtmlViewer | pas de rôle | `.appmagic-htmlviewer-container > .appmagic-htmlviewer > .appmagic-htmlviewer-div` (`overflow-y:auto`) ; **pas d'iframe** |
 
 **Comportements spécifiques** :
 
-- **`cHT` HtmlText** : **`<script>` retiré** ✅ ; **`style` inline gardé** (`<div style="color:red;font-size:30px">`) ✅ ; **`<img>` gardée** (src wikimedia, width 40) ✅ ; **`<a href="https://example.com">` gardé, `target=""`** (pas de `target=_blank`) ; barre de défilement verticale (`overflow-y:auto`).
 
 **États hover / pressed / focus / disabled** :
 
@@ -68,7 +65,6 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 
 | Contrôle | Indicateur disabled | Bordure / texte / fond | Tabindex |
 |---|---|---|---|
-| `cHT` | classe `disabled` seule | contenu/couleurs inchangés, pas d'`aria-disabled` | — |
 
 - ✅ Interaction bloquée : clic `cDD` n'ouvre pas (`aria-expanded` reste false) ; `cSL`/`cTM` non focalisables (le `disabled` natif bloque le focus malgré `tabindex=0`).
 

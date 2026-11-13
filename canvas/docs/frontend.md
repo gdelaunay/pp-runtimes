@@ -4,7 +4,7 @@ Projette l'état d'une app servie par le runtime de dev, et renvoie les événem
 
 Deux voies, une origine pour le front : `dist/` est produit par `npm run build`, puis embarqué dans le moteur s'il existe au build ([hosting](engine/hosting.md#front-servi)) et servi par `pp-canvas dev` ; en développement, `npm run dev` (Vite) tient la page à chaud — `node dev.mjs` (racine de `canvas/`) lance moteur et Vite ensemble. Origine unique et routes proxées vers le moteur : [protocole](protocol.md#une-origine).
 
-Dépendances : `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-datepicker-compat` (champ date), `@fluentui/react-icons` ; tests : `vitest`, `jsdom`.
+Dépendances : `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-datepicker-compat` (champ date), `@fluentui/react-icons`, `dompurify` (nettoyage du `HtmlText` de `HtmlViewer`) ; tests : `vitest`, `jsdom`.
 
 ## Flux
 
