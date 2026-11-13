@@ -7,7 +7,7 @@ import { RuntimeProvider } from './runtime';
 import { Store } from './store';
 import { ELEMENTS, START } from './testdata';
 import { GroupContainerView } from './views/classic';
-import { visibleRows } from './views/classic/gallery';
+import { flexibleRows, visibleRows } from './views/classic/gallery';
 import type { ViewProps } from './views/view';
 
 // Projection d'un lot du runtime, sans navigateur : `react-dom/server` sur le même arbre que
@@ -416,7 +416,7 @@ describe('focus et accessible', () => {
     // La règle vaut pour chaque contrôle du tableau de support.md : une vue qui ne débitait pas
     // `nameProps` (Header, InteractiveText avant l'audit) tombe ici.
     const rendus = ELEMENTS
-      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && !['lblCache', 'galItems', 'lblLigne', 'dtTaches'].includes(el.name))
+      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && !['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches'].includes(el.name))
       .map((el) => el.name);
     store.apply({
       ack: 0,
@@ -543,5 +543,16 @@ describe('galerie', () => {
     expect(visibleRows(580, 200, 5, 145, 50)).toEqual({ first: 4, last: 5 });
     expect(visibleRows(0, 400, 5, 285, 50)).toEqual({ first: 0, last: 1 });
     expect(visibleRows(0, 400, 5, 285, 0)).toEqual({ first: 0, last: -1 });
+  });
+
+  it('lignes visibles à décalages cumulés (hauteur flexible, relevé galF : pas 81/122/164/185)', () => {
+    const offsets = [5, 86, 208, 372];
+    const sizes = [76, 117, 159, 180];
+    expect(flexibleRows(0, 400, offsets, sizes)).toEqual({ first: 0, last: 3 });
+    expect(flexibleRows(70, 20, offsets, sizes)).toEqual({ first: 0, last: 1 }); // à cheval sur deux lignes
+    expect(flexibleRows(86, 400, offsets, sizes)).toEqual({ first: 1, last: 3 });
+    expect(flexibleRows(208, 400, offsets, sizes)).toEqual({ first: 2, last: 3 });
+    expect(flexibleRows(500, 400, offsets, sizes)).toEqual({ first: 3, last: 3 });
+    expect(flexibleRows(0, 400, [], [])).toEqual({ first: 0, last: -1 });
   });
 });

@@ -232,6 +232,50 @@ describe('montage dans le DOM', () => {
     expect(viewports()[1]).toMatchObject({ from: 2 });
   });
 
+  // Galerie flexible (variante VariableHeight) : chaque ligne à la hauteur de son contenu (bas du contenu mesuré sur le
+  // DOM), décalages cumulés et pas de TemplatePadding (relevé galF : 81/122/164/185) ; VisibleIndex place à son décalage
+  it('galerie flexible : hauteurs de contenu, décalages cumulés, VisibleIndex', async () => {
+    const real = (globalThis as Record<string, unknown>).ResizeObserver;
+    (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
+    FakeResizeObserver.instances = [];
+    try {
+      const { root, socket } = await mount({ ...START, props: { ...START.props, 'galFlex.Visible': true } });
+      const viewports = () => socket.sent.filter((message) => 'viewport' in message && message.viewport === 'galFlex');
+      await until('fenêtre envoyée', () => viewports().length === 1);
+      expect(viewports()[0]).toMatchObject({ from: 0, count: 4 });
+
+      // jsdom ne met pas en page : la géométrie rendue est posée sur les enfants, puis l'observateur de la ligne relit
+      const geometry = (id: string, top: number, height: number) => {
+        const el = document.getElementById(id)!;
+        Object.defineProperty(el, 'offsetTop', { value: top, configurable: true });
+        Object.defineProperty(el, 'offsetHeight', { value: height, configurable: true });
+      };
+      const heights = [52, 93, 135, 156];
+      heights.forEach((h, i) => {
+        geometry(`lblFlex#@${i + 1}`, 0, h);
+        geometry(`btnFlex#@${i + 1}`, h, 24);
+      });
+      const observed = (id: string) => FakeResizeObserver.instances.findLast((o) => o.target === document.getElementById(id));
+      // un observateur par ligne, posé sur ses enfants : le dernier suivi est le bouton
+      await until('observateurs posés', () => observed('btnFlex#@1') !== undefined);
+      heights.forEach((h, i) => observed(`btnFlex#@${i + 1}`)?.resize(100, 24));
+      const row = (n: number) => root.querySelector(`#galFlex [aria-posinset="${n}"]`) as HTMLElement;
+      await until('hauteurs mesurées', () => row(4).style.height === '180px');
+      expect([1, 2, 3, 4].map((n) => row(n).style.top)).toEqual(['5px', '86px', '208px', '372px']);
+      expect([1, 2, 3, 4].map((n) => row(n).style.height)).toEqual(['76px', '117px', '159px', '180px']);
+      expect((root.querySelector('#galFlex [role="list"] > div') as HTMLElement).style.height).toBe('552px');
+
+      // VisibleIndex 3 : la ligne 3 en haut, à son décalage cumulé ; la fenêtre repart
+      const list = root.querySelector('#galFlex [role="list"]') as HTMLElement;
+      socket.emit({ ack: socket.sent.at(-1)?.seq as number, busy: false, props: { 'galFlex.VisibleIndex': 3 } });
+      await until('galerie replacée', () => list.scrollTop === 208);
+      await until('fenêtre renvoyée', () => viewports().length === 2);
+      expect(viewports()[1]).toMatchObject({ from: 2, count: 2 });
+    } finally {
+      (globalThis as Record<string, unknown>).ResizeObserver = real;
+    }
+  });
+
   // Hauteur automatique : le libellé se rend au contenu, sa hauteur rendue part au moteur (un message pour la même image),
   // et plus rien quand le moteur publie la même hauteur arrondie
   it('AutoHeight : hauteur rendue rapportée au moteur', async () => {

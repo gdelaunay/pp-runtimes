@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { useRuntime, useStatus, useTarget } from '../../runtime';
 import { bool, boxStyle, cssColor, num, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
@@ -6,14 +6,16 @@ import { textOf, type ViewProps } from '../view';
 const NO_ROWS: string[] = [];
 
 /**
- * Galerie classique, comme au player (relevé RELEVES-DOM « Gallery ») : seules les lignes visibles sont dans le DOM, à un pas
- * de `TemplateHeight` (ou `TemplateWidth`) + `TemplatePadding`, la première à `TemplatePadding` du bord ; barre de défilement
- * native. Le défilement part au moteur (`viewport`, d'où `VisibleIndex` et les valeurs des lignes entrées) ; un
- * `VisibleIndex` publié qui diffère, une fois le dernier défilement traité, fait défiler la galerie (ligne de `Default` au
- * chargement, retour en haut d'une galerie rechargée). Accessibilité : `list` nommée « Galerie », lignes `listitem`
- * (« Élément N », « . Sélectionné. » sur la ligne choisie), sans arrêt de tabulation ; aucun style de sélection.
+ * Galerie classique, comme au player (relevé RELEVES-DOM « Gallery ») : seules les lignes visibles sont dans le DOM, la
+ * première à `TemplatePadding` du bord ; barre de défilement native. Pas fixe (`TemplateHeight`/`TemplateWidth` +
+ * `TemplatePadding`), ou hauteur flexible (variante `VariableHeight` ou `BrowseLayout_Flexible_*`, verticale) : chaque ligne
+ * à la hauteur de son contenu, mesurée par le front, `TemplatePadding` en pas — décalages cumulés, `TemplateHeight` reste
+ * nominal en formule (relevé galF). Le défilement part au moteur (`viewport`, d'où `VisibleIndex` et les valeurs des lignes
+ * entrées) ; un `VisibleIndex` publié qui diffère, une fois le dernier défilement traité, fait défiler la galerie (ligne de
+ * `Default` au chargement, retour en haut d'une galerie rechargée). Accessibilité : `list` nommée « Galerie », lignes
+ * `listitem` (« Élément N », « . Sélectionné. » sur la ligne choisie), sans arrêt de tabulation ; aucun style de sélection.
  */
-export function GalleryView({ id, read, rowsOf, selectedOf, box, template }: ViewProps) {
+export function GalleryView({ id, read, rowsOf, selectedOf, box, template, variant }: ViewProps) {
   const { client } = useRuntime();
   const ack = useStatus((s) => s.ack);
   const horizontal = word(read('Layout')) === 'Horizontal';
@@ -21,6 +23,7 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template }: Vie
   const width = num(read('TemplateWidth')) ?? 0;
   const height = num(read('TemplateHeight')) ?? 0;
   const step = (horizontal ? width : height) + pad;
+  const flexible = !horizontal && (variant === 'VariableHeight' || variant?.includes('Flexible') === true);
   const rows = rowsOf() ?? NO_ROWS;
   const selected = selectedOf()?.[0];
   const visibleIndex = num(read('VisibleIndex')) ?? 1;
@@ -29,7 +32,38 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template }: Vie
   // Défilement et taille visible dans le sens du défilement ; avant la première mesure, la boîte publiée
   const [scroll, setScroll] = useState({ start: 0, length: 0 });
   const length = scroll.length || num(horizontal ? box.width : box.height) || 0;
-  const { first, last } = visibleRows(scroll.start, length, pad, step, rows.length);
+
+  // Hauteurs de contenu mesurées, par ligne ; une ligne non mesurée vaut `TemplateHeight` (nominal). Une ligne disparue ne
+  // garde pas sa hauteur : la carte est filtrée à chaque rapport
+  const [measured, setMeasured] = useState<ReadonlyMap<string, number>>(new Map());
+  const onHeight = useCallback((row: string, value: number) => {
+    setMeasured((prev) => {
+      const keep = new Set(rows);
+      const next = new Map([...prev].filter(([r]) => keep.has(r)));
+      if (next.get(row) === value && next.size === prev.size) return prev;
+      next.set(row, value);
+      return next;
+    });
+  }, [rows]);
+
+  // Flexible : ligne i à pad + somme des pas des précédentes ; total = somme des pas (relevé galF : 81 + 122 + 164 + 185 = 552)
+  const flex = useMemo(() => {
+    if (!flexible) return null;
+    const sizes = rows.map((row) => measured.get(row) ?? height);
+    const offsets: number[] = [];
+    let offset = pad;
+    let total = 0;
+    for (const size of sizes) {
+      offsets.push(offset);
+      offset += size + pad;
+      total += size + pad;
+    }
+    return { sizes, offsets, total };
+  }, [flexible, rows, measured, height, pad]);
+
+  const windowAt = (start: number) =>
+    flex ? flexibleRows(start, length, flex.offsets, flex.sizes) : visibleRows(start, length, pad, step, rows.length);
+  const { first, last } = windowAt(scroll.start);
   // Dernière fenêtre envoyée au moteur, et le numéro de son message
   const sent = useRef<{ seq: number; from: number; count: number } | null>(null);
   // Défilement posé d'après le moteur pendant ce rendu : la fenêtre de ce rendu est périmée
@@ -42,7 +76,8 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template }: Vie
 
   const report = (window: { first: number; last: number }) => {
     const count = window.last - window.first + 1;
-    if (step <= 0 || rows.length === 0 || (sent.current?.from === window.first && sent.current.count === count)) return;
+    const empty = flex ? flex.total <= 0 : step <= 0;
+    if (empty || rows.length === 0 || (sent.current?.from === window.first && sent.current.count === count)) return;
     sent.current = { seq: client.viewport(id, window.first, count), from: window.first, count };
   };
 
@@ -50,14 +85,15 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template }: Vie
   // renvoie sa fenêtre
   useLayoutEffect(() => {
     const el = list.current;
-    if (!el || step <= 0 || ack < (sent.current?.seq ?? 0) || visibleIndex - 1 === first) return;
-    if (horizontal) el.scrollLeft = (visibleIndex - 1) * step;
-    else el.scrollTop = (visibleIndex - 1) * step;
+    if (!el || (flex ? flex.total <= 0 : step <= 0) || ack < (sent.current?.seq ?? 0) || visibleIndex - 1 === first) return;
+    const to = flex ? flex.offsets[visibleIndex - 1] ?? 0 : (visibleIndex - 1) * step;
+    if (horizontal) el.scrollLeft = to;
+    else el.scrollTop = to;
     placed.current = true;
-    report(visibleRows(horizontal ? el.scrollLeft : el.scrollTop, length, pad, step, rows.length));
+    report(windowAt(horizontal ? el.scrollLeft : el.scrollTop));
     measure();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` suit le défilement : seule une nouvelle valeur du moteur repositionne
-  }, [visibleIndex, ack, step, horizontal]);
+  }, [visibleIndex, ack, step, horizontal, flex]);
 
   // Taille visible : mesurée au montage et à chaque changement de la boîte
   useLayoutEffect(measure, [horizontal, box.width, box.height]);
@@ -66,7 +102,7 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template }: Vie
   useLayoutEffect(() => {
     if (!placed.current) report({ first, last });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `report` lit l'état de ce rendu
-  }, [client, id, first, last, step, rows.length]);
+  }, [client, id, first, last, step, rows.length, flex]);
   useLayoutEffect(() => {
     placed.current = false;
   });
@@ -93,10 +129,10 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template }: Vie
           scrollbarWidth: bool(read('ShowScrollbar')) === false ? 'none' : undefined,
         }}
       >
-        <div style={{ position: 'relative', [along]: rows.length * step + pad, [across]: '100%' }}>
+        <div style={{ position: 'relative', [along]: flex ? flex.total : rows.length * step + pad, [across]: '100%' }}>
           {visible.map((row, i) => {
             const index = from + i;
-            const offset = pad + index * step;
+            const offset = flex ? flex.offsets[index] : pad + index * step;
             return (
               <GalleryRow
                 key={row}
@@ -106,7 +142,9 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template }: Vie
                 count={rows.length}
                 selected={row === selected}
                 template={template}
-                style={{ left: horizontal ? offset : pad, top: horizontal ? pad : offset, width, height }}
+                flexible={flexible}
+                onHeight={onHeight}
+                style={{ left: horizontal ? offset : pad, top: horizontal ? pad : offset, width, height: flex ? flex.sizes[index] : height }}
               />
             );
           })}
@@ -126,6 +164,29 @@ export function visibleRows(start: number, length: number, pad: number, step: nu
   return { first, last };
 }
 
+/** Lignes au moins en partie visibles, à décalages cumulés (hauteur flexible) ; aucune : `last` < `first`. */
+export function flexibleRows(start: number, length: number, offsets: number[], sizes: number[]): { first: number; last: number } {
+  const count = offsets.length;
+  if (count === 0) return { first: 0, last: -1 };
+  // Première ligne dont le bas dépasse le haut de la fenêtre
+  let lo = 0;
+  let hi = count - 1;
+  let first = count - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (offsets[mid]! + sizes[mid]! > start) { first = mid; hi = mid - 1; } else lo = mid + 1;
+  }
+  // Dernière ligne dont le haut précède le bas de la fenêtre
+  lo = first;
+  hi = count - 1;
+  let last = first - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (offsets[mid]! < start + length) { last = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return { first, last };
+}
+
 interface RowProps {
   gallery: string;
   row: string;
@@ -134,16 +195,48 @@ interface RowProps {
   selected: boolean;
   template?: (row: string) => ReactNode;
   style: CSSProperties;
+  flexible: boolean;
+  onHeight: (row: string, height: number) => void;
 }
 
 // Une ligne : son contenu (le modèle), `TemplateFill` de la ligne. Clic dans la ligne : le contrôle cliqué (qui sélectionne
 // sa ligne puis joue son `OnSelect`, relevé : un libellé sans `OnSelect` ne fait que sélectionner), sinon la ligne (sélection
 // puis `OnSelect` de la galerie). Un bouton joue son propre clic. Entrée sur un bouton de ligne ne le joue pas (relevé).
-const GalleryRow = memo(function GalleryRow({ gallery, row, index, count, selected, template, style }: RowProps) {
+// Flexible : le bas du contenu (max Y + Height des contrôles de la ligne) est mesuré sur le DOM rendu et rapporté à la
+// galerie — les valeurs des contrôles changent sans que la ligne re-rende (un observateur par enfant, réobservé quand un
+// enfant paraît ou disparaît) ; la hauteur AutoHeight d'un libellé y est déjà, rapportée au moteur puis republiée.
+const GalleryRow = memo(function GalleryRow({ gallery, row, index, count, selected, template, style, flexible, onHeight }: RowProps) {
   const { client } = useRuntime();
   const target = `${gallery}#${row}`;
   const { read } = useTarget(target);
   const content = useMemo(() => template?.(row), [template, row]);
+  const node = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = node.current;
+    if (!flexible || !el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      let bottom = 0;
+      for (const child of Array.from(el.children)) {
+        const control = child as HTMLElement;
+        bottom = Math.max(bottom, control.offsetTop + control.offsetHeight);
+      }
+      onHeight(row, bottom);
+    };
+    const observer = new ResizeObserver(measure);
+    const watch = () => {
+      observer.disconnect();
+      for (const child of Array.from(el.children)) observer.observe(child);
+      measure();
+    };
+    const mutations = new MutationObserver(watch);
+    mutations.observe(el, { childList: true });
+    watch();
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, [flexible, row, content, onHeight]);
 
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -155,6 +248,7 @@ const GalleryRow = memo(function GalleryRow({ gallery, row, index, count, select
 
   return (
     <div
+      ref={node}
       role="listitem"
       aria-posinset={index + 1}
       aria-setsize={count}

@@ -26,6 +26,9 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 - `Selected` après un changement d'`Items` sans identité de ligne (`AddColumns(Sequence(gN))`, `gN` 50 → 40, ligne 2 sélectionnée) : Studio revient à la 1re ligne, le moteur garde la position (règle « sans écriture » du player). À relever au player publié.
 - `TemplateHeight` d'une galerie flexible collée (320 × 400) : 340 relevé, alors que le défaut `TemplateSize` du catalogue vaut 280 pour cette variante.
 - Lignes hors champ dans le DOM : galB (200 de haut, défilée à la ligne 5) rend les lignes 3 à 7 pour 5 et 6 visibles ; galA en rend 3 pour 2. Règle exacte du player.
+- Galerie flexible longue (50 lignes de hauteurs différentes, au-delà de la fenêtre) : hauteur des lignes non rendues (estimation ? `TemplateSize` ?), ancrage du défilement quand les hauteurs mesurées arrivent, `VisibleIndex` vers une ligne non mesurée. Le runtime estime les lignes non mesurées à `TemplateHeight` (nominal) et garde le `scrollTop`.
+- Galerie flexible horizontale (variante `VariableHeight`, `Layout` Horizontal) : le player la rend-elle en largeur variable ? Le runtime ne traite la hauteur flexible qu'en verticale.
+- Hauteur de ligne flexible au pixel : le player rend contenu + 1 et un espacement de 4 (somme = `TemplatePadding` 5) ; le runtime rend le contenu et l'espacement entier (mêmes pas et total). Écart visible sans conséquence sur le défilement.
 
 ## Conteneurs
 

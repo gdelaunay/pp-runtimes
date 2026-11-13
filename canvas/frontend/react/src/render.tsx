@@ -148,7 +148,7 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
   const View = el.control ? REGISTRY[el.control] : undefined;
   if (!View) return <NotRendered el={el} id={id} box={box} />;
 
-  if (el.control === 'Gallery') return <View id={id} name={el.name} box={box} template={template} {...target} />;
+  if (el.control === 'Gallery') return <View id={id} name={el.name} box={box} template={template} variant={el.variant} {...target} />;
   const children = childrenOf(tree, el.name).map((child) => (
     <ControlNode key={child.name} el={child} tree={tree} instance={instance} rows={rows} />
   ));

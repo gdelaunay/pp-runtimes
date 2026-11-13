@@ -205,4 +205,19 @@ public class DevSessionTests
         Assert.Equal(52d, merged["props"]!["lblAuto.Height"]!.GetValue<double>());
         Assert.Equal(52d, merged["props"]!["lblSuite.Y"]!.GetValue<double>());
     }
+
+    // Arbre : la variante du YAML part avec l'élément (le front en déduit la hauteur flexible d'une galerie) ; sans variante,
+    // pas de champ
+    [Fact]
+    public async Task ScreenTreeVariant()
+    {
+        await using var ui = new Ui("Galeries");
+        ui.Start();
+        var start = await ui.NextAsync();
+        var elements = start["screen"]!["elements"]!.AsArray();
+        var gallery = elements.First(e => e!["name"]!.GetValue<string>() == "galF")!;
+        Assert.Equal("BrowseLayout_Flexible_SocialFeed_ver5.0", gallery["variant"]!.GetValue<string>());
+        var label = elements.First(e => e!["name"]!.GetValue<string>() == "lblA")!;
+        Assert.Null(label["variant"]);
+    }
 }

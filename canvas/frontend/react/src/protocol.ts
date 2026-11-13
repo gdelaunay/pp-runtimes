@@ -16,6 +16,8 @@ export interface ScreenElement {
   control: string | null;
   parent: string | null;
   component: string | null;
+  /** Variante du YAML, quand le contrôle en a une (galerie : hauteur flexible…). */
+  variant?: string | null;
 }
 
 export interface ScreenTree {
