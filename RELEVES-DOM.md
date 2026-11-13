@@ -1,5 +1,7 @@
 # Relevés DOM du player
 
+Fichier en cours de consommation : une section traitée est documentée dans `canvas/docs/support.md` (comportement + limites) puis effacée d'ici ; ce qui reste est la spec des items à venir.
+
 Mesures qui demandent d'évaluer du JavaScript **dans l'iframe du player** (`#fullscreen-app-host`, origine `runtime-app.powerplatform.com`). Elles complètent [RELEVES-STUDIO.md](RELEVES-STUDIO.md) (relevés faits en formule), dont elles reprennent les titres de section.
 
 ## Conditions du relevé
@@ -31,77 +33,6 @@ const dump = (name) => { const el = document.querySelector(`[data-control-name="
   return all.map(e => ({tag: e.tagName, cls: e.className?.toString().slice(0,80), role: e.getAttribute('role'), aria: [...e.attributes].filter(a => a.name.startsWith('aria-') || a.name === 'tabindex').map(a => a.name + '=' + a.value).join(' '), rect: (r => [r.x, r.y, r.width, r.height].map(Math.round).join(','))(e.getBoundingClientRect()), ...pick(e, look)})); };
 copy(JSON.stringify(dump('NOM'), null, 1));
 ```
-
-## GroupContainer
-
-Écran `Screen9`. Contrôles : `cH` (auto horizontal, enfants `h1`–`h3`), `cV` (auto vertical, `v1`–`v3`), `gGrid` (grille, `gR1`–`gR3`), `gGrid2` (grille, `gP1`–`gP3`), `Container1` (manuel inséré par le menu), `Container2` / `Container3` (auto insérés), `Container4` (grille insérée). Les boutons « Pas » / « Lire » / « Go » pilotent `cH`/`cV` (voir RELEVES-STUDIO.md).
-
-À relever :
-
-| Mesure | Détail |
-|---|---|
-| Structure DOM | `dump('cH')`, `dump('gGrid')`, `dump('Container1')` : éléments, classes, `display` (flex/grid ?), styles du conteneur (fond, bordure 0, rayon 4, ombre `DropShadow.Light`) |
-| Ombre | `box-shadow` exacte de `Container1` (`DropShadow` = light par défaut) |
-| Débordement | config « scroll fp 1 1 1 » (bouton Pas jusqu'au libellé, l'étiquette en bas de l'écran l'affiche) : `overflow-x` de `cH`, épaisseur de la barre, `scrollWidth`/`clientWidth` |
-| Accessibilité | `role` et nom accessible de `cH`, `gGrid`, `Container1` ; ordre de tabulation des boutons dans un conteneur (en poser si besoin : non fait) |
-
-### Relevé (2026-11-12)
-
-Snippet : dump DOM via `pp-dump.js` (équivalent du snippet générique, `return JSON.stringify(...)` au lieu de `copy()`), props calculées dont `display`, `flex-*`, `grid-template-*`, `gap`, `overflow-*`. Pilotage des configs : `btnGcGo` (initialise `cfgs` + auto-run), attendre la fin (`lblGcLive` = « jcCenter gap10 »), puis `btnGcStep` jusqu'à « scroll fp 1 1 1 » (config 18).
-
-**Structure DOM** — chaque `GroupContainer` est imbriqué ainsi :
-
-```
-div[data-control-name]            position:absolute; display:flex
-└─ div.appmagic-borderfill-container   ← styles visuels (fond, bordure, rayon, ombre, overflow:hidden)
-   └─ div.appmagic-border-inner
-      └─ div (anonyme, sans classe)    ← conteneur de défilement si Overflow=Scroll (overflow:auto)
-         └─ div.appmagic-group[.appmagic-autolayout .horizontal|.vertical]   ← le layout réel
-            └─ enfants (rectangles = div.appmagic-svg > svg > g > polygon×2, aria-hidden=true)
-```
-
-Styles calculés bruts (px d'app) :
-
-| Contrôle | `.appmagic-group` | `grid-template` / `flex` | `gap` | `padding` |
-|---|---|---|---|---|
-| `cH` (auto horizontal) | `display:flex` | `flex-direction:row` | `0px` | `0px` |
-| `cV` (auto vertical) | `display:flex` | `flex-direction:column` | `0px` | `0px` |
-| `gGrid` (grille collée) | `display:grid` | `grid-template-columns:90px 90px 90px 90px` ; `rows:88px 88px` | `8px` | `8px` |
-| `Container1` (manuel) | `display:block` (pas de classe autolayout) | — | — | `0px` |
-| `Container2` (auto H inséré) | `display:flex` | `row` | `0px` | `8px` |
-| `Container3` (auto V inséré) | `display:flex` | `column` | `0px` | `8px` |
-| `Container4` (grille insérée) | `display:grid` | `columns:115px 115px 115px 115px` | `8px` | `8px` |
-
-- ✅ L'auto-layout est du **vrai flexbox CSS** (`display:flex`), la grille du **vrai CSS grid** (`display:grid`) — confirme le modèle flexbox de RELEVES-STUDIO. Cellules `gGrid` 90×88 = calcul STUDIO ((400−16−24)/4, (200−16−8)/2). `Container4` : (500−16−24)/4 = 115.
-- Enfants rectangles rendus en **SVG** (`polygon`), `aria-hidden=true`.
-
-**Ombre** — `box-shadow` exacte sur `.appmagic-borderfill-container` (identique sur `cH`, `gGrid`, `Container1/2/3/4`) :
-
-```
-rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px
-```
-
-✅ C'est `DropShadow.Light`. Avec `border-radius:4px`, `border-top-width:0px`, `background-color:rgba(0,0,0,0)` (Fill transparent). Le wrapper et `.appmagic-group` ont `box-shadow:none` ; l'ombre est portée par le seul `.appmagic-borderfill-container`.
-
-**Débordement** (config « scroll fp 1 1 1 », enfants 150/150/150, total 450 > 400) :
-
-| Élément | `overflow-x` | `scrollWidth` | `clientWidth` | `offsetHeight` | `clientHeight` |
-|---|---|---|---|---|---|
-| `.appmagic-borderfill-container` | `hidden` | 400 | 400 | 100 | 100 |
-| div anonyme (scroll) | **`auto`** (`overflow-y:auto` aussi) | **450** | **400** | 100 | **85** |
-| `.appmagic-group` | `visible` | 450 | 400 | 85 | 85 |
-
-- ✅ Le défilement est porté par un **div anonyme sans classe** inséré entre `.appmagic-border-inner` et `.appmagic-group`, `overflow:auto` sur les deux axes. Le `borderfill-container` reste `overflow:hidden`.
-- **Barre de défilement native Chrome** : `scrollbar-width:auto`, `scrollbar-color:auto`, aucun style `::-webkit-scrollbar` (track/thumb transparents, `width/height:auto`). Épaisseur = `offsetHeight − clientHeight` = **15 px d'app** (≈ 16,9 px écran). `offsetHeight`/`clientHeight`/`scrollWidth` sont en px locaux (d'app), insensibles au transform d'échelle ; seul `getBoundingClientRect` est en px écran. Barre horizontale présente (`scrollWidth>clientWidth`), pas de verticale (`scrollHeight==clientHeight==85`). La barre horizontale réduit la hauteur utile du contenu à 85 px d'app.
-
-**Accessibilité** :
-
-| Contrôle | `role` | `aria-label` | `tabindex` |
-|---|---|---|---|
-| `cH`, `gGrid`, `Container1` (wrapper et `.appmagic-group`) | `null` | `null` | `null` |
-
-- ➕ Les conteneurs ne portent **aucun rôle ARIA, nom accessible ni tabindex** : non exposés comme groupe/landmark à l'arbre d'accessibilité. Enfants rectangles `aria-hidden=true`.
-- **Ordre de tabulation des boutons dans un conteneur** (posé par l'utilisateur : `Container5`, Screen21, manuel `display:block`, contenant `Button2/3/4`) : les 3 boutons sont des `<button>` natifs `tabindex=0`. Tab depuis Button2 → **Button3 → Button4** (ordre du DOM, contrôle par contrôle). Le conteneur lui-même reste sans rôle/tabindex (cf. ci-dessus) : il n'ajoute pas d'étape de tabulation.
 
 ## Gallery
 
