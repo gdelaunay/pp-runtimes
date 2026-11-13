@@ -3,6 +3,10 @@
 > **Règle de lecture : tout ce qui n'est PAS cité dans ce fichier est déjà conforme.** Le comportement du runtime a été vérifié au player publié et correspond ; ne rien changer dessus. Ce fichier ne liste que les **écarts** (le runtime fait autrement) et les **manques** (le runtime ne le fait pas encore). Il est auto-suffisant : il remplace les rapports de relevés.
 >
 > **Source** : mesures au player publié de l'app « Relevés » (gd-dev), tablette 1366×768, fr-FR, thème classiques, contrôles en `DisplayMode.Edit`. Tailles en **px locaux d'app** ; couleurs en `rgb()` computed. Les valeurs de thème exactes dépendent du thème de l'app (les `rgb()` ci-dessous sont celles du thème de test) — raisonner en **propriété** (`HoverFill`, `SelectionFill`…) autant qu'en valeur.
+>
+> **⚠️ Fiabilité — deux pièges :**
+> - **Couleurs = thème.** Les `rgb()` sont ceux du thème de test ; les couleurs hover/pressed des fixtures ont été **posées exprès** pour identifier la partie colorée (ce ne sont pas des valeurs par défaut). La connaissance fiable est le **mapping propriété→partie** (`HoverColor`→texte, `HoverFill`→fond, `HoverBorderColor`→bordure). Lire les couleurs dans les **slots du thème**, ne pas les coder en dur.
+> - **Tailles.** Mesures en px design (indépendantes du zoom), mais certaines « constantes » valent au `Size` par défaut et peuvent dépendre de `Size`/`Width`/`Height`. Privilégier les **formules** (case = 0,8×`CheckboxSize`, pastille = 0,8×`RadioSize`, étoile = Hauteur, piste = `Width`−40…).
 
 ---
 
