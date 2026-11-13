@@ -24,7 +24,7 @@ L'app à brancher se choisit avant, par HTTP ([hôte](frontend/state.md#hôte-ch
 |---|---|---|
 | Hôte (choisir une app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
-| Rendu des contrôles | `render.tsx`, `views/view.ts`, `views/classic.tsx`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
+| Rendu des contrôles | `render.tsx`, `views/view.ts`, `views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
@@ -51,7 +51,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 
 | Besoin | Endroit |
 |---|---|
-| Nouveau contrôle | une vue dans le fichier de sa famille (`views/classic.tsx`, `views/modern.tsx`, `views/fluent-v9.tsx`), entrée dans `REGISTRY` (`render.tsx`) |
+| Nouveau contrôle | une vue dans le fichier de sa famille (`views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`), entrée dans `REGISTRY` (`render.tsx`) |
 | Style commun à des contrôles | `style.ts` |
 | Nouvelle saisie (champ) | `field.ts` (`useField`), rythme dans `input.ts` |
 | Focus, nom accessible, langue, anneau | `a11y.ts` (valeurs publiées → attributs) et `index.css` (`classicFocus`) |

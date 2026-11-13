@@ -88,6 +88,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 | `c:<écran>.<nom>` | formule qui cite la variable de contexte | `UpdateContext`, `Navigate` |
 | `i:<clé>`, `i:<contrôle>` | valeur saisie ; `Unsaved` d'un formulaire | `SetProperty`, `Reset` |
 | `s:<galerie>` | ligne sélectionnée | `Select`, `Reset` |
+| `w:<clé de lignes>` | `VisibleIndex` | `ViewportAsync`, rechargement d'une galerie paginée (`ResetWindow`) |
 | `p:<galerie>` | lignes chargées d'une galerie paginée | `LoadMore` (fenêtre approchant de la fin, `ViewportAsync`) ; rechargement (nouvelle valeur de `Items`) |
 | `f:<formulaire>` | mode, enregistrement, erreur | `SubmitForm`, `NewForm`… |
 | `t:<timer>` | `Value` | avancée des timers, `Reset` |

@@ -318,7 +318,8 @@ public class RecalcTests
         Assert.Equal($"txtSous.Text{projet[7..]}#{sous}", Assert.Single(typed.Props).Key);
     }
 
-    // Fenêtre d'une galerie : toutes les identités, les valeurs des lignes visibles seulement ; défilement : les lignes entrées
+    // Fenêtre d'une galerie : toutes les identités, les valeurs des lignes visibles et de la marge seulement ; défilement : les
+    // lignes entrées
     [Fact]
     public async Task GalleryWindow()
     {
@@ -327,9 +328,10 @@ public class RecalcTests
         static int Labels(Publication batch) => batch.Props.Keys.Count(k => k.StartsWith("lblItem.Text#", StringComparison.Ordinal));
         var screen = Assert.Single(await Batches(runtime, () => Step(runtime, "Navigate(Galeries)")));
         Assert.Equal(120, screen.Rows["galItems"].Length);
-        Assert.Equal(Runtime.DefaultWindow, Labels(screen));
+        Assert.Equal(Runtime.DefaultWindow + Runtime.WindowMargin, Labels(screen));
+        // Lignes 100 à 119, et la marge avant elles : 90 à 119
         var scrolled = Assert.Single(await Batches(runtime, () => runtime.ViewportAsync("galItems", 100, 50)));
-        Assert.Equal(20, Labels(scrolled));
+        Assert.Equal(30, Labels(scrolled));
         Assert.Empty(scrolled.Rows);
     }
 
@@ -361,7 +363,7 @@ public class RecalcTests
         var screen = Assert.Single(await Batches(runtime, () => runtime.StartAsync()));
         Assert.Equal("Projets", screen.Screen);
         Assert.Equal(100, screen.Rows["galProjets"].Length);
-        Assert.Equal(Runtime.DefaultWindow, Labels(screen));
+        Assert.Equal(Runtime.DefaultWindow + Runtime.WindowMargin, Labels(screen));
         Assert.Equal(100d, await Loaded());
         Assert.Equal(100d, (await runtime.EvalAsync(null, "CountRows(galProjets.AllItems)", false, null)).ToObject());
         Assert.Equal(150d, (await runtime.EvalAsync(null, "CountRows('Projets pp')", false, null)).ToObject());
@@ -369,7 +371,7 @@ public class RecalcTests
         // Fenêtre dans le premier paquet : les lignes entrées dans la fenêtre, sans paquet chargé en plus
         var moved = Assert.Single(await Batches(runtime, () => runtime.ViewportAsync("galProjets", 20, 50)));
         Assert.Empty(moved.Rows);
-        Assert.Equal(20, Labels(moved));
+        Assert.Equal(30, Labels(moved)); // lignes 50 à 79 (fenêtre et marge : 10 à 79)
         Assert.Equal(100d, await Loaded());
 
         // Fenêtre à 20 lignes de la fin du paquet : les 50 suivantes arrivent, et les valeurs des lignes entrées dans la fenêtre
@@ -545,7 +547,7 @@ public class RecalcTests
     }
 
     // Coût en évaluations de formules : un écran affiché la première fois, puis revisité (valeurs en cache), une saisie (seulement
-    // ce qui en dépend)
+    // ce qui en dépend). Liste : galeries imbriquées, dont chaque ligne publie aussi le modèle et VisibleIndex de la sienne
     [Fact]
     public async Task ActionCostIsLocal()
     {
@@ -560,7 +562,7 @@ public class RecalcTests
         await Cost("Navigate(Accueil)");
         var again = await Cost("Navigate(Liste)");
         var input = await Cost("SetProperty(txtSous.Text, \"z\")");
-        Assert.True(first < 300 && again < first / 10 && input <= 2, $"écran : {first}, revisité : {again}, saisie : {input}");
+        Assert.True(first < 320 && again < first / 10 && input <= 2, $"écran : {first}, revisité : {again}, saisie : {input}");
     }
 
     // Garde-fou : une action qui évalue sans fin est coupée par une erreur, pas par la mémoire du process

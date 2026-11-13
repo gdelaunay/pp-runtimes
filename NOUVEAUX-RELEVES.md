@@ -21,6 +21,12 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 - Modernes à `AutoHeight` (`ModernText`, `ModernLink`) et `HtmlViewer` : `Height` lue en formule pour un texte de 1, 2 et 4 lignes, `Size` par défaut et à 20 ; `line-height` du nœud de texte dans le DOM (hypothèse de l'utilisateur : 1,4 × `Size` pour les modernes).
 - `Label` à `AutoHeight` vrai dans un conteneur auto (`AlignInContainer` `Stretch` et `Start`) : `Height` et `Y` lus en formule.
 
+## Galeries
+
+- `Selected` après un changement d'`Items` sans identité de ligne (`AddColumns(Sequence(gN))`, `gN` 50 → 40, ligne 2 sélectionnée) : Studio revient à la 1re ligne, le moteur garde la position (règle « sans écriture » du player). À relever au player publié.
+- `TemplateHeight` d'une galerie flexible collée (320 × 400) : 340 relevé, alors que le défaut `TemplateSize` du catalogue vaut 280 pour cette variante.
+- Lignes hors champ dans le DOM : galB (200 de haut, défilée à la ligne 5) rend les lignes 3 à 7 pour 5 et 6 visibles ; galA en rend 3 pour 2. Règle exacte du player.
+
 ## Conteneurs
 
 - Enfant masqué (`Visible` faux) dans un conteneur auto ou grille : sort-il du calcul (les suivants remontent) ? Lire `X` des frères.

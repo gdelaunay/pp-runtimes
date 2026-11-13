@@ -27,6 +27,7 @@ Hors de ces thèmes : une formule qui dépend d'un élément non géré fait éc
   - **sans écriture** (recherche qui écarte la ligne sélectionnée) : la ligne à sa position, bornée à la dernière ; liste vide, pas de sélection, qui reprend quand la liste se remplit.
   Limite : la position et le compte sont relevés à la lecture de la sélection ; deux suppressions sans lecture entre elles partent de la position d'avant la première.
 - `Selected` porte aussi les contrôles du modèle (`Galerie.Selected.txtNom.Text`, lu dans la ligne sélectionnée). D'où, comme dans Studio : `Remove(collection, Galerie.Selected)` ne trouve pas la ligne (erreur), `Patch(collection, Galerie.Selected, …)` et `Remove(table, Galerie.Selected)` (clé primaire) la trouvent ; `Remove(collection, ThisItem)` la retire ; un formulaire dont `Item` est `Galerie.Selected` écrit la ligne ; `Collect(collection, Galerie.Selected)` ajoute la ligne ; `Update(collection, Galerie.Selected, …)` ne trouve pas la ligne et ne fait rien, sans erreur (comme toute ligne introuvable d'une collection). Une collection remplie par `Collect(…, Galerie.Selected)` a aussi les colonnes des contrôles, avec leurs valeurs copiées au moment du `Collect`.
+- `TemplateHeight`, `TemplateWidth` : `TemplateSize` dans le sens du défilement, la galerie moins ses deux `TemplatePadding` dans l'autre (relevé : verticale 300 × 400 → 290 × 280, horizontale 400 × 190 → 320 × 180) ; le sens vient de `Layout`, que la variante fixe. `VisibleIndex` : première ligne au moins en partie visible, d'après le défilement de l'UI ; 1 au chargement, la ligne de `Default` si elle est posée (la galerie s'affiche défilée jusqu'à elle), gardé quand `Items` change sans rechargement.
 - Galeries imbriquées : les `Items` de l'intérieure voient le `ThisItem` de l'extérieure ; sélection et saisies de l'intérieure propres à chaque ligne extérieure.
 - Une galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) ne charge que 100 lignes : `AllItems` et `AllItemsCount` les donnent, puis 100 de plus quand la fenêtre de l'UI approche de la fin (relevé dans Studio). Une collection locale donne toutes ses lignes. **Rechargement** (relevé au player publié) : une écriture dans la table, un `Refresh` ou une requête changée (nouvelle recherche) rechargent une galerie **non triée** — le chargement repart de 100, le défilement revient en haut, et les relectures réseau ne demandent que la première page (`odata.maxpagesize=100`) ; si la sélection était portée au-delà des lignes rechargées, elle retombe sur la **première** ligne (relevé N10). Une galerie **triée** (`Sort`) ne se recharge pas : elle garde ses lignes chargées et son défilement, mais **perd sa sélection** (`Selected` vide) dès qu'une écriture ou un `Refresh` touche sa source. Divergences : la preview de Studio **garde** le chargement après une écriture ou un `Refresh` (le runtime suit le player) ; dans le player le compteur d'une galerie non triée retombe à **200**, pas à 100, cause non établie — le runtime retombe à 100, sa valeur de premier chargement. Limites : les lignes sont tronquées en mémoire (la source est lue une fois, 500 lignes au plus, pas par paquets) ; le défilement lui-même (retour en haut, saut vers ~200 après un `Refresh` au player) relève d'une galerie rendue, non mesuré ici ; la pagination sur une liste SharePoint n'est pas relevée (la liste de test est sur un autre environnement et demande plus de 250 éléments).
 
@@ -283,6 +284,13 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 - Rendu comme au player : boîte visuelle (`Fill`, bordure, rayons, ombre `DropShadow.Light` relevée) qui rogne, div intérieur qui défile sur l'axe dont `LayoutOverflowX`/`Y` vaut `Scroll` (barre native) ; sans rôle, nom accessible ni arrêt de tabulation.
 - **Limites** : un enfant masqué (`Visible` faux) sort du calcul (supposé, comme `display:none`) ; les ombres autres que `Light` et `None` ne sont pas rendues (non relevées) ; Studio met à jour les positions lues en formule avec un temps de retard, le moteur aussitôt.
 
+### Galeries
+
+- Rendu comme au player (relevé RELEVES-DOM « Gallery ») : lignes virtualisées (les visibles et une de chaque côté), au pas `TemplateHeight` (ou `TemplateWidth`) + `TemplatePadding`, la première à `TemplatePadding` du bord, larges de `TemplateWidth` ; barre de défilement native (masquée si `ShowScrollbar` est faux) ; `TemplateFill` par ligne ; aucun style de sélection.
+- Clic dans le vide d'une ligne : sélection, puis `OnSelect` de la galerie ; sur un contrôle de la ligne : sélection de sa ligne, puis son `OnSelect` seul (un libellé sans `OnSelect` ne fait que sélectionner). Entrée sur un bouton de ligne ne le joue pas, Espace oui (relevé).
+- Accessibilité : `role="list"` nommée par `AccessibleLabel`, sinon « Galerie » ; lignes `listitem` avec `aria-posinset`, `aria-setsize` (le total) et le nom « Élément N », suivi de « . Sélectionné. » sur la ligne choisie ; les lignes ne sont pas des arrêts de tabulation, les contrôles le sont un par un.
+- **Limites** : hauteur flexible (ligne au contenu), `ShowNavigation`, `WrapCount` et `Transition` non rendus ; le player rend parfois plus d'une ligne hors champ (galB : 5 lignes pour 2 visibles), nous une de chaque côté.
+
 ### Hauteur automatique
 
 - `AutoHeight` vrai : le contrôle se rend à la hauteur de son contenu, et `Height` lue en formule vaut cette hauteur rendue, arrondie à l'entier, comme au player (relevé `galF` : libellé de 2 lignes de 20,8 px, `Size` 13 en points × `LineHeight` 1,2, plus 10 de `Padding*` → 52). Le moteur ne mesure pas le texte : le front lui rapporte la hauteur rendue ([protocole](protocol.md#ce-que-lui-doit-faire)), une par ligne dans une galerie.
@@ -299,7 +307,6 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 - **Saisie** : `input` au rythme de `DelayOutput` (classique) ou de `TriggerOutput` (moderne), `change` à la sortie du champ et, en classique, à Entrée — la table des rythmes est dans le contrat : [protocole](protocol.md#ce-que-lui-doit-faire). Le champ garde sa valeur locale tant qu’une réponse ne couvre pas son dernier envoi ; une valeur changée par l’app (`Reset`, `Default`) la remplace ensuite. Le brouillon est abandonné quand le runtime renvoie un écran (reconnexion : plus rien n’attend de réponse).
 - **Sélection de liste** : `pick` avec les identités des lignes choisies (dropdown, combobox, radio).
 - **Focus** : le clavier suit les règles relevées ci-dessus ([#focus-et-noms-accessibles](#focus-et-noms-accessibles)) ; `SetFocus` arrive au front par le champ `focus` du lot ([protocole](protocol.md#messages-du-runtime)).
-- Limites : `viewport` existe dans le client, sans contrôle qui l’envoie (galeries non rendues).
 
 ### Connexion
 
@@ -308,7 +315,7 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 
 ### Non rendu
 
-Galeries, formulaires et cartes, `Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
+Formulaires et cartes, `Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
 
 ## Moteur Power Fx
 

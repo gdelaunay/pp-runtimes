@@ -58,16 +58,22 @@ export function useStatus<T>(select: (status: Status) => T): T {
  */
 export function useTarget(target: string): Target {
   const { store } = useRuntime();
-  const version = () => store.version(target);
+  // Contrôle d'un modèle de galerie : une valeur commune à toutes les lignes est publiée sans ligne (`lblNom.Color`)
+  const hash = target.indexOf('#');
+  const template = hash < 0 ? null : target.slice(0, hash);
+  const version = () => Math.max(store.version(target), template ? store.version(template) : 0);
   useSyncExternalStore(store.subscribe, version, version);
   return useMemo(
     () => ({
-      read: (property) => store.get(cellOfTarget(target, property)),
+      read: (property) => {
+        const value = store.get(cellOfTarget(target, property));
+        return value !== undefined || !template ? value : store.get(`${template}.${property}`);
+      },
       cell: (property) => cellOfTarget(target, property),
       rowsOf: () => store.rowsOf(target),
       selectedOf: () => store.selectedOf(target),
       textsOf: () => store.textsOf(target),
     }),
-    [store, target],
+    [store, target, template],
   );
 }

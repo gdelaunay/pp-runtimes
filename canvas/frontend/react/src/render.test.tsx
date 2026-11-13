@@ -7,6 +7,7 @@ import { RuntimeProvider } from './runtime';
 import { Store } from './store';
 import { ELEMENTS, START } from './testdata';
 import { GroupContainerView } from './views/classic';
+import { visibleRows } from './views/classic/gallery';
 import type { ViewProps } from './views/view';
 
 // Projection d'un lot du runtime, sans navigateur : `react-dom/server` sur le même arbre que
@@ -83,7 +84,7 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
-    expect(html()).toContain('galItems · Gallery');
+    expect(html()).toContain('dtTaches · DataTable');
   });
 
   it('type inconnu : signalé de la même façon', () => {
@@ -415,7 +416,7 @@ describe('focus et accessible', () => {
     // La règle vaut pour chaque contrôle du tableau de support.md : une vue qui ne débitait pas
     // `nameProps` (Header, InteractiveText avant l'audit) tombe ici.
     const rendus = ELEMENTS
-      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && el.name !== 'lblCache' && el.name !== 'galItems')
+      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && !['lblCache', 'galItems', 'lblLigne', 'dtTaches'].includes(el.name))
       .map((el) => el.name);
     store.apply({
       ack: 0,
@@ -502,5 +503,45 @@ describe('conteneur', () => {
     expect(out).toContain('box-shadow:rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px');
     expect(out).toContain('overflow-x:auto;overflow-y:hidden');
     expect(out).not.toContain('role=');
+  });
+});
+
+describe('galerie', () => {
+  const visible = { ack: 0, busy: false, props: { 'galItems.Visible': true } };
+
+  it('liste nommée, lignes au pas du modèle, sélection dans le seul nom accessible', () => {
+    store.apply(visible);
+    const out = html();
+    expect(out).toContain('role="list" aria-label="Galerie"');
+    expect(out).toContain('role="listitem" aria-posinset="2" aria-setsize="3" aria-label="Élément 2. Sélectionné."');
+    expect(out).toContain('aria-label="Élément 1"');
+    // pas = TemplateHeight + TemplatePadding, première ligne à TemplatePadding, largeur TemplateWidth
+    expect(out).toContain('left:5px;top:110px;width:590px;height:100px');
+    expect(out).toContain('height:320px'); // 3 × 105 + 5
+    // contrôles du modèle : cible avec la ligne, valeurs par ligne et communes (sans ligne)
+    expect(out).toMatch(/id="lblLigne#@10"[^>]*color:rgb\(0,0,0\)[^>]*>Ana/);
+    expect(out).toContain('Cid');
+  });
+
+  it('seules les lignes visibles, et une de chaque côté', () => {
+    store.apply({ ack: 0, busy: false, props: { 'galItems.Visible': true, 'galItems.TemplateHeight': 395, 'galItems.Height': 300 } });
+    store.apply({ ack: 0, busy: false, rows: { galItems: ['@10', '@11', '@12', '@13'] } });
+    const out = html();
+    expect(out).toContain('Bob'); // la visible, puis une de plus
+    expect(out).not.toContain('aria-posinset="3"');
+  });
+
+  it('horizontale : lignes côte à côte, défilement horizontal', () => {
+    store.apply({ ack: 0, busy: false, props: { 'galItems.Visible': true, 'galItems.Layout': 'Horizontal', 'galItems.TemplateWidth': 150, 'galItems.TemplateHeight': 390 } });
+    const out = html();
+    expect(out).toContain('overflow-x:auto;overflow-y:hidden');
+    expect(out).toContain('left:160px;top:5px;width:150px;height:390px');
+  });
+
+  it('lignes visibles d après le défilement (VisibleIndex : la première au moins en partie visible)', () => {
+    // relevé galB : 200 de haut, pas de 145, défilée de 580 → lignes 5 et 6 visibles
+    expect(visibleRows(580, 200, 5, 145, 50)).toEqual({ first: 4, last: 5 });
+    expect(visibleRows(0, 400, 5, 285, 50)).toEqual({ first: 0, last: 1 });
+    expect(visibleRows(0, 400, 5, 285, 0)).toEqual({ first: 0, last: -1 });
   });
 });

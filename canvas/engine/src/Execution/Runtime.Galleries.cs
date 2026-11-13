@@ -180,9 +180,23 @@ sealed partial class Runtime
                 return await ItemsAsync(g) is { } table ? Coerce(table, type) : FormulaValue.NewBlank(type);
             case "AllItemsCount":
                 return FormulaValue.New((double)(await LinesAsync(g)).Count);
+            // Modèle : TemplateSize dans le sens du défilement, la galerie moins ses deux marges dans l'autre (relevé : verticale
+            // 300 × 400 → 290 × 280, horizontale 400 × 190 → 320 × 180)
+            case "TemplateHeight" or "TemplateWidth":
+                var along = await Horizontal(g) == (property == "TemplateWidth");
+                return FormulaValue.New(along
+                    ? await NumAsync(g, "TemplateSize")
+                    : await NumAsync(g, property == "TemplateWidth" ? "Width" : "Height") - 2 * await NumAsync(g, "TemplatePadding"));
+            // Première ligne au moins en partie visible (1 = la première), d'après la fenêtre de l'UI
+            case "VisibleIndex":
+                var window = await LinesKeyAsync(g);
+                Track("w:" + window);
+                return FormulaValue.New((double)(await WindowAsync(g, window)).From + 1);
         }
         return null;
     }
+
+    async Task<bool> Horizontal(Element g) => await OptionAsync(g, "Layout") == "Horizontal";
 
     // Selected : la ligne, et les contrôles du modèle lus dans cette ligne
     FormulaValue SelectedRecord(Element g, RecordValue row, int index, FormulaType type)

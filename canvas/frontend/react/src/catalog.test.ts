@@ -5,6 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REGISTRY } from './render';
+import * as classic from './views/classic';
+import * as gallery from './views/classic/gallery';
 
 // Le moteur synthétise l'écran courant sous ce nom ; le catalogue décrit les contrôles, pas l'écran.
 const HORS_CATALOGUE = ['Screen'];
@@ -36,7 +38,7 @@ describe('REGISTRY face au catalogue', () => {
       if (!family || HORS_CATALOGUE.includes(type)) continue;
       if (family === 'React') expect(view.name, type).toMatch(/^Modern/);
       if (family === 'FluentV9' && type !== 'Switch') expect(view.name, type).not.toMatch(/^Modern/);
-      if (family === 'Classic') expect(['ScreenView', 'LabelView', 'ButtonView', 'TextView', 'RectangleView', 'GroupContainerView', 'IconView', 'ImageView'], `${type} → ${view.name}`).toContain(view.name);
+      if (family === 'Classic') expect([...Object.values(classic), ...Object.values(gallery)], `${type} → ${view.name}`).toContain(view);
     }
   });
 });

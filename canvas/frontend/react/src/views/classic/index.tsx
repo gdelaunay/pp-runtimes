@@ -1,11 +1,11 @@
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { classicFocus, focusRing, nameProps, tabIndex } from '../a11y';
-import { CLASSIC_ICONS } from '../icons';
-import { useField } from '../field';
-import { useAutoHeight } from '../measure';
-import { useRuntime } from '../runtime';
-import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, iconSize, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from '../style';
-import { textOf, type ViewProps } from './view';
+import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
+import { CLASSIC_ICONS } from '../../icons';
+import { useField } from '../../field';
+import { useAutoHeight } from '../../measure';
+import { useRuntime } from '../../runtime';
+import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, iconSize, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from '../../style';
+import { textOf, type ViewProps } from '../view';
 
 const JUSTIFY: Record<string, CSSProperties['justifyContent']> = {
   Left: 'flex-start',
@@ -102,7 +102,11 @@ export function ButtonView({ id, read, box }: ViewProps) {
       title={textOf(read('Tooltip'))}
       tabIndex={tabIndex(read)}
       {...nameProps(read)}
-      onClick={() => client.select(id)}
+      // Le clic est celui du bouton : la ligne de galerie qui le contient ne le rejoue pas
+      onClick={(e) => {
+        e.stopPropagation();
+        client.select(id);
+      }}
     >
       {textOf(read('Text'))}
     </button>

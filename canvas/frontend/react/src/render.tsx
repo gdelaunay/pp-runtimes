@@ -1,4 +1,5 @@
-import { memo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { memo, useCallback, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { GalleryView } from './views/classic/gallery';
 import { ButtonView, GroupContainerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView } from './views/classic';
 import {
   ModernAvatarView,
@@ -44,6 +45,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   Image: ImageView,
   Rectangle: RectangleView,
   GroupContainer: GroupContainerView,
+  Gallery: GalleryView,
   // famille React : les contrôles `Modern*`, un composant Fluent v9 par vue
   ModernButton: ModernButtonView,
   ModernTextInput: ModernTextInputView,
@@ -112,6 +114,14 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
   const id = targetKey({ instance, control: el.name, rows });
   const target = useTarget(id);
   const { read } = target;
+  // Galerie : ses enfants forment le modèle, rendu ligne par ligne avec l'identité de la ligne
+  const template = useCallback(
+    (row: string) =>
+      childrenOf(tree, el.name).map((child) => (
+        <ControlNode key={child.name} el={child} tree={tree} instance={instance} rows={[...rows, row]} />
+      )),
+    [tree, el.name, instance, rows],
+  );
 
   if (bool(read('Visible')) === false) return null;
 
@@ -138,6 +148,7 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
   const View = el.control ? REGISTRY[el.control] : undefined;
   if (!View) return <NotRendered el={el} id={id} box={box} />;
 
+  if (el.control === 'Gallery') return <View id={id} name={el.name} box={box} template={template} {...target} />;
   const children = childrenOf(tree, el.name).map((child) => (
     <ControlNode key={child.name} el={child} tree={tree} instance={instance} rows={rows} />
   ));

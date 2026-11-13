@@ -47,7 +47,7 @@ Une propriété : `type` (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Dat
 
 ## Limites du catalogue
 
-- `variant.filtered` (pp-toolkit) : liste de variantes réduite par Microsoft à celles « attendues pour les agents » ; d'autres existent. Exception : la galerie, complétée avec les 14 variantes `BrowseLayout_…_ver5.0` relevées dans Studio.
+- `variant.filtered` (pp-toolkit) : liste de variantes réduite par Microsoft à celles « attendues pour les agents » ; d'autres existent. Exception : la galerie, complétée avec les 14 variantes `BrowseLayout_…_ver5.0` relevées dans Studio, et d'un `Layout` par variante (`Layout.Horizontal` pour les horizontales, `Layout.Vertical` sinon), que lit le défaut de `TemplateSize`.
 - Composants (`Component`, `CodeComponent`) : non décrits.
 
 ## Mettre à jour

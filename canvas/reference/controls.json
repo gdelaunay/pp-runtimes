@@ -13168,6 +13168,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Horizontal",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -13231,6 +13240,15 @@
     "Items": {
      "type": "Table",
      "default": "CustomGallerySample"
+    },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
     },
     "LoadingSpinner": {
      "type": "Enum",
@@ -13296,6 +13314,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -13359,6 +13386,15 @@
     "Items": {
      "type": "Table",
      "default": "CustomGallerySample"
+    },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
     },
     "LoadingSpinner": {
      "type": "Enum",
@@ -13424,6 +13460,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -13487,6 +13532,15 @@
     "Items": {
      "type": "Table",
      "default": "CustomGallerySample"
+    },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
     },
     "LoadingSpinner": {
      "type": "Enum",
@@ -13552,6 +13606,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -13615,6 +13678,15 @@
     "Items": {
      "type": "Table",
      "default": "CustomGallerySample"
+    },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
     },
     "LoadingSpinner": {
      "type": "Enum",
@@ -13680,6 +13752,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -13743,6 +13824,15 @@
     "Items": {
      "type": "Table",
      "default": "CustomGallerySample"
+    },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
     },
     "LoadingSpinner": {
      "type": "Enum",
@@ -13808,6 +13898,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -13871,6 +13970,15 @@
     "Items": {
      "type": "Table",
      "default": "CustomGallerySample"
+    },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
     },
     "LoadingSpinner": {
      "type": "Enum",
@@ -13936,6 +14044,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -13999,6 +14116,15 @@
     "Items": {
      "type": "Table",
      "default": "CustomGallerySample"
+    },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Horizontal",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
     },
     "LoadingSpinner": {
      "type": "Enum",
@@ -14064,6 +14190,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Horizontal",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -14128,6 +14263,15 @@
      "type": "Table",
      "default": "CustomGallerySample"
     },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
+    },
     "LoadingSpinner": {
      "type": "Enum",
      "default": "LoadingSpinner.Data",
@@ -14191,6 +14335,15 @@
     "Items": {
      "type": "Table",
      "default": "CustomGallerySample"
+    },
+    "Layout": {
+     "type": "Enum",
+     "default": "Layout.Vertical",
+     "enum": "Layout",
+     "values": [
+      "Horizontal",
+      "Vertical"
+     ]
     },
     "LoadingSpinner": {
      "type": "Enum",

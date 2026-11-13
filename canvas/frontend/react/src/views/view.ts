@@ -17,6 +17,8 @@ export interface ViewProps extends Target {
   name: string;
   box: CSSProperties;
   children?: ReactNode;
+  /** Galerie : le contenu d'une ligne (ses contrôles, avec l'identité de la ligne dans leurs cibles). */
+  template?: (row: string) => ReactNode;
 }
 
 /** Texte affiché d'une valeur publiée ; une formule en échec se voit, ne se tait pas. */

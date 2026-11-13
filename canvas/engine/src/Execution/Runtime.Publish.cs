@@ -23,8 +23,8 @@ sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dic
 
 sealed partial class Runtime
 {
-    // Lignes publiées d'une galerie sans fenêtre
-    public const int DefaultWindow = 50;
+    // Lignes visibles d'une galerie dont l'UI n'a pas encore rapporté la fenêtre ; avec la marge (WindowMargin), 50 publiées
+    public const int DefaultWindow = 40;
 
     public Action<Publication>? OnUpdate { get; set; }
 
@@ -72,10 +72,11 @@ sealed partial class Runtime
         _windows.Clear();
     }
 
-    // Lignes visibles d'une galerie (clé : celle de Rows) : celles de la fenêtre sont publiées
+    // Lignes visibles d'une galerie (clé : celle de Rows) : celles de la fenêtre sont publiées, VisibleIndex la suit
     public async Task ViewportAsync(string key, int from, int count)
     {
         var (first, rows) = (Math.Max(0, from), Math.Max(0, count));
+        if (!_windows.TryGetValue(key, out var before) || before.From != first) Invalidate("w:" + key);
         _windows[key] = (first, rows);
         // Lignes de la galerie relues à la fin de l'action ; galerie sur une table : la suite si la fenêtre approche de la fin
         if (_published.TryGetValue((Part.Rows, key), out var spot))
@@ -87,11 +88,33 @@ sealed partial class Runtime
     }
 
     // Galerie rechargée (écriture, `Refresh`, requête changée) : sa fenêtre repart du début, comme le défilement dans le player.
-    // Clé : celle de Rows, propre à chaque ligne englobante, comme la cellule de Items qui a changé. Rien ne le dit au front
-    // pour l'instant : les galeries ne sont pas rendues (ROADMAP, « Frontend à rendre »)
+    // Clé : celle de Rows, propre à chaque ligne englobante, comme la cellule de Items qui a changé. Le front l'apprend par
+    // VisibleIndex, revenu à 1, et remonte son défilement
     void ResetWindow(string key)
     {
-        if (_windows.TryGetValue(key, out var window)) _windows[key] = (0, window.Count);
+        if (!_windows.TryGetValue(key, out var window) || window.From == 0) return;
+        _windows[key] = (0, window.Count);
+        Invalidate("w:" + key);
+    }
+
+    // Fenêtre de la galerie : celle de l'UI (ViewportAsync), sinon depuis la ligne de Default (relevé : la galerie s'affiche
+    // défilée jusqu'à elle, VisibleIndex 5 pour la ligne 5), sinon depuis la première
+    async Task<(int From, int Count)> WindowAsync(Element g, string key)
+    {
+        if (_windows.TryGetValue(key, out var window)) return window;
+        var from = Formula(g, "Default") != null ? Math.Max(0, await SelectedRowAsync(g) - 1) : 0;
+        return _windows[key] = (from, DefaultWindow);
+    }
+
+    // Lignes publiées : la fenêtre et une marge de chaque côté, pour que le défilement ne montre pas de ligne vide en
+    // attendant la réponse
+    public const int WindowMargin = 10;
+
+    async Task<string[]> VisibleAsync(Element g, string key, Lines lines)
+    {
+        var (from, count) = await WindowAsync(g, key);
+        var start = Math.Max(0, from - WindowMargin);
+        return [.. lines.Ids.Skip(start).Take(from + count + WindowMargin - start)];
     }
 
     async Task PublishAsync()
@@ -175,7 +198,7 @@ sealed partial class Runtime
         var rows = Add(into, new Spot(Part.Rows, g, "Items", null, [.. _walk], [.. _instances], key, "=" + await KeyAsync(g, "Items")));
         rows.Cell = _cells.GetValueOrDefault(rows.CellKey);
         rows.Text = string.Join('\u0001', lines.Ids);
-        rows.Visible = IsGallery(g) ? Visible(key, lines) : [];
+        rows.Visible = IsGallery(g) ? await VisibleAsync(g, key, lines) : [];
         batch?.Rows[key] = lines.Ids;
 
         var selected = Add(into, new Spot(Part.Selected, g, "Selected", null, [.. _walk], [.. _instances], key, ""));
@@ -371,12 +394,6 @@ sealed partial class Runtime
 
     static Spot Add(Dictionary<(Part, string), Spot> into, Spot spot) => into[(spot.Part, spot.Key)] = spot;
 
-    string[] Visible(string key, Lines lines)
-    {
-        var (from, count) = _windows.GetValueOrDefault(key, (0, DefaultWindow));
-        return [.. lines.Ids.Skip(from).Take(count)];
-    }
-
     // ---- Relecture ----
 
     Task<bool> InSpotAsync(Spot spot, Func<Task> action) => InRowsAsync(spot.Rows, spot.Instances, action);
@@ -449,7 +466,7 @@ sealed partial class Runtime
                 }
             }
             if (!IsGallery(g)) return;
-            var visible = Visible(spot.Key, lines);
+            var visible = await VisibleAsync(g, spot.Key, lines);
             var gone = spot.Visible.Except(visible).ToHashSet(StringComparer.Ordinal);
             if (gone.Count > 0) Drop(spot.Rows, g, gone);
             _walk.Clear();

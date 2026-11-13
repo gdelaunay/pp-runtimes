@@ -8,7 +8,7 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 |---|---|
 | `src/render.tsx` | `REGISTRY`, `CurrentScreen`, `ControlNode`, emprise des contrôles non rendus |
 | `src/views/view.ts` | le contrat des vues : `ViewProps` (cible, nom, boîte, enfants, et les accesseurs bornés à la cible), `textOf`, `optionText` (libellé publié d'une option de liste moderne), `itemText` (libellé dérivé d'une ligne, pour `Breadcrumb`) |
-| `src/views/classic.tsx` | famille `Classic` du catalogue, sans Fluent : `ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView`, `ImageView` |
+| `src/views/classic/` | famille `Classic` du catalogue, sans Fluent : `index.tsx` (`ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView`, `ImageView`, `GroupContainerView`), `gallery.tsx` (`GalleryView` : lignes virtualisées, `viewport`, position sur `VisibleIndex`) |
 | `src/views/modern.tsx` | famille `React`, les contrôles `Modern*` mappés sur Fluent v9 : bouton, saisie, checkbox, toggle, dropdown, combobox, radio, slider, text, spinner, progressbar, badge, rating, tablist, icon, number, date, card, link, information-button, avatar |
 | `src/views/fluent-v9.tsx` | famille `FluentV9` : `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` (`Switch` se rend par `ModernToggleView`) |
 | `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, `ALIGN`, `iconSize`, curseurs classiques et modernes |
@@ -38,7 +38,7 @@ Une vue reçoit `ViewProps` : `id` (la cible), `name`, `box` (position), `childr
 - `textOf` : texte affiché d'une valeur ; erreur → `⚠ message`.
 - Listes (`ModernDropdown`, `ModernCombobox`, `ModernRadio`, `ModernTabList`, `Breadcrumb`) : les lignes viennent de `rowsOf()`, le choix de `selectedOf()`, les libellés de `textsOf()` (l'`ItemDisplayText` évalué par le moteur, vide s'il est blank ou en erreur, sans repli) — `Breadcrumb`, sans `ItemDisplayText`, dérive le sien de la table `Items` que le protocole publie pour ces contrôles-là. **`Items` et `rows` sont alignés par position** : le protocole garantit que `rows` porte les identités dans l'ordre d'`Items`, toutes les lignes d'une liste étant chargées ; une identité se cherche par une map identité → index construite une fois par rendu (`rowIndexOf`), pas par `indexOf` répété (qui serait imbriqué pour une liste à choix multiple).
 - `DisplayMode` : deux règles, toutes deux relevées au player.
-  - Classiques (`views/classic.tsx`) : le bouton sort de la tabulation en `View` comme en `Disabled` (son `disabled` natif) ; le champ est `disabled` seulement en `Disabled` et `readOnly` en `View`.
+  - Classiques (`views/classic/`) : le bouton sort de la tabulation en `View` comme en `Disabled` (son `disabled` natif) ; le champ est `disabled` seulement en `Disabled` et `readOnly` en `View`.
   - Modernes : `interaction(read)` (`a11y.ts`) — `Disabled` → `disabled` (hors tabulation), `View` → `aria-disabled`, ou `readOnly` pour un champ de saisie ; le contrôle reste donc atteignable en `View` et ses curseurs ne changent pas. Les gestionnaires testent `inert` (mode autre qu'`Edit`) : rien ne part au moteur.
 
 ## Focus et noms accessibles
@@ -67,7 +67,7 @@ Le front ne connaît ni le catalogue ni les contrôles ici : il lit des valeurs 
 
 Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `React`, `FluentV9`. Une famille devient un dossier quand elle passe ~700 lignes ou quand un groupe de ses contrôles partage du code au-delà du simple helper commun — le premier cas est `classic/`, avec les galeries, formulaires et tables que le [ROADMAP](../../ROADMAP.md#frontend-à-rendre) porte (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). La famille `React` est la seule déjà proche de la borne.
 
-- **Contrôle classique** : une vue dans `views/classic.tsx` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
+- **Contrôle classique** : une vue dans `views/classic/` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
 - **Contrôle moderne** : une vue dans `views/modern.tsx` (famille `React`) ou `views/fluent-v9.tsx` (famille `FluentV9`), un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
 - **Contrôle conteneur** : la vue rend `children` dans sa boîte.
 - **Saisie** : `useField` (`field.ts`) ; le rythme se passe à chaque frappe (`type(next, delay)`), la conversion texte → valeur dans `toValue` si elle diffère du texte.

@@ -117,7 +117,7 @@ describe('montage dans le DOM', () => {
     expect(field().value).toBe('Nouvelle');
     expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
     expect(root.innerHTML).toContain('Écran Accueil');
-    expect(root.innerHTML).toContain('galItems · Gallery');
+    expect(root.innerHTML).toContain('dtTaches · DataTable');
 
     // L'écran occupe le viewport : `Screen.Width/Height` sont à `null`, et une boîte à hauteur 0
     // avec `overflow: hidden` rogne tous les contrôles (ce que seul un vrai moteur de rendu voit).
@@ -209,6 +209,27 @@ describe('montage dans le DOM', () => {
     // Runtime relancé : nouveau layout, même taille ; elle est renvoyée (le moteur l'a oubliée).
     socket.emit({ ack: 0, busy: false, app: { ...responsive } });
     await until('resize renvoyé', () => resizes().length === 2);
+  });
+
+  // Galerie : sa fenêtre part au montage ; clic dans le vide d'une ligne → la ligne, sur un contrôle → le contrôle (le bouton
+  // a son propre clic) ; un VisibleIndex publié une fois le défilement traité replace la galerie, qui renvoie sa fenêtre
+  it('galerie : fenêtre, clics, VisibleIndex du moteur', async () => {
+    const { root, socket } = await mount({ ...START, props: { ...START.props, 'galItems.Visible': true } });
+    const viewports = () => socket.sent.filter((message) => 'viewport' in message);
+    await until('fenêtre envoyée', () => viewports().length === 1);
+    expect(viewports()[0]).toMatchObject({ viewport: 'galItems', from: 0, count: 3 });
+
+    root.querySelector('[aria-posinset="2"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    document.getElementById('lblLigne#@10')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const selects = () => socket.sent.filter((message) => 'select' in message).map((message) => message.select);
+    await until('clics envoyés', () => selects().length === 2);
+    expect(selects()).toEqual(['galItems#@11', 'lblLigne#@10']);
+
+    const list = root.querySelector('[role="list"]') as HTMLElement;
+    socket.emit({ ack: socket.sent.at(-1)?.seq as number, busy: false, props: { 'galItems.VisibleIndex': 3 } });
+    await until('galerie replacée', () => list.scrollTop === 210);
+    await until('fenêtre renvoyée', () => viewports().length === 2);
+    expect(viewports()[1]).toMatchObject({ from: 2 });
   });
 
   // Hauteur automatique : le libellé se rend au contenu, sa hauteur rendue part au moteur (un message pour la même image),

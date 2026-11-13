@@ -1,4 +1,5 @@
 App:
   Properties:
     OnStart: |-
-      =ClearCollect(colF, AddColumns(Sequence(4), txt, Concat(Sequence(Value * 12), "mot ", "")))
+      =Set(gN, 50);
+      ClearCollect(colF, AddColumns(Sequence(4), txt, Concat(Sequence(Value * 12), "mot ", "")))

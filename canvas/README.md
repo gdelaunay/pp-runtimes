@@ -134,7 +134,7 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 ## Limites principales
 
 - Une app s'ouvre dépaquetée, en `.msapp` direct, en dossier d'export ou dans son `.zip` ; l'archive ne porte ni `tests/` ni `libraries/` (données de test et bibliothèques doivent venir à côté, `--libraries`).
-- Rendu à ses débuts : six contrôles classiques (label, bouton, saisie, icône, rectangle, image) plus l'écran, et les 27 contrôles modernes (Fluent v9), avec le thème de l'app ; galeries, formulaires, listes, DataTable et conteneurs ne sont pas rendus ([ROADMAP](ROADMAP.md#frontend-à-rendre)).
+- Rendu à ses débuts : six contrôles classiques (label, bouton, saisie, icône, rectangle, image) plus l'écran, et les 27 contrôles modernes (Fluent v9), avec le thème de l'app ; conteneurs et galeries (hors hauteur flexible) rendus ; formulaires, listes classiques et DataTable pas encore ([ROADMAP](ROADMAP.md#frontend-à-rendre)).
 - Opérations de connecteur à corps binaire : non prises en charge.
 - Composants de bibliothèque : définitions lues dans leurs sources, pas dans la copie publiée du `.msapr` ; bibliothèque introuvable : instance opaque.
 - Le moteur Power Fx 1.8.1 diffère de Studio sur quelques cas (ex. `Patch` d'une ligne introuvable réussit sans rien écrire).
