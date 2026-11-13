@@ -704,6 +704,14 @@ describe('listes de choix classiques', () => {
     expect(html()).not.toContain('<iframe');
   });
 
+  it('Lookup, Attachments, AddMedia sans fichier : textes relevés, liste vide à chevron', () => {
+    expect(tag('lkpLien')).toContain('aria-haspopup="listbox"');
+    const att = html().split('id="attPieces"')[1]!.split('id="')[0]!;
+    expect(att.indexOf('aucun fichier joint')).toBeGreaterThan(-1);
+    expect(att.indexOf('Joindre un fichier')).toBeGreaterThan(att.indexOf('aucun fichier'));
+    expect(html().split('id="amImage"')[1]!.split('id="')[0]).toContain('Appuyer ou cliquer pour ajouter une image');
+  });
+
   it('sélecteur de date : bouton nommé par la date courte, champ en lecture seule, calendrier fermé', () => {
     const out = tag('dpClassique');
     expect(out).toContain('role="button"');

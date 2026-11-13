@@ -213,7 +213,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "575"
+    "default": "328"
    },
    "X": {
     "type": "Number",
@@ -1783,7 +1783,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "575"
+    "default": "330"
    },
    "X": {
     "type": "Number",
@@ -19093,7 +19093,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "70"
+    "default": "40"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -19189,7 +19189,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "575"
+    "default": "328"
    },
    "X": {
     "type": "Number",

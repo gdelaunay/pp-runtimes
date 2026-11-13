@@ -78,6 +78,10 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 
 - **`Classic/Icon`** : `Color` changé (le dessin suit-il `Color` ? les formes blanches de `Items` aussi ?), `Fill`, `Rotation`, taille non carrée (le dessin est-il centré, à l'échelle du plus petit côté ?), `PaddingLeft`/`PaddingTop`, `DisplayMode` View et Disabled (grisage ?), `OnSelect` au clic, nom accessible (`AccessibleLabel`).
 
+## Lookup, pièces jointes, ajout d'image
+
+- **`Lookup`** : look et geste d'une liste non vide (`Items` fourni par une source, pas de moyen relevé de l'initialiser) ; **`Attachments`** : ordre du message et du lien sans pièce, hauteur par défaut, look des lignes, survol ; **`AddMedia`** : bouton « Ajouter » au centre du cadre, hauteur par défaut. Au player publié : toutes les valeurs (relevées dans l'éditeur seulement).
+
 ## Radio, notation et liste
 
 - **`ListBox`** : clic sur une ligne déjà sélectionnée (retire-t-elle ?), `SelectMultiple` faux (un clic remplace ?), ordre de `SelectedItems` (ordre des clics comme le runtime, ou d'`Items`), hauteur et alignement des lignes, bordure (2 au catalogue, 4 relevé en focus). Fond de la ligne choisie : `rgb(239,201,8)` relevé (= `HoverFill` Lighter70 du thème), alors que `SelectionFill` vaut Primary : relevé avec la souris dessus ? À refaire souris ailleurs. Le runtime rend `SelectionFill`. Touches (flèches, Espace, Début/Fin).

@@ -31,6 +31,9 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'rdoChoix', control: 'Classic/Radio', parent: 'Accueil', component: null },
   { name: 'rtgNote', control: 'Rating', parent: 'Accueil', component: null },
   { name: 'lbxListe', control: 'ListBox', parent: 'Accueil', component: null },
+  { name: 'lkpLien', control: 'Lookup', parent: 'Accueil', component: null },
+  { name: 'attPieces', control: 'Attachments', parent: 'Accueil', component: null },
+  { name: 'amImage', control: 'AddMedia', parent: 'Accueil', component: null },
   { name: 'htmlInfo', control: 'HtmlViewer', parent: 'Accueil', component: null },
   { name: 'cbClassique', control: 'Classic/ComboBox', parent: 'Accueil', component: null },
   { name: 'dpClassique', control: 'Classic/DatePicker', parent: 'Accueil', component: null },
@@ -67,7 +70,7 @@ export const ELEMENTS: ScreenElement[] = [
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -314,6 +317,30 @@ export const PROPS: Record<string, unknown> = {
   'htmlInfo.BorderThickness': 0,
   'htmlInfo.AutoHeight': false,
   'htmlInfo.DisplayMode': 'Edit',
+  // Lookup, Attachments, AddMedia sans fichier (relevé Screen15)
+  ...geometry('lkpLien', 2300, 930, 328, 40),
+  'lkpLien.BorderColor': '#3d3413ff',
+  'lkpLien.BorderThickness': 2,
+  'lkpLien.Fill': '#ffffffff',
+  'lkpLien.ChevronBackground': '#796618ff',
+  'lkpLien.ChevronFill': '#ffffffff',
+  'lkpLien.DisplayMode': 'Edit',
+  ...geometry('attPieces', 2300, 990, 330, 200),
+  'attPieces.NoAttachmentsText': "Il n'y a aucun fichier joint.",
+  'attPieces.AddAttachmentText': 'Joindre un fichier',
+  'attPieces.Color': '#000000ff',
+  'attPieces.NoAttachmentsColor': '#000000ff',
+  'attPieces.AddAttachmentColor': '#000000ff',
+  'attPieces.Fill': '#ffffffff',
+  'attPieces.DisplayMode': 'Edit',
+  ...geometry('amImage', 2300, 1200, 328, 200),
+  'amImage.Text': 'Appuyer ou cliquer pour ajouter une image',
+  'amImage.Size': 11,
+  'amImage.Align': 'Center',
+  'amImage.VerticalAlign': 'Middle',
+  'amImage.Fill': '#ffffffff',
+  'amImage.Color': '#000000ff',
+  'amImage.DisplayMode': 'Edit',
   // curseur et minuteur classiques (relevé Screen12)
   ...geometry('sldCurseur', 20, 1100, 320, 40),
   'sldCurseur.Value': 50,
