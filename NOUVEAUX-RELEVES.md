@@ -1,6 +1,6 @@
 # Nouveaux relevés
 
-Questions ouvertes par les développements, pour une prochaine passe de relevés. Même méthode que [RELEVES-A-FAIRE.md](RELEVES-A-FAIRE.md) ; une fois relevée, une entrée part dans [RELEVES-STUDIO.md](RELEVES-STUDIO.md) ou [RELEVES-DOM.md](RELEVES-DOM.md).
+Questions ouvertes par les développements, pour une prochaine passe de relevés. Même méthode que [.releves/studio.md](.releves/studio.md) ; une fois relevée, une entrée part dans [RELEVES-STUDIO.md](RELEVES-STUDIO.md) ou [RELEVES-DOM.md](RELEVES-DOM.md).
 
 ## `Size` par défaut des classiques non mesurés
 
