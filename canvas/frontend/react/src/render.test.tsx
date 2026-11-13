@@ -656,6 +656,23 @@ describe('listes de choix classiques', () => {
     expect(out).toContain('background:rgb(121,102,24)');
   });
 
+  it('liste déroulante : bouton nommé « étiquette. valeur », volet fermé, chevron', () => {
+    const out = tag('ddClassique');
+    expect(out).toContain('role="button"');
+    expect(out).toContain('aria-haspopup="listbox"');
+    expect(out).toContain('aria-expanded="false"');
+    expect(out).toContain('aria-label=". b"');
+    expect(out).toContain('border-width:2px');
+    expect(html()).not.toContain('aria-label=" éléments"');
+    expect(html().split('id="ddClassique"')[1]!.split('id="')[0]).toContain('<polygon');
+  });
+
+  it('liste déroulante désactivée : aria-disabled, hors tabulation', () => {
+    store.apply({ ack: 0, busy: false, props: { 'ddClassique.DisplayMode': 'Disabled' } });
+    expect(tag('ddClassique')).toContain('aria-disabled="true"');
+    expect(tag('ddClassique')).not.toContain('tabindex');
+  });
+
   it('désactivées : aria-disabled, radios disabled', () => {
     store.apply({ ack: 0, busy: false, props: { 'rdoChoix.DisplayMode': 'Disabled', 'lbxListe.DisplayMode': 'Disabled' } });
     expect(tag('rdoChoix')).toContain('aria-disabled="true"');

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
@@ -174,6 +174,111 @@ export function ListBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Liste déroulante classique (relevé RELEVES-DOM « Classiques restants ») : un `role="button"` `aria-haspopup="listbox"` nommé
+ * « étiquette. valeur » (`AccessibleLabel` puis la ligne choisie), bordure `BorderThickness`, chevron SVG sur `ChevronBackground`.
+ * Ouvert, un volet `role="listbox"` (`aria-label` « étiquette éléments ») sous le champ : une ligne `role="option"` par ligne de
+ * `Items`, la choisie sur `SelectionFill` en `SelectionColor`. Un choix envoie `pick` (`Selected`, puis `OnChange`) et ferme le
+ * volet ; Échap ou un clic ailleurs le ferme aussi. `Disabled` : `aria-disabled`, hors tabulation, volet inouvrable.
+ */
+export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+  const { client } = useRuntime();
+  const ids = rowsOf() ?? [];
+  const items = rowsOfItems(read('Items'));
+  const selected = selectedOf()?.[0];
+  const current = ids.indexOf(selected ?? '');
+  const disabled = isDisabled(read);
+  const inert = displayMode(read) !== 'Edit';
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const shown = open && !inert;
+
+  useEffect(() => {
+    if (!shown) return;
+    const away = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [shown]);
+
+  const label = word(read('AccessibleLabel')) ?? '';
+  const text = current >= 0 ? itemText(items[current]) : '';
+  const height = typeof box.height === 'number' ? box.height : 0;
+  const style: CSSProperties = {
+    ...box,
+    ...boxStyle(read),
+    ...textStyle(read),
+    ...paddingStyle(read),
+    ...focusRing(read),
+    color: tone(read, 'Color', 'DisabledColor'),
+    display: 'flex',
+    alignItems: 'center',
+    cursor: disabled ? 'default' : 'pointer',
+    boxSizing: 'border-box',
+  };
+  const chevron = tone(read, 'ChevronBackground', 'ChevronDisabledBackground');
+  const arrow = tone(read, 'ChevronFill', 'ChevronDisabledFill');
+  const pick = (row: string) => {
+    client.pick(id, [row]);
+    setOpen(false);
+  };
+  return (
+    <div
+      ref={root}
+      id={id}
+      role="button"
+      className={classicFocus}
+      style={style}
+      aria-haspopup="listbox"
+      aria-expanded={shown}
+      aria-disabled={disabled || undefined}
+      aria-label={`${label}. ${text}`}
+      title={textOf(read('Tooltip')) || undefined}
+      tabIndex={disabled ? undefined : tabIndex(read)}
+      lang={word(read('ContentLanguage')) || undefined}
+      onClick={() => !inert && setOpen(!open)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+        else if ((e.key === 'Enter' || e.key === ' ') && !inert) {
+          e.preventDefault();
+          setOpen(!open);
+        }
+      }}
+    >
+      <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
+      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', width: height, display: 'flex', alignItems: 'center', justifyContent: 'center', background: chevron }}>
+        <svg viewBox="0 0 12 12" width="12" height="12">
+          <polygon points="1,3 11,3 6,9" fill={arrow} />
+        </svg>
+      </span>
+      {shown && (
+        <div
+          role="listbox"
+          aria-label={`${label} éléments`}
+          style={{ position: 'absolute', top: '100%', left: 0, minWidth: '100%', zIndex: 1000, boxSizing: 'border-box', background: '#ffffff', border: `2px solid ${cssColor(read('HoverBorderColor')) ?? cssColor(read('BorderColor'))}`, color: '#000000', maxHeight: 300, overflowY: 'auto' }}
+        >
+          {ids.map((row, i) => {
+            const on = row === selected;
+            return (
+              <div
+                key={row}
+                role="option"
+                aria-selected={on}
+                style={{ padding: `4px ${num(read('PaddingRight')) ?? 0}px 4px ${num(read('PaddingLeft')) ?? 0}px`, background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'nowrap' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  pick(row);
+                }}
+              >
+                {itemText(items[i])}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
