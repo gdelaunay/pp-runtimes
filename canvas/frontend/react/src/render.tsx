@@ -2,11 +2,12 @@ import { memo, useCallback, type CSSProperties, type ReactElement, type ReactNod
 import { GalleryView } from './views/classic/gallery';
 import { DataCardView, FormView } from './views/classic/form';
 import { CheckBoxView, ToggleView } from './views/classic/toggles';
+import { SliderView } from './views/classic/slider';
 import { ListBoxView, RadioView, RatingView } from './views/classic/choices';
 import { ArrowView, CircleView } from './views/classic/shapes';
 import { DataTableColumnView, DataTableView } from './views/classic/datatable';
 import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-grid';
-import { ButtonView, GroupContainerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView } from './views/classic';
+import { ButtonView, GroupContainerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, TimerView } from './views/classic';
 import {
   ModernAvatarView,
   ModernBadgeView,
@@ -54,6 +55,8 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   'Classic/Toggle': ToggleView,
   'Classic/Radio': RadioView,
   Rating: RatingView,
+  'Classic/Slider': SliderView,
+  Timer: TimerView,
   ListBox: ListBoxView,
   Circle: CircleView,
   Arrow: ArrowView,

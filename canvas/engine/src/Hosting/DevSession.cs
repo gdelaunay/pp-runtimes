@@ -94,7 +94,7 @@ sealed class DevSession
         else Log.Info($"runtime démarré : {_app.Layout.Name ?? "app"} en {startup} ms ({_runtime.Evaluations} évaluations)");
         while (!cancel.IsCancellationRequested)
         {
-            var wait = _runtime.NextTimerEnd is { } end
+            var wait = _runtime.NextTimerWake is { } end
                 ? TimeSpan.FromMilliseconds(Math.Max(0, end - _clock.Elapsed.TotalMilliseconds))
                 : Timeout.InfiniteTimeSpan;
             if (!await _signal.WaitAsync(wait, cancel))

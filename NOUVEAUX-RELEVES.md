@@ -53,6 +53,11 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 - **`Classic/Toggle`** : géométrie de la piste et de la poignée (hauteur, marge de la poignée, largeur de la piste quand `Width` change : le libellé fait-il toujours 40 ?), `TextPosition` Gauche, `OnSelect`, bordure (`BorderThickness`), couleur disabled de la piste.
 - **`Circle` / `Arrow`** : bordure (`BorderThickness`, `BorderStyle`) : trait SVG ? épaisseur mise à l'échelle avec la boîte ? `preserveAspectRatio` dans une boîte non carrée ; `OnSelect` au clic et `DisplayMode` View ; `Arrow` : flèche « dans un cercle cerclé » (aperçu Studio) alors que le DOM n'a qu'un polygone — lequel ?
 
+## Curseur et minuteur
+
+- **`Classic/Slider`** : `OnChange` au chargement (relevé : une fois) — à quel moment (démarrage de l'app, affichage de l'écran, à chaque visite) et pour quels curseurs ? Le runtime ne le déclenche pas. Placement de la valeur affichée (`ShowValue`, à droite ?), `HandleSize` rendu (42 pour une boîte de 40 ?), `Layout` vertical, survol et appui de la poignée, bordure.
+- **`Timer`** : second clic (pause, reprise, remise à zéro ?), rendu du texte pendant le décompte et sa mise à jour (chaque seconde ?), clic pendant le décompte : `OnSelect`, `Start` lu après un clic.
+
 ## Radio, notation et liste
 
 - **`ListBox`** : clic sur une ligne déjà sélectionnée (retire-t-elle ?), `SelectMultiple` faux (un clic remplace ?), ordre de `SelectedItems` (ordre des clics comme le runtime, ou d'`Items`), hauteur et alignement des lignes, bordure (2 au catalogue, 4 relevé en focus). Fond de la ligne choisie : `rgb(239,201,8)` relevé (= `HoverFill` Lighter70 du thème), alors que `SelectionFill` vaut Primary : relevé avec la souris dessus ? À refaire souris ailleurs. Le runtime rend `SelectionFill`. Touches (flèches, Espace, Début/Fin).

@@ -30,6 +30,52 @@ textarea {
   outline-offset: var(--pp-focus-offset, 0);
 }
 
+/* Curseur classique : rail, partie parcourue et poignée viennent des variables posées par `SliderView`. */
+.pp-slider {
+  appearance: none;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+
+.pp-slider::-webkit-slider-runnable-track {
+  height: var(--rail-h);
+  border-radius: calc(var(--rail-h) / 2);
+  background: linear-gradient(to right, var(--value-fill) var(--pct), var(--rail-fill) var(--pct));
+}
+
+.pp-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--handle);
+  height: var(--handle);
+  margin-top: calc((var(--rail-h) - var(--handle)) / 2);
+  border-radius: 50%;
+  border: 0;
+  background: var(--handle-fill);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.4);
+}
+
+.pp-slider::-moz-range-track {
+  height: var(--rail-h);
+  border-radius: calc(var(--rail-h) / 2);
+  background: var(--rail-fill);
+}
+
+.pp-slider::-moz-range-progress {
+  height: var(--rail-h);
+  border-radius: calc(var(--rail-h) / 2);
+  background: var(--value-fill);
+}
+
+.pp-slider::-moz-range-thumb {
+  width: var(--handle);
+  height: var(--handle);
+  border-radius: 50%;
+  border: 0;
+  background: var(--handle-fill);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.4);
+}
+
 /* Case et interrupteur : l'input natif qui les recouvre prend le focus, l'anneau est sur la boîte. */
 .pp-classic-within {
   outline: none;

@@ -125,6 +125,8 @@ sealed partial class Runtime
             return await InRowAsync(e.Name, index, () => RunAsync(child ?? e, "OnSelect"));
         }
         if ((GalleryOf(e) ?? (CurrentInstance(e) is { } instance ? GalleryOf(instance) : null)) is { } g) await SelectRowAsync(g, await RowAsync(g));
+        // Clic sur un timer : il démarre (relevé : OnTimerStart 1), puis OnSelect
+        if (e.Control == "Timer" && !_running.ContainsKey(e.Name) && await StartTimerAsync(e) is ErrorValue started) return started;
         return await RunAsync(e, "OnSelect");
     }
 

@@ -111,6 +111,33 @@ public class DataTableTests
         Assert.Equal("2", await Eval(runtime, "Text(gChg)"));
     }
 
+    // Timer (relevé Screen12) : un clic le démarre (OnTimerStart), Value suit l'horloge de l'hôte à chaque réveil et le texte compte
+    // les secondes ; à l'échéance, OnTimerEnd et arrêt (Value = Duration)
+    [Fact]
+    public async Task TimerClickStartsAndCounts()
+    {
+        double now = 0;
+        var runtime = new Runtime(Fixtures.Load("Tables")) { Clock = () => now };
+        var props = new Dictionary<string, string>();
+        runtime.OnUpdate = batch => { foreach (var (k, v) in batch.Props) props[k] = v.ToObject()?.ToString() ?? ""; };
+        await runtime.StartAsync();
+        Assert.Equal("0", props["tmrA.Value"]);
+        Assert.Equal("00:00:00", props["tmrA.Text"]);
+        Assert.Null(await runtime.SelectAsync("tmrA"));
+        Assert.Equal("1", await Eval(runtime, "Text(gStart)"));
+        Assert.Equal(1000, runtime.NextTimerWake);
+        now = 2300;
+        await runtime.AdvanceTimersAsync();
+        Assert.Equal("2300", props["tmrA.Value"]);
+        Assert.Equal("00:00:02", props["tmrA.Text"]);
+        Assert.Equal("0", await Eval(runtime, "Text(gEnd)"));
+        now = 5100;
+        await runtime.AdvanceTimersAsync();
+        Assert.Equal("5000", props["tmrA.Value"]);
+        Assert.Equal("1", await Eval(runtime, "Text(gEnd)"));
+        Assert.Null(runtime.NextTimerWake);
+    }
+
     static async Task<string> Eval(Runtime runtime, string formula) =>
         await runtime.EvalAsync(null, formula, false, null) switch
         {

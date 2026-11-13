@@ -43,10 +43,8 @@ copy(JSON.stringify(dump('NOM'), null, 1));
 | Contrôle | En plus |
 |---|---|
 | `cDD` | liste ouverte : structure, rôle (`listbox` ? `option` ?), `aria-selected`, fond jaune de la zone ouverte (couleur exacte) ; nom accessible composé (« étiquette. valeur » ?) |
-| `cSL` | rôle `slider`, `aria-valuenow/min/max`, affichage de `ShowValue` ; **glissé à la main** : nombre d'`OnChange` (label `lc4`, `n=`) pendant un glissé de bout en bout |
 | `cDP` | calendrier ouvert : structure, rôle `dialog` / `grid`, jour courant, focus ; champ fermé : `readonly` (`IsEditable` false) |
 | `cCMB` | pourquoi « Item 1… » s'affiche (texte rendu dans le DOM vs `Items` = p / q / r) ; étiquettes de sélection ; recherche ; rôle `combobox`, `aria-expanded` |
-| `cTM` | rôle, nom accessible, texte affiché pendant le décompte |
 | `cHT` | DOM rendu de `HtmlText` : `<script>` retiré ?, `style` inline gardé ?, `<img>` chargée ?, `<a>` : `target`, clic ; barre de défilement |
 
 ### Relevé (2026-11-12)
@@ -58,19 +56,15 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 | Contrôle | Rôle / attributs clés | Structure / rendu |
 |---|---|---|
 | `cDD` DropDown | `role=button`, `aria-haspopup=listbox`, `aria-expanded`, **`aria-label=". a"** (nom composé « étiquette. valeur », étiquette vide) | bordure 2px `rgb(61,52,19)` ; chevron SVG `polygon` |
-| `cSL` Slider | **`<input type=range>` natif**, `min=0 max=100`, `tabindex=0`, `aria-label` lié à `AccessibleLabel` (null) | `ShowValue` true ; pas de rôle wrapper (slider implicite) |
 | `cDP` DatePicker | `role=button`, **`aria-label="12/11/2026. Ouvrir le calendrier pour sé…"`**, `aria-controls=…popup`, `tabindex=0` | `<input type=text>` **`readonly=true`** `tabindex=-1` (`IsEditable` false) ; fond blanc, bordure 2px |
 | `cCMB` ComboBox | **`role=button`** (pas `combobox`), `aria-expanded`, `aria-haspopup=dialog`, `aria-describedby=…instructions`, `tabindex=0`, `role=status` | bordure 2px ; chevron SVG |
-| `cTM` Timer | rendu **bouton**, `aria-label="00:00:00"`, région live « Dernier état du minuteur : » | fond Primary `rgb(121,102,24)`, bordure 2px Primary |
 | `cHT` HtmlViewer | pas de rôle | `.appmagic-htmlviewer-container > .appmagic-htmlviewer > .appmagic-htmlviewer-div` (`overflow-y:auto`) ; **pas d'iframe** |
 
 **Comportements spécifiques** :
 
 - **`cDD` liste ouverte** : flyout `role=listbox` (`.dropdown_siena…`, `aria-label=" éléments"`, `aria-activedescendant`), options `role=option`. Sélectionnée « a » : `aria-selected=true`, fond **Primary `rgb(121,102,24)`**, texte blanc ; flyout fond blanc, bordure 2px `rgb(90,82,54)`. (Pas de « jaune vif » sous ce thème : le surlignage est le Primary.)
-- **`cSL` glissé** (50 → 98, souris trusted bout en bout) : `lc4` `val=98 n=1` → ✅ **+1 `OnChange` par glissé continu** (confirme STUDIO player).
 - **`cDP` calendrier** : bibliothèque **Pikaday** (`.pika-single`, `.pika-lendar` 350 px), `role=dialog`, `<table>` **sans `role=grid`**. Semaine commençant **dimanche** (dim lun mar…) malgré fr-FR. En-tête fond Primary. Focus sur le jour 12 (`aria-label="Thu Nov 12 2026. Sélectionné."`). ➕ **`aria-label` des jours en anglais** (« Sun Nov 01 2026 ») alors que l'UI est en français. Boutons « OK » / « Annuler ».
 - **`cCMB` liste ouverte** : flyout `role=dialog` `aria-modal=true` (Fluent `ms-FocusZone`), liste `role=listbox` `aria-multiselectable=true`, recherche `role=searchbox` « Rechercher des éléments ». ➕ **15 lignes vides** (`aria-setsize=15`, `itemTemplateLabel` vide), **pas p/q/r** → confirme l'artefact d'état caché de RELEVES-STUDIO (liste alimentée par les données d'exemple du catalogue, pas par `Items`).
-- **`cTM` décompte** : texte « 00:00:17 » + région live « 15 secondes écoulées » (annonces périodiques) ; `Value` en ms, `Text` = écoulé.
 - **`cHT` HtmlText** : **`<script>` retiré** ✅ ; **`style` inline gardé** (`<div style="color:red;font-size:30px">`) ✅ ; **`<img>` gardée** (src wikimedia, width 40) ✅ ; **`<a href="https://example.com">` gardé, `target=""`** (pas de `target=_blank`) ; barre de défilement verticale (`overflow-y:auto`).
 
 **États hover / pressed / focus / disabled** :
@@ -84,10 +78,8 @@ Thème moderne `OrLibre` (Primary `#796618` = `rgb(121,102,24)`). Bordures des c
 | Contrôle | Indicateur disabled | Bordure / texte / fond | Tabindex |
 |---|---|---|---|
 | `cDD` | `aria-disabled=true` | bordure 2px gris, texte gris | retiré |
-| `cSL` | `<input>` `disabled=true` | texte `rgb(197,197,197)` | attribut 0, focus bloqué |
 | `cDP` | `<input>` `disabled` + `aria-disabled` | fond `#F4F4F4`, bordure 2px gris | −1 |
 | `cCMB` | `aria-disabled=true` | bordure 2px gris, texte gris | retiré |
-| `cTM` | `<button>` `disabled=true` | fond/bordure `#F4F4F4`, texte gris | attribut 0, focus bloqué |
 | `cHT` | classe `disabled` seule | contenu/couleurs inchangés, pas d'`aria-disabled` | — |
 
 - ✅ Interaction bloquée : clic `cDD` n'ouvre pas (`aria-expanded` reste false) ; `cSL`/`cTM` non focalisables (le `disabled` natif bloque le focus malgré `tabindex=0`).

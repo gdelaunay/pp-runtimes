@@ -25,10 +25,8 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 | Contrôle | YAML posé | Valeurs lues |
 |---|---|---|
 | `Classic/DropDown` | `Items: =["a", "b", "c"]` | `Selected.Value` **a** (1re ligne), `SelectedText.Value` a, 328×40, `Size` 13 |
-| `Classic/Slider` | — | `Value` 50, `Min` 0, `Max` 100, `Layout` horizontal, `ShowValue` true, 320×40 ; ➕ **`OnChange` déclenché une fois au chargement** |
 | `Classic/DatePicker` | — | `SelectedDate` = date du jour (affichée « 12 novembre 2026 »), `Format` `'shortdate'`, `IsEditable` false, 328×40 |
 | `Classic/ComboBox` | `Items: =["p", "q", "r"]` | `Selected` blank, `CountRows(SelectedItems)` blank au chargement, 328×40 ; texte d'invite « Rechercher des éléments » |
-| `Timer` | — | `Value` 0, `Duration` **60000**, `Repeat` false, `AutoStart` false, `AutoPause` true, `Text` « 00:00:00 », 160×40 |
 | `HtmlViewer` | voir plus bas | 200×40, `Size` 13 |
 
 ### Interactions
@@ -40,13 +38,9 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 | ComboBox : ouverture | champ de recherche en haut, liste « **Item 1, Item 2, Item 3, Item 4…** » au lieu de p / q / r |
 | ComboBox : clic sur Item 1 | étiquette « Item 1 × » sur fond jaune, la liste **reste ouverte** (sélection multiple par défaut), `OnChange` |
 | ComboBox : deuxième clic au même endroit (Item 1, la liste ayant glissé) | désélection ; fin : `Selected` blank, `CountRows(SelectedItems)` 0, `OnChange` 2 |
-| Clic sur le Timer | démarre : `OnTimerStart` 1 ; `Value` en ms (6634 après ≈ 6 s), `Text` = temps **écoulé** (« 00:00:06 ») |
-| Fin du Timer | `Value` 60000, `Text` « 00:01:00 », `OnTimerEnd` 1, arrêt (`Repeat` false) |
 | DatePicker : clic sur l'icône | calendrier : en-tête sur fond primaire « jeudi / novembre / 12 / 2026 » ; flèches mois ; mois et année « novembre 2026 » ; semaine **commençant le dimanche** (dim lun mar mer jeu ven sam) malgré fr-FR ; jour courant sur fond primaire ; boutons « OK » et « Annuler » |
 | Clic sur le 20 | `SelectedDate` inchangé, pas d'`OnChange` |
 | OK | `SelectedDate` 20 novembre 2026, `OnChange` 1 |
-| Slider : clic sur la poignée | `Value` 51, `OnChange` +1 |
-| Slider : flèche droite × 5 | `Value` 56, `OnChange` +5 (un par touche) |
 
 ### `HtmlViewer`
 
@@ -64,10 +58,8 @@ Look, états et accessibilité : [RELEVES-DOM.md](RELEVES-DOM.md).
 |---|---|
 | Défauts | ➕ voir table |
 | `DropDown` : `Default` | ➕ sans `Default`, la 1re ligne est sélectionnée |
-| `Slider` : rythme d'`OnChange` | ➕ une fois au chargement, une fois par cran clavier ; ✅ au glissé continu (aperçu Studio, `Screen12`, `cSL`, compteur `nSL`) : glissé de 50 à 100 par l'utilisateur → `val=100 n=1` ; glissé de 100 à 29 (`left_click_drag`) → `val=29 n=2` ; glissé lent par l'utilisateur de 29 à 100 → `val=100 n=3` : **+1 par glissé continu**, lent ou rapide. pendant le glissé lent, l'utilisateur voit `Value` changer progressivement mais `nSL` ne s'incrémente qu'**au relâchement** : `Value` suit en direct, `OnChange` part une fois, à la fin |
 | `DatePicker` | ➕ choix validé par OK seulement ; semaine commençant le dimanche |
 | `ComboBox` | ➕ sélection multiple par défaut. « Item N » : ✅ **reproduit** sur `cCMB` (`Screen12`, aperçu Studio, liste ouverte : « Item 1 », « Item 2 », … plus de 6 lignes, barre de défilement) alors que sa formule `Items` vaut `["p"; "q"; "r"]` ; `cCMB.DisplayFields` valait **`["Value1"]`** (défaut du catalogue, colonne des données d'exemple). Avec `DisplayFields: =["Value"]` puis `Items` réécrit à l'identique : la liste affiche des lignes **vides** (toujours plus de 3, barre de défilement) : la liste reste alimentée par les données d'exemple, pas par `Items`. Un autre ComboBox, `cmbA2` (`Screen20`, mêmes `Items`, aucun `DisplayFields` dans le YAML collé) a `DisplayFields: ["Value"]` (dérivé par Studio) et affiche p, q, r ; sélection de `q` affichée `q` (puce « q × » sans `SelectMultiple: false`). Les YAML exportés (Ctrl+C) de `cCMB` et `cmbA2` sont identiques à l'`OnChange` et à la position près (`DisplayFields` et `SearchFields: =["Value"]`, `Items: =["p", "q", "r"]`). **Test décisif** : le YAML de `cCMB` recollé dans le même `Screen12` (`cCMB_1`) affiche **p, q, r**, alors que l'original, au même moment, affiche toujours des lignes d'exemple vides. Donc : ni le YAML, ni l'écran ne sont en cause ; c'est un **état caché du contrôle d'origine** (non visible dans son YAML) qui lui faisait garder les données d'exemple du catalogue (`DisplayFields: ["Value1"]`, lignes « Item N ») malgré des `Items` corrects. Origine de cet état non établie. Conséquence pour le runtime : le « Item N » est un artefact du contrôle collé à l'origine, pas un comportement du `ComboBox` ; `Items` d'un `ComboBox` classique avec un tableau de texte donne bien les valeurs. `cCMB.DisplayFields` laissé à `["Value"]`, `cCMB_1` laissé dans `Screen12` |
-| `Timer` | ✅ `Value` en ms, `Text` = écoulé, `OnTimerStart`/`OnTimerEnd` |
 | `Lookup`, `Attachments`, `AddMedia` | voir la section « `Lookup`, `Attachments`, `AddMedia` posés seuls » |
 | Look, états, accessibilité, icônes | ⛔ ici ; dans [RELEVES-DOM.md](RELEVES-DOM.md) |
 

@@ -664,6 +664,39 @@ describe('listes de choix classiques', () => {
   });
 });
 
+// Curseur et minuteur classiques (relevé RELEVES-DOM « Classiques restants »)
+describe('curseur et minuteur classiques', () => {
+  const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';
+  const slider = () => html().split('id="sldCurseur"')[1]!.split('id="tmrMinuteur"')[0]!;
+
+  it('curseur : input range natif, bornes, valeur, variables du rail et de la poignée', () => {
+    const out = tag('sldCurseur');
+    expect(out).toContain('type="range"');
+    expect(out).toContain('min="0"');
+    expect(out).toContain('max="100"');
+    expect(out).toContain('value="50"');
+    expect(out).toContain('--pct:50%');
+    expect(out).toContain('--value-fill:rgb(121,102,24)');
+    expect(out).toContain('--handle:40px'); // HandleSize 42 borné à la hauteur
+  });
+
+  it('curseur : valeur affichée selon ShowValue ; désactivé : input disabled', () => {
+    expect(slider()).toContain('>50<');
+    store.apply({ ack: 0, busy: false, props: { 'sldCurseur.ShowValue': false, 'sldCurseur.DisplayMode': 'Disabled' } });
+    expect(slider()).not.toContain('>50<');
+    expect(tag('sldCurseur')).toContain('disabled=""');
+  });
+
+  it('minuteur : bouton nommé par son texte, Primary ; désactivé : disabled et gris', () => {
+    expect(tag('tmrMinuteur')).toContain('aria-label="00:00:17"');
+    expect(html()).toMatch(/id="tmrMinuteur"[^>]*>00:00:17</);
+    expect(tag('tmrMinuteur')).toContain('background:rgb(121,102,24)');
+    store.apply({ ack: 0, busy: false, props: { 'tmrMinuteur.DisplayMode': 'Disabled' } });
+    expect(tag('tmrMinuteur')).toContain('disabled=""');
+    expect(tag('tmrMinuteur')).toContain('background:rgb(244,244,244)');
+  });
+});
+
 // Grille moderne (relevé RELEVES-DOM « ModernDataGrid ») : grid, colonnes à l'envers, cases, tri, sélection
 describe('grille moderne', () => {
   const visible = { 'mdgGrille.Visible': true };

@@ -81,3 +81,11 @@ Screens:
             OnChange: =Set(gChg, gChg + 1)
             X: =650
             Y: =260
+      - tmrA:
+          Control: Timer@2.1.0
+          Properties:
+            Duration: =5000
+            OnTimerEnd: =Set(gEnd, gEnd + 1)
+            OnTimerStart: =Set(gStart, gStart + 1)
+            X: =650
+            Y: =320

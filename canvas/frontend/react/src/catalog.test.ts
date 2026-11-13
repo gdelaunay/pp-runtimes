@@ -12,6 +12,7 @@ import * as datatable from './views/classic/datatable';
 import * as toggles from './views/classic/toggles';
 import * as shapes from './views/classic/shapes';
 import * as choices from './views/classic/choices';
+import * as slider from './views/classic/slider';
 
 // Le moteur synthétise l'écran courant sous ce nom ; le catalogue décrit les contrôles, pas l'écran.
 const HORS_CATALOGUE = ['Screen'];
@@ -43,7 +44,7 @@ describe('REGISTRY face au catalogue', () => {
       if (!family || HORS_CATALOGUE.includes(type)) continue;
       if (family === 'React') expect(view.name, type).toMatch(/^Modern/);
       if (family === 'FluentV9' && type !== 'Switch') expect(view.name, type).not.toMatch(/^Modern/);
-      if (family === 'Classic') expect([...Object.values(classic), ...Object.values(gallery), ...Object.values(form), ...Object.values(datatable), ...Object.values(toggles), ...Object.values(shapes), ...Object.values(choices)], `${type} → ${view.name}`).toContain(view);
+      if (family === 'Classic') expect([...Object.values(classic), ...Object.values(gallery), ...Object.values(form), ...Object.values(datatable), ...Object.values(toggles), ...Object.values(shapes), ...Object.values(choices), ...Object.values(slider)], `${type} → ${view.name}`).toContain(view);
     }
   });
 });

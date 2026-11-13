@@ -202,6 +202,47 @@ export function TextView({ id, cell, read, box }: ViewProps) {
   );
 }
 
+/**
+ * Minuteur (relevé RELEVES-DOM « Classiques restants ») : un `<button>` sur `Fill` en `Color`, dont le texte est `Text` (le temps écoulé,
+ * « 00:00:17 ») et le nom accessible aussi ; `Disabled` : `disabled` natif. Un clic le démarre (`select`, moteur).
+ */
+export function TimerView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const inert = isDisabled(read) || displayMode(read) === 'View';
+  const text = textOf(read('Text'));
+  const style: CSSProperties = {
+    ...box,
+    ...chromeStyle(read, { fill: '#0f6cbd', color: '#ffffff' }),
+    ...buttonCursor,
+    ...textStyle(read),
+    ...paddingStyle(read),
+    ...justifyContent(read),
+    ...valignStyle(read),
+    ...focusRing(read),
+    display: 'flex',
+    overflow: 'hidden',
+  };
+  return (
+    <button
+      id={id}
+      type="button"
+      className={classicFocus}
+      style={style}
+      disabled={inert}
+      title={textOf(read('Tooltip'))}
+      tabIndex={tabIndex(read)}
+      {...nameProps(read)}
+      aria-label={nameProps(read)['aria-label'] ?? text}
+      onClick={(e) => {
+        e.stopPropagation();
+        client.select(id);
+      }}
+    >
+      {text}
+    </button>
+  );
+}
+
 // Ombre d'un conteneur au player : `DropShadow.Light` (le défaut) relevé, les autres valeurs non relevées
 const CONTAINER_SHADOWS: Record<string, string> = {
   None: 'none',

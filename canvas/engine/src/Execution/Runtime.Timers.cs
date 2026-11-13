@@ -21,6 +21,10 @@ sealed partial class Runtime
     // Prochaine échéance des timers de l'écran courant ; aucun timer en cours : null
     public double? NextTimerEnd => CurrentScreen == null ? null
         : TimersOn(CurrentScreen).Where(t => _running.ContainsKey(t.Name)).Select(t => (double?)_running[t.Name].End).Min();
+    // Réveil de l'hôte : la prochaine échéance, ou dans une seconde si elle est plus loin (Value suit le temps, le texte du timer
+    // compte les secondes)
+    public double? NextTimerWake => NextTimerEnd is { } end ? Math.Min(end, Now + 1000) : null;
+
     // Timer en cours → (démarrage, échéance) ; Start lu à la dernière observation
     readonly Dictionary<string, (double Start, double End)> _running = new(StringComparer.Ordinal);
     readonly Dictionary<string, bool> _starts = new(StringComparer.Ordinal);
@@ -109,13 +113,14 @@ sealed partial class Runtime
         if (running.Count == 0) return FormulaValue.New(true);
         var next = running.Min(t => _running[t.Name].End);
         if (Clock == null) _now = next;
-        else if (next > Now) return FormulaValue.New(true);
         var now = Now;
+        // Value : temps écoulé ; avec l'horloge de l'hôte, relevé à chaque réveil (relevé au player : 6634 après environ 6 s)
         foreach (var timer in running)
         {
-            _values[timer.Name] = now - _running[timer.Name].Start;
+            _values[timer.Name] = Math.Min(now, _running[timer.Name].End) - _running[timer.Name].Start;
             Invalidate("t:" + timer.Name);
         }
+        if (next > now) return FormulaValue.New(true);
         foreach (var timer in running.Where(t => _running[t.Name].End <= now))
         {
             _running.Remove(timer.Name);
