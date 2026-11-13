@@ -13,13 +13,11 @@ Développer ce qui découle des relevés : `RELEVES-STUDIO.md` et `RELEVES-DOM.m
 - Mode `Verify` du moteur : une galerie sur une table calculée (`AddColumns(Sequence…)`) change d'identités de lignes à chaque évaluation sans cache ; pour tester un état par ligne (saisie, hauteur), passer par une collection.
 
 ## Fait
-- Lot 1 ; lot 2 : GroupContainer (da649bd) ; AutoHeight mesuré par le front et lu en formule (cb70b58, message `heights`, `measure.ts`).
-- **Galerie rendue : prête, non committée, en attente de l'OK.** Suites vertes (moteur 410, front 152, typecheck, eslint). Message proposé :
-  `feat(canvas) : galerie rendue (lignes virtualisées, fenêtre et VisibleIndex, Default, clics ligne/contrôle, a11y list/listitem, relevé Screen10)`
-  Contenu : `Layout` par variante de Gallery dans `reference/controls.json` ; moteur `TemplateHeight`/`TemplateWidth`, `VisibleIndex` (atome `w:`), fenêtre initiale sur `Default`, marge de publication 10 (`DefaultWindow` 40) ; front `views/classic/` (dossier), `gallery.tsx` (`GalleryView`), repli des valeurs de modèle sans ligne dans `useTarget`, prop `template` ; fixture `Galeries`, `GalleryTests` ; docs et `NOUVEAUX-RELEVES.md` (§ Galeries).
+- Lot 1 ; lot 2 : GroupContainer (da649bd) ; AutoHeight mesuré par le front et lu en formule (cb70b58, message `heights`, `measure.ts`) ; galerie rendue (e1d52ef) ; hauteur flexible (a2e2f27 : contenu mesuré par ligne, décalages cumulés, variante dans l'arbre).
 
 ## Reste
-1. Galerie, hauteur flexible : pas d'une ligne = bas du contenu (max `Y + Height` des contrôles de la ligne) + `TemplatePadding` (relevé galF : 81 / 122 / 164 / 185, `RELEVES-DOM.md` § Gallery), en s'appuyant sur la mesure AutoHeight ; décalages cumulés dans `GalleryView` (aujourd'hui pas fixe, `visibleRows`).
-2. Galerie, `ShowNavigation`/`NavigationStep` (boutons natifs « Afficher les éléments suivants » / « précédents », pas d'un `TemplateSize` × `NavigationStep`, relevé) et `WrapCount`. Puis retirer Gallery du ROADMAP et de `RELEVES-A-FAIRE.md`.
-3. Form/DataCard, puis DataTable et ModernDataGrid (`RELEVES-STUDIO.md` § Form / DataCard, § DataTable et ModernDataGrid, § Formulaire : Layout).
-4. Lot 3 : classiques restants (états, a11y), table des 180 icônes (`canvas/reference/icons-rendered.json`).
+
+Galerie `ShowNavigation`/`NavigationStep`/`WrapCount` : **différé** — item indépendant du ROADMAP, à relever d'abord (`NOUVEAUX-RELEVES.md` § Galeries) ; ne pas retirer Gallery de `RELEVES-A-FAIRE.md` pour l'instant.
+
+1. Form/DataCard, puis DataTable et ModernDataGrid (`RELEVES-STUDIO.md` § Form / DataCard, § DataTable et ModernDataGrid, § Formulaire : Layout).
+2. Lot 3 : classiques restants (états, a11y), table des 180 icônes (`canvas/reference/icons-rendered.json`).
