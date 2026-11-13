@@ -47,6 +47,23 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 - **`NoDataText`** : look et position du texte quand `Items` est vide. **`IsHyperlink`** et **`OnSelect`** d'une colonne : rendu du lien, clic sur une cellule (`OnSelect` de la colonne ? sélection de la ligne d'abord ?).
 - **Virtualisation** : le player garde-t-il toutes les lignes de `dtA` dans le DOM (30 lignes) ? Le runtime les rend toutes.
 
+## FluidGrid et DataGrid
+
+Aucun relevé (Studio ni player) : le catalogue seul les décrit. `DataGrid` est marqué obsolète par Microsoft (`ModernDataGrid` le remplace) ; `GroupContainer` est relevé et rendu.
+
+- **`FluidGrid`** : absent du YAML relevé. Comment Studio le crée (insertion, `Control:` et variante), ses `DataCard` enfants (colonnes, placement `LayoutGrid*`, `LayoutMinWidth`/`MinHeight` à 100/250), le DOM du player (rôle, structure, bordure à 2 px, `FocusedBorderThickness` 4), comportement au redimensionnement, `AcceptsFocus` faux.
+- **`DataGrid`** : insertion et YAML (`Control:`), colonnes (enfants `customControl` non résolus au catalogue), DOM du player (rôle, en-tête `Heading*`, lignes, `HoverFill`/`HoverColor`), sélection, défilement, `Items`/`Selected`, pagination, édition de cellule. Le catalogue donne `BorderThickness` 0, contre 2 pour `FluidGrid`.
+- **`GroupContainer`** : le look (ombre `DropShadow`, rayons) est relevé pour `Light` ; les sept valeurs de `DropShadow` (`Regular`, `Semilight`, `Semibold`, `Bold`, `ExtraBold`) et le survol/focus des enfants (`EnableChildFocus`) ne le sont pas.
+
+## Survol et appui
+
+Rendus sur `Label`, `Classic/Button`, `Classic/TextInput`, `Timer`, `Rectangle` et `Classic/DropDown`, d'après les notes de RELEVES-DOM (Timer : fond → survol → appui, bordure suit l'appui ; DropDown : bordure au survol). Les autres, et ce que ces notes ne couvrent pas :
+
+- **Contrôles composés** (`CheckBox`, `Radio`, `Toggle`, `Slider`, `ComboBox`, `ListBox`, `Lookup`, `Attachments`, `AddMedia`, `Icon`, `Image`, `Circle`, `Arrow`, formes) : quelle partie `HoverFill`/`HoverColor`/`HoverBorderColor` colore (boîte, case, pastille, piste, poignée, chevron, ligne d'une liste ouverte), et à l'appui.
+- **`Label` et `Classic/TextInput`** : le player les change-t-il au survol (le catalogue publie les propriétés) ? `Classic/Button` : `HoverColor` change-t-il le texte ?
+- **Pilotage JS** : la couleur d'appui reste-t-elle quand le pointeur sort de la boîte bouton enfoncé ? Au toucher ? Au clavier (Espace sur un bouton) ? Transition (durée) entre états ?
+- **`DropDown` ouvert** : le survol de la boîte persiste-t-il, et l'appui ?
+
 ## Cases, interrupteur et formes
 
 - **`Classic/CheckBox`** : `OnSelect` au clic (en plus d'`OnCheck`/`OnUncheck`) ? Géométrie de la case (bordure 2 px ?, forme de la coche, décalage du libellé), couleurs au survol et à l'appui (`HoverFill`, `PressedFill`… : le player les pose en JS ; le runtime ne les rend pour aucun classique), touche Espace.

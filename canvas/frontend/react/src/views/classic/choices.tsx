@@ -1,7 +1,7 @@
 import { useCallback, useState, type CSSProperties } from 'react';
-import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
+import { classicFocus, classicHover, focusRing, nameProps, tabIndex } from '../../a11y';
 import { useRuntime } from '../../runtime';
-import { bool, boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
+import { bool, boxStyle, cssColor, displayMode, hoverStyle, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
 import { itemText, textOf, type ViewProps } from '../view';
 import { useDismiss } from './popup';
 
@@ -224,8 +224,8 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
       ref={root}
       id={id}
       role="button"
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style) }}
       aria-haspopup="listbox"
       aria-expanded={shown}
       aria-disabled={disabled || undefined}

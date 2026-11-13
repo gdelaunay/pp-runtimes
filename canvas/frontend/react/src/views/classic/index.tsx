@@ -1,12 +1,12 @@
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
+import { classicFocus, classicHover, focusRing, nameProps, tabIndex } from '../../a11y';
 import { classicIcon } from '../../classic-icons';
 import { useField } from '../../field';
 import { useFormMode } from './form';
 import { sanitizeHtml } from '../../html';
 import { useAutoHeight } from '../../measure';
 import { useRuntime } from '../../runtime';
-import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, iconSize, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from '../../style';
+import { bool, boxStyle, buttonCursor, chromeStyle, cssColor, displayMode, fieldCursor, hoverStyle, iconSize, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word, type Read } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
 const JUSTIFY: Record<string, CSSProperties['justifyContent']> = {
@@ -74,8 +74,8 @@ export function LabelView({ id, read, box, metadataKey }: ViewProps) {
     <Tag
       ref={ref}
       id={id}
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style) }}
       {...nameProps(read)}
       tabIndex={index}
       // Un libellé rendu atteignable prend un rôle de bouton (A5) ; un titre a déjà le sien par sa balise (E3) ; le nom d'un
@@ -139,8 +139,8 @@ export function ButtonView({ id, read, box }: ViewProps) {
     <button
       id={id}
       type="button"
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style) }}
       disabled={inert}
       // Le player pose `title` même vide (D4) ; `AccessibleLabel` n'existe pas sur ce contrôle (D4)
       title={textOf(read('Tooltip'))}
@@ -202,8 +202,8 @@ export function TextView({ id, cell, read, box }: ViewProps) {
   return multiline ? (
     <textarea
       id={id}
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style, view) }}
       value={value}
       placeholder={hint}
       disabled={disabled}
@@ -217,8 +217,8 @@ export function TextView({ id, cell, read, box }: ViewProps) {
   ) : (
     <input
       id={id}
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style, view) }}
       type={password ? 'password' : 'text'}
       value={value}
       placeholder={hint}
@@ -258,8 +258,8 @@ export function TimerView({ id, read, box }: ViewProps) {
     <button
       id={id}
       type="button"
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style) }}
       disabled={inert}
       title={textOf(read('Tooltip'))}
       tabIndex={tabIndex(read)}
@@ -299,7 +299,7 @@ export function RectangleView({ id, read, box }: ViewProps) {
     ...chromeStyle(read, { fill: '#0f6cbd' }),
     ...focusRing(read),
   };
-  return <div id={id} className={classicFocus} style={style} {...nameProps(read)} tabIndex={tabIndex(read)} />;
+  return <div id={id} className={classicHover} style={{ ...style, ...hoverStyle(read, style) }} {...nameProps(read)} tabIndex={tabIndex(read)} />;
 }
 
 export function IconView({ id, read, box }: ViewProps) {

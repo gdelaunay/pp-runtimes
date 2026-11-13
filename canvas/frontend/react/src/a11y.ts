@@ -38,6 +38,9 @@ export function interaction(read: Read): Interaction {
 /** Classe des contrôles classiques, pour l'anneau de focus (`index.css`). */
 export const classicFocus = 'pp-classic';
 
+/** Classe des classiques qui changent de couleurs au survol et à l'appui (`hoverStyle`, `index.css`), en plus du focus. */
+export const classicHover = 'pp-classic pp-hover';
+
 /** `tabIndex` DOM d'après le `TabIndex` publié ; `undefined` (rien posé) quand la propriété n'existe pas. */
 export function tabIndex(read: Read): number | undefined {
   const index = num(read('TabIndex'));

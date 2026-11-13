@@ -91,6 +91,28 @@ export function chromeStyle(read: Read, defaults: { fill?: string; color?: strin
   };
 }
 
+/**
+ * Survol et appui d'un classique : `Hover*` / `Pressed*` (`Fill`, `Color`, `BorderColor`) en variables, appliquées par
+ * `.pp-hover` (`index.css`) sur `:hover` puis `:active` ; l'appui retombe sur le survol, le survol sur l'état normal.
+ * Le style normal passe aussi en variable, pour que la règle ait un repli. Rien ne change en `View` ni en `Disabled`
+ * (`inert` force ce cas, pour un contrôle inerte par un autre moyen).
+ */
+export function hoverStyle(read: Read, style: CSSProperties, inert = false): CSSProperties {
+  const vars: Record<string, string | undefined> = {
+    '--pp-n-bg': style.background as string | undefined,
+    '--pp-n-color': style.color as string | undefined,
+    '--pp-n-border': style.borderColor as string | undefined,
+  };
+  if (!inert && !isDisabled(read) && displayMode(read) !== 'View') {
+    for (const [state, prefix] of [['h', 'Hover'], ['p', 'Pressed']] as const) {
+      vars[`--pp-${state}-bg`] = cssColor(read(`${prefix}Fill`));
+      vars[`--pp-${state}-color`] = cssColor(read(`${prefix}Color`));
+      vars[`--pp-${state}-border`] = cssColor(read(`${prefix}BorderColor`));
+    }
+  }
+  return Object.fromEntries(Object.entries(vars).filter(([, v]) => v !== undefined)) as CSSProperties;
+}
+
 // Curseurs relevés dans le player (console DevTools) : le classique ne connaît pas `not-allowed`,
 // le moderne en a en `Disabled` (sauf checkbox et toggle, qui perdent seulement `pointer`).
 

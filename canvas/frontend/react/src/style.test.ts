@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buttonCursor, chromeStyle, cssColor, fieldCursor, num, textStyle, word } from './style';
+import { buttonCursor, chromeStyle, cssColor, fieldCursor, hoverStyle, num, textStyle, word } from './style';
 
 describe('couleurs publiées', () => {
   it('#rrggbbaa → CSS', () => {
@@ -79,5 +79,29 @@ describe('styles venus des propriétés publiées', () => {
     expect(num('21')).toBeUndefined();
     expect(word('Edit')).toBe('Edit');
     expect(word({ error: 'x' })).toBeUndefined();
+  });
+});
+
+describe('survol et appui', () => {
+  const read = (values: Record<string, unknown>) => (property: string) => values[property] as never;
+  const props = { Fill: '#0f6cbdff', HoverFill: '#6a5917ff', PressedFill: '#3d3413ff', PressedBorderColor: '#3d3413ff', Color: '#ffffffff' };
+
+  it('Hover* et Pressed* en variables, l état normal en repli', () => {
+    const style = chromeStyle(read(props));
+    expect(hoverStyle(read(props), style)).toEqual({
+      '--pp-n-bg': 'rgb(15,108,189)',
+      '--pp-n-color': 'rgb(255,255,255)',
+      '--pp-h-bg': 'rgb(106,89,23)',
+      '--pp-p-bg': 'rgb(61,52,19)',
+      '--pp-p-border': 'rgb(61,52,19)',
+    });
+  });
+
+  it('rien ne change en View ni en Disabled', () => {
+    for (const DisplayMode of ['View', 'Disabled']) {
+      const r = read({ ...props, DisplayMode });
+      expect(Object.keys(hoverStyle(r, chromeStyle(r))).every((k) => k.startsWith('--pp-n-'))).toBe(true);
+    }
+    expect(Object.keys(hoverStyle(read(props), {}, true))).toEqual([]);
   });
 });

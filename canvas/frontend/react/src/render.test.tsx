@@ -460,7 +460,7 @@ describe('focus et accessible', () => {
   });
 
   it('anneau de focus classique : l épaisseur publiée, en variables (F1 à F5)', () => {
-    expect(tag('txtNom')).toContain('class="pp-classic"');
+    expect(tag('txtNom')).toContain('class="pp-classic pp-hover"');
     expect(html()).toContain('--pp-focus-ring:4px solid rgb(12,59,94)'); // FocusedBorderThickness, FocusedBorderColor
     expect(tag('lblTitre')).not.toMatch(/--pp-focus-ring/); // épaisseur 0 au défaut : aucun anneau (F4)
   });

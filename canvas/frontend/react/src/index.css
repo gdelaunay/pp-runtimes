@@ -30,6 +30,20 @@ textarea {
   outline-offset: var(--pp-focus-offset, 0);
 }
 
+/* Survol et appui des classiques : `Hover*` et `Pressed*` posés en variables par `hoverStyle` (`style.ts`). Une variable
+   absente laisse la couleur de l'état précédent ; l'appui prime sur le survol. */
+.pp-hover:hover {
+  background: var(--pp-h-bg, var(--pp-n-bg)) !important;
+  color: var(--pp-h-color, var(--pp-n-color)) !important;
+  border-color: var(--pp-h-border, var(--pp-n-border)) !important;
+}
+
+.pp-hover:active {
+  background: var(--pp-p-bg, var(--pp-h-bg, var(--pp-n-bg))) !important;
+  color: var(--pp-p-color, var(--pp-h-color, var(--pp-n-color))) !important;
+  border-color: var(--pp-p-border, var(--pp-h-border, var(--pp-n-border))) !important;
+}
+
 /* Curseur classique : rail, partie parcourue et poignée viennent des variables posées par `SliderView`. */
 .pp-slider {
   appearance: none;
