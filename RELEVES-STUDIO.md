@@ -896,16 +896,6 @@ Tenant GOULWEN-DEV, app « PP Runtime - SharePoint », écran ajouté `Screen2` 
 - Schéma de la liste (lu par `JSON(DropColumns(First(…), '{Attachments}'))`) : `Title`, `field_1` (plaque), `field_10` (image en base64), colonnes choix à valeurs multiples (`Test_x002d_choix`), choix simple (`Test_x002d_choix_x002d_2`), personnes (`Test_x002d_personnes`), `Author`, `Editor`, `Created`, `Modified`, `ID`, et une colonne **`{Attachments}`** (table de pièces jointes) que `JSON` refuse de sérialiser. `DropColumns` veut un identificateur (`'{Attachments}'`), pas une chaîne.
 - Lignes supprimées ensuite par `RemoveIf` (`reste=0 total=81`).
 
-## Non relevé à ce jour
-
-| Section | Raison |
-|---|---|
-| Icônes | les 180 `Classic/Icon` sont posés sur `Screen13` (`ic<Nom>`, 64×64) ; l'extraction des SVG se fait dans le DOM : [RELEVES-DOM.md](RELEVES-DOM.md) |
-| Pagination SharePoint | demande une liste de plus de 250 éléments et une app sur GOULWEN-DEV (autre tenant) |
-| Pagination Dataverse : seuil de déclenchement, `$skiptoken` | voir « Pagination Dataverse d'une galerie » |
-| Annexe YAML des écrans | à copier en fin de relevé |
-
-
 ## Données de test laissées sur gd-dev
 
 Aucune. Les lignes `RS-photo` (`Projets pp`), `RS-form` (`Tâches pp`) et `RS-lk` ont été supprimées (compte relu à 0 par `Copy`). L'association N-N Essai `Enfant` ↔ `Grondin` a été retirée puis rétablie.
