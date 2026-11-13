@@ -43,6 +43,9 @@ sealed partial class Runtime
     {
         _rows.Clear();
         _selected.Clear();
+        _checked.Clear();
+        _sort.Clear();
+        _sortedLines.Clear();
         _forms.Clear();
         _entries.Clear();
         _committed.Clear();
@@ -229,6 +232,12 @@ sealed partial class Runtime
     // Lignes de Items, gardées avec sa cellule (identités et positions calculées une fois par valeur de Items) ; galerie sur une
     // table : les lignes chargées seulement (pagination)
     async Task<Lines> LinesAsync(Element e)
+    {
+        var lines = await ItemLinesAsync(e);
+        return IsDataGrid(e) ? await SortedAsync(e, lines) : lines;
+    }
+
+    async Task<Lines> ItemLinesAsync(Element e)
     {
         var table = await ItemsAsync(e);
         var key = "=" + await KeyAsync(e, "Items");

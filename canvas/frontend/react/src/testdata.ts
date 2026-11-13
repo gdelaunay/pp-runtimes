@@ -19,6 +19,9 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'dtTaches', control: 'DataTable', parent: 'Accueil', component: null },
   { name: 'dtcNom', control: 'DataTableColumn', parent: 'dtTaches', component: null },
   { name: 'dtcDate', control: 'DataTableColumn', parent: 'dtTaches', component: null },
+  { name: 'mdgGrille', control: 'ModernDataGrid', parent: 'Accueil', component: null },
+  { name: 'mdgcNom', control: 'ModernDataGridColumn', parent: 'mdgGrille', component: null },
+  { name: 'mdgcNum', control: 'ModernDataGridColumn', parent: 'mdgGrille', component: null },
   { name: 'micNote', control: 'Microphone', parent: 'Accueil', component: null },
   { name: 'cmpA', control: 'CanvasComponent', parent: 'Accueil', component: 'cmpCompteur' },
   { name: 'icoNom', control: 'Classic/Icon', parent: 'Accueil', component: null },
@@ -51,7 +54,7 @@ export const ELEMENTS: ScreenElement[] = [
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'micNote', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -186,6 +189,19 @@ export const PROPS: Record<string, unknown> = {
   'dtcDate.FieldDisplayName': 'Date',
   'dtcDate.Text#@1': '01/01/2026',
   'dtcDate.Text#@2': '02/01/2026',
+  // grille moderne : masquée au démarrage ; colonnes dans l'ordre du YAML (affichées à l'envers)
+  ...geometry('mdgGrille', 20, 700, 600, 200),
+  'mdgGrille.Visible': false,
+  'mdgcNom.Visible': true,
+  'mdgcNom.Width': 150,
+  'mdgcNom.FieldDisplayName': 'Nom',
+  'mdgcNom.Text#@1': 'Ana',
+  'mdgcNom.Text#@2': 'Bob',
+  'mdgcNum.Visible': true,
+  'mdgcNum.Width': 100,
+  'mdgcNum.FieldDisplayName': 'N',
+  'mdgcNum.Value#@1': 1,
+  'mdgcNum.Value#@2': 2,
   ...geometry('micNote', 20, 870, 100, 40),
   'micNote.Visible': true,
   ...geometry('cmpA', 20, 250, 290, 90),
@@ -373,7 +389,7 @@ export const START: Batch = {
   focus: 'txtNom',
   theme: THEME,
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
-  rows: { galItems: ['@10', '@11', '@12'], dtTaches: ['@1', '@2'], galFlex: ['@1', '@2', '@3', '@4'], ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'] },
+  rows: { galItems: ['@10', '@11', '@12'], dtTaches: ['@1', '@2'], mdgGrille: ['@1', '@2'], galFlex: ['@1', '@2', '@3', '@4'], ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'] },
   selected: { galItems: ['@11'], dtTaches: ['@1'], ddModerne: ['@2'], cmbModerne: ['@4', '@5'], radModerne: ['@7'], tabModerne: ['@8'] },
   texts: { ddModerne: ['[Rouge]', '[Bleu]', '[Vert]'], cmbModerne: ['Pommes', 'Poires'], radModerne: ['Oui', 'Non'], tabModerne: ['Onglet 1', 'Onglet 2'] },
   props: PROPS as Batch['props'],

@@ -41,8 +41,14 @@ sealed partial class Runtime
 
     // Choix dans une liste (DropDown, ComboBox…) : lignes de Items désignées par leur identité (Selected : la première ;
     // SelectedItems pour une liste à choix multiple), puis OnChange si la sélection a changé
-    public Task<string?> PickAsync(string target, IReadOnlyList<string> ids) => ActAsync(target, false, async (e, _) =>
+    public Task<string?> PickAsync(string target, IReadOnlyList<string> ids) => ActAsync(target, false, true, async (e, _) =>
     {
+        if (IsDataGrid(e))
+        {
+            var rows = await LinesAsync(e);
+            if (ids.FirstOrDefault(id => rows.IndexOf(id) == 0) is { } absent) return Error($"{target} : ligne {absent} introuvable", null);
+            return await CheckAsync(e, ids) ? await RunAsync(e, "OnChange") : FormulaValue.New(true);
+        }
         if (e.Control == null || !Selections.TryGetValue(e.Control, out var list)) return Error($"{target} : pas une liste", null);
         if (await InFormViewAsync(e)) return FormulaValue.New(true);
         var lines = await LinesAsync(e);
@@ -68,9 +74,12 @@ sealed partial class Runtime
     // Clic : OnSelect du contrôle, qui sélectionne sa ligne ; galerie : sélectionne la ligne, puis son OnSelect
     public Task<string?> SelectAsync(string target) => ActAsync(target, false, (e, _) => SelectAsync(e, null, null));
 
-    async Task<string?> ActAsync(string target, bool withProperty, Func<Element, string, Task<FormulaValue>> action)
+    // rowless : la cible est le contrôle lui-même, même galerie (pick, sort), sans ligne
+    Task<string?> ActAsync(string target, bool withProperty, Func<Element, string, Task<FormulaValue>> action) => ActAsync(target, withProperty, false, action);
+
+    async Task<string?> ActAsync(string target, bool withProperty, bool rowless, Func<Element, string, Task<FormulaValue>> action)
     {
-        if (Target(target, withProperty) is not { } t) return $"{target} : cible inconnue";
+        if (Target(target, withProperty, rowless) is not { } t) return $"{target} : cible inconnue";
         FormulaValue result = FormulaValue.New(true);
         bool found;
         _acting = true;
@@ -89,7 +98,7 @@ sealed partial class Runtime
             : value;
 
     // Élément, propriété, instance et lignes d'une cible ; null si elle ne désigne rien
-    (Element Element, string Property, (Element, string)[] Rows, Element[] Instances)? Target(string target, bool withProperty)
+    (Element Element, string Property, (Element, string)[] Rows, Element[] Instances)? Target(string target, bool withProperty, bool rowless = false)
     {
         var hash = target.IndexOf('#');
         var head = hash < 0 ? target : target[..hash];
@@ -107,7 +116,7 @@ sealed partial class Runtime
             || instance != null && Definition(instance)?.Name != e.Screen) return null;
         // Galeries englobantes : propriété, ou contrôle (galerie : la sienne d'abord), puis celles de l'instance, de l'interne à
         // l'externe (hors de l'instance : Enclosing ne les voit pas encore)
-        var inner = withProperty || !IsGallery(e) ? Enclosing(e, property) : Outers(e);
+        var inner = withProperty || rowless || !IsGallery(e) ? Enclosing(e, property) : Outers(e);
         var galleries = inner.Concat(instance == null ? [] : Enclosing(instance, "")).Reverse().ToList();
         if (galleries.Count != ids.Length) return null;
         return (e, property, [.. galleries.Zip(ids)], instance == null ? [] : [instance]);

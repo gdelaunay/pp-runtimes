@@ -77,6 +77,7 @@ export type EventFields =
   | { select: string }
   | { pick: string; ids: string[] }
   | { viewport: string; from: number; count: number }
+  | { sort: string; column: string | null; descending: boolean }
   | { resize: { width: number; height: number } }
   | { heights: Record<string, number> };
 

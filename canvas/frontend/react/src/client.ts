@@ -74,6 +74,11 @@ export class Client {
     return this.send({ pick: list, ids });
   }
 
+  /** Tri d'une grille moderne sur une colonne (son nom) ; `null` : l'ordre de `Items`. */
+  sort(grid: string, column: string | null, descending: boolean): number {
+    return this.send({ sort: grid, column, descending });
+  }
+
   viewport(gallery: string, from: number, count: number): number {
     return this.send({ viewport: gallery, from, count });
   }

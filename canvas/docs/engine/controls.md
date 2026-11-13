@@ -26,7 +26,7 @@ Table `Selections` : contrôle → (entrée par défaut, `Pick`, première ligne
 
 ## Galeries
 
-Une table de données (`DataTable`) est une galerie pour le moteur (`Element.IsGallery`) : ses colonnes sont son modèle, une ligne sélectionnée.
+Une table de données (`DataTable`) et une grille moderne (`ModernDataGrid`) sont des galeries pour le moteur (`Element.IsGallery`) : leurs colonnes sont leur modèle. La grille a une sélection multiple : lignes cochées par `pick` (`_checked`, dans l'ordre des coches ; `Selected` : la dernière, `SelectedItems` : toutes, blank sans coche) et un tri par colonne (`SortAsync`, `_sort`) appliqué dans `LinesAsync`.
 
 État : `_rows` (ligne en cours d'évaluation, 1 = première), `_selected` (ligne choisie : identité, dernière position, compte `_writes` et `_ops` de sa source au dernier relevé ; clé = galerie + lignes des galeries englobantes : `SelectionKeyAsync`).
 

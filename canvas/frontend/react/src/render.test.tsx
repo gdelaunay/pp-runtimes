@@ -416,7 +416,7 @@ describe('focus et accessible', () => {
     // La règle vaut pour chaque contrôle du tableau de support.md : une vue qui ne débitait pas
     // `nameProps` (Header, InteractiveText avant l'audit) tombe ici.
     const rendus = ELEMENTS
-      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && !['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'micNote'].includes(el.name))
+      .filter((el) => el.control !== null && el.control !== 'CanvasComponent' && !['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote'].includes(el.name))
       .map((el) => el.name);
     store.apply({
       ack: 0,
@@ -583,6 +583,36 @@ describe('table de données', () => {
     expect(table()).not.toContain('dtcDate');
     store.apply({ ack: 0, busy: false, rows: { dtTaches: [] } });
     expect(html()).toContain('Nous n’avons trouvé aucune donnée');
+  });
+});
+
+// Grille moderne (relevé RELEVES-DOM « ModernDataGrid ») : grid, colonnes à l'envers, cases, tri, sélection
+describe('grille moderne', () => {
+  const visible = { 'mdgGrille.Visible': true };
+  const grid = () => html().split('id="mdgGrille"')[1]!.split('id="micNote"')[0]!;
+
+  it('colonnes à l’envers du YAML, en-têtes triables, cellules par ligne', () => {
+    store.apply({ ack: 0, busy: false, props: visible });
+    const out = grid();
+    expect(out).toContain('role="grid"');
+    expect(out.indexOf('id="mdgcNum"')).toBeLessThan(out.indexOf('id="mdgcNom"'));
+    expect(out).toMatch(/aria-sort="none" id="mdgcNom"[^>]*>[\s\S]*?>Nom</);
+    expect(out).toMatch(/id="mdgcNom#@1"[^>]*>[\s\S]*?Ana/);
+    expect(out).toMatch(/id="mdgcNum#@2"[^>]*>[\s\S]*?2</);
+  });
+
+  it('rien de coché au chargement ; lignes cochées : aria-selected', () => {
+    store.apply({ ack: 0, busy: false, props: visible, selected: { mdgGrille: [] } });
+    expect(grid()).not.toContain('aria-selected="true"');
+    store.apply({ ack: 0, busy: false, selected: { mdgGrille: ['@2'] } });
+    const out = grid();
+    expect(out.match(/aria-selected="true"/g)).toHaveLength(1);
+    expect(out).toMatch(/aria-selected="true"[^>]*>[\s\S]*?Bob/);
+  });
+
+  it('colonne masquée : ni en-tête ni cellules', () => {
+    store.apply({ ack: 0, busy: false, props: { ...visible, 'mdgcNum.Visible': false } });
+    expect(grid()).not.toContain('mdgcNum');
   });
 });
 

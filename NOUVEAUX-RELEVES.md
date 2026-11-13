@@ -47,6 +47,17 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 - **`NoDataText`** : look et position du texte quand `Items` est vide. **`IsHyperlink`** et **`OnSelect`** d'une colonne : rendu du lien, clic sur une cellule (`OnSelect` de la colonne ? sélection de la ligne d'abord ?).
 - **Virtualisation** : le player garde-t-il toutes les lignes de `dtA` dans le DOM (30 lignes) ? Le runtime les rend toutes.
 
+## Grille moderne
+
+- **Géométrie de `ModernDataGrid`** (`mdg`, Screen14, player) : hauteurs de l'en-tête et des lignes, marges des cellules. Le runtime suppose les 44 de Fluent (taille moyenne).
+- **Clic sur une ligne** (hors case) : sélectionne-t-elle ? `OnSelect` ? Le runtime ne réagit qu'aux cases.
+- **Tri** : second clic sur le même en-tête (descendant, puis retour à l'ordre de `Items` ?), clic sur une autre colonne, tri d'une colonne numérique ou date ; `Items` changé ensuite (le tri est-il gardé ?). Le runtime alterne ascendant et descendant et garde le tri.
+- **`SelectedItems`** : ordre des lignes (celui des coches, comme le runtime, ou celui d'`Items`) ; valeur quand on décoche tout (blank au chargement, relevé ; vide ou blank ensuite ?) ; `Selected` quand on décoche la dernière cochée.
+- **Cases** : `SelectMultiple` faux (cases rondes ? une seule ligne cochée ?), `ShowSelector` faux, `ShowHeaders` faux, `Sortable` faux, `DisplayMode` Disabled/View ; case « tout » avec plus de lignes que chargées. Le runtime suppose cases rondes en choix simple et applique les autres sans mesure.
+- **Colonnes autres que Number, Textual, DateTime** : `Boolean` (`DisplayType` Checkbox/Text/Toggle), `Button` (`OnSelect`), `Image`, `Url`, `Email`, `Phone`, `Currency`, `ComplexOptionSet` — rendu de la cellule. Le runtime n'affiche que `Text` ou `Value`, et l'`Icon` s'il y en a un.
+- **`Searchable`** (`SearchText`) et **`ShowAIRowSummary`** : non rendus.
+- **Look** : `Color`, `Size`, `Font` de la grille, fond des lignes cochées (jaune au relevé Studio : couleur du thème ?), survol.
+
 ## Conteneurs
 
 - Enfant masqué (`Visible` faux) dans un conteneur auto ou grille : sort-il du calcul (les suivants remontent) ? Lire `X` des frères.

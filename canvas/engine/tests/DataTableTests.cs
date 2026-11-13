@@ -33,6 +33,48 @@ public class DataTableTests
         Assert.Equal("3", await Eval(runtime, "Text(dtA.Selected.n)"));
     }
 
+    // Grille moderne : rien de coché ni sélectionné au chargement ; cases cochées dans l'ordre, Selected = la dernière, OnChange
+    // à chaque changement (relevé)
+    [Fact]
+    public async Task GridChecks()
+    {
+        var (runtime, props, rows) = await Started();
+        var ids = rows["mdg"];
+        Assert.Equal("1", props[$"mdgCn.Value#{ids[0]}"]);
+        Assert.Equal("Ligne 2", props[$"mdgCt.Text#{ids[1]}"]);
+        Assert.Equal("vide", await Eval(runtime, "If(IsBlank(mdg.Selected), \"vide\", \"plein\")"));
+        Assert.Equal("vide", await Eval(runtime, "If(IsBlank(mdg.SelectedItems), \"vide\", \"plein\")"));
+
+        Assert.Null(await runtime.PickAsync("mdg", [ids[1]]));
+        Assert.Null(await runtime.PickAsync("mdg", [ids[1], ids[3]]));
+        Assert.Equal("2", await Eval(runtime, "Text(CountRows(mdg.SelectedItems))"));
+        Assert.Equal("4", await Eval(runtime, "Text(mdg.Selected.n)"));
+        Assert.Equal("2", await Eval(runtime, "Text(gChg)"));
+
+        // Même sélection : pas d'OnChange
+        Assert.Null(await runtime.PickAsync("mdg", [ids[1], ids[3]]));
+        Assert.Equal("2", await Eval(runtime, "Text(gChg)"));
+        // Décocher la dernière : la précédente redevient Selected
+        Assert.Null(await runtime.PickAsync("mdg", [ids[1]]));
+        Assert.Equal("2", await Eval(runtime, "Text(mdg.Selected.n)"));
+        Assert.Equal("3", await Eval(runtime, "Text(gChg)"));
+    }
+
+    // Tri d'une colonne (FieldName) : les lignes changent d'ordre, leurs identités restent ; sans colonne, l'ordre de Items
+    [Fact]
+    public async Task GridSort()
+    {
+        var (runtime, _, rows) = await Started();
+        var items = rows["mdg"].ToArray();
+        Assert.Null(await runtime.SortAsync("mdg", "mdgCt", true));
+        Assert.Equal(items[8], rows["mdg"][0]); // « Ligne 9 » : dernier du texte
+        Assert.Null(await runtime.SortAsync("mdg", "mdgCn", false));
+        Assert.Equal(items, rows["mdg"]);
+        Assert.NotNull(await runtime.SortAsync("mdg", "inconnue", false));
+        Assert.Null(await runtime.SortAsync("mdg", null, false));
+        Assert.Equal(items, rows["mdg"]);
+    }
+
     static async Task<string> Eval(Runtime runtime, string formula) =>
         await runtime.EvalAsync(null, formula, false, null) switch
         {

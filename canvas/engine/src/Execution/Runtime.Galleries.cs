@@ -20,6 +20,77 @@ sealed partial class Runtime
 
     static bool IsGallery(Element e) => e.IsGallery;
 
+    // Grille moderne : lignes cochées (plusieurs, dans l'ordre des coches ; Selected : la dernière cochée) et tri par colonne
+    static bool IsDataGrid(Element e) => e.Control == "ModernDataGrid";
+    readonly Dictionary<string, List<string>> _checked = new(StringComparer.Ordinal);
+    readonly Dictionary<string, (string Column, bool Descending)> _sort = new(StringComparer.Ordinal);
+    readonly Dictionary<string, (Lines Source, (string, bool) Sort, Lines Result)> _sortedLines = new(StringComparer.Ordinal);
+
+    // Identités des lignes cochées encore présentes, dans l'ordre des coches
+    async Task<string[]> CheckedIdsAsync(Element g)
+    {
+        Track("s:" + g.Name);
+        var lines = await LinesAsync(g);
+        return _checked.TryGetValue(await SelectionKeyAsync(g), out var ids) ? [.. ids.Where(id => lines.IndexOf(id) > 0)] : [];
+    }
+
+    // Case cochée ou décochée (PickAsync) : la dernière ajoutée devient Selected
+    async Task<bool> CheckAsync(Element g, IReadOnlyList<string> ids)
+    {
+        var key = await SelectionKeyAsync(g);
+        var before = await CheckedIdsAsync(g);
+        _checked[key] = [.. before.Where(ids.Contains), .. ids.Where(id => !before.Contains(id)).Distinct()];
+        Invalidate("s:" + g.Name);
+        return !(await CheckedIdsAsync(g)).SequenceEqual(before);
+    }
+
+    // Lignes dans l'ordre du tri de la grille (stable, valeurs vides en premier) ; sans tri, celles de Items
+    async Task<Lines> SortedAsync(Element g, Lines lines)
+    {
+        Track("o:" + g.Name);
+        if (!_sort.TryGetValue(g.Name, out var sort)) return lines;
+        if (_sortedLines.TryGetValue(g.Name, out var known) && ReferenceEquals(known.Source, lines) && known.Sort == sort) return known.Result;
+        var records = sort.Descending ? lines.Records.OrderByDescending(r => Sortable(r, sort.Column), SortKeys.Instance) : lines.Records.OrderBy(r => Sortable(r, sort.Column), SortKeys.Instance);
+        var result = new Lines(this, [.. records]);
+        if (!_fresh) _sortedLines[g.Name] = (lines, sort, result);
+        return result;
+    }
+
+    static object? Sortable(RecordValue row, string column) => row.Type.FieldNames.Contains(column) ? row.GetField(column).ToObject() : null;
+
+    sealed class SortKeys : IComparer<object?>
+    {
+        public static readonly SortKeys Instance = new();
+        public int Compare(object? a, object? b) => (a, b) switch
+        {
+            (null, null) => 0,
+            (null, _) => -1,
+            (_, null) => 1,
+            (string x, string y) => string.Compare(x, y, StringComparison.CurrentCultureIgnoreCase),
+            (IComparable x, _) when a.GetType() == b.GetType() => x.CompareTo(b),
+            (IConvertible x, IConvertible y) when a is not string && b is not string => Convert.ToDouble(x).CompareTo(Convert.ToDouble(y)),
+            _ => string.Compare(a.ToString(), b.ToString(), StringComparison.CurrentCultureIgnoreCase),
+        };
+    }
+
+    // Tri d'une colonne de la grille (clic sur son en-tête) : champ `FieldName` de la colonne ; sans colonne, retour à l'ordre de Items
+    public Task<string?> SortAsync(string target, string? column, bool descending) => ActAsync(target, false, true, async (e, _) =>
+    {
+        if (!IsDataGrid(e)) return Error($"{target} : pas une grille", null);
+        if (column == null) _sort.Remove(e.Name);
+        else
+        {
+            if (!_elements.TryGetValue(column, out var col) || col.Parent != e.Name || Formula(col, "FieldName") is not { } text)
+                return Error($"{target} : colonne {column} introuvable", null);
+            var field = await EvalAsync(col, text, false, FormulaType.String, rowScope: false);
+            _sort[e.Name] = (field is StringValue s ? s.Value : "", descending);
+        }
+        Invalidate("o:" + e.Name);
+        // Lignes relues à la fin de l'action : l'ordre change sans que la cellule de Items change
+        if (_published.TryGetValue((Part.Rows, await LinesKeyAsync(e)), out var spot)) spot.Cell = null;
+        return FormulaValue.New(true);
+    });
+
     // Galerie dont la ligne est en portée de l'élément
     Element? GalleryOf(Element e) =>
         e.ItemScope is { } scope && _elements.TryGetValue(scope, out var g) && IsGallery(g) ? g : null;
@@ -78,6 +149,7 @@ sealed partial class Runtime
     async Task<int> SelectedRowAsync(Element g)
     {
         Track("s:" + g.Name);
+        if (IsDataGrid(g)) return (await CheckedIdsAsync(g)) is [.., var last] ? (await LinesAsync(g)).IndexOf(last) : 0;
         var lines = await LinesAsync(g);
         var key = await SelectionKeyAsync(g);
         if (_selected.TryGetValue(key, out var selected))
@@ -166,6 +238,11 @@ sealed partial class Runtime
                 var rows = (await LinesAsync(g)).Records;
                 var index = await SelectedRowAsync(g);
                 return index > 0 ? SelectedRecord(g, rows[index - 1], index, type) : FormulaValue.NewBlank(type);
+            case "SelectedItems" when IsDataGrid(g) && type is TableType checkedType:
+                var picked = await CheckedIdsAsync(g);
+                var all2 = await LinesAsync(g);
+                return picked.Length == 0 ? FormulaValue.NewBlank(type)
+                    : FormulaValue.NewTable(checkedType.ToRecord(), picked.Select(id => Conform(all2.Records[all2.IndexOf(id) - 1], checkedType.ToRecord())));
             case "__Row":
                 var all = (await LinesAsync(g)).Records;
                 var selected = await SelectedRowAsync(g);

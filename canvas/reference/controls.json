@@ -23138,7 +23138,7 @@
   "family": "React",
   "nesting": {
    "supports": true,
-   "replicates": false,
+   "replicates": true,
    "yamlChildren": true,
    "componentDescendants": false,
    "children": [

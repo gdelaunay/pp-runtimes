@@ -2,6 +2,7 @@ import { memo, useCallback, type CSSProperties, type ReactElement, type ReactNod
 import { GalleryView } from './views/classic/gallery';
 import { DataCardView, FormView } from './views/classic/form';
 import { DataTableColumnView, DataTableView } from './views/classic/datatable';
+import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-grid';
 import { ButtonView, GroupContainerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView } from './views/classic';
 import {
   ModernAvatarView,
@@ -50,6 +51,8 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   Gallery: GalleryView,
   DataTable: DataTableView,
   DataTableColumn: DataTableColumnView,
+  ModernDataGrid: ModernDataGridView,
+  ModernDataGridColumn: ModernDataGridColumnView,
   Form: FormView,
   FormViewer: FormView,
   DataCard: DataCardView,
@@ -161,7 +164,7 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
     <ControlNode key={child.name} el={child} tree={tree} instance={instance} rows={rows} />
   ));
   // Table de données : ses colonnes rendues hors ligne (en-têtes), et par ligne (cellules)
-  if (el.control === 'DataTable') return <View id={id} name={el.name} box={box} template={template} children={children} {...target} />;
+  if (el.control === 'DataTable' || el.control === 'ModernDataGrid') return <View id={id} name={el.name} box={box} template={template} children={children} {...target} />;
   return <View id={id} name={el.name} box={box} children={children} metadataKey={el.metadataKey} {...target} />;
 });
 

@@ -64,7 +64,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 
 - `elements` : l'écran, puis ses contrôles dans l'ordre des sources. `control` : type du catalogue ([reference/controls.json](../reference/controls.json), sans version) ; `CanvasComponent` pour une instance de composant, dont `component` nomme la définition ; `null` : type inconnu. `variant` : la variante du YAML quand le contrôle en a une (galerie : `VariableHeight`, `BrowseLayout_Flexible_*`…), absente sinon.
 - `components` : contrôles de chaque définition utilisée sur l'écran (leur `parent` remonte à la définition). Les valeurs d'une instance ont pour préfixe son nom : `cmpA/lblValeur.Text`.
-- Les enfants d'une galerie (`parent` = la galerie, et leurs descendants) forment son modèle, répété pour chaque ligne. Une table de données (`DataTable`) suit les mêmes règles : ses colonnes sont son modèle (lignes, sélection, `viewport`, clés par ligne comme une galerie).
+- Les enfants d'une galerie (`parent` = la galerie, et leurs descendants) forment son modèle, répété pour chaque ligne. Une table de données (`DataTable`) et une grille moderne (`ModernDataGrid`) suivent les mêmes règles : leurs colonnes sont leur modèle (lignes, sélection, `viewport`, clés par ligne comme une galerie).
 
 ### Clés
 
@@ -117,7 +117,8 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 | `input` + `value` | saisie seule, sans `OnChange` | clé de cellule de la sortie d'un contrôle de saisie (`Text`, `Value`, `Checked`, `SelectedDate`…), seule propriété saisissable |
 | `change` | `OnChange`, puis `OnCheck` / `OnUncheck` si la sortie est booléenne | contrôle et lignes, sans propriété |
 | `select` | clic : `OnSelect` du contrôle, qui sélectionne sa ligne ; galerie (`galItems#@3`) : sélectionne la ligne, puis son `OnSelect` | contrôle et lignes |
-| `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé | clé de liste ; `ids` : identités de ses `rows` |
+| `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé. Grille moderne : lignes cochées (la dernière ajoutée est `Selected`) | clé de liste ou de grille ; `ids` : identités de ses `rows` |
+| `sort` + `column` + `descending` | tri d'une grille moderne sur une colonne ; `column` `null` : l'ordre de `Items` ; `rows` arrive réordonné | clé de grille ; `column` : nom du contrôle colonne |
 | `viewport` | lignes visibles d'une galerie : `from` (0 = la première), `count` | clé de galerie |
 | `resize` | taille de la sous-fenêtre de l'app : alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent ; sans effet en `Fixed` | — |
 | `heights` | hauteurs rendues des contrôles à `AutoHeight` vrai, en px de l'app : `Height` les vaut, arrondies à l'entier | cibles de contrôles (`AutoHeight` posé par l'app) |

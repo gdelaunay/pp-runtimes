@@ -237,6 +237,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `Classic/Icon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` | 27 des 180 icônes ont un équivalent Fluent, réduit à la taille de la boîte moins les marges, plus petit côté, centré (confirmé au relevé ; le glyphe classique garde environ 11 % de marge propre de chaque côté, non reproduit) ; les autres s'affichent par leur nom |
 | `Form` / `FormViewer` | `Fill`, bordure ; disposition des cartes ([formulaires](#formulaires)), « Aucun élément à afficher » sans `Item` ; sans rôle ni nom accessible (relevé) | look du libellé « Aucun élément à afficher » non relevé |
 | `DataTable` / `DataTableColumn` | en-tête (`Heading*`), texte (`Font`, `Size`, `FontWeight`, `Color`), `SelectedFill`/`SelectedColor`, `HoverFill`/`HoverColor`, `NoDataText`, bordure ; colonne : `FieldDisplayName`, `Text` par ligne, `Width`, `Visible` ([tables de données](#tables-de-données)) | voir [tables de données](#tables-de-données) |
+| `ModernDataGrid` / `ModernDataGridColumn` | `Color`, `Size`, `Font`, `ShowHeaders`, `ShowSelector`, `SelectMultiple`, `Sortable` ; colonne : `FieldDisplayName`, `Text` ou `Value` par ligne (avec `Icon`), `Width`, `Visible` ([grille moderne](#grille-moderne)) | voir [grille moderne](#grille-moderne) |
 | `DataCard` / `TypedDataCard` | `Fill`, bordure ; enfants placés par le moteur (X/Y relatifs), hauteur au contenu ([formulaires](#formulaires)) | les contrôles de la carte se rendent selon leur propre vue (`Classic/ComboBox` pas encore rendu) |
 | `ModernButton` | `Text`, `Appearance` (Primary/Secondary/Outline/Subtle/Transparent), `Tooltip`, `DisplayMode` ; clic → `select` | `Icon`/`Layout` non rendus |
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
@@ -309,6 +310,14 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 - Une date en texte (cellule `Text: =ThisItem.d`, et toute propriété texte) s'écrit au format court de l'app : « 01/01/2026 » (relevé au player ; l'aperçu de Studio écrit « 1 janvier 2026 »). Date-heure : « 01/01/2026 08:30 » (supposé).
 - **Limites** : hauteurs d'en-tête et de ligne (40), marges des cellules et `NoDataText` sans ligne non relevés ; `AutoWidth` et `Order` sans effet (colonnes à `Width`, ordre des sources ; au relevé la dernière colonne était rendue à 204 au lieu de 198) ; `IsHyperlink` et l'`OnSelect` de colonne non rendus ; texte de la ligne sélectionnée en `SelectedColor` (le player l'a rendu en `rgb(36,36,36)` pour un `SelectedColor` noir) ; toutes les lignes sont dans le DOM (pas de virtualisation).
 
+### Grille moderne
+
+- `ModernDataGrid` : ses colonnes (`ModernDataGridColumn`) sont son modèle, évalué par ligne comme celui d'une galerie (`Text: =ThisItem.t`, `Value: =ThisItem.n` pour `Number`) ; `rows`, `selected`, `viewport` et clés par ligne comme une galerie ([protocole](protocol.md)). Les cellules ne se remplissent que si les colonnes ont une formule et un `FieldVariantName` réel (`numberColumn`…) : un YAML collé avec les jetons de modèle (`%QUALIFIED_DATACARD_FIELD_VALUE.ID%`) donne des cellules vides, comme au player.
+- Sélection : rien de coché ni sélectionné au chargement (`Selected` et `SelectedItems` blank). Chaque case coche sa ligne (choix multiple par défaut) ; `Selected` est la dernière ligne cochée, `SelectedItems` les lignes cochées dans l'ordre des coches ; `OnChange` à chaque changement de la sélection. La case de l'en-tête coche ou décoche toutes les lignes chargées, intermédiaire quand une partie l'est. Comme une galerie, la sélection suit l'enregistrement.
+- Tri : un clic sur un en-tête trie sur le champ `FieldName` de la colonne (ascendant, puis alterné), `aria-sort` sur l'en-tête, flèche Fluent ; le moteur applique l'ordre (`rows`, `AllItems` gardent celui d'`Items`).
+- Rendu : Fluent (`fui-Table`, `role="grid"`), colonnes dans l'ordre **inverse** du YAML (relevé), largeur `Width` (150), case de sélection par ligne et case « tout » dans l'en-tête (cellules `role="gridcell"`), ligne cochée `aria-selected` et mise en avant par Fluent, défilement natif, toutes les lignes chargées dans le DOM (relevé : le player en virtualise une dizaine).
+- **Limites** : [NOUVEAUX-RELEVES](../NOUVEAUX-RELEVES.md#grille-moderne) — hauteurs (44), clic sur une ligne, second clic de tri, ordre de `SelectedItems`, colonnes `Boolean`/`Button`/`Image`/`Url` (rendues par leur `Text`/`Value`), `Searchable`, `ShowAIRowSummary`, fond des lignes cochées (jaune au relevé).
+
 ### Hauteur automatique
 
 - `AutoHeight` vrai : le contrôle se rend à la hauteur de son contenu, et `Height` lue en formule vaut cette hauteur rendue, arrondie à l'entier, comme au player (relevé `galF` : libellé de 2 lignes de 20,8 px, `Size` 13 en points × `LineHeight` 1,2, plus 10 de `Padding*` → 52). Le moteur ne mesure pas le texte : le front lui rapporte la hauteur rendue ([protocole](protocol.md#ce-que-lui-doit-faire)), une par ligne dans une galerie.
@@ -333,7 +342,7 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 
 ### Non rendu
 
-`ModernDataGrid`, `Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
+`Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../ROADMAP.md#frontend-à-rendre).
 
 ## Moteur Power Fx
 
