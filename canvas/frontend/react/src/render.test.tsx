@@ -101,10 +101,23 @@ describe('projection d un lot du runtime', () => {
     expect(html()).toContain('biz · type inconnu');
   });
 
-  it('icône classique : son équivalent Fluent, et son nom sinon', () => {
-    expect(appIcon()).toContain('<svg'); // Search est cartographié
-    store.apply({ ack: 0, busy: false, props: { 'icoNom.Icon': 'CameraAperture' } });
-    expect(html()).toContain('CameraAperture');
+  it('icône classique : son dessin relevé au player (viewBox et formes), son nom sinon', () => {
+    expect(appIcon()).toContain('viewBox="0 0 32 32"'); // Search
+    expect(appIcon()).toContain('fill="currentColor"');
+    expect(html().split('id="icoNom"')[1]!.split('id="')[0]).toMatch(/<(path|polygon)/);
+    store.apply({ ack: 0, busy: false, props: { 'icoNom.Icon': 'Inconnue' } });
+    expect(html()).toContain('Inconnue');
+  });
+
+  it('icônes classiques : les 180 valeurs de l\'énumération ont un dessin, formes à part (blanc, aucun) gardées', async () => {
+    const { classicIcon } = await import('./classic-icons');
+    const { renderToStaticMarkup: render } = await import('react-dom/server');
+    const catalog = JSON.parse((await import('node:fs')).readFileSync(new URL('../../../reference/controls.json', import.meta.url), 'utf-8'));
+    const names: string[] = (catalog.controls ?? catalog)['Classic/Icon'].inputs.Icon.values;
+    expect(names).toHaveLength(180);
+    for (const name of names) expect(classicIcon(name, 20), name).toBeDefined();
+    expect(render(classicIcon('Items', 20)!)).toContain('fill="rgb(255,255,255)"');
+    expect(render(classicIcon('TrendingHashtag', 20)!)).toContain('fill="none"');
   });
 
   it('icône : à la taille de sa boîte, pas à sa taille de dessin', () => {

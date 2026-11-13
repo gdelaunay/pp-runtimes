@@ -24,7 +24,7 @@ L'app à brancher se choisit avant, par HTTP ([hôte](frontend/state.md#hôte-ch
 |---|---|---|
 | Hôte (choisir une app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
-| Rendu des contrôles | `render.tsx`, `views/view.ts`, `views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
+| Rendu des contrôles | `render.tsx`, `views/view.ts`, `views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `classic-icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
 | Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
 
@@ -56,7 +56,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 | Nouvelle saisie (champ) | `field.ts` (`useField`), rythme dans `input.ts` |
 | Focus, nom accessible, langue, anneau | `a11y.ts` (valeurs publiées → attributs) et `index.css` (`classicFocus`) |
 | `DisplayMode` d'un moderne (`disabled`, `aria-disabled`, `readOnly`, gestes refusés) | `interaction` (`a11y.ts`) |
-| Icône classique | `CLASSIC_ICONS` (`icons.ts`) |
+| Icône classique | `classic-icons.json` (`classic-icons.ts`) ; `ModernIcon` : `CLASSIC_ICONS` (`icons.ts`) |
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
 | Nouvel appel à l'hôte (ouvrir, explorer) | `api.ts` (route et types), `explorer.tsx` (l'UI qui s'en sert), [hosting](engine/hosting.md#http-de-lhôte) |
 | Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |

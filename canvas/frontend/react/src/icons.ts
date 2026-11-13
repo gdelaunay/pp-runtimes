@@ -1,7 +1,5 @@
-// Correspondance `Classic/Icon` (180 valeurs relevées dans le catalogue) → icônes Fluent.
-// Le rendu fidèle de l'atlas classique (formes exactes, tailles) reste à faire (ROADMAP,
-// « Frontend à rendre ») : ici on montre l'icône, pas sa réplique. Une valeur absente de la table s'affiche
-// par son nom, ce qui signale ce qui reste à cartographier.
+// Correspondance nom d'icône → icône Fluent, pour `ModernIcon` et les colonnes `ModernDataGrid`. Le contrôle classique `Classic/Icon`
+// a son propre atlas (`classic-icons.ts`). Une valeur absente de la table s'affiche par son nom.
 import {
   Add20Regular,
   ArrowDownload20Regular,

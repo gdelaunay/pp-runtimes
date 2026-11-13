@@ -1,6 +1,6 @@
 import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
-import { CLASSIC_ICONS } from '../../icons';
+import { classicIcon } from '../../classic-icons';
 import { useField } from '../../field';
 import { useFormMode } from './form';
 import { sanitizeHtml } from '../../html';
@@ -304,11 +304,9 @@ export function RectangleView({ id, read, box }: ViewProps) {
 
 export function IconView({ id, read, box }: ViewProps) {
   const name = word(read('Icon'));
-  const Icon = (name && CLASSIC_ICONS[name]) || null;
   const rotation = num(read('Rotation')) ?? 0;
   const padding = paddingStyle(read);
-  // Les icônes Fluent importées sont de taille fixe (20 px) : la taille se pose sur le svg, dans la
-  // boîte du contrôle moins ses marges
+  // Le dessin se pose dans la boîte du contrôle moins ses marges, plus petit côté
   const size = iconSize(read);
   const style: CSSProperties = {
     ...box,
@@ -322,10 +320,8 @@ export function IconView({ id, read, box }: ViewProps) {
     transform: rotation ? `rotate(${rotation}deg)` : undefined,
     overflow: 'hidden',
   };
-  // Sans correspondance dans `icons.ts`, le nom s'affiche : ce qui reste à cartographier est visible.
-  // L'icône vient d'une table de module (composants stables, pas créés au rendu) : la règle static-components s'y trompe
-  // eslint-disable-next-line react-hooks/static-components
-  const glyph = Icon ? <Icon style={{ width: size, height: size }} /> : null;
+  // Un nom hors de l'énumération `Icon` s'affiche tel quel
+  const glyph = name ? classicIcon(name, size) : undefined;
   return (
     <div id={id} className={classicFocus} style={style} {...nameProps(read)} tabIndex={tabIndex(read)}>
       {glyph ?? (name ? name : textOf(read('Icon')))}

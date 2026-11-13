@@ -14,7 +14,7 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 | `src/views/fluent-v9.tsx` | famille `FluentV9` : `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` (`Switch` se rend par `ModernToggleView`) |
 | `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, `ALIGN`, `iconSize`, curseurs classiques et modernes |
 | `src/a11y.ts` | focus, noms accessibles et `DisplayMode` d'après les propriétés publiées : `tabIndex`, `nameProps` (`aria-label`, `lang`), `interaction` (`disabled` / `aria-disabled` / `readOnly` / `inert` des modernes), `focusRing` (variables de l'anneau), `classicFocus` (classe) |
-| `src/icons.ts` | `CLASSIC_ICONS` : valeur de `Classic/Icon` → icône Fluent |
+| `src/icons.ts` | `CLASSIC_ICONS` : nom d'icône → icône Fluent, pour `ModernIcon` et les colonnes de grille moderne ; `classic-icons.ts` + `classic-icons.json` : l'atlas des 180 icônes de `Classic/Icon` (SVG relevés) |
 | `src/field.ts` | `useField` : la valeur locale d'une saisie (brouillon, règle de l'`ack`, abandon au nouvel écran) — le seul état du front qui n'appartient pas au moteur |
 | `src/input.ts` | `keystrokes` : rythme d'envoi de la saisie (`DelayOutput` classique, `TriggerOutput` moderne) |
 | `src/index.css` | repère sans marge, `box-sizing`, police héritée par les champs |
@@ -72,6 +72,6 @@ Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `Re
 - **Contrôle moderne** : une vue dans `views/modern.tsx` (famille `React`) ou `views/fluent-v9.tsx` (famille `FluentV9`), un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
 - **Contrôle conteneur** : la vue rend `children` dans sa boîte.
 - **Saisie** : `useField` (`field.ts`) ; le rythme se passe à chaque frappe (`type(next, delay)`), la conversion texte → valeur dans `toValue` si elle diffère du texte.
-- **Icône** : une entrée dans `CLASSIC_ICONS`.
+- **Icône** : une entrée dans `classic-icons.json` pour `Classic/Icon`, dans `CLASSIC_ICONS` pour `ModernIcon`.
 - **Focus et noms** : `a11y.ts` (valeurs publiées → attributs) et `index.css` (la classe `classicFocus`) ; une vue qui rend un élément interactif étale `nameProps(read)`, une vue classique prend `tabIndex`, `focusRing` et la classe.
 - **Focus et tabulation** : cablés ([#focus-et-noms-accessibles](#focus-et-noms-accessibles)) ; ce qui reste avec les galeries rendues est porté par le [ROADMAP](../../ROADMAP.md#frontend-à-rendre).

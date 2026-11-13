@@ -74,6 +74,10 @@ Lire `<contrôle>.Size` au player, sans `Size` dans le YAML. Si l'écart suit le
 
 - **`HtmlViewer`** : balises et attributs retirés par le player en plus de `script` (`iframe`, `object`, `style`, `on*`, `javascript:` dans `href` ou `src`) ; clic : `OnSelect` ? `DisplayMode` View et Disabled ; `AutoHeight` vrai (hauteur rendue au contenu ?) ; `Font`, `Color` hérités par le contenu ; texte sans balise ; `HtmlText` blank ; liens : `target`, clic dans une app publiée.
 
+## Icônes
+
+- **`Classic/Icon`** : `Color` changé (le dessin suit-il `Color` ? les formes blanches de `Items` aussi ?), `Fill`, `Rotation`, taille non carrée (le dessin est-il centré, à l'échelle du plus petit côté ?), `PaddingLeft`/`PaddingTop`, `DisplayMode` View et Disabled (grisage ?), `OnSelect` au clic, nom accessible (`AccessibleLabel`).
+
 ## Radio, notation et liste
 
 - **`ListBox`** : clic sur une ligne déjà sélectionnée (retire-t-elle ?), `SelectMultiple` faux (un clic remplace ?), ordre de `SelectedItems` (ordre des clics comme le runtime, ou d'`Items`), hauteur et alignement des lignes, bordure (2 au catalogue, 4 relevé en focus). Fond de la ligne choisie : `rgb(239,201,8)` relevé (= `HoverFill` Lighter70 du thème), alors que `SelectionFill` vaut Primary : relevé avec la souris dessus ? À refaire souris ailleurs. Le runtime rend `SelectionFill`. Touches (flèches, Espace, Début/Fin).
