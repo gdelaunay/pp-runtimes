@@ -78,6 +78,8 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
   const add = useRef<HTMLInputElement>(null);
   // Fichiers refusés (trop lourds) : une ligne d'erreur chacun, hors `Attachments`
   const [refused, setRefused] = useState<string[]>([]);
+  // Focus sur « Joindre un fichier » (relevé : fond bleu, contour pointillé blanc ; bordure du contrôle épaissie)
+  const [focused, setFocused] = useState(false);
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -100,7 +102,8 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
   const plain: CSSProperties = { border: 0, background: 'transparent', color: 'inherit', font: 'inherit', padding: 0, margin: 0 };
   const full = items.length >= max;
   return (
-    <div id={id} className={classicFocus} style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
+    // L'anneau de focus du contrôle suit aussi le focus de ses boutons (bordure épaissie, relevé)
+    <div id={id} className="pp-classic-within" style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
       {items.length === 0 ? (
         <div style={{ color: cssColor(read('NoAttachmentsColor')) }}>{textOf(read('NoAttachmentsText'))}</div>
       ) : (
@@ -141,7 +144,13 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
       {full ? (
         <div style={{ marginTop: 6, color: cssColor(read('MaxAttachmentsColor')) }}>{textOf(read('MaxAttachmentsText'))}</div>
       ) : (
-        <label style={{ position: 'relative', marginTop: 6, height: ROW, display: 'flex', alignItems: 'center', color: cssColor(read('AddAttachmentColor')), cursor: inert ? 'default' : 'pointer' }}>
+        <label
+          style={{
+            position: 'relative', marginTop: 6, height: ROW, display: 'flex', alignItems: 'center', cursor: inert ? 'default' : 'pointer',
+            color: cssColor(read(focused ? 'ItemColor' : 'AddAttachmentColor')),
+            ...(focused ? { background: cssColor(read('ItemFill')), outline: `1px dotted ${cssColor(read('ItemColor')) ?? 'currentColor'}`, outlineOffset: -2 } : {}),
+          }}
+        >
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style={{ flex: 'none' }}>
             <path d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v10.5a1.5 1.5 0 0 1-3 0V6.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
@@ -153,6 +162,8 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
             aria-label={textOf(read('AddAttachmentText'))}
             disabled={inert}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'inherit' }}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             onChange={(e) => {
               void attach(e.target.files);
               e.target.value = '';

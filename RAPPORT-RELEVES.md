@@ -4,6 +4,3 @@ App « Releves interface » (gd-dev, env « Développement »), tablette 1366×7
 
 ## ModernDataGrid
 - Colonnes : en YAML, `Variant` est obligatoire (`Textual`, `Number`, `Boolean`…) et `Text` reste sur `%QUALIFIED_DATACARD_FIELD_VALUE.ID%` : à remplacer par `ThisItem.<champ>`. Les colonnes `Number` et `Boolean` exposent `Value` et non `Text` ; leurs cellules restent vides avec `ThisItem.…` posé sur `Value`.
-
-## Attachments
-- Après un clic sur le ×, le focus de « Joindre un fichier » se voit : fond bleu, contour pointillé blanc, et la bordure du contrôle s'épaissit (non reproduit).

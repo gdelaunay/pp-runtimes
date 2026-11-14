@@ -440,11 +440,19 @@ describe('sous-fenêtre de l app', () => {
       expect(sent()[0]).toMatchObject({ files: 'attPieces', items: [{ name: 'ASSA.jpg', value: uri }] });
 
       // Le moteur publie la pièce : le × la retire
-      socket.emit({ ack: sent()[0]!.seq as number, busy: false, props: { 'attPieces.Attachments': [{ Name: 'ASSA.jpg', Value: uri }] } });
+      socket.emit({
+        ack: sent()[0]!.seq as number,
+        busy: false,
+        props: { 'attPieces.Attachments': [{ Name: 'ASSA.jpg', Value: uri }], 'attPieces.ItemFill': '#0f6cbdff', 'attPieces.ItemColor': '#ffffffff' },
+      });
       await until('pièce rendue', () => att().querySelector('[aria-label="Supprimer ASSA.jpg"]') !== null);
       (att().querySelector('[aria-label="Supprimer ASSA.jpg"]') as HTMLButtonElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await until('retrait envoyé', () => sent().length === 2);
       expect(sent()[1]).toMatchObject({ files: 'attPieces', items: [] });
+      // Focus rendu à « Joindre un fichier » : fond ItemFill, contour pointillé ItemColor
+      const adder = () => att().querySelector('input[type="file"]')!.parentElement as HTMLElement;
+      await until('focus visible', () => adder().style.background === 'rgb(15, 108, 189)');
+      expect(adder().style.outline).toBe('1px dotted rgb(255, 255, 255)');
 
       // Trop lourd (MaxAttachmentSize 10 Mo) : refusé, rien n'est déposé
       socket.emit({ ack: null, busy: false, props: { 'attPieces.MaxAttachmentSize': 10, 'attPieces.Attachments': [] } });
