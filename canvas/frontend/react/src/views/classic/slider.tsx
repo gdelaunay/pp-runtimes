@@ -1,17 +1,20 @@
 import { useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
+import { focusRing, nameProps, tabIndex } from '../../a11y';
 import { useField } from '../../field';
-import { bool, boxStyle, cssColor, displayMode, isDisabled, num, textStyle } from '../../style';
+import { bool, boxStyle, cssColor, displayMode, isDisabled, num, textStyle, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
 // Touches qui déplacent la poignée : chacune est un cran, donc un `OnChange` (relevé : flèche droite × 5 → +5)
 const STEP_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
 
 /**
- * Curseur classique (relevé du player « Classiques restants ») : `<input type="range">` natif (`Min`, `Max`, `Value`), rail
- * `RailFill`, partie parcourue `ValueFill`, poignée `HandleFill` de `HandleSize`, valeur affichée à droite si `ShowValue`. `Value` suit la
- * poignée pendant le glissé (saisie sans `OnChange`), et `OnChange` part une fois au relâchement, ou à chaque cran au clavier
- * (relevé : +1 par glissé continu, +1 par touche). Horizontal seulement.
+ * Curseur classique (relevé DOM du player) : rail et poignée dessinés, `<input type="range">` natif transparent par-dessus tout
+ * le contrôle (`Min`, `Max`, `Value`). Bande interne de `floor(1,67 × HandleSize)` d'épaisseur, centrée sur le contrôle (elle
+ * déborde si plus épaisse) ; poignée ronde `HandleFill`, bordure 3 de `ValueFill`, de `HandleSize` au repos,
+ * `ceil(1,33 × HandleSize)` au survol, l'épaisseur de la bande pendant l'appui, centrée sur le rail et bornée au contrôle ; rail
+ * de `RailThickness`, `ValueFill` jusqu'à la valeur puis `RailFill`. Survol et appui : `*HoverFill`. `Layout` vertical :
+ * symétrique, la valeur monte du bas. `Value` suit la poignée pendant le glissé (saisie sans `OnChange`), et `OnChange` part une
+ * fois au relâchement, ou à chaque cran au clavier.
  */
 export function SliderView({ id, cell, read, box }: ViewProps) {
   const min = num(read('Min')) ?? 0;
@@ -20,40 +23,52 @@ export function SliderView({ id, cell, read, box }: ViewProps) {
   const value = Number(field.value) || 0;
   const disabled = isDisabled(read);
   const inert = displayMode(read) !== 'Edit';
-  // La poignée garde sa `HandleSize` même plus haute que la boîte : elle déborde (relevé : 42 → 42 × 42)
-  const handle = num(read('HandleSize')) ?? 0;
-  const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
-  // `ShowValue` : une bulle au survol et pendant le glissé, au-dessus de la poignée
+  const vertical = word(read('Layout')) === 'Vertical';
+  const fraction = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
   const [active, setActive] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const hovered = (active || dragging) && !disabled && !inert;
-  const style: CSSProperties = {
-    ...box,
-    ...boxStyle(read),
-    ...textStyle(read),
-    display: 'flex',
-    alignItems: 'center',
-    position: 'absolute',
+  const live = !disabled && !inert;
+  const hovered = (active || dragging) && live;
+
+  const width = typeof box.width === 'number' ? box.width : 0;
+  const height = typeof box.height === 'number' ? box.height : 0;
+  const length = vertical ? height : width;
+  const across = vertical ? width : height;
+  const handleSize = num(read('HandleSize')) ?? 0;
+  const band = Math.floor(1.67 * handleSize);
+  const knob = dragging && live ? band : hovered ? Math.ceil(1.33 * handleSize) : handleSize;
+  const rail = num(read('RailThickness')) ?? 0;
+  const railAt = Math.floor(band / 2 - rail / 2);
+  const along = Math.min(Math.max(fraction * length - knob / 2, 0), Math.max(length - knob, 0));
+  const knobAt = (band - knob) / 2;
+
+  const valueFill = (hovered && cssColor(read('ValueHoverFill'))) || cssColor(read('ValueFill'));
+  const railFill = (hovered && cssColor(read('RailHoverFill'))) || cssColor(read('RailFill'));
+  const handleFill = (hovered && cssColor(read('HandleHoverFill'))) || cssColor(read('HandleFill'));
+
+  // Positions sur l'axe du curseur (`a` depuis le début, `l` longueur) et en travers (`c`, `t`) → boîte CSS
+  const place = (a: number, l: number, c: number, t: number): CSSProperties =>
+    vertical ? { position: 'absolute', bottom: a, height: l, left: c, width: t } : { position: 'absolute', left: a, width: l, top: c, height: t };
+
+  const style: CSSProperties = { ...box, ...boxStyle(read), ...textStyle(read), position: 'absolute', overflow: 'visible' };
+  const inner: CSSProperties = vertical
+    ? { position: 'absolute', top: 0, height: '100%', left: (across - band) / 2, width: band }
+    : { position: 'absolute', left: 0, width: '100%', top: (across - band) / 2, height: band };
+  const input: CSSProperties = {
+    position: 'absolute', inset: 0, width: '100%', height: '100%', margin: 0, opacity: 0, cursor: 'pointer',
+    ...(vertical ? { writingMode: 'vertical-lr', direction: 'rtl' } : {}),
   };
-  const slider = {
-    flex: 1,
-    minWidth: 0,
-    ...focusRing(read),
-    '--rail-h': `${num(read('RailThickness')) ?? 0}px`,
-    // Survol (ou glissé) : piste, partie parcourue et poignée prennent leur `*HoverFill`
-    '--rail-fill': (hovered && cssColor(read('RailHoverFill'))) || cssColor(read('RailFill')),
-    '--value-fill': (hovered && cssColor(read('ValueHoverFill'))) || cssColor(read('ValueFill')),
-    '--handle': `${handle}px`,
-    '--handle-fill': (hovered && cssColor(read('HandleHoverFill'))) || cssColor(read('HandleFill')),
-    '--pct': `${percent}%`,
-  } as CSSProperties;
   return (
-    <div style={style} title={textOf(read('Tooltip')) || undefined} onPointerEnter={() => setActive(true)} onPointerLeave={() => setActive(false)}>
+    <div style={{ ...style, ...focusRing(read) }} className="pp-classic-within" title={textOf(read('Tooltip')) || undefined} onPointerEnter={() => setActive(true)} onPointerLeave={() => setActive(false)}>
+      <div aria-hidden="true" style={inner}>
+        <div style={{ ...place(0, fraction * length, railAt, rail), background: valueFill }} />
+        <div style={{ ...place(fraction * length, length - fraction * length, railAt, rail), background: railFill }} />
+        <div style={{ ...place(along, knob, knobAt, knob), boxSizing: 'border-box', border: `3px solid ${valueFill}`, borderRadius: knob / 2, background: handleFill }} />
+      </div>
       <input
         id={id}
         type="range"
-        className={`${classicFocus} pp-slider`}
-        style={slider}
+        style={input}
         min={min}
         max={max}
         step="any"
@@ -70,7 +85,7 @@ export function SliderView({ id, cell, read, box }: ViewProps) {
         onKeyUp={(e: KeyboardEvent<HTMLInputElement>) => !inert && STEP_KEYS.has(e.key) && field.commit()}
       />
       {(bool(read('ShowValue')) ?? true) && (active || dragging) && (
-        <span aria-hidden="true" style={{ position: 'absolute', bottom: '100%', left: `${percent}%`, transform: 'translateX(-50%)', padding: '2px 6px', background: '#323130', color: '#ffffff', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', ...(vertical ? { left: '100%', bottom: `${fraction * 100}%`, transform: 'translateY(50%)' } : { bottom: '100%', left: `${fraction * 100}%`, transform: 'translateX(-50%)' }), padding: '2px 6px', background: '#323130', color: '#ffffff', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none' }}>
           {Math.round(value)}
         </span>
       )}

@@ -1,5 +1,5 @@
 import { useCallback, useState, type CSSProperties } from 'react';
-import { classicFocus, classicHover, focusRing, nameProps, tabIndex } from '../../a11y';
+import { classicHover, focusRing, nameProps, tabIndex } from '../../a11y';
 import { useField } from '../../field';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, displayMode, hoverStyle, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
@@ -17,9 +17,9 @@ const PANEL_MAX = 400;
 const CHEVRON = 34;
 
 /**
- * Boutons radio classiques (relevé du player « Classiques restants ») : `role="radiogroup"` et un `<input type="radio">` natif par
- * ligne de `Items`, pastille de 0,8 × `RadioSize` (40 → 32) sur `RadioBackgroundFill`, bordure `RadioBorderColor`, point
- * `RadioSelectionFill` ; la hauteur d'une ligne est `RadioSize`, ce qui rogne la dernière quand la boîte est trop basse. `Layout`
+ * Boutons radio classiques (relevé DOM du player) : `role="radiogroup"` et un `<input type="radio">` natif par ligne de `Items`,
+ * pastille SVG de 0,8 × `RadioSize` (40 → 32, cercles r 16 et r 8 sur 36) sur `RadioBackgroundFill`, bordure `RadioBorderColor`,
+ * point `RadioSelectionFill` ; la hauteur d'une ligne est `RadioSize`, ce qui rogne la dernière quand la boîte est trop basse. `Layout`
  * vertical ou horizontal. Un choix envoie `pick` (`Selected`, puis `OnChange`). `Disabled` : groupe `aria-disabled`, radios
  * `disabled`. Sans `Default`, rien n'est choisi.
  */
@@ -46,27 +46,30 @@ export function RadioView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
     cursor: disabled ? 'default' : 'pointer',
   };
   const border = tone(read, 'RadioBorderColor', 'DisabledBorderColor');
-  // Survol et appui : le texte (`HoverColor`) et le fond (`HoverFill`) de l'option, hors pastille
-  const option: CSSProperties = { flex: 'none', height: size, display: 'flex', alignItems: 'center', gap: 4, paddingRight: horizontal ? 16 : 0 };
+  // Option (player) : retrait gauche de 10, puis le libellé — pastille (marge 4) et texte (marges 0 10 2) ; en horizontal, le
+  // pas entre options est donc la largeur du libellé + 10. Survol et appui : texte et fond de l'option, hors pastille.
+  const option: CSSProperties = { position: 'relative', flex: 'none', height: size, display: 'flex', alignItems: 'center', paddingLeft: 10, boxSizing: 'border-box' };
   // `Align` aligne le texte du libellé, sans déplacer la pastille
   const align = word(read('Align'))?.toLowerCase() as CSSProperties['textAlign'];
   return (
     <div id={id} role="radiogroup" className="pp-classic-within" style={style} aria-disabled={disabled || undefined} title={textOf(read('Tooltip')) || undefined} {...nameProps(read)}>
       {ids.map((row, i) => (
         <label key={row} className="pp-hover" style={{ ...option, ...hoverStyle(read, option) }}>
-          <span style={{ position: 'relative', flex: 'none', width: dot, height: dot, borderRadius: '50%', background: cssColor(read('RadioBackgroundFill')), border: `2px solid ${border}` }}>
-            <input
-              type="radio"
-              name={id}
-              style={overlay}
-              checked={row === selected}
-              disabled={disabled}
-              tabIndex={tabIndex(read)}
-              onChange={() => !inert && client.pick(id, [row])}
-            />
-            {row === selected && <span aria-hidden="true" style={{ position: 'absolute', inset: 4, borderRadius: '50%', background: tone(read, 'RadioSelectionFill', 'DisabledBorderColor') }} />}
-          </span>
-          <span style={{ flex: 1, whiteSpace: 'nowrap', textAlign: align }}>{itemText(items[i])}</span>
+          {/* L'input couvre le libellé entier (pastille et texte), comme au player */}
+          <input
+            type="radio"
+            name={id}
+            style={overlay}
+            checked={row === selected}
+            disabled={disabled}
+            tabIndex={tabIndex(read)}
+            onChange={() => !inert && client.pick(id, [row])}
+          />
+          <svg viewBox="0 0 36 36" width={dot} height={dot} aria-hidden="true" style={{ flex: 'none', margin: 4 }}>
+            <circle cx="18" cy="18" r="16" strokeWidth="2" fill={cssColor(read('RadioBackgroundFill'))} stroke={border} />
+            <circle cx="18" cy="18" r="8" fill={tone(read, 'RadioSelectionFill', 'DisabledBorderColor')} opacity={row === selected ? 1 : 0} />
+          </svg>
+          <span style={{ flex: horizontal ? 'none' : 1, padding: '0 10px 2px', lineHeight: 1.2, whiteSpace: 'nowrap', textAlign: align }}>{itemText(items[i])}</span>
         </label>
       ))}
     </div>

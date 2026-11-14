@@ -8292,7 +8292,7 @@
    },
    "HandleSize": {
     "type": "Number",
-    "default": "42"
+    "default": "24"
    },
    "Height": {
     "type": "Number",

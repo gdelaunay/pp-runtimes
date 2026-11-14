@@ -350,7 +350,7 @@ export const PROPS: Record<string, unknown> = {
   'sldCurseur.RailFill': '#808285ff',
   'sldCurseur.ValueFill': '#796618ff',
   'sldCurseur.HandleFill': '#ffffffff',
-  'sldCurseur.HandleSize': 42,
+  'sldCurseur.HandleSize': 24,
   'sldCurseur.RailThickness': 3,
   'sldCurseur.DisplayMode': 'Edit',
   ...geometry('tmrMinuteur', 360, 1100, 160, 40),

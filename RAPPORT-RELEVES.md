@@ -15,8 +15,7 @@ App « Releves interface » (gd-dev, env « Développement »), tablette 1366×7
 - Avec un champ (`Actif`, booléen) : en-tête bleu, lignes `true`/`false`, première ligne en bleu pâle, tableau large de 900.
 - Les colonnes ne se règlent pas en YAML (code de colonne vide) ; le panneau « Champs » reste bloqué sur son spinner dès qu'on y coche un second champ ; vider `Items` supprime les colonnes. Une colonne (`Actif`) a pu être cochée et publiée le 2026-11-14 (relevés DOM dans `RAPPORT-RELEVES-DOM.md`).
 
-## ModernDataGrid, `SelectionFill`
-- Thème Power Apps (défaut), valeurs lues dans le navigateur : ligne cochée `#ebf3fc`, case cochée `#136cba` (écart avec `Primary`, probablement une lecture au survol). Thème Rouge, pixel lu sur une capture (zone plate, fiable à ±2) : ligne cochée `#ffe8e8` ; case cochée rouge foncé, environ `#b92a30` (capture JPEG bruitée, à confirmer). Comparaison avec `Copy(JSON(App.Theme))` sous le thème Rouge : `Primary` = `#bd3133` (case cochée), `Lighter80` = `#ffe8e5` (ligne cochée, écart de 3 sur le bleu avec le pixel lu). Sous le thème Power Apps : `Primary` = `#0f6cbd`, `Lighter80` = `#ebf3fc`, identique à la ligne cochée lue. `SelectionFill` = `App.Theme.Colors.Lighter80` et case cochée = `Primary` sous les deux thèmes (pas le jaune `rgb(255,217,41)` relevé précédemment).
+## ModernDataGrid
 - Colonnes : en YAML, `Variant` est obligatoire (`Textual`, `Number`, `Boolean`…) et `Text` reste sur `%QUALIFIED_DATACARD_FIELD_VALUE.ID%` : à remplacer par `ThisItem.<champ>`. Les colonnes `Number` et `Boolean` exposent `Value` et non `Text` ; leurs cellules restent vides avec `ThisItem.…` posé sur `Value`.
 
 ## Attachments

@@ -69,7 +69,8 @@ describe('projection d un lot du runtime', () => {
     const out = html();
     expect(out).toContain('border-style:hidden');
     expect(out).not.toContain('not-allowed');
-    expect(out).not.toContain('opacity:'); // pas de grisage (la coche SVG porte l'attribut opacity, hors sujet)
+    // Pas de grisage (la coche SVG porte l'attribut opacity, et les inputs transparents opacity:0, hors sujet)
+    expect(out).not.toMatch(/opacity:(?!0[;"])/);
   });
 
   it('champ en View : non éditable sans être disabled ; curseurs relevés', () => {
@@ -677,8 +678,17 @@ describe('choix et formes classiques', () => {
     expect(html()).toMatch(/<ellipse[^>]*>/);
     store.apply({ ack: 0, busy: false, props: { 'ciRond.DisplayMode': 'Disabled', 'arFleche.DisplayMode': 'Disabled' } });
     const out = html();
-    expect(out).toMatch(/<g fill="rgb\(121,102,24\)"[^>]*><ellipse/);
-    expect(out).toMatch(/<g fill="rgba\(119,119,119,0\.50[0-9]*\)"[^>]*><polygon/);
+    expect(out).toMatch(/<ellipse cx="50" cy="50" rx="50" ry="50" fill="rgb\(121,102,24\)"/);
+    expect(out).toMatch(/<polygon[^>]*fill="rgba\(119,119,119,0\.50[0-9]*\)"/);
+  });
+
+  it('cercle et flèche : SVG du player (viewBox aux dimensions, cercle tracé de la flèche, points)', () => {
+    expect(tag('ciRond')).toContain('viewBox="0 0 100 100"');
+    expect(tag('ciRond')).toContain('preserveAspectRatio="xMidYMid meet"');
+    // Flèche 50 × 50 : t = r = 45, anneau de 45/20 = 2,25, rayons ceil(25 − 1,125) = 24 ; 1er point (0,25t + 2,5 ; 0,45r + 2,5)
+    const arrow = html().split('id="arFleche"')[1]!.split('</svg>')[0]!;
+    expect(arrow).toContain('rx="24" ry="24" fill="transparent" stroke="rgb(121,102,24)" stroke-width="2.25"');
+    expect(arrow).toMatch(/<polygon points="13.75,22.75 28.15,22.75 /);
   });
 });
 
@@ -692,6 +702,11 @@ describe('listes de choix classiques', () => {
     expect(out.match(/type="radio"/g)).toHaveLength(3);
     expect(out.match(/checked=""/g)).toHaveLength(1);
     expect(out).toMatch(/>x<[\s\S]*>y<[\s\S]*>z</);
+    // Relevé DOM : retrait de 10 par option, pastille SVG (r 16 / r 8 sur 36) en marge 4, texte en marges 0 10 2
+    expect(out).toContain('padding-left:10px');
+    expect(out).toContain('viewBox="0 0 36 36"');
+    expect(out.match(/r="8"[^>]*opacity="1"/g)).toHaveLength(1);
+    expect(out).toContain('padding:0 10px 2px');
   });
 
   it('notation : radiogroup nommé « N sur Max », cinq étoiles', () => {
@@ -795,15 +810,17 @@ describe('curseur et minuteur classiques', () => {
   const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';
   const slider = () => html().split('id="sldCurseur"')[1]!.split('id="tmrMinuteur"')[0]!;
 
-  it('curseur : input range natif, bornes, valeur, variables du rail et de la poignée', () => {
+  it('curseur : input range natif, bornes, valeur ; rail et poignée du relevé DOM', () => {
     const out = tag('sldCurseur');
     expect(out).toContain('type="range"');
     expect(out).toContain('min="0"');
     expect(out).toContain('max="100"');
     expect(out).toContain('value="50"');
-    expect(out).toContain('--pct:50%');
-    expect(out).toContain('--value-fill:rgb(121,102,24)');
-    expect(out).toContain('--handle:42px'); // HandleSize 42 déborde de la boîte de 40, il n'est pas borné
+    // HandleSize 24, 320 × 40 : bande de floor(1,67 × 24) = 40, rail en haut à 18, poignée 24 à 160 − 12 = 148, en haut à 8
+    const drawn = html().split('id="sldCurseur"')[0]!.split('aria-hidden="true"').pop()!;
+    expect(drawn).toContain('left:0;width:160px;top:18px;height:3px;background:rgb(121,102,24)');
+    expect(drawn).toContain('left:160px;width:160px;top:18px;height:3px;background:rgb(128,130,133)');
+    expect(drawn).toContain('left:148px;width:24px;top:8px;height:24px;box-sizing:border-box;border:3px solid rgb(121,102,24)');
   });
 
   it('curseur : la valeur (ShowValue) est une bulle au survol, pas un texte fixe ; désactivé : input disabled', () => {
