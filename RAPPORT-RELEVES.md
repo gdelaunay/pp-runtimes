@@ -2,12 +2,6 @@
 
 App « Releves interface » (gd-dev, env « Développement »), tablette 1366×768, fr-FR. Player : `https://apps.powerapps.com/play/e/a6b6cf02-45d6-ebec-b3c6-24e59ed010fa/a/1c1c477f-997a-48ea-a87c-f1bddcc71bc9?tenantId=&hidenavbar=true&ecran=<écran>` (`App.StartScreen` lit le paramètre `ecran`).
 
-## DatePicker (classique)
-- Calendrier ouvert par l'icône. La liste des années s'ouvre au clic sur l'année de la **ligne de navigation** (sous l'en-tête bleu), pas sur l'année de l'en-tête.
-- Liste : 1970 à 2050, ~20 années visibles, ascenseur à droite, année courante (2026) en surbrillance grise.
-- Clavier dans la liste : `↑`/`↓` déplacent la sélection d'une année ; `Home` → 1970 ; `End` → 2050 ; `PageUp` depuis 2050 → 2031 (saut de 19) ; `Entrée` applique l'année (le calendrier passe à novembre 2031, l'en-tête reste sur 2026 jusqu'à « OK ») et ferme la liste.
-- Sur le champ fermé, `Entrée` sur le bouton de l'année ferme tout le calendrier.
-
 ## DataGrid classique (déprécié)
 - `Items: =Table()` → « Aucun élément à afficher ».
 - `Items` non défini → « Cette table n'est connectée à aucunes données ».

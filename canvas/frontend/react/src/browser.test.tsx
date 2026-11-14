@@ -380,6 +380,41 @@ describe('sous-fenêtre de l app', () => {
     expect(sent()[0]!.value).toBeNull();
   });
 
+  // Liste des années du DatePicker classique (relevé) : clavier, Entrée applique l'année au mois affiché sans toucher l'en-tête
+  it('DatePicker classique : liste des années au clavier', async () => {
+    await mount(START);
+    const picker = () => document.getElementById('dpClassique') as HTMLElement;
+    await until('sélecteur rendu', () => picker() !== null);
+    const key = (target: Element, k: string) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    const yearButton = () => picker().querySelector('button[aria-haspopup="listbox"]') as HTMLButtonElement;
+    const list = () => picker().querySelector('[role="listbox"]') as HTMLElement | null;
+    const cursor = () => list()?.getAttribute('aria-activedescendant');
+
+    picker().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('calendrier ouvert', () => yearButton() !== null);
+    expect(yearButton().textContent).toBe('2026');
+    yearButton().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('liste ouverte', () => list() !== null);
+    expect(list()!.querySelectorAll('[role="option"]')).toHaveLength(81); // 1970…2050
+    expect(cursor()).toBe('year-2026');
+    key(list()!, 'ArrowDown');
+    await until('année suivante', () => cursor() === 'year-2027');
+    key(list()!, 'Home');
+    await until('début', () => cursor() === 'year-1970');
+    key(list()!, 'End');
+    await until('fin', () => cursor() === 'year-2050');
+    key(list()!, 'PageUp');
+    await until('saut de 19', () => cursor() === 'year-2031');
+    key(list()!, 'Enter');
+    await until('liste fermée', () => list() === null);
+    expect(yearButton().textContent).toBe('2031'); // novembre 2031 affiché
+    expect(picker().querySelector('[role="dialog"]')!.textContent).toContain('2026'); // en-tête inchangé jusqu'à OK
+
+    // Liste fermée : Entrée sur l'année ferme tout le calendrier
+    key(yearButton(), 'Enter');
+    await until('calendrier fermé', () => picker().querySelector('[role="dialog"]') === null);
+  });
+
   // `DisplayMode.View` d'un moderne : le geste est refusé au moteur, le contrôle reste atteignable.
   // Le cas « Edit » ci-dessus sert de témoin : si jsdom ne transmettait pas le clic, il échouerait.
   it('View moderne : clic refusé, contrôle toujours atteignable', async () => {

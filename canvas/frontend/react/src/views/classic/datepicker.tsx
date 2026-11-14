@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, tabIndex } from '../../a11y';
 import { formatDate, fromIso, parseDate, toIso } from '../../date';
 import { useRuntime } from '../../runtime';
@@ -53,6 +53,72 @@ function parseField(text: string, format: string): Date | null {
   return date.getMonth() === month - 1 && date.getDate() === day ? date : null;
 }
 
+// Liste des années (relevé) : `StartYear`…`EndYear`, une vingtaine visibles avec ascenseur, l'année courante sur fond gris ;
+// ↑/↓ d'une année, PageUp/PageDown de 19, Home/End aux bornes, Entrée (ou clic) applique l'année au mois affiché. Hauteur
+// des lignes supposée.
+const YEAR_ROW = 20;
+const YEAR_PAGE = 19;
+
+interface YearListProps {
+  first: number;
+  last: number;
+  cursor: number;
+  current: number;
+  onMove: (year: number) => void;
+  onPick: (year: number) => void;
+}
+
+function YearList({ first, last, cursor, current, onMove, onPick }: YearListProps) {
+  const list = useRef<HTMLDivElement>(null);
+  const clamp = (year: number) => Math.min(last, Math.max(first, year));
+  useEffect(() => list.current?.focus(), []);
+  // Le curseur reste visible
+  useEffect(() => {
+    const row = list.current?.querySelector<HTMLElement>(`[data-year="${cursor}"]`);
+    row?.scrollIntoView?.({ block: 'nearest' });
+  }, [cursor]);
+  const keys: Record<string, () => number> = {
+    ArrowUp: () => cursor - 1,
+    ArrowDown: () => cursor + 1,
+    PageUp: () => cursor - YEAR_PAGE,
+    PageDown: () => cursor + YEAR_PAGE,
+    Home: () => first,
+    End: () => last,
+  };
+  return (
+    <div
+      ref={list}
+      role="listbox"
+      aria-label="Année"
+      aria-activedescendant={`year-${cursor}`}
+      tabIndex={0}
+      style={{ height: YEAR_ROW * 20, overflowY: 'auto', outline: 'none' }}
+      onKeyDown={(e) => {
+        const to = keys[e.key];
+        if (to) onMove(clamp(to()));
+        else if (e.key === 'Enter') onPick(cursor);
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      {Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i).map((year) => (
+        <div
+          key={year}
+          id={`year-${year}`}
+          data-year={year}
+          role="option"
+          aria-selected={year === cursor}
+          style={{ height: YEAR_ROW, lineHeight: `${YEAR_ROW}px`, textAlign: 'center', cursor: 'pointer', background: year === current ? '#e1dfdd' : undefined, outline: year === cursor ? '1px dotted currentColor' : undefined, outlineOffset: -1 }}
+          onClick={() => onPick(year)}
+        >
+          {year}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const english = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
@@ -77,6 +143,8 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
   const [shown, setShown] = useState<Date>(new Date());
   // Texte tapé (`IsEditable`) tant qu'il n'est pas validé ; refusé, il reste affiché
   const [draft, setDraft] = useState<string | null>(null);
+  // Liste des années ouverte : l'année sous le curseur clavier ; null fermée
+  const [years, setYears] = useState<number | null>(null);
   const editable = bool(read('IsEditable')) === true;
   const format = word(read('Format')) ?? '';
   const visible = open && !inert;
@@ -86,6 +154,7 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
     const start = selected ?? new Date();
     setPending(start);
     setShown(start);
+    setYears(null);
     setOpen(true);
   };
   const commit = () => {
@@ -207,10 +276,42 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 8 }}>
             <button type="button" style={{ ...flat, opacity: neighbour(-1) ? 1 : 0.3 }} aria-label="Mois précédent" disabled={!neighbour(-1)} onClick={() => move(-1)}>‹</button>
-            <span>{nameOf({ month: 'long', year: 'numeric' }, month)}</span>
+            <span>
+              {nameOf({ month: 'long' }, month)}{' '}
+              <button
+                type="button"
+                style={flat}
+                aria-haspopup="listbox"
+                aria-expanded={years !== null}
+                onClick={() => setYears(years === null ? month.getFullYear() : null)}
+                onKeyDown={(e) => {
+                  // Entrée sur l'année, liste fermée : ferme tout le calendrier (relevé)
+                  if (e.key === 'Enter' && years === null) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setOpen(false);
+                  }
+                }}
+              >
+                {month.getFullYear()}
+              </button>
+            </span>
             <button type="button" style={{ ...flat, opacity: neighbour(1) ? 1 : 0.3 }} aria-label="Mois suivant" disabled={!neighbour(1)} onClick={() => move(1)}>›</button>
           </div>
-          <table style={{ width: '100%', textAlign: 'center', borderCollapse: 'collapse' }}>
+          {years !== null && (
+            <YearList
+              first={startYear}
+              last={endYear}
+              cursor={years}
+              current={new Date().getFullYear()}
+              onMove={setYears}
+              onPick={(year) => {
+                setShown(new Date(year, month.getMonth(), 1));
+                setYears(null);
+              }}
+            />
+          )}
+          <table hidden={years !== null} style={{ width: '100%', textAlign: 'center', borderCollapse: 'collapse' }}>
             <thead>
               <tr>{weekdays.map((d) => <th key={d} scope="col" style={{ fontWeight: 'normal', padding: 4 }}>{d}</th>)}</tr>
             </thead>
