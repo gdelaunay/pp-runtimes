@@ -52,6 +52,11 @@ Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte
 - **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés).
 - **Catalogue `reference/controls.json`** : généré par pp-toolkit (`describe_controls`), dont les données sont incomplètes et parfois fausses ; il se corrige ici d'après les relevés du player, sans attendre pp-toolkit.
 
+## Notes manuelles 
+
+- Erreur de relevé sur le composant addMedia : il affiche bien l'image uploadée.
+- "Exporter" / "importer" au sens de la Power Platform CLI veut dire l'inverse (que dans notre contexte). On a quand même gardé cette syntaxe (ex: "pp push importe"), il faut trouver et corriger ces utilisations.
+
 
 ## Plus tard
 

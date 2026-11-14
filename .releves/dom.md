@@ -5,7 +5,7 @@ Instructions de mesure/interaction au player via les outils `browser_*` (archive
 Deux contextes, même approche CDP :
 
 - **Studio** (`make.powerapps.com`) : l'éditeur est une iframe `authoring.<région>…powerapps.com` — même *site*, origine différente → pas de target attachable ; `browser_snapshot`/`browser_execute_js` ne voient que la coquille. **Ne pas** naviguer sur l'URL de la frame (l'éditeur ne démarre pas hors de sa coquille). JS dans la frame via `DOM.getNodeForLocation` → `DOM.resolveNode` → `Runtime.callFunctionOn` (le node résolu porte le contexte de **sa** frame).
-- **Player publié** (`apps.powerapps.com/play/…`) : la frame `runtime-app.powerplatform.com` est un vrai target `iframe` → attachable. Ne joue que la **version publiée** : enregistrer → publier → recharger. Valeurs runtime via des **labels témoins** posés dans l'app ; relevés consignés en tables markdown datées.
+- **Player publié** (`apps.powerapps.com/play/…`) : la frame `runtime-app.powerplatform.com` est un vrai target `iframe` → attachable. Ne joue que la **version publiée** : enregistrer → publier → recharger. Après une publication, le player peut servir l'ancienne version au premier chargement : recharger, puis « Actualiser » si la bannière apparaît. Valeurs runtime via des **labels témoins** posés dans l'app ; relevés consignés en tables markdown datées.
 
 Clics et clavier traversent les frames (injection compositeur). `targetId` par session : les retrouver par **correspondance d'URL**, jamais en dur. Scripts temporaires dans le dossier temp de l'OS, pas dans le dépôt.
 

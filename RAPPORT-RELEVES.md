@@ -13,7 +13,7 @@ App « Releves interface » (gd-dev, env « Développement »), tablette 1366×7
 - `Items` non défini → « Cette table n'est connectée à aucunes données ».
 - Collection sans champ coché → « Aucun élément à afficher ».
 - Avec un champ (`Actif`, booléen) : en-tête bleu, lignes `true`/`false`, première ligne en bleu pâle, tableau large de 900.
-- Les colonnes ne se règlent pas en YAML (code de colonne vide) ; le panneau « Champs » reste bloqué sur son spinner dès qu'on y coche un second champ ; vider `Items` supprime les colonnes. L'app publiée a donc `dgTest` sans colonne.
+- Les colonnes ne se règlent pas en YAML (code de colonne vide) ; le panneau « Champs » reste bloqué sur son spinner dès qu'on y coche un second champ ; vider `Items` supprime les colonnes. Une colonne (`Actif`) a pu être cochée et publiée le 2026-11-14 (relevés DOM dans `RAPPORT-RELEVES-DOM.md`).
 
 ## ModernDataGrid, `SelectionFill`
 - Thème Power Apps (défaut), valeurs lues dans le navigateur : ligne cochée `#ebf3fc`, case cochée `#136cba` (écart avec `Primary`, probablement une lecture au survol). Thème Rouge, pixel lu sur une capture (zone plate, fiable à ±2) : ligne cochée `#ffe8e8` ; case cochée rouge foncé, environ `#b92a30` (capture JPEG bruitée, à confirmer). Comparaison avec `Copy(JSON(App.Theme))` sous le thème Rouge : `Primary` = `#bd3133` (case cochée), `Lighter80` = `#ffe8e5` (ligne cochée, écart de 3 sur le bleu avec le pixel lu). Sous le thème Power Apps : `Primary` = `#0f6cbd`, `Lighter80` = `#ebf3fc`, identique à la ligne cochée lue. `SelectionFill` = `App.Theme.Colors.Lighter80` et case cochée = `Primary` sous les deux thèmes (pas le jaune `rgb(255,217,41)` relevé précédemment).
@@ -26,11 +26,8 @@ App « Releves interface » (gd-dev, env « Développement »), tablette 1366×7
 
 ## AddMedia
 - Vide : texte « Appuyer ou cliquer pour ajouter une image » centré ; `FileName` et `Media` vides.
-- Avec image : le texte devient « Modifier l'image » (`ChangePictureText`), `FileName` = nom du fichier, `Media` = `appres://blobmanager/<id>/<n>` ; `<id>` reste le même et `<n>` augmente à chaque image choisie (`/1`, puis `/2`). Le contrôle n'affiche pas l'image.
+- Avec image : le texte devient « Modifier l'image » (`ChangePictureText`), `FileName` = nom du fichier, `Media` = `appres://blobmanager/<id>/<n>` ; `<id>` reste le même et `<n>` augmente à chaque image choisie (`/1`, puis `/2`). Le contrôle affiche bien l'image uploadée (correction du relevé initial).
 - « Insérer > Ajouter une image » crée un groupe `AddMediaWithImage1` : `AddMediaButton1` (même contrôle `AddMedia`) et `UploadedImage1` (`Image`). Valeurs par défaut :
   - Groupe : X 444, Y 40, 328 × 246 ; `UploadedImage1.X` = `AddMediaButton1.X`, de même pour Y, Width, Height.
   - `UploadedImage1.Image` = `If(IsBlank(AddMediaButton1.Media); SampleImage; AddMediaButton1.Media)` ; position de l'image « Remplir », bordure 2, remplissage 0, `OnSelect` `false`.
   - `AddMediaButton1` : `Text` « Appuyer ou cliquer pour ajouter une image », `ChangePictureText` « Modifier l'image », `Align.Center`, `Fill` `RGBA(0; 120; 212; 1)`, `Color` blanc, `BorderStyle.None`, `BorderThickness` 2, `BorderColor` transparent, `FocusedBorderThickness` 4, `FocusedBorderColor` `Self.BorderColor`, `Font.'Segoe UI'`, `FontWeight.Semibold`, `DisabledColor` `RGBA(161; 159; 157; 1)`, `DisabledFill` `RGBA(242; 242; 241; 0)`, `UseMobileCamera` `false`, `OnChange` et `OnSelect` `false`. Le bouton est dessiné sur l'image (capture : texte blanc sur fond bleu).
-
-## À faire
-- **SelectionFill** : valeur numérique sous thème Power Apps et sous thème Rouge (relevé DOM). L'app est actuellement en thème Rouge, non publié.
