@@ -43,8 +43,7 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 
 Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
 
-- **Export d'app hors solution** (écriture, côté pp-toolkit) : produire le dossier classique `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`. La **lecture** est faite ici même : `.msapp` direct, dossier d'export et son `.zip` s'ouvrent sans `pac unpack`, en CLI, depuis le panneau d'exploration ou par dépôt ([hosting](docs/engine/hosting.md#http-de-lhôte)) ; fixtures `apps/Packaged/Runtime.msapp`, `apps/Exportee` et `apps/Exportee.zip`. Une app en archive n'a ni `tests/` ni `libraries/` : à fournir à côté.
-- **Défilement d'une galerie paginée** : la mesure du défilement lui-même (retour en haut au rechargement, saut vers ~200 après un `Refresh`) — elle demandait une galerie rendue, c'est fait. La pagination SharePoint est relevée (liste de 250 éléments sur GOULWEN-DEV : pages de 100, `$skiptoken` sur l'`ID` de la dernière ligne, [relevé Studio](../relevé Studio.md)) ; le moteur la porte déjà (pages suivantes par `@odata.nextLink`).
+- **Export d'app hors solution** (écriture, côté pp-toolkit) : produire le dossier classique `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`.
 - **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés).
 - **Catalogue `reference/controls.json`** : généré par pp-toolkit (`describe_controls`), dont les données sont incomplètes et parfois fausses ; il se corrige ici d'après les relevés du player, sans attendre pp-toolkit.
 
