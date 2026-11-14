@@ -11,11 +11,17 @@ const HEADER = 42;
 const ROW = 36;
 const SCROLLBAR = 15;
 
+// DataGrid (relevé DOM) : ligne d'en-tête de 41,63 et filet bas de 1 px (42,63 en tout), texte d'en-tête en marge 8 4
+const GRID_HEADER = 41.63;
+const GRID_HEADING_TEXT: CSSProperties = { margin: '8px 4px', paddingRight: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+
 /** Partie de la table où une colonne se rend : son en-tête, ou sa cellule dans une ligne. */
 interface ColumnPart {
   header: boolean;
   /** En-tête : look porté par la table (`Heading*`, séparateur). */
   heading?: CSSProperties;
+  /** En-tête du DataGrid : texte dans un bloc en marge, tronqué, nommé par `title`. */
+  grid?: boolean;
 }
 const ColumnContext = createContext<ColumnPart | null>(null);
 
@@ -33,9 +39,33 @@ const TABLE: CSSProperties = { borderCollapse: 'collapse', tableLayout: 'fixed',
  * sans `aria-selected`, le clavier ne déplace rien. Toutes les lignes sont dans le DOM ; le défilement part au moteur
  * (`viewport`) pour les valeurs des lignes entrées.
  */
-export function DataTableView({ id, read, rowsOf, selectedOf, box, template, children }: ViewProps) {
+export function DataTableView(props: ViewProps) {
+  return <Table {...props} grid={false} />;
+}
+
+/**
+ * Table de données classique dépréciée (`DataGrid`, relevé DOM du player) : le rendu de la `DataTable`, ses colonnes venant
+ * de l'archive (moteur) ; en-tête de 42,63 fermé par un filet bas de 1 px en `SelectedFill`, texte d'en-tête en marge
+ * 8 4 tronqué. Messages à 24 px, centrés (`Color`, `Font`) : sans `Items` (aucune ligne publiée) « Cette table n’est connectée
+ * à aucunes données », sans colonne « Aucun élément à afficher », sans ligne `NoDataText`.
+ */
+export function DataGridView(props: ViewProps) {
+  const { read, rowsOf, box, children } = props;
+  const message = rowsOf() === undefined ? 'Cette table n’est connectée à aucunes données'
+    : (Array.isArray(children) ? children.length : children ? 1 : 0) === 0 ? 'Aucun élément à afficher' : null;
+  if (message === null) return <Table {...props} grid />;
+  return (
+    <div id={props.id} style={{ ...box, ...boxStyle(read), overflow: 'hidden' }} {...nameProps(read)}>
+      <div style={{ height: GRID_HEADER + 1, background: cssColor(read('HeadingFill')) }} />
+      <div style={{ padding: 1, textAlign: 'center', fontSize: 24, color: cssColor(read('Color')), fontFamily: word(read('Font')) }}>{message}</div>
+    </div>
+  );
+}
+
+function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: ViewProps & { grid: boolean }) {
   const { client } = useRuntime();
   const rows = rowsOf() ?? NO_ROWS;
+  const header = grid ? GRID_HEADER + 1 : HEADER;
   const selected = selectedOf()?.[0];
   const scroller = useRef<HTMLDivElement>(null);
   const sent = useRef<{ from: number; count: number } | null>(null);
@@ -76,12 +106,14 @@ export function DataTableView({ id, read, rowsOf, selectedOf, box, template, chi
     <div id={id} style={{ ...box, ...boxStyle(read), overflow: 'hidden' }} {...nameProps(read)}>
       <table role="grid" className="pp-datatable" style={{ ...TABLE, ...body, background: heading.background }}>
         <thead>
-          <tr role="row" style={{ height: HEADER }}>
-            <ColumnContext.Provider value={{ header: true, heading }}>{children}</ColumnContext.Provider>
+          <tr role="row" style={{ height: grid ? GRID_HEADER : HEADER }}>
+            <ColumnContext.Provider value={{ header: true, heading: grid ? { ...heading, borderBottom: `1px solid ${cssColor(read('SelectedFill')) ?? 'transparent'}` } : heading, grid }}>
+              {children}
+            </ColumnContext.Provider>
           </tr>
         </thead>
       </table>
-      <div ref={scroller} tabIndex={-1} onScroll={report} style={{ position: 'absolute', inset: 0, top: HEADER, overflow: 'auto', outline: 'none' }}>
+      <div ref={scroller} tabIndex={-1} onScroll={report} style={{ position: 'absolute', inset: 0, top: header, overflow: 'auto', outline: 'none' }}>
         <table className="pp-datatable" style={{ ...TABLE, ...body, width: `calc(100% - ${SCROLLBAR}px)` }}>
           <tbody>
             <ColumnContext.Provider value={{ header: false }}>
@@ -91,8 +123,8 @@ export function DataTableView({ id, read, rowsOf, selectedOf, box, template, chi
             </ColumnContext.Provider>
           </tbody>
         </table>
-        {/* Sans item : le message sous l'en-tête, 14 px quel que soit `Size` */}
-        {rows.length === 0 && <div style={{ padding: 1, textAlign: 'center', fontSize: 14, color: body.color, fontFamily: body.fontFamily }}>{textOf(read('NoDataText'))}</div>}
+        {/* Sans item : le message sous l'en-tête, 14 px quel que soit `Size` (DataGrid : 24 px) */}
+        {rows.length === 0 && <div style={{ padding: 1, textAlign: 'center', fontSize: grid ? 24 : 14, color: body.color, fontFamily: body.fontFamily }}>{textOf(read('NoDataText'))}</div>}
       </div>
     </div>
   );
@@ -124,23 +156,6 @@ const DataTableRow = memo(function DataTableRow({ table, row, selected, colors, 
 });
 
 /**
- * Table de données classique dépréciée (`DataGrid`, relevé du player) : en-tête de 42 px sur `HeadingFill`, et sans donnée le
- * message centré à 24 px (`Color`, `Font`). Le moteur ne lui connaît ni colonnes ni lignes : toujours le message de la table
- * non connectée.
- */
-export function DataGridView({ id, read, box }: ViewProps) {
-  const color = cssColor(read('Color'));
-  return (
-    <div id={id} style={{ ...box, ...boxStyle(read), overflow: 'hidden' }} {...nameProps(read)}>
-      <div style={{ height: HEADER, background: cssColor(read('HeadingFill')) }} />
-      <div style={{ padding: 1, textAlign: 'center', fontSize: 24, color, fontFamily: word(read('Font')) }}>
-        Cette table n’est connectée à aucunes données
-      </div>
-    </div>
-  );
-}
-
-/**
  * Colonne d'une table de données : son en-tête (`FieldDisplayName`), ou sa cellule (`Text` de la ligne), à `Width`. Le
  * `Visible` faux d'une colonne la retire de l'en-tête et des lignes (`ControlNode`).
  */
@@ -148,8 +163,14 @@ export function DataTableColumnView({ id, read }: ViewProps) {
   const { client } = useRuntime();
   const part = useContext(ColumnContext);
   const cell: CSSProperties = { width: num(read('Width')), padding: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', verticalAlign: 'middle' };
-  if (part?.header)
-    return <th id={id} style={{ ...cell, ...part.heading }} {...nameProps(read)}>{textOf(read('FieldDisplayName'))}</th>;
+  if (part?.header) {
+    const title = textOf(read('FieldDisplayName'));
+    return (
+      <th id={id} style={{ ...cell, ...part.heading }} {...nameProps(read)}>
+        {part.grid ? <div title={title} style={GRID_HEADING_TEXT}>{title}</div> : title}
+      </th>
+    );
+  }
   // Texte centré verticalement (interligne de 32 px), marge de 4 px de chaque côté ; lien : couleur du thème, tronqué par « … »
   const link = bool(read('IsHyperlink')) === true;
   const text: CSSProperties = { margin: '0 4px', lineHeight: '32px', overflow: 'hidden', textOverflow: 'ellipsis' };

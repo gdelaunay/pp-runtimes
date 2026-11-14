@@ -76,8 +76,8 @@ sealed record Element(
     // Nom dans les formules
     public string Symbol => Kind == ElementKind.App ? "App" : Name;
 
-    // Galerie, ou table de données (DataTable, ModernDataGrid : ses colonnes sont son modèle, répété par ligne)
-    public bool IsGallery => Control is "Gallery" or "DataTable" or "ModernDataGrid";
+    // Galerie, ou table de données (DataTable, DataGrid, ModernDataGrid : ses colonnes sont son modèle, répété par ligne)
+    public bool IsGallery => Control is "Gallery" or "DataTable" or "DataGrid" or "ModernDataGrid";
 }
 
 // Formule d'une propriété, sans le '=' initial. Behavior : propriété d'action (OnSelect…).

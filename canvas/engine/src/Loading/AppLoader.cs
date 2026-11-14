@@ -26,11 +26,16 @@ sealed class AppLoader
         [("X", "Number"), ("Y", "Number"), ("Width", "Number"), ("Height", "Number"), ("Visible", "Boolean"), ("Fill", "Color")];
 
     internal AppLoader(IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? rules = null,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? templates = null)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? templates = null,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? gridColumns = null)
     {
         _rules = rules ?? Empty;
         _templates = templates ?? Empty;
+        _gridColumns = gridColumns ?? new Dictionary<string, IReadOnlyList<string>>();
     }
+
+    // Colonnes des DataGrid, lues dans l'archive (Msapr.GridColumns)
+    readonly IReadOnlyDictionary<string, IReadOnlyList<string>> _gridColumns;
 
     static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Empty =
         new Dictionary<string, IReadOnlyDictionary<string, string>>();
@@ -110,7 +115,7 @@ sealed class AppLoader
     // ensuite, puis App défaut, règles de type et rendu
     static CanvasApp Build(List<(string File, YamlMappingNode? Root)> files, Msapr? msapr, string? librariesDir)
     {
-        var loader = msapr == null ? new AppLoader() : new AppLoader(msapr.Rules(), msapr.Templates());
+        var loader = msapr == null ? new AppLoader() : new AppLoader(msapr.Rules(), msapr.Templates(), msapr.GridColumns());
         foreach (var (_, root) in files) loader.ComponentDefinitions(root);
         // Composants des bibliothèques importées (libraries/<Lib>/Src/Components, structure d'un projet pp-toolkit) : chargés
         // comme des composants locaux. Une définition de l'app du même nom l'emporte
@@ -137,7 +142,7 @@ sealed class AppLoader
         static double Order(Element column) =>
             double.TryParse(column.Formulas.GetValueOrDefault("Order")?.Text ?? column.Defaults.GetValueOrDefault("Order"), CultureInfo.InvariantCulture, out var order) ? order : -1;
 
-        foreach (var table in _elements.Where(e => e.Control == "DataTable").ToList())
+        foreach (var table in _elements.Where(e => e.Control is "DataTable" or "DataGrid").ToList())
         {
             var slots = Enumerable.Range(0, _elements.Count).Where(i => _elements[i].Parent == table.Name && _elements[i].Control == "DataTableColumn").ToList();
             var ordered = slots.Select(i => _elements[i]).OrderBy(Order).ToList();
@@ -394,7 +399,8 @@ sealed class AppLoader
                 foreach (var (k, v) in group ?? []) inputs[k] = v;
             props = Readable(inputs, control.Outputs);
         }
-        var replicates = control?.Nesting?.Replicates == true;
+        // DataGrid : ses colonnes (de l'archive) sont son modèle, répété par ligne, comme une DataTable
+        var replicates = control?.Nesting?.Replicates == true || typeName == "DataGrid";
         var items = inputs.ContainsKey("Items") ? "Items" : inputs.ContainsKey("DataSource") ? "DataSource" : null;
         // Galerie : ThisItem pour ses propres formules (sauf Items) et ses descendants ; formulaire : pour ses cartes.
         // Liste moderne (replicates faux) : ThisItem par ligne pour ses propres formules (ItemDisplayText), sans répliquer d'enfants
@@ -406,7 +412,33 @@ sealed class AppLoader
         Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs,
             control?.Outputs, outerScope: outerScope, template: Template(reference), variant: variant, metadataKey: Scalar(Get(node, "MetadataKey")));
         Children(Get(node, "Children"), new Container(name, parent.Screen, childScope, control, variant));
+        if (typeName == "DataGrid") GridColumns(name, parent.Screen);
     }
+
+    // Colonnes d'un DataGrid, que seule l'archive porte (Msapr.GridColumns) : chacune devient une colonne de table de données
+    // (DataTableColumn) — en-tête DisplayName, cellule Text(ThisItem.<FieldName>) (relevé : tout type rendu en texte, booléen en
+    // « true »/« false », variante textualViewCard) ; Width, AutoWidth, Order, IsHyperlink viennent de ses règles
+    void GridColumns(string grid, string screen)
+    {
+        if (!_gridColumns.TryGetValue(grid, out var columns) || _catalog.Controls.GetValueOrDefault("DataTableColumn") is not { } column) return;
+        foreach (var name in columns)
+        {
+            var rules = _rules.GetValueOrDefault(name) ?? NoStrings;
+            var field = Unquote(rules.GetValueOrDefault("FieldName"));
+            if (field == null) continue;
+            var properties = new YamlMappingNode
+            {
+                { "FieldDisplayName", "=" + (rules.GetValueOrDefault("DisplayName") ?? rules["FieldName"]) },
+                { "Text", $"=Text(ThisItem.'{field.Replace("'", "''")}')" },
+            };
+            Add(name, ElementKind.Control, column.Name, grid, screen, grid, null, Readable(column.Inputs, column.Outputs), NoFunctions, properties,
+                column.Inputs ?? NoInputs, column.Outputs);
+        }
+    }
+
+    // Texte d'une règle « "…" » (guillemets doublés à l'intérieur) ; null si ce n'en est pas un
+    static string? Unquote(string? rule) =>
+        rule is { Length: >= 2 } && rule[0] == '"' && rule[^1] == '"' ? rule[1..^1].Replace("\"\"", "\"") : null;
 
     // Défauts du gabarit de l'app pour une référence « Type@version » (le nom du catalogue, en minuscules dans l'archive)
     IReadOnlyDictionary<string, string> Template(string reference)

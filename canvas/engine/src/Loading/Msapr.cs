@@ -115,6 +115,24 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         return rules;
     }
 
+    // Colonnes des tables de données classiques dépréciées (DataGrid) : le pa.yaml ne les porte pas, seule l'archive les a,
+    // enfants du DataGrid au gabarit « dataColumn » (règles DisplayName, FieldName, Type, Order, Width, AutoWidth…, lues par
+    // Rules). Clé : nom du DataGrid ; valeur : noms de ses colonnes, dans l'ordre de l'archive
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> GridColumns()
+    {
+        var columns = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        void Walk(JsonObject node)
+        {
+            var children = (node["Children"] as JsonArray)?.OfType<JsonObject>().ToList() ?? [];
+            var names = children.Where(c => Str(c["Template"]?["CustomGroupControlTemplateName"]) == "dataColumn").Select(c => Str(c["Name"])).OfType<string>().ToList();
+            if (names.Count > 0 && Str(node["Name"]) is { } grid) columns[grid] = names;
+            foreach (var child in children) Walk(child);
+        }
+        foreach (var entry in zip.Entries.Where(e => ControlEntry(e.FullName)))
+            if (Read(entry) is JsonObject { } root && root["TopParent"] is JsonObject top) Walk(top);
+        return columns;
+    }
+
     // Un fichier de contrôles : Controls/<id>.json à la racine du .msapp, msapp/Controls/<id>.json dans un .msapr
     static bool ControlEntry(string name)
     {

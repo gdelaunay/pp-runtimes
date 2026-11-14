@@ -640,6 +640,35 @@ describe('table de données', () => {
     store.apply({ ack: 0, busy: false, rows: { dtTaches: [] } });
     expect(html()).toContain('Nous n’avons trouvé aucune donnée');
   });
+
+  // DataGrid classique (relevé DOM) : le même rendu, ses colonnes venant de l'archive ; filet bas d'en-tête, messages à 24 px
+  const asGrid = (columns: boolean) => ({
+    name: 'Accueil',
+    elements: ELEMENTS.filter((e) => columns || e.parent !== 'dtTaches').map((e) => (e.name === 'dtTaches' ? { ...e, control: 'DataGrid' } : e)),
+    components: {},
+  });
+
+  it('DataGrid : en-tête de 41,63 + filet bas en SelectedFill, texte d en-tête en marge 8 4 nommé par title, lignes de 36', () => {
+    store.apply({ ...START, screen: asGrid(true), ack: 0 });
+    store.apply(visible);
+    const out = table();
+    expect(out).toContain('<tr role="row" style="height:41.63px">');
+    expect(out).toContain('border-bottom:1px solid rgb(239,201,8)');
+    expect(out).toMatch(/<div title="Nom" style="margin:8px 4px;padding-right:4px[^"]*">Nom<\/div>/);
+    expect(out).toMatch(/<tr style="height:36px[^"]*background:rgb\(239,201,8\)/);
+  });
+
+  it('DataGrid : messages — sans Items, sans colonne, sans ligne', () => {
+    store.apply({ ...START, screen: asGrid(false), ack: 0 });
+    store.apply(visible);
+    expect(table()).toContain('Aucun élément à afficher');
+    store.apply({ ...START, screen: asGrid(false), ack: 0, rows: { ...START.rows, dtTaches: undefined as unknown as string[] } });
+    store.apply(visible);
+    expect(table()).toContain('Cette table n’est connectée à aucunes données');
+    store.apply({ ...START, screen: asGrid(true), ack: 0, rows: { ...START.rows, dtTaches: [] } });
+    store.apply(visible);
+    expect(table()).toMatch(/font-size:24px[^>]*>Nous n’avons trouvé aucune donnée/);
+  });
 });
 
 // Choix et formes classiques (relevé du player « Classiques restants ») : input natif, role switch, SVG aria-hidden
