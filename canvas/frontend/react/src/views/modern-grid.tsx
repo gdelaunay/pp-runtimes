@@ -1,5 +1,9 @@
 import { Children, createContext, memo, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
+  Button,
+  Checkbox,
+  SearchBox,
+  Switch,
   Table,
   TableBody,
   TableCell,
@@ -9,7 +13,7 @@ import {
   TableRow,
   TableSelectionCell,
 } from '@fluentui/react-components';
-import { nameProps } from '../a11y';
+import { interaction, nameProps } from '../a11y';
 import { CLASSIC_ICONS } from '../icons';
 import { useRuntime } from '../runtime';
 import { bool, cssColor, num, word } from '../style';
@@ -17,11 +21,14 @@ import { textOf, type ViewProps } from './view';
 
 const NO_ROWS: string[] = [];
 
-// Hauteurs d'en-tête et de ligne de Fluent (taille moyenne) : non relevées au pixel (NOUVEAUX-RELEVES-DOM « Grille moderne »)
-const HEADER = 44;
-const ROW = 44;
+// Hauteurs d'en-tête (cellules de 32) et de ligne (cellules de 44, plus 1 de filet) relevées au player, pas celles de Fluent
+const HEADER = 33;
+const ROW = 45;
 // Lignes gardées dans le DOM de part et d'autre des lignes visibles
 const BUFFER = 5;
+// Hauteur de la barre de recherche (`Searchable`), et texte lu seulement par les lecteurs d'écran
+const SEARCH = 32;
+const VISUALLY_HIDDEN: CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' };
 
 interface Sort {
   column: string;
@@ -39,10 +46,12 @@ const GridContext = createContext<GridPart | null>(null);
 
 /**
  * Grille moderne (relevés Studio et du player « ModernDataGrid ») : Fluent `DataGrid` (`role="grid"`), une case
- * à cocher par ligne et une case « tout » (état intermédiaire) dans l'en-tête ; les colonnes s'affichent dans l'ordre inverse
- * du YAML. Rien n'est sélectionné au chargement ; une case coche sa ligne (`pick` avec toutes les lignes cochées : `Selected`
- * est la dernière), un clic d'en-tête trie (`sort`, `aria-sort`). Seules les lignes visibles et 5 de chaque côté sont
- * dans le DOM (hauteur de ligne fixe, espaceurs) ; le défilement part au moteur (`viewport`) pour les valeurs des lignes entrées.
+ * à cocher par ligne (radio si `SelectMultiple` est faux) et une case « tout » (état intermédiaire) dans l'en-tête ; les
+ * colonnes s'affichent dans l'ordre inverse du YAML. Rien n'est sélectionné au chargement ; une case ou un clic sur la ligne
+ * coche sa ligne (`pick` avec toutes les lignes cochées : `Selected` est la dernière), un clic d'en-tête trie en trois états
+ * (ascendant, descendant, ordre de `Items` ; `sort`, `aria-sort`). Le survol l'emporte sur la ligne cochée. `Disabled` :
+ * grisée, rien ne se coche. Seules les lignes visibles et 5 de chaque côté sont dans le DOM (hauteur de ligne fixe,
+ * espaceurs) ; le défilement part au moteur (`viewport`) pour les valeurs des lignes entrées.
  */
 export function ModernDataGridView({ id, read, box, rowsOf, selectedOf, children, template }: ViewProps) {
   const { client } = useRuntime();
@@ -57,6 +66,8 @@ export function ModernDataGridView({ id, read, box, rowsOf, selectedOf, children
   const showHeaders = bool(read('ShowHeaders')) ?? true;
   const multiple = bool(read('SelectMultiple')) ?? true;
   const header = showHeaders ? HEADER : 0;
+  const { disabled } = interaction(read);
+  const searchable = bool(read('Searchable')) === true;
 
   // Lignes au moins en partie visibles sous l'en-tête
   const from = Math.min(Math.max(rows.length - 1, 0), Math.floor(scroll.start / ROW));
@@ -74,28 +85,48 @@ export function ModernDataGridView({ id, read, box, rowsOf, selectedOf, children
   const first = Math.max(0, from - BUFFER);
   const last = Math.min(rows.length, from + count + BUFFER);
 
-  // Tri d'une colonne : ascendant, puis alterné ; le moteur applique l'ordre
+  // Tri d'une colonne : ascendant, descendant, puis retour à l'ordre de `Items` ; une autre colonne repart en ascendant. Le
+  // moteur applique l'ordre
   const onSort = (column: string) => {
-    const next = { column, descending: sort?.column === column && !sort.descending };
+    if (disabled) return;
+    const next = sort?.column !== column ? { column, descending: false } : sort.descending ? null : { column, descending: true };
     setSort(next);
-    client.sort(id, next.column, next.descending);
+    client.sort(id, next?.column ?? null, next?.descending ?? false);
   };
   // Cases : la sélection complète, la dernière ajoutée en queue
-  const toggle = (row: string) =>
+  const toggle = (row: string) => {
+    if (disabled) return;
     client.pick(id, !multiple ? [row] : checked.includes(row) ? checked.filter((r) => r !== row) : [...checked, row]);
-  const toggleAll = () => client.pick(id, checked.length === rows.length ? [] : rows);
+  };
+  const toggleAll = () => {
+    if (!disabled) client.pick(id, checked.length === rows.length ? [] : rows);
+  };
 
   const state = checked.length === 0 ? false : checked.length === rows.length ? true : 'mixed';
   const text: CSSProperties = {
-    color: cssColor(read('Color')),
+    color: cssColor(read('Color')) ?? 'var(--colorNeutralForeground1)',
     fontFamily: word(read('Font')),
     fontSize: num(read('Size')),
+    opacity: disabled ? 0.4 : undefined,
   };
   const columns = (nodes: ReactNode) => Children.toArray(nodes).reverse();
 
   return (
-    <div id={id} style={{ ...box, overflow: 'hidden', ...text }} {...nameProps(read)}>
-      <div ref={scroller} onScroll={measure} style={{ position: 'absolute', inset: 0, overflow: 'auto' }}>
+    <div id={id} style={{ ...box, overflow: 'hidden', ...text }} aria-disabled={disabled || undefined} {...nameProps(read)}>
+      {searchable && (
+        <div style={{ position: 'absolute', inset: '0 0 auto 0', height: SEARCH, display: 'flex' }}>
+          <SearchBox
+            style={{ flex: 1 }}
+            placeholder="Rechercher"
+            disabled={disabled}
+            onChange={(_, data) => client.search(id, data.value)}
+          />
+          <span role="status" aria-live="polite" style={VISUALLY_HIDDEN}>
+            {`Found ${rows.length} item(s)`}
+          </span>
+        </div>
+      )}
+      <div ref={scroller} onScroll={measure} style={{ position: 'absolute', inset: 0, top: searchable ? SEARCH : 0, overflow: 'auto' }}>
         <Table role="grid" aria-rowcount={rows.length + (showHeaders ? 1 : 0)} aria-multiselectable={multiple || undefined} style={{ minWidth: 'min-content' }}>
           {showHeaders && (
             <TableHeader style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colorNeutralBackground1)' }}>
@@ -141,8 +172,26 @@ interface RowProps {
 
 const GridRow = memo(function GridRow({ row, index, checked, selector, multiple, onToggle, template, columns }: RowProps) {
   return (
-    <TableRow role="row" aria-rowindex={index} aria-selected={checked} appearance={checked ? 'brand' : 'none'} style={{ height: ROW }}>
-      {selector && <TableSelectionCell role="gridcell" type={multiple ? 'checkbox' : 'radio'} checked={checked} onClick={() => onToggle(row)} />}
+    <TableRow
+      role="row"
+      className="pp-grid-row"
+      aria-rowindex={index}
+      aria-selected={checked}
+      appearance={checked ? 'brand' : 'none'}
+      style={{ height: ROW }}
+      onClick={() => onToggle(row)}
+    >
+      {selector && (
+        <TableSelectionCell
+          role="gridcell"
+          type={multiple ? 'checkbox' : 'radio'}
+          checked={checked}
+          onClick={(e) => {
+            e.stopPropagation(); // la case coche sa ligne, la ligne ne la recoche pas
+            onToggle(row);
+          }}
+        />
+      )}
       {template && columns(template(row))}
     </TableRow>
   );
@@ -174,12 +223,58 @@ export function ModernDataGridColumnView({ id, name, read }: ViewProps) {
     );
   }
   const icon = word(read('Icon'));
-  const value = read('Text') ?? read('Value');
   return (
     <TableCell id={id} role="gridcell" style={cell} {...nameProps(read)}>
-      <TableCellLayout media={icon ? <CellIcon name={icon} /> : undefined}>{textOf(value)}</TableCellLayout>
+      <TableCellLayout media={icon ? <CellIcon name={icon} /> : undefined}>
+        <CellContent id={id} read={read} />
+      </TableCellLayout>
     </TableCell>
   );
+}
+
+/**
+ * Contenu d'une cellule d'après `FieldVariantName` : case, interrupteur ou texte pour un booléen (`DisplayType`), bouton
+ * primaire (`OnSelect` de la colonne), image 20 × 20, e-mail et téléphone en couleur de lien, URL en noir, devise (nombre
+ * localisé sans symbole), nombre aligné à droite. Sans variante : le texte, et rien pour un booléen ou un bouton.
+ */
+function CellContent({ id, read }: { id: string; read: ViewProps['read'] }) {
+  const { client } = useRuntime();
+  const value = read('Text') ?? read('Value');
+  switch (word(read('FieldVariantName'))) {
+    case 'booleanColumn': {
+      const checked = bool(value) ?? false;
+      const type = word(read('DisplayType'));
+      if (type === 'Toggle') return <Switch checked={checked} disabled />;
+      if (type === 'Text') return <>{String(checked)}</>;
+      return <Checkbox checked={checked} disabled />;
+    }
+    case 'buttonColumn':
+      return (
+        <Button
+          appearance="primary"
+          size="small"
+          onClick={(e) => {
+            e.stopPropagation();
+            client.select(id);
+          }}
+        >
+          {textOf(value)}
+        </Button>
+      );
+    case 'imageColumn':
+      return <img src={textOf(read('Image') ?? value)} width={20} height={20} alt="" />;
+    case 'emailColumn':
+    case 'phoneColumn':
+      return <span style={{ color: 'var(--colorBrandForegroundLink)' }}>{textOf(value)}</span>;
+    case 'urlColumn':
+      return <span style={{ color: 'var(--colorNeutralForeground1)' }}>{textOf(value)}</span>;
+    case 'currencyColumn':
+      return <>{typeof value === 'number' ? value.toLocaleString(word(read('ContentLanguage')) || undefined) : textOf(value)}</>;
+    case 'numberColumn':
+      return <span style={{ display: 'block', textAlign: 'right' }}>{textOf(value)}</span>;
+    default:
+      return <>{typeof value === 'boolean' ? '' : textOf(value)}</>;
+  }
 }
 
 function CellIcon({ name }: { name: string }) {

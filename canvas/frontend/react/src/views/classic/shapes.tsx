@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
 import { useRuntime } from '../../runtime';
 import { cssColor, displayMode, num, tone, type Read } from '../../style';
@@ -12,12 +12,20 @@ interface ShapeProps extends ViewProps {
   children: React.ReactNode;
 }
 
-// Forme SVG étirée à la boîte (`preserveAspectRatio="none"`), `aria-hidden` ; le clic envoie `OnSelect`
+// Forme SVG étirée à la boîte (`preserveAspectRatio="none"`), `aria-hidden` ; le clic envoie `OnSelect`. Survol et appui :
+// `HoverFill` / `PressedFill` remplissent le polygone, `HoverBorderColor` / `PressedBorderColor` le tracé ; l'appui dure tant que
+// le bouton est tenu, même pointeur sorti de la forme (capture du pointeur)
 function Shape({ id, read, box, viewBox, fill, stroke, children }: Omit<ShapeProps, 'template'>) {
   const { client } = useRuntime();
   const inert = displayMode(read) !== 'Edit';
+  const [over, setOver] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const thickness = num(read('BorderThickness')) ?? 0;
   const style: CSSProperties = { ...box, ...focusRing(read), cursor: inert ? 'default' : undefined };
+  const hover = !inert && over ? cssColor(read('HoverFill')) : undefined;
+  const press = !inert && pressed ? cssColor(read('PressedFill')) : undefined;
+  const hoverStroke = !inert && over ? cssColor(read('HoverBorderColor')) : undefined;
+  const pressStroke = !inert && pressed ? cssColor(read('PressedBorderColor')) : undefined;
   return (
     <svg
       id={id}
@@ -29,9 +37,17 @@ function Shape({ id, read, box, viewBox, fill, stroke, children }: Omit<ShapePro
       tabIndex={tabIndex(read)}
       {...nameProps(read)}
       onClick={inert ? undefined : () => client.select(id)}
+      onPointerEnter={() => setOver(true)}
+      onPointerLeave={() => setOver(false)}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setPressed(true);
+      }}
+      onPointerUp={() => setPressed(false)}
+      onPointerCancel={() => setPressed(false)}
     >
       <title>{textOf(read('Tooltip'))}</title>
-      <g fill={fill} stroke={thickness ? stroke : undefined} strokeWidth={thickness || undefined} vectorEffect="non-scaling-stroke">
+      <g fill={press ?? hover ?? fill} stroke={thickness ? pressStroke ?? hoverStroke ?? stroke : undefined} strokeWidth={thickness || undefined} vectorEffect="non-scaling-stroke">
         {children}
       </g>
     </svg>

@@ -12,18 +12,22 @@ export const useFormMode = () => useContext(FormModeContext);
 
 /**
  * Formulaire classique (relevé du player « Form / DataCard ») : conteneur `display: block`, cartes en position absolue
- * (pas de grille CSS), sans rôle ni nom accessible. Sans `Item` hors mode New : « Aucun élément à afficher », les cartes ne
- * sont pas rendues (leur géométrie publiée est blank).
+ * (pas de grille CSS), sans rôle ni nom accessible. Sans `Item` hors mode New, les cartes ne sont pas rendues (leur géométrie
+ * publiée est blank) : « Aucun élément à afficher » quand le formulaire n'a pas de formule `Item` (publié en texte vide),
+ * « Obtention de vos données… » quand elle est blank (chargement).
  */
 export function FormView({ id, read, box, children }: ViewProps) {
   const mode = word(read('DisplayMode')) ?? 'Edit';
-  const empty = read('Item') == null && word(read('Mode')) !== 'New';
+  const item = read('Item');
+  const empty = (item == null || item === '') && word(read('Mode')) !== 'New';
   const style: CSSProperties = { ...box, ...boxStyle(read), overflow: 'hidden' };
   return (
     <div id={id} style={style}>
       {empty ? (
-        // Look du libellé non relevé (le relevé porte le texte) : gris, centré, dans la boîte du formulaire
-        <div style={{ padding: 10, color: '#666666', fontFamily: 'sans-serif', fontSize: 14 }}>Aucun élément à afficher</div>
+        // Placeholder relevé : centré, 24 px, gris, Segoe UI léger
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'rgb(115, 115, 115)', fontFamily: '"Segoe UI", sans-serif', fontSize: 24, fontWeight: 100 }}>
+          {item === '' ? 'Aucun élément à afficher' : 'Obtention de vos données…'}
+        </div>
       ) : (
         <FormModeContext.Provider value={mode}>{children}</FormModeContext.Provider>
       )}

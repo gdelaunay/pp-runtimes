@@ -38,7 +38,13 @@ textarea {
   border-color: var(--pp-h-border, var(--pp-n-border)) !important;
 }
 
-.pp-hover:active {
+/* Un bouton qui garde le focus (clic, clavier) garde la couleur d'appui jusqu'à la perte du focus ; changement instantané */
+.pp-hover {
+  transition: none;
+}
+
+.pp-hover:active,
+button.pp-hover:focus {
   background: var(--pp-p-bg, var(--pp-h-bg, var(--pp-n-bg))) !important;
   color: var(--pp-p-color, var(--pp-h-color, var(--pp-n-color))) !important;
   border-color: var(--pp-p-border, var(--pp-h-border, var(--pp-n-border))) !important;
@@ -336,6 +342,16 @@ textarea {
   flex: 1;
   justify-content: flex-start;
   min-width: 0;
+}
+
+/* Table de données classique : la dernière colonne prend le reste de la largeur, son `Width` est ignoré. */
+.pp-datatable :is(th, td):last-child {
+  width: auto !important;
+}
+
+/* Grille moderne : le survol (gris) l'emporte sur la ligne cochée. */
+.pp-grid-row:hover {
+  background-color: var(--colorSubtleBackgroundHover) !important;
 }
 
 /* Un chemin est long : il se tronque au lieu de casser la mise en page (le complet est en title). */

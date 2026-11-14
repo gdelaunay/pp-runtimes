@@ -123,7 +123,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "432"
+    "default": "246"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -1616,7 +1616,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "520"
+    "default": "300"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -1759,7 +1759,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "21"
+    "default": "13"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -6044,7 +6044,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "21"
+    "default": "13"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -6509,7 +6509,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "14"
    },
    "StartOfWeek": {
     "type": "Enum",
@@ -9479,7 +9479,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "21"
+    "default": "13"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -10428,7 +10428,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "21"
+    "default": "13"
    },
    "Visible": {
     "type": "Boolean",
@@ -14296,7 +14296,7 @@
     },
     "TemplateSize": {
      "type": "Number",
-     "default": "280"
+     "default": "Min(870, Self.Height - 60)"
     },
     "Width": {
      "type": "Number",
@@ -14369,7 +14369,7 @@
     },
     "TemplateSize": {
      "type": "Number",
-     "default": "280"
+     "default": "220"
     },
     "Width": {
      "type": "Number",
@@ -18673,7 +18673,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "21"
+    "default": "13"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -19161,7 +19161,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "21"
+    "default": "13"
    },
    "Strikethrough": {
     "type": "Boolean",

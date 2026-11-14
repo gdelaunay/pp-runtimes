@@ -167,7 +167,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
     {
         CurrentScreen = screen;
         Invalidate("screen");
-        return await RunAsync(_elements[screen], "OnVisible") is ErrorValue error ? error : await ShowTimersAsync(screen);
+        if (await RunAsync(_elements[screen], "OnVisible") is ErrorValue error) return error;
+        return await ShowTimersAsync(screen) is ErrorValue timers ? timers : await ShowSlidersAsync(screen);
     }
 
     // Formule d'une propriété de l'élément ; sans formule : true
@@ -303,9 +304,10 @@ sealed partial class Runtime : ICanvasHost, ITracer
         if (type == FormulaType.String && value is OptionSetValue option) return FormulaValue.New(option.Option);
         if (type == FormulaType.String && value is PrimitiveValue<double> or PrimitiveValue<decimal> or BooleanValue)
             return FormulaValue.New(Convert.ToString(value.ToObject(), CultureInfo.InvariantCulture) ?? "");
-        // Date en texte : format court de l'app (relevé au player : « 01/01/2026 ») ; date-heure : avec l'heure (supposé)
+        // Date en texte : format court de l'app (relevé au player : « 01/01/2026 ») ; date-heure : jour sans zéro, mois en lettres,
+        // heure sans zéro, sans secondes (relevé : « 1 janvier 2026 8:30 »)
         if (type == FormulaType.String && value is DateValue date) return FormulaValue.New(date.GetConvertedValue(null).ToString("d", FrFr));
-        if (type == FormulaType.String && value is DateTimeValue dateTime) return FormulaValue.New(dateTime.GetConvertedValue(null).ToString("g", FrFr));
+        if (type == FormulaType.String && value is DateTimeValue dateTime) return FormulaValue.New(dateTime.GetConvertedValue(null).ToString("d MMMM yyyy H:mm", FrFr));
         if (type is RecordType rt && value is RecordValue record) return Conform(record, rt);
         if (type is TableType tt && value is TableValue table)
             return FormulaValue.NewTable(tt.ToRecord(), Rows(table).Select(r => Conform(r, tt.ToRecord())));

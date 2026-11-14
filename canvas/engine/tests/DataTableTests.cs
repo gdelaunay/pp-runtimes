@@ -23,6 +23,22 @@ public class DataTableTests
         Assert.Equal("01/01/2026", props[$"dtCd.Text#{ids[0]}"]);
     }
 
+    // Colonnes d'une DataTable dans l'ordre d'affichage : Order croissant, −1 par défaut, égalités dans l'ordre du YAML
+    [Fact]
+    public void ColumnOrder()
+    {
+        var app = Fixtures.Load("Tables");
+        Assert.Equal(["dtCt", "dtCd", "dtCe", "dtCn"], app.Elements.Where(e => e.Parent == "dtA").Select(e => e.Name));
+    }
+
+    // Date-heure en texte : « 1 janvier 2026 8:30 » (jour et heure sans zéro, sans secondes)
+    [Fact]
+    public async Task DateTimeText()
+    {
+        var (_, props, _) = await Started();
+        Assert.Equal("1 janvier 2026 8:30", props["dtCe.Text"]); // formule sans ThisItem : valeur commune à toutes les lignes
+    }
+
     // Selected : la première ligne au chargement, puis la ligne cliquée
     [Fact]
     public async Task Selection()
@@ -58,6 +74,10 @@ public class DataTableTests
         Assert.Null(await runtime.PickAsync("mdg", [ids[1]]));
         Assert.Equal("2", await Eval(runtime, "Text(mdg.Selected.n)"));
         Assert.Equal("3", await Eval(runtime, "Text(gChg)"));
+        // Tout décocher : SelectedItems devient une table vide (plus blank), Selected redevient blank
+        Assert.Null(await runtime.PickAsync("mdg", []));
+        Assert.Equal("table vide", await Eval(runtime, "If(IsBlank(mdg.SelectedItems), \"blank\", If(IsEmpty(mdg.SelectedItems), \"table vide\", \"plein\"))"));
+        Assert.Equal("vide", await Eval(runtime, "If(IsBlank(mdg.Selected), \"vide\", \"plein\")"));
     }
 
     // Tri d'une colonne (FieldName) : les lignes changent d'ordre, leurs identités restent ; sans colonne, l'ordre de Items
@@ -72,6 +92,20 @@ public class DataTableTests
         Assert.Equal(items, rows["mdg"]);
         Assert.NotNull(await runtime.SortAsync("mdg", "inconnue", false));
         Assert.Null(await runtime.SortAsync("mdg", null, false));
+        Assert.Equal(items, rows["mdg"]);
+    }
+
+    // Recherche (Searchable) : sous-chaîne sans la casse sur toutes les colonnes ; une ligne cochée puis masquée reste sélectionnée
+    [Fact]
+    public async Task GridSearch()
+    {
+        var (runtime, _, rows) = await Started();
+        var items = rows["mdg"].ToArray();
+        Assert.Null(await runtime.PickAsync("mdg", [items[2]]));
+        Assert.Null(await runtime.SearchAsync("mdg", "LIGNE 1"));
+        Assert.Equal(11, rows["mdg"].Length); // lignes 1 et 10 à 19
+        Assert.Equal("1", await Eval(runtime, "Text(CountRows(mdg.SelectedItems))"));
+        Assert.Null(await runtime.SearchAsync("mdg", ""));
         Assert.Equal(items, rows["mdg"]);
     }
 
@@ -109,6 +143,31 @@ public class DataTableTests
         Assert.Null(await runtime.ChangeAsync("rtgA"));
         Assert.Equal("5", await Eval(runtime, "Text(rtgA.Value)"));
         Assert.Equal("2", await Eval(runtime, "Text(gChg)"));
+    }
+
+    // Curseur : OnChange au premier affichage de l'écran, une fois pour Default 0, deux pour Default 30 (relevé)
+    [Fact]
+    public async Task SliderOnChangeAtFirstDisplay()
+    {
+        var (runtime, _, _) = await Started();
+        Assert.Equal("1", await Eval(runtime, "Text(gSl0)"));
+        Assert.Equal("2", await Eval(runtime, "Text(gSl30)"));
+    }
+
+    // Second clic sur le timer pendant le décompte : arrêt et retour à 0, sans OnTimerStart ; troisième clic : redémarrage
+    [Fact]
+    public async Task TimerSecondClickStopsAndResets()
+    {
+        var runtime = new Runtime(Fixtures.Load("Tables")) { Clock = () => 0 };
+        await runtime.StartAsync();
+        Assert.Null(await runtime.SelectAsync("tmrA"));
+        Assert.Equal("1", await Eval(runtime, "Text(gStart)"));
+        Assert.Null(await runtime.SelectAsync("tmrA"));
+        Assert.Equal("1", await Eval(runtime, "Text(gStart)"));
+        Assert.Equal("0", await Eval(runtime, "Text(tmrA.Value)"));
+        Assert.Null(runtime.NextTimerWake);
+        Assert.Null(await runtime.SelectAsync("tmrA"));
+        Assert.Equal("2", await Eval(runtime, "Text(gStart)"));
     }
 
     // Timer (relevé Screen12) : un clic le démarre (OnTimerStart), Value suit l'horloge de l'hôte à chaque réveil et le texte compte

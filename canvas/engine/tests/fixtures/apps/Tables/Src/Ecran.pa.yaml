@@ -18,6 +18,7 @@ Screens:
                 Properties:
                   FieldDisplayName: ="N"
                   FieldName: ="n"
+                  Order: =2
                   Text: =ThisItem.n
             - dtCt:
                 Control: DataTableColumn@1.0.1
@@ -33,6 +34,13 @@ Screens:
                   FieldDisplayName: ="Date"
                   FieldName: ="d"
                   Text: =ThisItem.d
+            - dtCe:
+                Control: DataTableColumn@1.0.1
+                Variant: DateTime
+                Properties:
+                  FieldDisplayName: ="Heure"
+                  FieldName: ="d"
+                  Text: =DateTime(2026, 1, 1, 8, 30, 0)
       - mdg:
           Control: ModernDataGrid@1.0.0
           Properties:
@@ -89,6 +97,20 @@ Screens:
             OnTimerStart: =Set(gStart, gStart + 1)
             X: =650
             Y: =320
+      - sl0:
+          Control: Classic/Slider@2.3.0
+          Properties:
+            Default: =0
+            OnChange: =Set(gSl0, gSl0 + 1)
+            X: =650
+            Y: =440
+      - sl30:
+          Control: Classic/Slider@2.3.0
+          Properties:
+            Default: =30
+            OnChange: =Set(gSl30, gSl30 + 1)
+            X: =650
+            Y: =480
       - dpA:
           Control: Classic/DatePicker@2.6.0
           Properties:

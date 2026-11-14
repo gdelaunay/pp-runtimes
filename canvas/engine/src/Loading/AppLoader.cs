@@ -125,8 +125,24 @@ sealed class AppLoader
         var layout = msapr?.Layout() ?? AppLayout.Default;
         if (!loader._elements.Any(e => e.Kind == ElementKind.App)) loader.App(null, loader._catalog.App);
         loader.ApplyAppDefaults(layout.Screens);
+        loader.OrderColumns();
         return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), msapr?.Data() ?? AppData.Empty, loader._catalog.Enums(),
             layout, msapr?.Media() ?? []);
+    }
+
+    // Colonnes d'une `DataTable` dans leur ordre d'affichage (relevé du player) : `Order` croissant, −1 par défaut, égalités dans
+    // l'ordre du YAML. Chaque colonne reprend la place d'une colonne de la même table, le reste des éléments ne bouge pas.
+    void OrderColumns()
+    {
+        static double Order(Element column) =>
+            double.TryParse(column.Formulas.GetValueOrDefault("Order")?.Text ?? column.Defaults.GetValueOrDefault("Order"), CultureInfo.InvariantCulture, out var order) ? order : -1;
+
+        foreach (var table in _elements.Where(e => e.Control == "DataTable").ToList())
+        {
+            var slots = Enumerable.Range(0, _elements.Count).Where(i => _elements[i].Parent == table.Name && _elements[i].Control == "DataTableColumn").ToList();
+            var ordered = slots.Select(i => _elements[i]).OrderBy(Order).ToList();
+            for (var k = 0; k < slots.Count; k++) _elements[slots[k]] = ordered[k];
+        }
     }
 
     // Source d'un fichier pa.yaml dans l'archive : sous Src/, l'un ou l'autre des séparateurs

@@ -18,4 +18,11 @@ describe('sanitizeHtml', () => {
     const out = sanitizeHtml(`<img src=x onerror="alert(1)"><a href="javascript:alert(1)">x</a><style>body{display:none}</style>`);
     expect(out).not.toMatch(/onerror|javascript:|<style/);
   });
+
+  it('retire iframe, svg, form et link, garde input du formulaire', () => {
+    const out = sanitizeHtml(`<iframe src="x"></iframe><svg></svg><link rel="a"><form><input value="a"></form><button>b</button>`);
+    expect(out).not.toMatch(/iframe|svg|<link|<form/);
+    expect(out).toContain('<input');
+    expect(out).toContain('<button>');
+  });
 });

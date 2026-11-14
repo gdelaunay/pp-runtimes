@@ -23,14 +23,18 @@ sealed partial class Runtime
     // Grille moderne : lignes cochées (plusieurs, dans l'ordre des coches ; Selected : la dernière cochée) et tri par colonne
     static bool IsDataGrid(Element e) => e.Control == "ModernDataGrid";
     readonly Dictionary<string, List<string>> _checked = new(StringComparer.Ordinal);
-    readonly Dictionary<string, (string Column, bool Descending)> _sort = new(StringComparer.Ordinal);
-    readonly Dictionary<string, (Lines Source, (string, bool) Sort, Lines Result)> _sortedLines = new(StringComparer.Ordinal);
+    // Tri : colonne, sens, et comparaison du texte (colonne de devise : tri textuel, relevé au player)
+    readonly Dictionary<string, (string Column, bool Descending, bool Textual)> _sort = new(StringComparer.Ordinal);
+    readonly Dictionary<string, (Lines Source, (string, bool, bool) Sort, Lines Result)> _sortedLines = new(StringComparer.Ordinal);
+    // Recherche de la grille (`Searchable`) : texte saisi et lignes qui le contiennent
+    readonly Dictionary<string, string> _search = new(StringComparer.Ordinal);
+    readonly Dictionary<string, (Lines Source, string Text, Lines Result)> _searchedLines = new(StringComparer.Ordinal);
 
-    // Identités des lignes cochées encore présentes, dans l'ordre des coches
+    // Identités des lignes cochées encore présentes (même masquées par la recherche), dans l'ordre des coches
     async Task<string[]> CheckedIdsAsync(Element g)
     {
         Track("s:" + g.Name);
-        var lines = await LinesAsync(g);
+        var lines = await OrderedLinesAsync(g);
         return _checked.TryGetValue(await SelectionKeyAsync(g), out var ids) ? [.. ids.Where(id => lines.IndexOf(id) > 0)] : [];
     }
 
@@ -50,13 +54,48 @@ sealed partial class Runtime
         Track("o:" + g.Name);
         if (!_sort.TryGetValue(g.Name, out var sort)) return lines;
         if (_sortedLines.TryGetValue(g.Name, out var known) && ReferenceEquals(known.Source, lines) && known.Sort == sort) return known.Result;
-        var records = sort.Descending ? lines.Records.OrderByDescending(r => Sortable(r, sort.Column), SortKeys.Instance) : lines.Records.OrderBy(r => Sortable(r, sort.Column), SortKeys.Instance);
+        var records = sort.Descending ? lines.Records.OrderByDescending(r => Sortable(r, sort), SortKeys.Instance) : lines.Records.OrderBy(r => Sortable(r, sort), SortKeys.Instance);
         var result = new Lines(this, [.. records]);
         if (!_fresh) _sortedLines[g.Name] = (lines, sort, result);
         return result;
     }
 
-    static object? Sortable(RecordValue row, string column) => row.Type.FieldNames.Contains(column) ? row.GetField(column).ToObject() : null;
+    static object? Sortable(RecordValue row, (string Column, bool Descending, bool Textual) sort)
+    {
+        var value = row.Type.FieldNames.Contains(sort.Column) ? row.GetField(sort.Column).ToObject() : null;
+        return sort.Textual && value != null ? Convert.ToString(value, CultureInfo.InvariantCulture) : value;
+    }
+
+    // Lignes de la grille dans l'ordre du tri, avant la recherche : celles où se tiennent les cases cochées
+    async Task<Lines> OrderedLinesAsync(Element g) => await SortedAsync(g, await ItemLinesAsync(g));
+
+    // Lignes où se lisent la sélection : celles de la grille avant recherche (les cochées masquées restent sélectionnées), sinon
+    // celles de la galerie
+    async Task<Lines> SelectionLinesAsync(Element g) => IsDataGrid(g) ? await OrderedLinesAsync(g) : await LinesAsync(g);
+
+    // Lignes qui contiennent le texte recherché dans une colonne (sous-chaîne, sans tenir compte de la casse) ; sans recherche, toutes
+    async Task<Lines> SearchedAsync(Element g, Lines lines)
+    {
+        Track("o:" + g.Name);
+        if (!_search.TryGetValue(g.Name, out var text) || text.Length == 0) return lines;
+        if (_searchedLines.TryGetValue(g.Name, out var known) && ReferenceEquals(known.Source, lines) && known.Text == text) return known.Result;
+        var found = lines.Records.Where(r => r.Fields.Any(f => Convert.ToString(f.Value.ToObject(), CultureInfo.CurrentCulture)?.Contains(text, StringComparison.CurrentCultureIgnoreCase) == true));
+        var result = new Lines(this, [.. found]);
+        if (!_fresh) _searchedLines[g.Name] = (lines, text, result);
+        return result;
+    }
+
+    // Recherche saisie dans la barre de la grille (`Searchable`) ; vide : toutes les lignes
+    public Task<string?> SearchAsync(string target, string text) => ActAsync(target, false, true, async (e, _) =>
+    {
+        if (!IsDataGrid(e)) return Error($"{target} : pas une grille", null);
+        if (text.Length == 0) _search.Remove(e.Name);
+        else _search[e.Name] = text;
+        Invalidate("o:" + e.Name);
+        // Lignes relues à la fin de l'action, comme pour le tri
+        if (_published.TryGetValue((Part.Rows, await LinesKeyAsync(e)), out var spot)) spot.Cell = null;
+        return FormulaValue.New(true);
+    });
 
     sealed class SortKeys : IComparer<object?>
     {
@@ -83,7 +122,8 @@ sealed partial class Runtime
             if (!_elements.TryGetValue(column, out var col) || col.Parent != e.Name || Formula(col, "FieldName") is not { } text)
                 return Error($"{target} : colonne {column} introuvable", null);
             var field = await EvalAsync(col, text, false, FormulaType.String, rowScope: false);
-            _sort[e.Name] = (field is StringValue s ? s.Value : "", descending);
+            var variant = Formula(col, "FieldVariantName") is { } v ? await EvalAsync(col, v, false, FormulaType.String, rowScope: false) : null;
+            _sort[e.Name] = (field is StringValue s ? s.Value : "", descending, variant is StringValue { Value: "currencyColumn" });
         }
         Invalidate("o:" + e.Name);
         // Lignes relues à la fin de l'action : l'ordre change sans que la cellule de Items change
@@ -125,8 +165,13 @@ sealed partial class Runtime
             return await InRowAsync(e.Name, index, () => RunAsync(child ?? e, "OnSelect"));
         }
         if ((GalleryOf(e) ?? (CurrentInstance(e) is { } instance ? GalleryOf(instance) : null)) is { } g) await SelectRowAsync(g, await RowAsync(g));
-        // Clic sur un timer : il démarre (relevé : OnTimerStart 1), puis OnSelect
-        if (e.Control == "Timer" && !_running.ContainsKey(e.Name) && await StartTimerAsync(e) is ErrorValue started) return started;
+        // Clic sur un timer : il démarre (relevé : OnTimerStart 1) ; pendant le décompte, il s'arrête et revient à 0 (OnSelect
+        // seul, pas d'OnTimerStart) ; le clic suivant le redémarre. Puis OnSelect
+        if (e.Control == "Timer")
+        {
+            if (_running.ContainsKey(e.Name)) ResetTimer(e.Name);
+            else if (await StartTimerAsync(e) is ErrorValue started) return started;
+        }
         return await RunAsync(e, "OnSelect");
     }
 
@@ -151,7 +196,7 @@ sealed partial class Runtime
     async Task<int> SelectedRowAsync(Element g)
     {
         Track("s:" + g.Name);
-        if (IsDataGrid(g)) return (await CheckedIdsAsync(g)) is [.., var last] ? (await LinesAsync(g)).IndexOf(last) : 0;
+        if (IsDataGrid(g)) return (await CheckedIdsAsync(g)) is [.., var last] ? (await OrderedLinesAsync(g)).IndexOf(last) : 0;
         var lines = await LinesAsync(g);
         var key = await SelectionKeyAsync(g);
         if (_selected.TryGetValue(key, out var selected))
@@ -183,6 +228,7 @@ sealed partial class Runtime
                 >= 2 => 1, // Remove accompagné d'une autre écriture dans la même action → première ligne (table et collection)
                 1 when reloaded => 1, // table non triée rechargée par une écriture : retour en haut, première ligne
                 1 => Paged(g) ? 0 : Math.Min(selected.Row, lines.Count), // table (Remove seul) : perdue ; collection : position
+                _ when Recreated(selected.Id, lines) => 1, // Items recréé sans identité de ligne (AddColumns…) : première ligne
                 _ => Math.Min(selected.Row, lines.Count), // sans écriture (requête changée) : la ligne à la position, bornée
             };
             if (!_fresh) _selected[key] = (position > 0 ? lines.IdAt(position) : null, position, _writes, ops);
@@ -192,6 +238,12 @@ sealed partial class Runtime
             return index + 1;
         return lines.Count > 0 ? 1 : 0;
     }
+
+    // Items recréé de zéro : le sélectionné n'a pas de clé (identité « @n », numérotée dans l'ordre des lignes) et toutes les
+    // lignes actuelles sont plus récentes que lui. Un filtre garde les enregistrements, dont au moins un précède le sélectionné.
+    static bool Recreated(string? selectedId, Lines lines) =>
+        selectedId is ['@', ..] && int.TryParse(selectedId.AsSpan(1), out var n)
+        && lines.Ids.All(id => id is ['@', ..] && int.TryParse(id.AsSpan(1), out var m) && m > n);
 
     // Identité d'un enregistrement : clé primaire d'une table du .msapr (ligne relue, copiée dans une collection), sinon
     // l'enregistrement lui-même (collection : recréé, même identique, c'est une autre ligne ; vérifié dans Power Apps)
@@ -237,20 +289,21 @@ sealed partial class Runtime
         switch (property)
         {
             case "Selected":
-                var rows = (await LinesAsync(g)).Records;
+                var rows = (await SelectionLinesAsync(g)).Records;
                 var index = await SelectedRowAsync(g);
                 return index > 0 ? SelectedRecord(g, rows[index - 1], index, type) : FormulaValue.NewBlank(type);
             case "SelectedItems" when IsDataGrid(g) && type is TableType checkedType:
                 var picked = await CheckedIdsAsync(g);
-                var all2 = await LinesAsync(g);
-                return picked.Length == 0 ? FormulaValue.NewBlank(type)
-                    : FormulaValue.NewTable(checkedType.ToRecord(), picked.Select(id => Conform(all2.Records[all2.IndexOf(id) - 1], checkedType.ToRecord())));
+                var all2 = await SelectionLinesAsync(g);
+                // Blank tant que rien n'a été coché ; une table vide une fois la dernière case décochée (relevé)
+                if (picked.Length == 0) return _checked.ContainsKey(await SelectionKeyAsync(g)) ? FormulaValue.NewTable(checkedType.ToRecord()) : FormulaValue.NewBlank(type);
+                return FormulaValue.NewTable(checkedType.ToRecord(), picked.Select(id => Conform(all2.Records[all2.IndexOf(id) - 1], checkedType.ToRecord())));
             case "__Row":
-                var all = (await LinesAsync(g)).Records;
+                var all = (await SelectionLinesAsync(g)).Records;
                 var selected = await SelectedRowAsync(g);
                 return selected > 0 ? Coerce(all[selected - 1], type) : FormulaValue.NewBlank(type);
             case "__Copy":
-                var copied = (await LinesAsync(g)).Records;
+                var copied = (await SelectionLinesAsync(g)).Records;
                 var at = await SelectedRowAsync(g);
                 return at > 0 ? Copy(SelectedRecord(g, copied[at - 1], at, type)) : FormulaValue.NewBlank(type);
             case "AllItems":

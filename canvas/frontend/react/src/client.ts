@@ -79,6 +79,11 @@ export class Client {
     return this.send({ sort: grid, column, descending });
   }
 
+  /** Recherche d'une grille moderne `Searchable` : les lignes qui contiennent le texte ; vide : toutes. */
+  search(grid: string, text: string): number {
+    return this.send({ search: grid, text });
+  }
+
   viewport(gallery: string, from: number, count: number): number {
     return this.send({ viewport: gallery, from, count });
   }

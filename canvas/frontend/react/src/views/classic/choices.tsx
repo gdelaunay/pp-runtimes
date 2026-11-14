@@ -10,6 +10,11 @@ const overlay: CSSProperties = { position: 'absolute', inset: 0, width: '100%', 
 
 const rowsOfItems = (items: unknown): unknown[] => (Array.isArray(items) ? items : []);
 
+// Volet de `DropDown` (relevé du player) : lignes de 43, défilement au-delà de 400 ; chevron de 34 de large
+const PANEL_ROW = 43;
+const PANEL_MAX = 400;
+const CHEVRON = 34;
+
 /**
  * Boutons radio classiques (relevé du player « Classiques restants ») : `role="radiogroup"` et un `<input type="radio">` natif par
  * ligne de `Items`, pastille de 0,8 × `RadioSize` (40 → 32) sur `RadioBackgroundFill`, bordure `RadioBorderColor`, point
@@ -40,10 +45,14 @@ export function RadioView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
     cursor: disabled ? 'default' : 'pointer',
   };
   const border = tone(read, 'RadioBorderColor', 'DisabledBorderColor');
+  // Survol et appui : le texte (`HoverColor`) et le fond (`HoverFill`) de l'option, hors pastille
+  const option: CSSProperties = { flex: 'none', height: size, display: 'flex', alignItems: 'center', gap: 4, paddingRight: horizontal ? 16 : 0 };
+  // `Align` aligne le texte du libellé, sans déplacer la pastille
+  const align = word(read('Align'))?.toLowerCase() as CSSProperties['textAlign'];
   return (
     <div id={id} role="radiogroup" className="pp-classic-within" style={style} aria-disabled={disabled || undefined} title={textOf(read('Tooltip')) || undefined} {...nameProps(read)}>
       {ids.map((row, i) => (
-        <label key={row} style={{ flex: 'none', height: size, display: 'flex', alignItems: 'center', gap: 8, paddingRight: horizontal ? 16 : 0 }}>
+        <label key={row} className="pp-hover" style={{ ...option, ...hoverStyle(read, option) }}>
           <span style={{ position: 'relative', flex: 'none', width: dot, height: dot, borderRadius: '50%', background: cssColor(read('RadioBackgroundFill')), border: `2px solid ${border}` }}>
             <input
               type="radio"
@@ -56,7 +65,7 @@ export function RadioView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
             />
             {row === selected && <span aria-hidden="true" style={{ position: 'absolute', inset: 4, borderRadius: '50%', background: tone(read, 'RadioSelectionFill', 'DisabledBorderColor') }} />}
           </span>
-          <span style={{ whiteSpace: 'nowrap' }}>{itemText(items[i])}</span>
+          <span style={{ flex: 1, whiteSpace: 'nowrap', textAlign: align }}>{itemText(items[i])}</span>
         </label>
       ))}
     </div>
@@ -142,6 +151,8 @@ export function ListBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
     overflowY: 'auto',
     cursor: disabled ? 'default' : 'pointer',
   };
+  // Ligne : fond et texte au survol (`HoverFill`, `HoverColor`), la bordure change sur le contrôle
+  const rowStyle: CSSProperties = { padding: `4px 0 4px ${num(read('ItemPaddingLeft')) ?? 0}px`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const toggle = (row: string) => {
     if (inert) return;
     client.pick(id, !multiple ? [row] : isSelected.has(row) ? selected.filter((r) => r !== row) : [...selected, row]);
@@ -150,8 +161,8 @@ export function ListBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
     <div
       id={id}
       role="listbox"
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style, false, true) }}
       aria-multiselectable={multiple}
       aria-disabled={disabled || undefined}
       tabIndex={tabIndex(read)}
@@ -167,8 +178,8 @@ export function ListBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
             key={row}
             role="option"
             aria-selected={on}
-            className={on ? 'selected' : undefined}
-            style={{ padding: `4px 0 4px ${num(read('ItemPaddingLeft')) ?? 0}px`, background: fill, color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+            className={on ? 'selected pp-hover' : 'pp-hover'}
+            style={{ ...rowStyle, background: fill, color, ...hoverStyle(read, { background: fill, color }) }}
             onClick={() => toggle(row)}
           >
             {itemText(items[i])}
@@ -195,12 +206,19 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const disabled = isDisabled(read);
   const inert = displayMode(read) !== 'Edit';
   const [open, setOpen] = useState(false);
-  const shown = open && !inert;
+  // Sans ligne dans `Items`, pas de volet
+  const shown = open && !inert && ids.length > 0;
   const root = useDismiss<HTMLDivElement>(shown, useCallback(() => setOpen(false), []));
-
+  // Volet au-dessus du champ quand il ne tient pas dessous
+  const [up, setUp] = useState(false);
+  const toggleOpen = () => {
+    const rect = root.current?.getBoundingClientRect();
+    if (rect) setUp(window.innerHeight - rect.bottom < Math.min(PANEL_MAX, ids.length * PANEL_ROW) && rect.top > window.innerHeight - rect.bottom);
+    setOpen(!open);
+  };
+  const allowEmpty = bool(read('AllowEmptySelection')) === true;
   const label = word(read('AccessibleLabel')) ?? '';
   const text = current >= 0 ? itemText(items[current]) : '';
-  const height = typeof box.height === 'number' ? box.height : 0;
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -215,8 +233,9 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   };
   const chevron = tone(read, 'ChevronBackground', 'ChevronDisabledBackground');
   const arrow = tone(read, 'ChevronFill', 'ChevronDisabledFill');
+  // `AllowEmptySelection` : un clic sur la ligne choisie la retire (`Selected` blank, `OnChange`)
   const pick = (row: string) => {
-    client.pick(id, [row]);
+    client.pick(id, allowEmpty && row === selected ? [] : [row]);
     setOpen(false);
   };
   return (
@@ -225,7 +244,7 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
       id={id}
       role="button"
       className={classicHover}
-      style={{ ...style, ...hoverStyle(read, style) }}
+      style={{ ...style, ...hoverStyle(read, style, false, true) }}
       aria-haspopup="listbox"
       aria-expanded={shown}
       aria-disabled={disabled || undefined}
@@ -233,17 +252,18 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
       title={textOf(read('Tooltip')) || undefined}
       tabIndex={disabled ? undefined : tabIndex(read)}
       lang={word(read('ContentLanguage')) || undefined}
-      onClick={() => !inert && setOpen(!open)}
+      onClick={() => !inert && toggleOpen()}
       onKeyDown={(e) => {
         if (e.key === 'Escape') setOpen(false);
         else if ((e.key === 'Enter' || e.key === ' ') && !inert) {
           e.preventDefault();
-          setOpen(!open);
+          toggleOpen();
         }
       }}
     >
-      <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
-      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', width: height, display: 'flex', alignItems: 'center', justifyContent: 'center', background: chevron }}>
+      {/* Texte long : il passe à la ligne, ni rogné ni en ellipse (relevé) */}
+      <span style={{ flex: 1, minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{text}</span>
+      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', width: CHEVRON, display: 'flex', alignItems: 'center', justifyContent: 'center', background: chevron }}>
         <svg viewBox="0 0 12 12" width="12" height="12">
           <polygon points="1,3 11,3 6,9" fill={arrow} />
         </svg>
@@ -252,7 +272,7 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
         <div
           role="listbox"
           aria-label={`${label} éléments`}
-          style={{ position: 'absolute', top: '100%', left: 0, minWidth: '100%', zIndex: 1000, boxSizing: 'border-box', background: '#ffffff', border: `2px solid ${cssColor(read('HoverBorderColor')) ?? cssColor(read('BorderColor'))}`, color: '#000000', maxHeight: 300, overflowY: 'auto' }}
+          style={{ position: 'absolute', [up ? 'bottom' : 'top']: '100%', left: 0, minWidth: '100%', zIndex: 1000, boxSizing: 'border-box', background: '#ffffff', border: `2px solid ${cssColor(read('HoverBorderColor')) ?? cssColor(read('BorderColor'))}`, color: '#000000', maxHeight: PANEL_MAX, overflowY: 'auto' }}
         >
           {ids.map((row, i) => {
             const on = row === selected;
@@ -261,7 +281,7 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
                 key={row}
                 role="option"
                 aria-selected={on}
-                style={{ padding: `4px ${num(read('PaddingRight')) ?? 0}px 4px ${num(read('PaddingLeft')) ?? 0}px`, background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'nowrap' }}
+                style={{ minHeight: PANEL_ROW, boxSizing: 'border-box', display: 'flex', alignItems: 'center', padding: `0 ${num(read('PaddingRight')) ?? 0}px 0 ${num(read('PaddingLeft')) ?? 0}px`, background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
                 onClick={(e) => {
                   e.stopPropagation();
                   pick(row);
@@ -277,13 +297,21 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   );
 }
 
-// Texte d'une ligne de `ComboBox` : la première colonne de `DisplayFields` quand elle existe dans la ligne, sinon `Value` ou la
-// première colonne scalaire
-function comboText(row: unknown, fields: unknown): string {
-  const column = Array.isArray(fields) ? fields[0] : undefined;
+// Texte d'une colonne d'une ligne de `ComboBox` ; une ligne de simple texte n'a que la colonne `Value`
+function columnText(row: unknown, column: unknown): string {
+  if (typeof column !== 'string') return '';
   const record = row as Record<string, unknown> | null;
-  return typeof column === 'string' && record && typeof record === 'object' && column in record ? String(record[column] ?? '') : itemText(row);
+  if (record && typeof record === 'object') return column in record ? String(record[column] ?? '') : '';
+  return column === 'Value' ? String(row ?? '') : '';
 }
+
+// Texte d'une ligne de `ComboBox` : la première colonne de `DisplayFields` seulement, même s'il y en a plusieurs ; sans
+// `DisplayFields` (ou sans cette colonne dans la ligne), rien — une liste de textes exige `["Value"]` (relevé)
+const comboText = (row: unknown, fields: unknown): string => columnText(row, Array.isArray(fields) ? fields[0] : undefined);
+
+// La ligne contient le texte dans l'une des colonnes de `SearchFields`, seules à compter (sous-chaîne, sans la casse)
+const comboMatches = (row: unknown, searchFields: unknown, query: string): boolean =>
+  Array.isArray(searchFields) && searchFields.some((column) => columnText(row, column).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
 /**
  * Liste déroulante à recherche classique (relevé « Classiques restants ») : un `role="button"` `aria-haspopup="dialog"` dont le
@@ -332,7 +360,9 @@ export function ComboBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
     client.pick(id, !multiple ? [row] : isSelected.has(row) ? selected.filter((r) => r !== row) : [...selected, row]);
     if (!multiple) setOpen(false);
   };
-  const visibleRows = ids.filter((row) => !searchable || !query || textOfRow(row).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const searchFields = read('SearchFields');
+  const listed = Array.isArray(fields) && fields.length > 0 ? ids : [];
+  const visibleRows = listed.filter((row) => !searchable || !query || comboMatches(items[ids.indexOf(row)], searchFields, query));
   const toggleOpen = () => {
     setQuery('');
     setOpen(!open);
@@ -342,8 +372,8 @@ export function ComboBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
       ref={root}
       id={id}
       role="button"
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style, false, true) }}
       aria-haspopup="dialog"
       aria-expanded={shown}
       aria-disabled={disabled || undefined}
@@ -362,23 +392,21 @@ export function ComboBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
     >
       <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap' }}>
         {selected.length === 0 && <span style={{ opacity: 0.6 }}>{placeholder}</span>}
-        {selected.length > 0 && !multiple && textOfRow(selected[0]!)}
-        {multiple &&
-          selected.map((row) => (
-            <span key={row} style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '0 6px', background: tagFill, color: tagColor }}>
-              {textOfRow(row)}
-              <span
-                role="presentation"
-                style={{ cursor: 'pointer' }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!inert) client.pick(id, selected.filter((r) => r !== row));
-                }}
-              >
-                ×
-              </span>
+        {selected.map((row) => (
+          <span key={row} style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '0 6px', background: tagFill, color: tagColor }}>
+            {textOfRow(row)}
+            <span
+              role="presentation"
+              style={{ cursor: 'pointer' }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!inert) client.pick(id, selected.filter((r) => r !== row));
+              }}
+            >
+              ×
             </span>
-          ))}
+          </span>
+        ))}
       </span>
       <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', width: height, display: 'flex', alignItems: 'center', justifyContent: 'center', background: tone(read, 'ChevronBackground', 'ChevronDisabledBackground') }}>
         <svg viewBox="0 0 12 12" width="12" height="12">

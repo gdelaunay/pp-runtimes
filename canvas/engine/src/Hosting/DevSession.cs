@@ -1,7 +1,7 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/protocol.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
-// {seq, pick, ids}, {seq, sort, column, descending}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
+// {seq, pick, ids}, {seq, sort, column, descending}, {seq, search, text}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
 // {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées). Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Diagnostics;
@@ -146,6 +146,7 @@ sealed class DevSession
             return await _runtime.PickAsync(pick, message["ids"] is JsonArray ids ? [.. ids.Select(id => id?.GetValue<string>() ?? "")] : []);
         if (Text("sort") is { } sort)
             return await _runtime.SortAsync(sort, Text("column"), message["descending"]?.GetValue<bool>() ?? false);
+        if (Text("search") is { } search) return await _runtime.SearchAsync(search, Text("text") ?? "");
         if (message["resize"] is JsonObject size && Dim(size["width"]) is { } width && Dim(size["height"]) is { } height)
         {
             await _runtime.ResizeAsync(width, height);

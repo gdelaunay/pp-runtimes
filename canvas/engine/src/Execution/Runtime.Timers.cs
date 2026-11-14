@@ -33,8 +33,12 @@ sealed partial class Runtime
     // Timer arrêté par Start à faux → temps écoulé, repris au démarrage suivant
     readonly Dictionary<string, double> _paused = new(StringComparer.Ordinal);
 
+    // Écrans déjà affichés une fois : leurs curseurs ont joué leur OnChange d'affichage
+    readonly HashSet<string> _shown = new(StringComparer.Ordinal);
+
     void ResetTimers()
     {
+        _shown.Clear();
         _now = 0;
         _running.Clear();
         _starts.Clear();
@@ -84,6 +88,21 @@ sealed partial class Runtime
         {
             var start = _starts[timer.Name] = await IsTrueAsync(timer, "Start");
             if ((start || await IsTrueAsync(timer, "AutoStart")) && await StartTimerAsync(timer) is ErrorValue error) return error;
+        }
+        return FormulaValue.New(true);
+    }
+
+    // Premier affichage d'un écran : chaque curseur joue son OnChange, une fois, deux si Default diffère de Min (le curseur prend
+    // Min puis Default, relevé au player). Pas rejoué au retour sur l'écran.
+    async Task<FormulaValue> ShowSlidersAsync(string screen)
+    {
+        if (!_shown.Add(screen)) return FormulaValue.New(true);
+        foreach (var slider in _elements.Values.Where(e => e.Control == "Classic/Slider" && e.Screen == screen))
+        {
+            var min = await PropertyAsync(slider, "Min", FormulaType.Number) is NumberValue lo ? lo.Value : 0;
+            var start = await PropertyAsync(slider, "Default", FormulaType.Number) is NumberValue d ? d.Value : min;
+            for (var i = start != min ? 2 : 1; i > 0; i--)
+                if (await RunAsync(slider, "OnChange") is ErrorValue error) return error;
         }
         return FormulaValue.New(true);
     }

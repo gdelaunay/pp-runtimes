@@ -100,11 +100,18 @@ sealed partial class Runtime
         return !(Formula(card, "Required") is { } required && await EvalAsync(card, required, false, null) is BooleanValue { Value: true });
     }
 
-    // Error d'une carte : champ requis vide → « <DisplayName> est obligatoire. » (relevé), sinon vide
+    // Error d'une carte : champ requis vide → « <DisplayName> est obligatoire. » (relevé) ; valeur non vide hors contrainte de
+    // la colonne → message de la contrainte (« La valeur doit être de 0 à 100 ») ; sinon vide. Un e-mail invalide ou un texte non
+    // numérique ne produit pas d'erreur de carte
     async Task<string> CardErrorAsync(Element card)
     {
-        if (await CardValidAsync(card)) return "";
-        return $"{Text(await PropertyAsync(card, "DisplayName", FormulaType.String))} est obligatoire.";
+        if (!await CardValidAsync(card))
+            return $"{Text(await PropertyAsync(card, "DisplayName", FormulaType.String))} est obligatoire.";
+        if (card.Formulas.GetValueOrDefault("Update") is not { } update || Formula(card, "DataField") is not { } dataField
+            || Formula(_elements[card.Parent!], "DataSource") is not { } source || Source(FormSourceName(source)) is not { } table) return "";
+        var name = Text(await EvalAsync(card, dataField, false, null));
+        var column = table.Columns!.FirstOrDefault(c => c.Names.Contains(name));
+        return column != null && await EvalAsync(card, update.Text, false, null) is { } value and not BlankValue ? Violation(column, value) ?? "" : "";
     }
 
     // Géométrie d'une carte (relevés Screen11/Screen16) : X = colonne × floor(Form.Width / NumberOfColumns) — le X du YAML est
@@ -213,8 +220,8 @@ sealed partial class Runtime
             if (!await CardValidAsync(card)) invalid.Add(Text(await PropertyAsync(card, "DisplayName", FormulaType.String)));
         if (invalid.Count > 0)
         {
-            // Message relevé (un champ) ; plusieurs champs : les noms séparés par des virgules (non relevé, NOUVEAUX-RELEVES)
-            (state.Error, state.ErrorKind) = ($"Une entrée est obligatoire ou la valeur d'une entrée n'est pas valide. Champ(s) présentant des problèmes : {string.Join(", ", invalid.Select(n => $"« {n} »"))}. Veuillez la corriger et réessayer.", "Validation");
+            // Message relevé ; plusieurs champs : noms joints par « , » sous une seule paire de guillemets
+            (state.Error, state.ErrorKind) = ($"Une entrée est obligatoire ou la valeur d'une entrée n'est pas valide. Champ(s) présentant des problèmes : « {string.Join(", ", invalid)} ». Veuillez la corriger et réessayer.", "Validation");
             Invalidate("f:" + f.Name);
             return await RunAsync(f, "OnFailure");
         }

@@ -50,6 +50,8 @@ sealed partial class Runtime
         _checked.Clear();
         _sort.Clear();
         _sortedLines.Clear();
+        _search.Clear();
+        _searchedLines.Clear();
         _forms.Clear();
         _entries.Clear();
         _committed.Clear();
@@ -238,7 +240,7 @@ sealed partial class Runtime
     async Task<Lines> LinesAsync(Element e)
     {
         var lines = await ItemLinesAsync(e);
-        return IsDataGrid(e) ? await SortedAsync(e, lines) : lines;
+        return IsDataGrid(e) ? await SearchedAsync(e, await SortedAsync(e, lines)) : lines;
     }
 
     async Task<Lines> ItemLinesAsync(Element e)

@@ -12,21 +12,32 @@ const NO_ROWS: string[] = [];
  * à la hauteur de son contenu, mesurée par le front, `TemplatePadding` en pas — décalages cumulés, `TemplateHeight` reste
  * nominal en formule (relevé galF). Le défilement part au moteur (`viewport`, d'où `VisibleIndex` et les valeurs des lignes
  * entrées) ; un `VisibleIndex` publié qui diffère, une fois le dernier défilement traité, fait défiler la galerie (ligne de
- * `Default` au chargement, retour en haut d'une galerie rechargée). Accessibilité : `list` nommée « Galerie », lignes
+ * `Default` au chargement, retour en haut d'une galerie rechargée). `WrapCount` : une ligne de la grille porte `WrapCount` items
+ * (colonnes en vertical, remplies par ligne ; lignes en horizontal, remplies par colonne), le défilement se compte en lignes
+ * de la grille. `ShowNavigation` : boutons suivants/précédents, qui calent le défilement sur la grille de `NavigationStep`
+ * lignes. Une galerie flexible est toujours rendue en vertical. Accessibilité : `list` nommée « Galerie », lignes
  * `listitem` (« Élément N », « . Sélectionné. » sur la ligne choisie), sans arrêt de tabulation ; aucun style de sélection.
  */
 export function GalleryView({ id, read, rowsOf, selectedOf, box, template, variant }: ViewProps) {
   const { client } = useRuntime();
   const ack = useStatus((s) => s.ack);
-  const horizontal = word(read('Layout')) === 'Horizontal';
+  const flexible = variant === 'VariableHeight' || variant?.includes('Flexible') === true;
+  const horizontal = !flexible && word(read('Layout')) === 'Horizontal';
   const pad = num(read('TemplatePadding')) ?? 0;
-  const width = num(read('TemplateWidth')) ?? 0;
-  const height = num(read('TemplateHeight')) ?? 0;
-  const step = (horizontal ? width : height) + pad;
-  const flexible = !horizontal && (variant === 'VariableHeight' || variant?.includes('Flexible') === true);
+  // Taille d'une ligne de la grille dans le sens du défilement ; une galerie flexible lit `TemplateSize` (nominal)
+  const size = flexible
+    ? num(read('TemplateSize')) ?? num(read('TemplateHeight')) ?? 0
+    : num(read(horizontal ? 'TemplateWidth' : 'TemplateHeight')) ?? 0;
+  const step = size + pad;
+  const wrap = flexible ? 1 : Math.max(1, Math.floor(num(read('WrapCount')) ?? 1));
+  // Largeur (ou hauteur) d'un item d'une ligne de la grille, marges comprises
+  const across = Math.max(0, ((num(horizontal ? box.height : box.width) ?? 0) - (wrap + 1) * pad) / wrap);
   const rows = rowsOf() ?? NO_ROWS;
+  const lineCount = Math.ceil(rows.length / wrap);
   const selected = selectedOf()?.[0];
   const visibleIndex = num(read('VisibleIndex')) ?? 1;
+  const showNavigation = bool(read('ShowNavigation')) === true;
+  const navigationStep = Math.max(1, num(read('NavigationStep')) ?? 1);
 
   const list = useRef<HTMLDivElement>(null);
   // Défilement et taille visible dans le sens du défilement ; avant la première mesure, la boîte publiée
@@ -49,7 +60,7 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
   // Flexible : ligne i à pad + somme des pas des précédentes ; total = somme des pas (relevé galF : 81 + 122 + 164 + 185 = 552)
   const flex = useMemo(() => {
     if (!flexible) return null;
-    const sizes = rows.map((row) => measured.get(row) ?? height);
+    const sizes = rows.map((row) => measured.get(row) ?? size);
     const offsets: number[] = [];
     let offset = pad;
     let total = 0;
@@ -59,11 +70,12 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
       total += size + pad;
     }
     return { sizes, offsets, total };
-  }, [flexible, rows, measured, height, pad]);
+  }, [flexible, rows, measured, size, pad]);
 
   const windowAt = (start: number) =>
-    flex ? flexibleRows(start, length, flex.offsets, flex.sizes) : visibleRows(start, length, pad, step, rows.length);
+    flex ? flexibleRows(start, length, flex.offsets, flex.sizes) : visibleRows(start, length, pad, step, lineCount);
   const { first, last } = windowAt(scroll.start);
+  const total = flex ? flex.total : lineCount * step + pad;
   // Dernière fenêtre envoyée au moteur, et le numéro de son message
   const sent = useRef<{ seq: number; from: number; count: number } | null>(null);
   // Défilement posé d'après le moteur pendant ce rendu : la fenêtre de ce rendu est périmée
@@ -74,26 +86,28 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
     if (el) setScroll({ start: horizontal ? el.scrollLeft : el.scrollTop, length: horizontal ? el.clientWidth : el.clientHeight });
   };
 
+  // Fenêtre envoyée au moteur : les items des lignes de la grille visibles
   const report = (window: { first: number; last: number }) => {
-    const count = window.last - window.first + 1;
+    const from = window.first * wrap;
+    const count = Math.min(rows.length, (window.last + 1) * wrap) - from;
     const empty = flex ? flex.total <= 0 : step <= 0;
-    if (empty || rows.length === 0 || (sent.current?.from === window.first && sent.current.count === count)) return;
-    sent.current = { seq: client.viewport(id, window.first, count), from: window.first, count };
+    if (empty || rows.length === 0 || (sent.current?.from === from && sent.current.count === count)) return;
+    sent.current = { seq: client.viewport(id, from, count), from, count };
   };
 
   // VisibleIndex du moteur, une fois le dernier défilement traité : la galerie s'y place (la ligne en haut, sans marge) et
   // renvoie sa fenêtre
   useLayoutEffect(() => {
     const el = list.current;
-    if (!el || (flex ? flex.total <= 0 : step <= 0) || ack < (sent.current?.seq ?? 0) || visibleIndex - 1 === first) return;
-    const to = flex ? flex.offsets[visibleIndex - 1] ?? 0 : (visibleIndex - 1) * step;
+    if (!el || (flex ? flex.total <= 0 : step <= 0) || ack < (sent.current?.seq ?? 0) || visibleIndex - 1 === first * wrap) return;
+    const to = flex ? flex.offsets[visibleIndex - 1] ?? 0 : Math.floor((visibleIndex - 1) / wrap) * step;
     if (horizontal) el.scrollLeft = to;
     else el.scrollTop = to;
     placed.current = true;
     report(windowAt(horizontal ? el.scrollLeft : el.scrollTop));
     measure();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` suit le défilement : seule une nouvelle valeur du moteur repositionne
-  }, [visibleIndex, ack, step, horizontal, flex]);
+  }, [visibleIndex, ack, step, wrap, horizontal, flex]);
 
   // Taille visible : mesurée au montage et à chaque changement de la boîte
   useLayoutEffect(measure, [horizontal, box.width, box.height]);
@@ -102,17 +116,31 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
   useLayoutEffect(() => {
     if (!placed.current) report({ first, last });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `report` lit l'état de ce rendu
-  }, [client, id, first, last, step, rows.length, flex]);
+  }, [client, id, first, last, step, wrap, rows.length, flex]);
   useLayoutEffect(() => {
     placed.current = false;
   });
 
   const along = horizontal ? 'width' : 'height';
-  const across = horizontal ? 'height' : 'width';
+  const crossAxis = horizontal ? 'height' : 'width';
   const label = textOf(read('AccessibleLabel')) || 'Galerie';
-  // Une ligne de plus de chaque côté, comme le player (3 lignes dans le DOM pour 2 visibles, relevé)
-  const from = Math.max(0, first - 1);
-  const visible = rows.slice(from, last + 2);
+  // Une ligne de la grille de plus de chaque côté, comme le player (3 lignes dans le DOM pour 2 visibles, relevé)
+  const from = Math.max(0, first - 1) * wrap;
+  const visible = rows.slice(from, (last + 2) * wrap);
+
+  // Navigation : défilement calé sur la grille (pas = taille + `TemplatePadding`), `NavigationStep` lignes à la fois
+  const max = Math.max(0, total - length);
+  const turn = (direction: 1 | -1) => {
+    const el = list.current;
+    if (!el || step <= 0) return;
+    const line = Math.floor((horizontal ? el.scrollLeft : el.scrollTop) / step) + direction * navigationStep;
+    const to = direction > 0 ? Math.min(max, line * step) : Math.max(0, line * step);
+    if (horizontal) el.scrollLeft = to;
+    else el.scrollTop = to;
+    measure();
+  };
+  const hasPrevious = showNavigation && scroll.start > 0;
+  const hasNext = showNavigation && scroll.start < max - 0.5;
 
   return (
     <div id={id} style={{ ...box, ...boxStyle(read), overflow: 'hidden' }}>
@@ -129,10 +157,12 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
           scrollbarWidth: bool(read('ShowScrollbar')) === false ? 'none' : undefined,
         }}
       >
-        <div style={{ position: 'relative', [along]: flex ? flex.total : rows.length * step + pad, [across]: '100%' }}>
+        <div style={{ position: 'relative', [along]: total, [crossAxis]: '100%' }}>
           {visible.map((row, i) => {
             const index = from + i;
-            const offset = flex ? flex.offsets[index] : pad + index * step;
+            const offset = flex ? flex.offsets[index] : pad + Math.floor(index / wrap) * step;
+            const slot = pad + (index % wrap) * (across + pad);
+            const length = flex ? flex.sizes[index] : size;
             return (
               <GalleryRow
                 key={row}
@@ -144,13 +174,37 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
                 template={template}
                 flexible={flexible}
                 onHeight={onHeight}
-                style={{ left: horizontal ? offset : pad, top: horizontal ? pad : offset, width, height: flex ? flex.sizes[index] : height }}
+                style={
+                  horizontal
+                    ? { left: offset, top: slot, width: length, height: across }
+                    : { left: slot, top: offset, width: across, height: length }
+                }
               />
             );
           })}
         </div>
       </div>
+      {hasPrevious && <NavigationButton horizontal={horizontal} end={false} onClick={() => turn(-1)} />}
+      {hasNext && <NavigationButton horizontal={horizontal} end onClick={() => turn(1)} />}
     </div>
+  );
+}
+
+/** Bouton de navigation : au bord de début (précédents) ou de fin (suivants) ; absent du DOM quand il n'y a rien à atteindre. */
+function NavigationButton({ horizontal, end, onClick }: { horizontal: boolean; end: boolean; onClick: () => void }) {
+  const edge: CSSProperties = horizontal
+    ? { top: '50%', transform: 'translateY(-50%)', [end ? 'right' : 'left']: 0 }
+    : { left: '50%', transform: 'translateX(-50%)', [end ? 'bottom' : 'top']: 0 };
+  const glyph = horizontal ? (end ? '›' : '‹') : end ? '⌄' : '⌃';
+  return (
+    <button
+      type="button"
+      aria-label={end ? 'Afficher les éléments suivants' : 'Afficher les éléments précédents'}
+      onClick={onClick}
+      style={{ position: 'absolute', ...edge, width: 32, height: 32, border: 0, padding: 0, cursor: 'pointer', background: 'rgba(0,0,0,.5)', color: '#fff', fontSize: 20, lineHeight: 1 }}
+    >
+      {glyph}
+    </button>
   );
 }
 

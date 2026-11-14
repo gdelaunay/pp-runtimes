@@ -6,6 +6,7 @@ import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
 import { CLASSIC_ICONS } from '../icons';
 import { useField } from '../field';
 import { triggerDelay } from '../input';
+import { useAutoHeight } from '../measure';
 import { type Value } from '../protocol';
 import { useRuntime } from '../runtime';
 import { optionText, rowIndexOf, textOf, type ViewProps } from './view';
@@ -375,18 +376,30 @@ export function ModernSliderView({ id, cell, read, box }: ViewProps) {
 
 // ─── ModernText ──────────────────────────────────────────────────────────────────
 
+// Un `<pre>` comme au player : interligne 1,4 × la taille, 5 de marge verticale ; `AutoHeight` : lignes × interligne + 10,
+// rapporté au moteur
 export function ModernTextView({ id, read, box }: ViewProps) {
   const color = cssColor(read('Color'));
   const size = num(read('Size'));
+  const text = textOf(read('Text'));
+  const auto = bool(read('AutoHeight')) === true && text !== '';
+  const ref = useAutoHeight<HTMLPreElement>(id, read, auto);
   const style: CSSProperties = {
     ...box,
+    height: auto ? undefined : box.height,
+    boxSizing: 'border-box',
+    margin: 0,
+    paddingTop: 5,
+    paddingBottom: 5,
+    font: 'inherit',
+    lineHeight: 1.4,
     color,
     fontSize: size,
     textAlign: ALIGN[word(read('Align')) ?? 'Left'],
-    whiteSpace: bool(read('Wrap')) ?? true ? 'normal' : 'nowrap',
+    whiteSpace: bool(read('Wrap')) ?? true ? 'pre-wrap' : 'pre',
     overflow: 'hidden',
   };
-  return <div id={id} {...nameProps(read)} style={style}>{textOf(read('Text'))}</div>;
+  return <pre ref={ref} id={id} {...nameProps(read)} style={style}>{text}</pre>;
 }
 
 // ─── ModernSpinner ───────────────────────────────────────────────────────────────
@@ -641,7 +654,7 @@ export function ModernLinkView({ id, read, box }: ViewProps) {
   const text = textOf(read('Text'));
   const url = textOf(read('URL'));
   const { disabled, view, inert } = interaction(read);
-  const style: CSSProperties = { ...box, ...fontOverride(read) };
+  const style: CSSProperties = { ...box, ...fontOverride(read), lineHeight: 1.4 };
   if (!url || disabled) {
     return <span id={id} {...nameProps(read)} style={style}>{text}</span>;
   }

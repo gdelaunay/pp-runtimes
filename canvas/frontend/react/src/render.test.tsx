@@ -69,7 +69,7 @@ describe('projection d un lot du runtime', () => {
     const out = html();
     expect(out).toContain('border-style:hidden');
     expect(out).not.toContain('not-allowed');
-    expect(out).not.toContain('opacity');
+    expect(out).not.toContain('opacity:'); // pas de grisage (la coche SVG porte l'attribut opacity, hors sujet)
   });
 
   it('champ en View : non éditable sans être disabled ; curseurs relevés', () => {
@@ -443,7 +443,7 @@ describe('focus et accessible', () => {
       expect(tag(name), name).toBeTruthy();
       expect(tag(name), name).toContain('lang="en-US"');
     }
-  });
+  }, 20000); // rend l'écran entier une fois par contrôle
 
   it('l écran est nommé par son nom, sans rôle (A10)', () => {
     expect(tag('Accueil')).toContain('aria-label="Accueil"');
@@ -551,6 +551,34 @@ describe('galerie', () => {
     expect(out).toContain('left:160px;top:5px;width:150px;height:390px');
   });
 
+  it('WrapCount vertical : colonnes remplies par ligne, items comprimés', () => {
+    store.apply({ ack: 0, busy: false, props: { 'galItems.Visible': true, 'galItems.WrapCount': 2 } });
+    const out = html();
+    // largeur d'un item = (600 − 3 × 5) / 2, ligne suivante au pas 105
+    expect(out).toContain('left:5px;top:5px;width:292.5px;height:100px');
+    expect(out).toContain('left:302.5px;top:5px;width:292.5px;height:100px');
+    expect(out).toContain('left:5px;top:110px;width:292.5px;height:100px');
+    expect(out).toContain('height:215px'); // ceil(3 / 2) × 105 + 5
+  });
+
+  it('WrapCount horizontal : lignes remplies par colonne, défilement horizontal', () => {
+    store.apply({ ack: 0, busy: false, props: { 'galItems.Visible': true, 'galItems.Layout': 'Horizontal', 'galItems.WrapCount': 2, 'galItems.TemplateWidth': 150, 'galItems.Height': 205 } });
+    const out = html();
+    // hauteur d'un item = (205 − 3 × 5) / 2 = 95 ; le 2e item sous le 1er, le 3e dans la colonne suivante
+    expect(out).toContain('left:5px;top:5px;width:150px;height:95px');
+    expect(out).toContain('left:5px;top:105px;width:150px;height:95px');
+    expect(out).toContain('left:160px;top:5px;width:150px;height:95px');
+  });
+
+  it('ShowNavigation : seul le bouton utile, absent du DOM sinon', () => {
+    store.apply({ ack: 0, busy: false, props: { 'galItems.Visible': true, 'galItems.Height': 200, 'galItems.ShowNavigation': true } });
+    const out = html();
+    expect(out).toContain('aria-label="Afficher les éléments suivants"');
+    expect(out).not.toContain('aria-label="Afficher les éléments précédents"');
+    store.apply({ ack: 0, busy: false, props: { 'galItems.ShowNavigation': false } });
+    expect(html()).not.toContain('Afficher les éléments');
+  });
+
   it('lignes visibles d après le défilement (VisibleIndex : la première au moins en partie visible)', () => {
     // relevé galB : 200 de haut, pas de 145, défilée de 580 → lignes 5 et 6 visibles
     expect(visibleRows(580, 200, 5, 145, 50)).toEqual({ first: 4, last: 5 });
@@ -586,9 +614,23 @@ describe('table de données', () => {
   it('cellules par ligne, ligne sélectionnée sur SelectedFill, sans rôle ni aria-selected', () => {
     store.apply(visible);
     const out = table();
-    expect(out).toMatch(/<tr style="[^"]*background:rgb\(239,201,8\)[^"]*"><td id="dtcNom#@1"[^>]*><div>Ana<\/div>/);
-    expect(out).toMatch(/<tr style="[^"]*"><td id="dtcNom#@2"[^>]*><div>Bob<\/div><\/td><td id="dtcDate#@2"[^>]*><div>02\/01\/2026/);
+    expect(out).toMatch(/<tr style="[^"]*background:rgb\(239,201,8\)[^"]*"><td id="dtcNom#@1"[^>]*><div[^>]*>Ana<\/div>/);
+    expect(out).toMatch(/<tr style="[^"]*"><td id="dtcNom#@2"[^>]*><div[^>]*>Bob<\/div><\/td><td id="dtcDate#@2"[^>]*><div[^>]*>02\/01\/2026/);
     expect(out).not.toContain('aria-selected');
+  });
+
+  it('mesures du player : en-tête 42, ligne 36, corps 15 px plus étroit, texte centré (interligne 32, marge 4)', () => {
+    store.apply(visible);
+    const out = table();
+    expect(out).toContain('<tr role="row" style="height:42px">');
+    expect(out).toMatch(/<tr style="height:36px/);
+    expect(out).toContain('width:calc(100% - 15px)');
+    expect(out).toContain('margin:0 4px;line-height:32px');
+  });
+
+  it('colonne lien : couleur du thème, clic sur la cellule', () => {
+    store.apply({ ack: 0, busy: false, props: { 'dtTaches.Visible': true, 'dtcNom.IsHyperlink': true } });
+    expect(table()).toContain('color:var(--colorBrandForegroundLink)');
   });
 
   it('colonne masquée : ni en-tête ni cellules ; aucune ligne : NoDataText', () => {
@@ -722,6 +764,18 @@ describe('listes de choix classiques', () => {
     expect(inner).not.toContain('role="dialog"');
   });
 
+  it('sélecteur de date : Format (LongDate, motif), invite grise sans date, champ saisissable avec IsEditable', () => {
+    const field = () => html().split('id="dpClassique"')[1]!.split('id="')[0]!;
+    store.apply({ ack: 0, busy: false, props: { 'dpClassique.Format': 'LongDate' } });
+    expect(field()).toContain('value="jeudi 12 novembre 2026"');
+    store.apply({ ack: 0, busy: false, props: { 'dpClassique.Format': 'dd/mm/yyyy' } });
+    expect(field()).toContain('value="12/11/2026"');
+    store.apply({ ack: 0, busy: false, props: { 'dpClassique.SelectedDate': '' } });
+    expect(field()).toContain('placeholder="31/12/2001"');
+    store.apply({ ack: 0, busy: false, props: { 'dpClassique.IsEditable': true } });
+    expect(field()).not.toContain('readOnly');
+  });
+
   it('liste déroulante désactivée : aria-disabled, hors tabulation', () => {
     store.apply({ ack: 0, busy: false, props: { 'ddClassique.DisplayMode': 'Disabled' } });
     expect(tag('ddClassique')).toContain('aria-disabled="true"');
@@ -749,13 +803,12 @@ describe('curseur et minuteur classiques', () => {
     expect(out).toContain('value="50"');
     expect(out).toContain('--pct:50%');
     expect(out).toContain('--value-fill:rgb(121,102,24)');
-    expect(out).toContain('--handle:40px'); // HandleSize 42 borné à la hauteur
+    expect(out).toContain('--handle:42px'); // HandleSize 42 déborde de la boîte de 40, il n'est pas borné
   });
 
-  it('curseur : valeur affichée selon ShowValue ; désactivé : input disabled', () => {
-    expect(slider()).toContain('>50<');
-    store.apply({ ack: 0, busy: false, props: { 'sldCurseur.ShowValue': false, 'sldCurseur.DisplayMode': 'Disabled' } });
+  it('curseur : la valeur (ShowValue) est une bulle au survol, pas un texte fixe ; désactivé : input disabled', () => {
     expect(slider()).not.toContain('>50<');
+    store.apply({ ack: 0, busy: false, props: { 'sldCurseur.DisplayMode': 'Disabled' } });
     expect(tag('sldCurseur')).toContain('disabled=""');
   });
 
@@ -803,8 +856,20 @@ describe('grille moderne', () => {
     store.apply({ ack: 0, busy: false, props: visible, rows: { mdgGrille: ids } });
     const out = grid();
     expect(out).toContain('aria-rowcount="101"');
-    expect(out.match(/<tr role="row" aria-rowindex/g)!.length).toBeLessThan(15);
+    expect(out.match(/<tr [^>]*aria-rowindex/g)!.length).toBeLessThan(15);
     expect(out).toMatch(/<tr aria-hidden="true" style="height:\d+px">/);
+  });
+
+  it('mesures du player : en-tête 33, lignes 45, survol prioritaire (classe)', () => {
+    store.apply({ ack: 0, busy: false, props: visible });
+    const out = grid();
+    expect(out).toContain('height:33px');
+    expect(out).toMatch(/class="[^"]*pp-grid-row[^"]*"[^>]*style="height:45px/);
+  });
+
+  it('Disabled : grisée, aria-disabled', () => {
+    store.apply({ ack: 0, busy: false, props: { ...visible, 'mdgGrille.DisplayMode': 'Disabled' } });
+    expect(grid()).toContain('aria-disabled="true"');
   });
 });
 
@@ -849,10 +914,12 @@ describe('formulaire', () => {
   });
 
   it('sans Item hors mode New : « Aucun élément à afficher », pas de cartes', () => {
-    store.apply(lot({ 'Form1.Item': null }));
+    store.apply(lot({ 'Form1.Item': '' }));
     const out = html();
     expect(out).toContain('Aucun élément à afficher');
     expect(out).not.toContain('id="crdTitre"');
+    store.apply(lot({ 'Form1.Item': null }));
+    expect(html()).toContain('Obtention de vos données…');
     store.apply(lot({ 'Form1.Item': null, 'Form1.Mode': 'New' }));
     expect(html()).toContain('id="crdTitre"');
   });

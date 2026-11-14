@@ -69,6 +69,18 @@ public class GalleryTests
         Assert.Equal("4", await Eval(runtime, "Text(galA.Selected.Value)"));
     }
 
+    // Items recréé sans identité de ligne (AddColumns(Sequence)) : la sélection revient à la première ligne, pas à la position
+    // (relevé Studio et player : 50 → 40, ligne 2 choisie)
+    [Fact]
+    public async Task SelectedAfterItemsRecreated()
+    {
+        var (runtime, _, rows) = await Started();
+        Assert.Null(await runtime.SelectAsync($"galA#{rows["galA"][1]}"));
+        Assert.Equal("2", await Eval(runtime, "Text(galA.Selected.Value)"));
+        await runtime.EvalAsync(null, "Set(gN, 40)", true, null);
+        Assert.Equal("1", await Eval(runtime, "Text(galA.Selected.Value)"));
+    }
+
     static async Task<string> Eval(Runtime runtime, string formula) =>
         await runtime.EvalAsync(null, formula, false, null) switch
         {

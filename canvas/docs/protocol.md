@@ -119,6 +119,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 | `select` | clic : `OnSelect` du contrôle, qui sélectionne sa ligne ; galerie (`galItems#@3`) : sélectionne la ligne, puis son `OnSelect` | contrôle et lignes |
 | `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé. Grille moderne : lignes cochées (la dernière ajoutée est `Selected`) | clé de liste ou de grille ; `ids` : identités de ses `rows` |
 | `sort` + `column` + `descending` | tri d'une grille moderne sur une colonne ; `column` `null` : l'ordre de `Items` ; `rows` arrive réordonné | clé de grille ; `column` : nom du contrôle colonne |
+| `search` + `text` | recherche d'une grille moderne `Searchable` : `rows` n'arrive qu'avec les lignes qui contiennent le texte (sous-chaîne, sans la casse, toutes les colonnes) ; `text` vide : toutes | clé de grille |
 | `viewport` | lignes visibles d'une galerie : `from` (0 = la première), `count` | clé de galerie |
 | `resize` | taille de la sous-fenêtre de l'app : alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent ; sans effet en `Fixed` | — |
 | `heights` | hauteurs rendues des contrôles à `AutoHeight` vrai, en px de l'app : `Height` les vaut, arrondies à l'entier | cibles de contrôles (`AutoHeight` posé par l'app) |

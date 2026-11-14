@@ -1,4 +1,4 @@
-import type { CSSProperties, KeyboardEvent } from 'react';
+import { useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { classicFocus, focusRing, nameProps, tabIndex } from '../../a11y';
 import { useField } from '../../field';
 import { bool, boxStyle, cssColor, displayMode, isDisabled, num, textStyle } from '../../style';
@@ -20,16 +20,19 @@ export function SliderView({ id, cell, read, box }: ViewProps) {
   const value = Number(field.value) || 0;
   const disabled = isDisabled(read);
   const inert = displayMode(read) !== 'Edit';
-  const height = typeof box.height === 'number' ? box.height : 0;
-  const handle = Math.min(num(read('HandleSize')) ?? 0, height);
+  // La poignée garde sa `HandleSize` même plus haute que la boîte : elle déborde (relevé : 42 → 42 × 42)
+  const handle = num(read('HandleSize')) ?? 0;
   const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  // `ShowValue` : une bulle au survol et pendant le glissé, au-dessus de la poignée
+  const [active, setActive] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
     ...textStyle(read),
     display: 'flex',
     alignItems: 'center',
-    gap: 8,
+    position: 'absolute',
   };
   const slider = {
     flex: 1,
@@ -43,7 +46,7 @@ export function SliderView({ id, cell, read, box }: ViewProps) {
     '--pct': `${percent}%`,
   } as CSSProperties;
   return (
-    <div style={style} title={textOf(read('Tooltip')) || undefined}>
+    <div style={style} title={textOf(read('Tooltip')) || undefined} onPointerEnter={() => setActive(true)} onPointerLeave={() => setActive(false)}>
       <input
         id={id}
         type="range"
@@ -57,10 +60,18 @@ export function SliderView({ id, cell, read, box }: ViewProps) {
         tabIndex={tabIndex(read)}
         {...nameProps(read)}
         onChange={(e) => !inert && field.type(e.target.value, 0)}
-        onPointerUp={() => !inert && field.commit()}
+        onPointerDown={() => setDragging(true)}
+        onPointerUp={() => {
+          setDragging(false);
+          if (!inert) field.commit();
+        }}
         onKeyUp={(e: KeyboardEvent<HTMLInputElement>) => !inert && STEP_KEYS.has(e.key) && field.commit()}
       />
-      {(bool(read('ShowValue')) ?? true) && <span style={{ flex: 'none', minWidth: '3ch', textAlign: 'right' }}>{Math.round(value)}</span>}
+      {(bool(read('ShowValue')) ?? true) && (active || dragging) && (
+        <span aria-hidden="true" style={{ position: 'absolute', bottom: '100%', left: `${percent}%`, transform: 'translateX(-50%)', padding: '2px 6px', background: '#323130', color: '#ffffff', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none' }}>
+          {Math.round(value)}
+        </span>
+      )}
     </div>
   );
 }

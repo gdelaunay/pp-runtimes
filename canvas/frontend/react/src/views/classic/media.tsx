@@ -67,7 +67,9 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
   return (
     <div id={id} className={classicFocus} style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
       <div style={{ color: cssColor(read('NoAttachmentsColor')) }}>{textOf(read('NoAttachmentsText'))}</div>
-      <div style={{ color: cssColor(read('AddAttachmentColor')), textDecoration: 'underline', cursor: inert ? 'default' : 'pointer' }}>{textOf(read('AddAttachmentText'))}</div>
+      <div>
+        <span style={{ color: cssColor(read('AddAttachmentColor')), textDecoration: 'underline', cursor: inert ? 'default' : 'pointer' }}>{textOf(read('AddAttachmentText'))}</span>
+      </div>
     </div>
   );
 }

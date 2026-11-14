@@ -1,24 +1,70 @@
 import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, tabIndex } from '../../a11y';
-import { formatDate, fromIso, toIso } from '../../date';
+import { formatDate, fromIso, parseDate, toIso } from '../../date';
 import { useRuntime } from '../../runtime';
-import { boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
+import { bool, boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
 import { useDismiss } from './popup';
 
 const WEEK_START: Record<string, number> = { Sunday: 0, Monday: 1, MondayZero: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
 const nameOf = (options: Intl.DateTimeFormatOptions, date: Date) => new Intl.DateTimeFormat(undefined, options).format(date);
-// Format du champ : `ShortDate` s'affiche en date longue sans jour de semaine (relevé : « 12 novembre 2026 ») ; les autres
-// formats ne sont pas relevés
+// Format du champ (relevé) : `ShortDate`, le défaut, s'affiche « 12 novembre 2026 » ; `LongDate` « jeudi 12 novembre 2026 » ;
+// un motif (« dd/mm/yyyy » → « 12/11/2026 ») s'applique jeton par jeton
 const FIELD: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+const PATTERN = /yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d/gi;
+const NAMED = /^(?:DateTimeFormat\.)?(ShortDate|LongDate)$/;
+
+function fieldText(date: Date, format: string): string {
+  const named = NAMED.exec(format)?.[1] ?? (format === '' ? 'ShortDate' : undefined);
+  if (named === 'LongDate') return formatDate(date, 'LongAbbreviated');
+  if (named) return nameOf(FIELD, date);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return format.replace(PATTERN, (token) => {
+    switch (token.toLowerCase()) {
+      case 'yyyy': return String(date.getFullYear());
+      case 'yy': return two(date.getFullYear() % 100);
+      case 'mmmm': return nameOf({ month: 'long' }, date);
+      case 'mmm': return nameOf({ month: 'short' }, date);
+      case 'mm': return two(date.getMonth() + 1);
+      case 'm': return String(date.getMonth() + 1);
+      case 'dddd': return nameOf({ weekday: 'long' }, date);
+      case 'ddd': return nameOf({ weekday: 'short' }, date);
+      case 'dd': return two(date.getDate());
+      default: return String(date.getDate());
+    }
+  });
+}
+
+// Saisie suivant le `Format` : null si elle ne le suit pas. Un motif numérique se lit jeton par jeton, les autres formats
+// comme la saisie du sélecteur moderne
+function parseField(text: string, format: string): Date | null {
+  if (NAMED.test(format) || format === '') return parseDate(text);
+  const tokens = format.match(PATTERN) ?? [];
+  const pattern = format.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(PATTERN, (t) => (/^(?:yyyy)$/i.test(t) ? '(\\d{4})' : '(\\d{1,2})'));
+  const match = new RegExp(`^${pattern}$`).exec(text.trim());
+  if (!match || tokens.some((t) => /^(?:mmmm|mmm|dddd|ddd)$/i.test(t))) return null;
+  const part = (kind: string) => {
+    const i = tokens.findIndex((t) => t.toLowerCase().startsWith(kind));
+    return i < 0 ? undefined : Number(match[i + 1]);
+  };
+  const [year, month, day] = [part('y'), part('m'), part('d')];
+  if (year === undefined || month === undefined || day === undefined) return null;
+  const date = new Date(year < 100 ? 2000 + year : year, month - 1, day);
+  return date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+}
+
+const english = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 /**
  * Sélecteur de date classique (relevé du player « Classiques restants ») : un `role="button"` nommé « jj/mm/aaaa. Ouvrir le
- * calendrier… » avec un champ en lecture seule (`IsEditable` faux) et une icône sur `IconBackground`. Le calendrier (`role="dialog"`)
- * montre en en-tête la date retenue sur fond `IconBackground`, un mois à flèches, les jours (semaine commençant par `StartOfWeek`,
- * dimanche par défaut) et les boutons OK et Annuler. Cliquer un jour ne change que la date retenue : `SelectedDate` ne bouge, avec
- * `OnChange` s'il a changé, qu'à OK (relevé). Annuler, Échap ou un clic ailleurs ferment sans rien changer.
+ * calendrier… » avec un champ en lecture seule (`IsEditable` faux) et une icône sur `IconBackground`. Le champ s'écrit selon
+ * `Format` ; sans date, l'invite grise « 31 décembre 2001 ». `IsEditable` : la saisie qui suit le `Format` est acceptée (`OnChange`),
+ * sinon le texte reste et `SelectedDate` devient blank. Le calendrier (`role="dialog"`) montre en en-tête la date retenue sur fond
+ * `IconBackground`, un mois à flèches (grisées aux bornes `StartYear`/`EndYear`), les jours (semaine commençant par
+ * `StartOfWeek`, dimanche par défaut, pas de jours des mois voisins, aria-labels en anglais) sur six lignes fixes, et les boutons OK
+ * et Annuler. Cliquer un jour ne change que la date retenue : `SelectedDate` ne bouge, avec `OnChange` s'il a changé, qu'à OK
+ * (relevé). Annuler, Échap ou un clic ailleurs ferment sans rien changer.
  */
 export function DatePickerView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();
@@ -29,6 +75,10 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<Date>(new Date());
   const [shown, setShown] = useState<Date>(new Date());
+  // Texte tapé (`IsEditable`) tant qu'il n'est pas validé ; refusé, il reste affiché
+  const [draft, setDraft] = useState<string | null>(null);
+  const editable = bool(read('IsEditable')) === true;
+  const format = word(read('Format')) ?? '';
   const visible = open && !inert;
   const root = useDismiss<HTMLDivElement>(visible, useCallback(() => setOpen(false), []));
 
@@ -41,8 +91,19 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
   const commit = () => {
     setOpen(false);
     const next = toIso(pending);
+    setDraft(null);
     if (next === remote) return;
     client.input(cell('SelectedDate'), next);
+    client.change(id);
+  };
+  // Saisie validée (Entrée, sortie du champ) : acceptée si elle suit le `Format`, sinon `SelectedDate` devient blank
+  const validate = () => {
+    if (draft === null) return;
+    const date = parseField(draft, format);
+    const next = date ? toIso(date) : '';
+    if (date) setDraft(null);
+    if (next === remote) return;
+    client.input(cell('SelectedDate'), next || null);
     client.change(id);
   };
 
@@ -50,19 +111,26 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
   const startYear = num(read('StartYear')) ?? 1970;
   const endYear = num(read('EndYear')) ?? 2050;
   const month = new Date(shown.getFullYear(), shown.getMonth(), 1);
-  const move = (by: number) => {
+  // Mois voisin, tant que son année reste dans `StartYear`…`EndYear` (la flèche est grisée au-delà)
+  const neighbour = (by: number) => {
     const next = new Date(month.getFullYear(), month.getMonth() + by, 1);
-    if (next.getFullYear() >= startYear && next.getFullYear() <= endYear) setShown(next);
+    return next.getFullYear() >= startYear && next.getFullYear() <= endYear ? next : null;
+  };
+  const move = (by: number) => {
+    const next = neighbour(by);
+    if (next) setShown(next);
   };
   const lead = (month.getDay() - first + 7) % 7;
   const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  // Six lignes de semaines toujours : le bas du calendrier ne bouge pas d'un mois à l'autre
   const cells = [...Array<null>(lead).fill(null), ...Array.from({ length: count }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
+  while (cells.length < 42) cells.push(null);
   const weekdays = Array.from({ length: 7 }, (_, i) => nameOf({ weekday: 'short' }, new Date(2001, 0, 7 + ((first + i) % 7))).replace(/\.$/, ''));
 
   const accent = cssColor(read('IconBackground'));
   const onAccent = cssColor(read('IconFill'));
   const height = typeof box.height === 'number' ? box.height : 0;
-  const text = selected ? nameOf(FIELD, selected) : '';
+  const text = draft ?? (selected ? fieldText(selected, format) : '');
   const label = `${selected ? formatDate(selected, 'Short') : ''}. Ouvrir le calendrier pour sélectionner une date`;
   const style: CSSProperties = {
     ...box,
@@ -101,7 +169,23 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
         }
       }}
     >
-      <input type="text" readOnly disabled={disabled} tabIndex={-1} value={text} aria-hidden="true" style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'inherit', padding: 0 }} />
+      <input
+        type="text"
+        readOnly={!editable}
+        disabled={disabled}
+        tabIndex={-1}
+        value={text}
+        placeholder={fieldText(new Date(2001, 11, 31), format)}
+        aria-hidden="true"
+        style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'inherit', padding: 0 }}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={validate}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') validate();
+          e.stopPropagation();
+        }}
+        onClick={editable ? (e) => e.stopPropagation() : undefined}
+      />
       <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', width: height, display: 'flex', alignItems: 'center', justifyContent: 'center', background: tone(read, 'IconBackground', 'DisabledBorderColor') }}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke={tone(read, 'IconFill', 'DisabledFill')} strokeWidth="2">
           <rect x="3" y="5" width="18" height="16" rx="1" />
@@ -122,16 +206,16 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
             <div>{pending.getFullYear()}</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 8 }}>
-            <button type="button" style={flat} aria-label="Mois précédent" onClick={() => move(-1)}>‹</button>
+            <button type="button" style={{ ...flat, opacity: neighbour(-1) ? 1 : 0.3 }} aria-label="Mois précédent" disabled={!neighbour(-1)} onClick={() => move(-1)}>‹</button>
             <span>{nameOf({ month: 'long', year: 'numeric' }, month)}</span>
-            <button type="button" style={flat} aria-label="Mois suivant" onClick={() => move(1)}>›</button>
+            <button type="button" style={{ ...flat, opacity: neighbour(1) ? 1 : 0.3 }} aria-label="Mois suivant" disabled={!neighbour(1)} onClick={() => move(1)}>›</button>
           </div>
           <table style={{ width: '100%', textAlign: 'center', borderCollapse: 'collapse' }}>
             <thead>
               <tr>{weekdays.map((d) => <th key={d} scope="col" style={{ fontWeight: 'normal', padding: 4 }}>{d}</th>)}</tr>
             </thead>
             <tbody>
-              {Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => (
+              {Array.from({ length: 6 }, (_, w) => (
                 <tr key={w}>
                   {Array.from({ length: 7 }, (_, d) => {
                     const day = cells[w * 7 + d];
@@ -139,7 +223,7 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
                     return (
                       <td key={d} style={{ padding: 0 }}>
                         {day && (
-                          <button type="button" aria-pressed={on} style={{ ...flat, width: '100%', background: on ? accent : 'transparent', color: on ? onAccent : 'inherit' }} onClick={() => setPending(day)}>
+                          <button type="button" aria-pressed={on} aria-label={english.format(day)} style={{ ...flat, width: '100%', background: on ? accent : 'transparent', color: on ? onAccent : 'inherit' }} onClick={() => setPending(day)}>
                             {day.getDate()}
                           </button>
                         )}

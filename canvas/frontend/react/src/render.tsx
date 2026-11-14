@@ -7,9 +7,9 @@ import { AddMediaView, AttachmentsView, LookupView } from './views/classic/media
 import { DatePickerView } from './views/classic/datepicker';
 import { ComboBoxView, DropDownView, ListBoxView, RadioView, RatingView } from './views/classic/choices';
 import { ArrowView, CircleView } from './views/classic/shapes';
-import { DataTableColumnView, DataTableView } from './views/classic/datatable';
+import { DataGridView, DataTableColumnView, DataTableView } from './views/classic/datatable';
 import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-grid';
-import { ButtonView, GroupContainerView, HtmlViewerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, TimerView } from './views/classic';
+import { ButtonView, FluidGridView, GroupContainerView, HtmlViewerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, TimerView } from './views/classic';
 import {
   ModernAvatarView,
   ModernBadgeView,
@@ -70,9 +70,11 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   Circle: CircleView,
   Arrow: ArrowView,
   GroupContainer: GroupContainerView,
+  FluidGrid: FluidGridView,
   Gallery: GalleryView,
   DataTable: DataTableView,
   DataTableColumn: DataTableColumnView,
+  DataGrid: DataGridView,
   ModernDataGrid: ModernDataGridView,
   ModernDataGridColumn: ModernDataGridColumnView,
   Form: FormView,

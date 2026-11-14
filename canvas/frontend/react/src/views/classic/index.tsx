@@ -1,4 +1,4 @@
-import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { classicFocus, classicHover, focusRing, nameProps, tabIndex } from '../../a11y';
 import { classicIcon } from '../../classic-icons';
 import { useField } from '../../field';
@@ -74,8 +74,8 @@ export function LabelView({ id, read, box, metadataKey }: ViewProps) {
     <Tag
       ref={ref}
       id={id}
-      className={classicHover}
-      style={{ ...style, ...hoverStyle(read, style) }}
+      className={classicFocus}
+      style={style}
       {...nameProps(read)}
       tabIndex={index}
       // Un libellé rendu atteignable prend un rôle de bouton (A5) ; un titre a déjà le sien par sa balise (E3) ; le nom d'un
@@ -91,8 +91,9 @@ export function LabelView({ id, read, box, metadataKey }: ViewProps) {
 
 /**
  * Visionneuse HTML classique (relevé du player « Classiques restants ») : le `HtmlText` nettoyé ([html.ts](../../html.ts)) injecté
- * dans une boîte défilante (`overflow-y: auto`), sans iframe, sans rôle ; texte (`Color`, `Font`, `Size`), `Fill`, bordure. Un clic
- * envoie `OnSelect`. `AutoHeight` : hauteur rendue au contenu, rapportée au moteur comme pour `Label`.
+ * dans une boîte défilante (`overflow-y: auto`), sans iframe, sans rôle ; texte (`Color`, `Font`, `Size`), `Fill`, bordure,
+ * interligne `normal`. Un clic hors lien envoie `OnSelect` (pas en `View`) ; un lien s'ouvre dans un nouvel onglet, sans
+ * `OnSelect`. `AutoHeight` : hauteur rendue au contenu (+ 12), rapportée au moteur comme pour `Label`.
  */
 export function HtmlViewerView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
@@ -104,17 +105,35 @@ export function HtmlViewerView({ id, read, box }: ViewProps) {
     ...textStyle(read),
     color: tone(read, 'Color', 'DisabledColor'),
     height: auto ? undefined : box.height,
+    // Interligne `normal` (pas 1,4) ; AutoHeight = lignes × interligne + 12
+    lineHeight: 'normal',
+    paddingTop: 6,
+    paddingBottom: 6,
+    boxSizing: 'border-box',
     overflowX: 'hidden',
     overflowY: auto ? 'hidden' : 'auto',
+  };
+  const view = displayMode(read) === 'View';
+  // Un clic sur un lien ouvre un nouvel onglet sans `OnSelect` ; ailleurs, `OnSelect` (sauf en `View`)
+  const onClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const link = (e.target as HTMLElement).closest('a');
+    if (link) {
+      e.preventDefault();
+      const href = link.getAttribute('href');
+      if (href) window.open(href, '_blank');
+      return;
+    }
+    if (!view) client.select(id);
   };
   return (
     <div
       ref={ref}
       id={id}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style, false, true) }}
       title={textOf(read('Tooltip')) || undefined}
       lang={word(read('ContentLanguage')) || undefined}
-      onClick={() => client.select(id)}
+      onClick={onClick}
       dangerouslySetInnerHTML={{ __html: sanitizeHtml(textOf(read('HtmlText'))) }}
     />
   );
@@ -276,9 +295,16 @@ export function TimerView({ id, read, box }: ViewProps) {
 }
 
 // Ombre d'un conteneur au player : `DropShadow.Light` (le défaut) relevé, les autres valeurs non relevées
+// `DropShadow` d'un conteneur (relevé du player) : les ombres Fluent, de plus en plus portées
+const soft = (offset: number, blur: number) => `rgba(0, 0, 0, 0.14) 0px ${offset}px ${blur}px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px`;
 const CONTAINER_SHADOWS: Record<string, string> = {
   None: 'none',
-  Light: 'rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px',
+  Light: soft(1, 2),
+  Semilight: soft(2, 4),
+  Regular: soft(4, 8),
+  Semibold: soft(8, 16),
+  Bold: 'rgba(0, 0, 0, 0.24) 0px 14px 28.8px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px',
+  ExtraBold: 'rgba(0, 0, 0, 0.24) 0px 32px 64px 0px, rgba(0, 0, 0, 0.2) 0px 0px 8px 0px',
 };
 
 // Conteneur : le moteur place les enfants (auto et grille compris, X/Y relatifs au conteneur, padding inclus). Comme au
@@ -287,8 +313,18 @@ const CONTAINER_SHADOWS: Record<string, string> = {
 export function GroupContainerView({ id, read, box, children }: ViewProps) {
   const scroll = (axis: 'X' | 'Y') => (word(read(`LayoutOverflow${axis}`)) === 'Scroll' ? 'auto' : 'hidden');
   return (
-    <div id={id} style={{ ...box, ...boxStyle(read), boxShadow: CONTAINER_SHADOWS[word(read('DropShadow')) ?? 'Light'], overflow: 'hidden' }}>
+    <div id={id} style={{ ...box, borderRadius: 4, ...boxStyle(read), boxShadow: CONTAINER_SHADOWS[word(read('DropShadow')) ?? 'Light'], overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, overflowX: scroll('X'), overflowY: scroll('Y') }}>{children}</div>
+    </div>
+  );
+}
+
+// FluidGrid : conteneur à bordure (2 px noire par défaut), à part de `Form`. Pas un arrêt de tabulation : `FocusedBorderThickness`
+// ne s'applique pas, le focus sort du contrôle (relevé)
+export function FluidGridView({ id, read, box, children }: ViewProps) {
+  return (
+    <div id={id} style={{ ...box, ...boxStyle(read), boxSizing: 'border-box', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0 }}>{children}</div>
     </div>
   );
 }
@@ -303,6 +339,9 @@ export function RectangleView({ id, read, box }: ViewProps) {
 }
 
 export function IconView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  // Le clic joue `OnSelect`, sauf en `View` (ni en `Disabled`)
+  const inert = displayMode(read) !== 'Edit';
   const name = word(read('Icon'));
   const rotation = num(read('Rotation')) ?? 0;
   const padding = paddingStyle(read);
@@ -315,7 +354,8 @@ export function IconView({ id, read, box }: ViewProps) {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    color: cssColor(read('Color')),
+    // Désactivée : blanc cassé relevé (`rgb(244,244,244)`), pas un gris foncé ; `View` comme en `Edit`
+    color: isDisabled(read) ? 'rgb(244, 244, 244)' : cssColor(read('Color')),
     background: cssColor(read('Fill')),
     transform: rotation ? `rotate(${rotation}deg)` : undefined,
     overflow: 'hidden',
@@ -323,7 +363,7 @@ export function IconView({ id, read, box }: ViewProps) {
   // Un nom hors de l'énumération `Icon` s'affiche tel quel
   const glyph = name ? classicIcon(name, size) : undefined;
   return (
-    <div id={id} className={classicFocus} style={style} {...nameProps(read)} tabIndex={tabIndex(read)}>
+    <div id={id} className={classicHover} style={{ ...style, ...hoverStyle(read, style) }} {...nameProps(read)} tabIndex={tabIndex(read)} onClick={inert ? undefined : () => client.select(id)}>
       {glyph ?? (name ? name : textOf(read('Icon')))}
     </div>
   );
@@ -348,7 +388,7 @@ export function ImageView({ id, read, box }: ViewProps) {
   const style: CSSProperties = { ...box, ...boxStyle(read), ...paddingStyle(read), ...focusRing(read), overflow: 'hidden' };
   const tooltip = textOf(read('Tooltip')) || undefined;
   return (
-    <div id={id} className={classicFocus} style={style} {...nameProps(read)} tabIndex={tabIndex(read)} title={tooltip}>
+    <div id={id} className={classicHover} style={{ ...style, ...hoverStyle(read, style) }} {...nameProps(read)} tabIndex={tabIndex(read)} title={tooltip}>
       {source &&
         (position === 'Tile' ? (
           // Fond répété : la répétition n'a pas d'équivalent en « object-fit »
