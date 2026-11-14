@@ -27,9 +27,9 @@ Le front ne fait que projeter l'état du moteur : rien d'évalué, pas de catalo
 
 ## Frontend à rendre
 
-Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/support.md#contrôles-rendus)). Les écarts restants au player, tous en attente d'un relevé ou d'une décision, sont dans [RELEVES](../RELEVES.md) (interface, d'abord) et [RELEVES DOM](<../RELEVES DOM.md>) :
+Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/support.md#contrôles-rendus)). Les écarts restants au player, tous en attente d'un relevé ou d'une décision, sont dans [RAPPORT-RELEVES](../RAPPORT-RELEVES.md) (relevés d'interface faits) et [RELEVES DOM](<../RELEVES DOM.md>) (à faire) :
 
-- **Grille moderne** : fond des lignes cochées (`SelectionFill`).
+- **Grille moderne** : fond des lignes cochées (`SelectionFill`) = `Theme.Colors.Lighter80`, case cochée = `Primary`.
 - **Classiques** : pas horizontal de `Radio`, poignée par défaut et `Layout` vertical de `Slider`, structure SVG de `Circle` / `Arrow`, liste des années de `DatePicker`.
 - **`Attachments` et `AddMedia`** : pièces jointes et image choisie, qui demandent un modèle côté moteur.
 - **`DataGrid` classique (déprécié)** : colonnes, lignes et données ; la vue n'a que l'en-tête et le message vide.
