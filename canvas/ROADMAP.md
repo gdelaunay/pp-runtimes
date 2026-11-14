@@ -27,7 +27,7 @@ Le front ne fait que projeter l'état du moteur : rien d'évalué, pas de catalo
 
 ## Frontend à rendre
 
-Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/support.md#contrôles-rendus)). Les écarts restants au player, tous en attente d'un relevé ou d'une décision, sont dans [RAPPORT-RELEVES](../RAPPORT-RELEVES.md), et ci-dessous :
+Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/support.md#contrôles-rendus)). Les écarts restants au player, tous en attente d'un relevé ou d'une décision :
 
 - **Galerie** : `TemplateSize`, `ShowScrollbar`, `ShowNavigation`, `NavigationStep`, `Transition`, `WrapCount` sont **illisibles en formule** (relevé Studio) mais lus par le moteur — publication et lecture partagent le même type, à découpler. `Transition` n'est pas rendu.
 
