@@ -98,11 +98,17 @@ export function ModernDataGridView({ id, read, box, rowsOf, selectedOf, children
     if (disabled) return;
     client.pick(id, !multiple ? [row] : checked.includes(row) ? checked.filter((r) => r !== row) : [...checked, row]);
   };
+  // Cases cochées parmi les lignes affichées, et cochées masquées par la recherche (gardées par « tout »)
+  const shown = new Set(rows);
+  const visibleChecked = checked.filter((r) => shown.has(r));
+  const hidden = checked.length - visibleChecked.length;
   const toggleAll = () => {
-    if (!disabled) client.pick(id, checked.length === rows.length ? [] : rows);
+    if (disabled) return;
+    const kept = checked.filter((r) => !shown.has(r));
+    client.pick(id, visibleChecked.length === rows.length ? kept : [...kept, ...rows]);
   };
 
-  const state = checked.length === 0 ? false : checked.length === rows.length ? true : 'mixed';
+  const state = visibleChecked.length === 0 ? false : visibleChecked.length === rows.length ? true : 'mixed';
   const text: CSSProperties = {
     color: cssColor(read('Color')) ?? 'var(--colorNeutralForeground1)',
     fontFamily: word(read('Font')),
@@ -123,6 +129,7 @@ export function ModernDataGridView({ id, read, box, rowsOf, selectedOf, children
           />
           <span role="status" aria-live="polite" style={VISUALLY_HIDDEN}>
             {`Found ${rows.length} item(s)`}
+            {hidden > 0 && ` ${hidden} élément(s) sélectionné(s) non affiché(s)`}
           </span>
         </div>
       )}
@@ -144,7 +151,7 @@ export function ModernDataGridView({ id, read, box, rowsOf, selectedOf, children
             </TableHeader>
           )}
           <TableBody>
-            <GridContext.Provider value={{ header: false }}>
+            <GridContext.Provider value={{ header: false, sort }}>
               {first > 0 && <Spacer height={first * ROW} />}
               {rows.slice(first, last).map((row, i) => (
                 <GridRow key={row} row={row} index={first + i + 1 + (showHeaders ? 1 : 0)} checked={checked.includes(row)} selector={showSelector} multiple={multiple} onToggle={toggle} template={template} columns={columns} />
@@ -201,7 +208,7 @@ const GridRow = memo(function GridRow({ row, index, checked, selector, multiple,
  * Colonne d'une grille : son en-tête (`FieldDisplayName`, triable au clic), ou sa cellule (`Text`, ou `Value` d'une colonne
  * numérique, avec son `Icon` s'il y en a un) à `Width`. Le `Visible` faux la retire de l'en-tête et des lignes.
  */
-export function ModernDataGridColumnView({ id, name, read }: ViewProps) {
+export function ModernDataGridColumnView({ id, name, read, variant }: ViewProps) {
   const part = useContext(GridContext);
   const width = num(read('Width'));
   const cell: CSSProperties = { width, minWidth: width, maxWidth: width, flex: 'none' };
@@ -226,7 +233,7 @@ export function ModernDataGridColumnView({ id, name, read }: ViewProps) {
   return (
     <TableCell id={id} role="gridcell" style={cell} {...nameProps(read)}>
       <TableCellLayout media={icon ? <CellIcon name={icon} /> : undefined}>
-        <CellContent id={id} read={read} />
+        <CellContent id={id} read={read} variant={variant} sorted={part?.sort?.column === name} />
       </TableCellLayout>
     </TableCell>
   );
@@ -237,7 +244,7 @@ export function ModernDataGridColumnView({ id, name, read }: ViewProps) {
  * primaire (`OnSelect` de la colonne), image 20 × 20, e-mail et téléphone en couleur de lien, URL en noir, devise (nombre
  * localisé sans symbole), nombre aligné à droite. Sans variante : le texte, et rien pour un booléen ou un bouton.
  */
-function CellContent({ id, read }: { id: string; read: ViewProps['read'] }) {
+function CellContent({ id, read, variant, sorted }: { id: string; read: ViewProps['read']; variant: ViewProps['variant']; sorted: boolean }) {
   const { client } = useRuntime();
   const value = read('Text') ?? read('Value');
   switch (word(read('FieldVariantName'))) {
@@ -269,11 +276,13 @@ function CellContent({ id, read }: { id: string; read: ViewProps['read'] }) {
     case 'urlColumn':
       return <span style={{ color: 'var(--colorNeutralForeground1)' }}>{textOf(value)}</span>;
     case 'currencyColumn':
-      return <>{typeof value === 'number' ? value.toLocaleString(word(read('ContentLanguage')) || undefined) : textOf(value)}</>;
+      // Triée, la colonne devient du texte (tri textuel) : « 12,5 » s'écrit « 12.5 » (relevé)
+      return <>{typeof value === 'number' && !sorted ? value.toLocaleString(word(read('ContentLanguage')) || undefined) : textOf(value)}</>;
     case 'numberColumn':
       return <span style={{ display: 'block', textAlign: 'right' }}>{textOf(value)}</span>;
     default:
-      return <>{typeof value === 'boolean' ? '' : textOf(value)}</>;
+      // Sans `FieldVariantName`, une colonne `Boolean` ou `Button` n'affiche rien (relevé)
+      return <>{variant === 'Boolean' || variant === 'Button' || typeof value === 'boolean' ? '' : textOf(value)}</>;
   }
 }
 

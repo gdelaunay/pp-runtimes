@@ -154,6 +154,25 @@ public class DataTableTests
         Assert.Equal("2", await Eval(runtime, "Text(gSl30)"));
     }
 
+    // ComboBox : SearchText est la saisie de recherche, gardée
+    [Fact]
+    public async Task ComboSearchText()
+    {
+        var (runtime, props, _) = await Started();
+        Assert.Equal("blank", await Eval(runtime, "If(IsBlank(cbA.SearchText), \"blank\", \"saisi\")"));
+        Assert.Null(await runtime.InputAsync("cbA.SearchText", FormulaValue.New("be")));
+        Assert.Equal("be", await Eval(runtime, "cbA.SearchText"));
+        Assert.Equal("be", props["cbA.SearchText"]);
+    }
+
+    // Toggle désactivé : Default s'applique quand même (relevé)
+    [Fact]
+    public async Task ToggleDefaultAppliesWhenDisabled()
+    {
+        var (runtime, _, _) = await Started();
+        Assert.Equal("true", await Eval(runtime, "Text(tgDis.Value)"));
+    }
+
     // Second clic sur le timer pendant le décompte : arrêt et retour à 0, sans OnTimerStart ; troisième clic : redémarrage
     [Fact]
     public async Task TimerSecondClickStopsAndResets()

@@ -189,7 +189,7 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
   ));
   // Table de données : ses colonnes rendues hors ligne (en-têtes), et par ligne (cellules)
   if (el.control === 'DataTable' || el.control === 'ModernDataGrid') return <View id={id} name={el.name} box={box} template={template} children={children} {...target} />;
-  return <View id={id} name={el.name} box={box} children={children} metadataKey={el.metadataKey} {...target} />;
+  return <View id={id} name={el.name} box={box} children={children} metadataKey={el.metadataKey} variant={el.variant} {...target} />;
 });
 
 /** Contrôle pas encore rendu, ou type inconnu : son emprise, annotée. */

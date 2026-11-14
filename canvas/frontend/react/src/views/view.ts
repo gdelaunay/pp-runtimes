@@ -19,7 +19,7 @@ export interface ViewProps extends Target {
   children?: ReactNode;
   /** Galerie : le contenu d'une ligne (ses contrôles, avec l'identité de la ligne dans leurs cibles). */
   template?: (row: string) => ReactNode;
-  /** Galerie : variante du YAML (`VariableHeight`, `BrowseLayout_Flexible_*` : hauteur flexible). */
+  /** Variante du YAML : galerie (`VariableHeight`, `BrowseLayout_Flexible_*` : hauteur flexible), colonne de grille (`Button`, `Boolean`…). */
   variant?: string | null;
   /** `MetadataKey` du YAML (cartes générées : `FieldName`, `FieldValue`, `ErrorMessage`, `FieldRequired`). */
   metadataKey?: string | null;

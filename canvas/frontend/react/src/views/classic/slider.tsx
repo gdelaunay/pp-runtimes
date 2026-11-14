@@ -26,6 +26,7 @@ export function SliderView({ id, cell, read, box }: ViewProps) {
   // `ShowValue` : une bulle au survol et pendant le glissé, au-dessus de la poignée
   const [active, setActive] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const hovered = (active || dragging) && !disabled && !inert;
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -39,10 +40,11 @@ export function SliderView({ id, cell, read, box }: ViewProps) {
     minWidth: 0,
     ...focusRing(read),
     '--rail-h': `${num(read('RailThickness')) ?? 0}px`,
-    '--rail-fill': cssColor(read('RailFill')),
-    '--value-fill': cssColor(read('ValueFill')),
+    // Survol (ou glissé) : piste, partie parcourue et poignée prennent leur `*HoverFill`
+    '--rail-fill': (hovered && cssColor(read('RailHoverFill'))) || cssColor(read('RailFill')),
+    '--value-fill': (hovered && cssColor(read('ValueHoverFill'))) || cssColor(read('ValueFill')),
     '--handle': `${handle}px`,
-    '--handle-fill': cssColor(read('HandleFill')),
+    '--handle-fill': (hovered && cssColor(read('HandleHoverFill'))) || cssColor(read('HandleFill')),
     '--pct': `${percent}%`,
   } as CSSProperties;
   return (

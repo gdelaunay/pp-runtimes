@@ -1,5 +1,6 @@
 import { useCallback, useState, type CSSProperties } from 'react';
 import { classicFocus, classicHover, focusRing, nameProps, tabIndex } from '../../a11y';
+import { useField } from '../../field';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, displayMode, hoverStyle, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
 import { itemText, textOf, type ViewProps } from '../view';
@@ -321,7 +322,7 @@ const comboMatches = (row: unknown, searchFields: unknown, query: string): boole
  * laisse le volet ouvert (relevé) ; `pick` envoie la sélection dans l'ordre des choix (`SelectedItems`). `SelectMultiple` faux : un
  * choix remplace la sélection et ferme le volet.
  */
-export function ComboBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
+export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewProps) {
   const { client } = useRuntime();
   const ids = rowsOf() ?? [];
   const items = rowsOfItems(read('Items'));
@@ -333,7 +334,10 @@ export function ComboBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const disabled = isDisabled(read);
   const inert = displayMode(read) !== 'Edit';
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  // La saisie de recherche est `SearchText` : publiée par le moteur, gardée après la fermeture de la liste
+  const search = useField({ cell: cell('SearchText'), target: id, remote: textOf(read('SearchText')), toValue: String });
+  const query = search.value;
+  const setQuery = (text: string) => search.type(text, 0);
   const shown = open && !inert;
   const root = useDismiss<HTMLDivElement>(shown, useCallback(() => setOpen(false), []));
 
@@ -363,10 +367,7 @@ export function ComboBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const searchFields = read('SearchFields');
   const listed = Array.isArray(fields) && fields.length > 0 ? ids : [];
   const visibleRows = listed.filter((row) => !searchable || !query || comboMatches(items[ids.indexOf(row)], searchFields, query));
-  const toggleOpen = () => {
-    setQuery('');
-    setOpen(!open);
-  };
+  const toggleOpen = () => setOpen(!open);
   return (
     <div
       ref={root}

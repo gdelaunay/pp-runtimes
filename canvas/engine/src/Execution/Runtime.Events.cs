@@ -15,7 +15,9 @@ sealed partial class Runtime
     // Saisie seule, sans OnChange (frappe dans un champ) : sortie d'un contrôle de saisie (Text, Value, Checked, SelectedDate…)
     public Task<string?> InputAsync(string target, FormulaValue value) => ActAsync(target, true, async (e, property) =>
     {
-        if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || io.Output != property || PropertyType(e, property) is not { } type)
+        // Saisie d'une sortie sans entrée associée : la recherche d'un ComboBox (`SearchText`, gardée après fermeture)
+        var search = e.Control == "Classic/ComboBox" && property == "SearchText";
+        if (e.Control == null || !(search || Inputs.TryGetValue(e.Control, out var io) && io.Output == property) || PropertyType(e, property) is not { } type)
             return Error($"{target} : pas la sortie d'un contrôle de saisie", null);
         if (await InFormViewAsync(e)) return FormulaValue.New(true);
         await SetInputAsync(e, property, await KeyAsync(e, property), Coerce(FromInput(value, type), type));

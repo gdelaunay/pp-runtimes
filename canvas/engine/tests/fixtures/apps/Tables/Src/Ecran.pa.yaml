@@ -97,6 +97,21 @@ Screens:
             OnTimerStart: =Set(gStart, gStart + 1)
             X: =650
             Y: =320
+      - cbA:
+          Control: Classic/ComboBox@2.4.0
+          Properties:
+            DisplayFields: =["Value"]
+            Items: =["alpha", "beta"]
+            SearchFields: =["Value"]
+            X: =650
+            Y: =560
+      - tgDis:
+          Control: Classic/Toggle@2.1.0
+          Properties:
+            Default: =true
+            DisplayMode: =DisplayMode.Disabled
+            X: =650
+            Y: =520
       - sl0:
           Control: Classic/Slider@2.3.0
           Properties:
