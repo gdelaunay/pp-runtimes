@@ -20,6 +20,10 @@ Table `Inputs` : contrôle (type catalogue) → (sortie, entrée qui l'initialis
 
 **Clé d'une saisie** (`KeyAsync`, aussi clé d'une cellule : [runtime](runtime.md#réactivité)) : `Contrôle.Propriété`, suffixée de l'identité des lignes des galeries qui l'englobent (`RowId` : `#@3`, `#pptst_ppprojetid=<guid>`, `#@3#@1` en galeries imbriquées ; une saisie suit son enregistrement ; propriété d'une galerie hors de ses lignes : celles des galeries externes seulement), préfixée de l'instance pour un contrôle interne d'un composant, dont les lignes sont aussi celles des galeries qui englobent l'instance (`Enclosing` : `cmpLigne/lblValeur.Text#@2`).
 
+## Dépôt de fichiers
+
+`FilesAsync(cible, fichiers)` (message `files`) : `AddMedia` range le dernier fichier en saisies de `Media` (son URI) et `FileName`, puis joue `OnChange` ; `Attachments` range la liste entière en saisie de `Attachments` (table `Name`, `Value`), puis joue `OnAddFile` si une URI est apparue, `OnRemoveFile` si une a disparu. Ces sorties (`FileOutputs`) ne viennent que de là : sans dépôt, `Media` et `FileName` blank, `Attachments` table vide ; `Reset` les efface comme les autres saisies.
+
 ## Listes de choix
 
 Table `Selections` : contrôle → (entrée par défaut, `Pick`, première ligne si défaut absent). `Pick` : `Text` (valeur de la colonne `Value` ou de la première), `Record`, `Table`. `SelectionPropertyAsync` calcule `Selected`, `SelectedItems`, `SelectedText` d'après `Items`, les saisies (`SetProperty` sur `Selected`) puis l'entrée par défaut. Les lignes sont comparées champ à champ (`Same`), colonnes table ignorées.

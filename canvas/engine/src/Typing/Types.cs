@@ -16,6 +16,9 @@ static class Types
 
     public static FormulaType Image => FormulaType.Build(DType.Image);
 
+    // Sortie Attachments du contrôle Attachments : une ligne par fichier
+    public static readonly TableType AttachmentsType = TableType.Empty().Add("Name", FormulaType.String).Add("Value", FormulaType.String);
+
     // Type d'une propriété lisible (Self.X, Bouton1.X)
     public static FormulaType Property(string type, IReadOnlyDictionary<string, FormulaType> enums) => type switch
     {

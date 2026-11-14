@@ -67,4 +67,11 @@ describe('client', () => {
       { seq: 6, resize: { width: 800, height: 600 } },
     ]);
   });
+
+  it('fichiers déposés : URL d après l URI, avec ou sans id d app', () => {
+    const uri = `appres://blobmanager/${'0f'.repeat(16)}/2`;
+    expect(new Client(new Store(), 'ws://localhost:5180/ws/abc').blobUrl(uri)).toBe('http://localhost:5180/blob/abc/2');
+    expect(new Client(new Store(), 'wss://h/ws').blobUrl(uri)).toBe('https://h/blob/2');
+    expect(new Client(new Store(), 'ws://h/ws').blobUrl('logo.png')).toBeUndefined();
+  });
 });

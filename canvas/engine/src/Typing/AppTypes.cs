@@ -274,6 +274,8 @@ sealed class AppTypes
                 ("Selected", not null) when e.IsGallery => SelectedRecord(e, items.ToRecord(), final),
                 ("Selected" or "LastSubmit" or "Updates", not null) => items.ToRecord(),
                 ("SelectedItems" or "AllItems", not null) => items,
+                // Pièces jointes : nom et URI de chaque fichier (relevé : Name, et Value dont Len vaut 55)
+                ("Attachments", _) when e.Control == "Attachments" => Types.AttachmentsType,
                 _ => type is "Table" or "Record" ? TableProperty(e, prop, items, final) : Types.Property(type, _enums),
             };
             // Type différé : le champ est absent du record pendant l'inférence (le moteur refuse un champ Deferred) —

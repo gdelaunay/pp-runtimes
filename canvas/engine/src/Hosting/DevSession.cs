@@ -141,6 +141,9 @@ sealed class DevSession
         double? Dim(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number ? node.GetValue<double>() : null;
         if (Text("input") is { } input) return await _runtime.InputAsync(input, JsonValues.FromJson(message["value"]));
         if (Text("change") is { } change) return await _runtime.ChangeAsync(change);
+        if (Text("files") is { } files)
+            return await _runtime.FilesAsync(files, message["items"] is JsonArray items
+                ? [.. items.OfType<JsonObject>().Select(i => (i["name"]?.GetValue<string>() ?? "", i["value"]?.GetValue<string>() ?? ""))] : []);
         if (Text("select") is { } select) return await _runtime.SelectAsync(select);
         if (Text("pick") is { } pick)
             return await _runtime.PickAsync(pick, message["ids"] is JsonArray ids ? [.. ids.Select(id => id?.GetValue<string>() ?? "")] : []);

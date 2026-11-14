@@ -1,0 +1,35 @@
+# Dépôt de fichiers (relevé « Releves interface ») : AddMedia et son image (groupe « Ajouter une image »), Attachments et les
+# libellés du relevé (nb, noms, tailles = Len(Value))
+Screens:
+  Ecran:
+    Children:
+      - amPhoto:
+          Control: AddMedia
+          Properties:
+            OnChange: =Set(varChangements, varChangements + 1)
+            X: =20
+            Y: =20
+      - imgPhoto:
+          Control: Image
+          Properties:
+            Image: =amPhoto.Media
+            X: =20
+            Y: =300
+      - lblPhoto:
+          Control: Label
+          Properties:
+            Text: =amPhoto.FileName & "|" & amPhoto.Media & "|" & varChangements
+            Y: =560
+      - attPieces:
+          Control: Attachments
+          Properties:
+            OnAddFile: =Set(varAjouts, varAjouts + 1)
+            OnRemoveFile: =Set(varRetraits, varRetraits + 1)
+            X: =400
+            Y: =20
+      - lblPieces:
+          Control: Label
+          Properties:
+            Text: |-
+              ="nb=" & CountRows(attPieces.Attachments) & " noms=" & Concat(attPieces.Attachments, Name, ",") & " tailles=" & Concat(attPieces.Attachments, Len(Value), ",") & " +" & varAjouts & " -" & varRetraits
+            Y: =600

@@ -41,6 +41,31 @@ sealed partial class Runtime
         return await ChangeAsync(e, value);
     });
 
+    // Fichiers d'un contrôle de dépôt, chacun (nom, URI appres://) : AddMedia prend le dernier (Media, FileName) puis joue
+    // OnChange ; Attachments prend la liste entière (Attachments, dans l'ordre) puis joue OnAddFile si un fichier est
+    // apparu, OnRemoveFile si un a disparu (le × : retiré sans confirmation, relevé)
+    public Task<string?> FilesAsync(string target, IReadOnlyList<(string Name, string Value)> files) => ActAsync(target, false, async (e, _) =>
+    {
+        if (await InFormViewAsync(e)) return FormulaValue.New(true);
+        if (e.Control == "AddMedia")
+        {
+            if (files.Count == 0) return FormulaValue.New(true);
+            var (name, value) = files[^1];
+            await SetInputAsync(e, "Media", await KeyAsync(e, "Media"), FormulaValue.New(value));
+            await SetInputAsync(e, "FileName", await KeyAsync(e, "FileName"), FormulaValue.New(name));
+            return await RunAsync(e, "OnChange");
+        }
+        if (e.Control != "Attachments" || PropertyType(e, "Attachments") is not TableType type) return Error($"{target} : pas un dépôt de fichiers", null);
+        var before = (await PropertyAsync(e, "Attachments", type) as TableValue)?.Rows
+            .Select(r => r.IsValue && r.Value.GetField("Value") is StringValue s ? s.Value : null).ToHashSet() ?? [];
+        var record = type.ToRecord();
+        var rows = files.Select(f => FormulaValue.NewRecordFromFields(record, new NamedValue("Name", FormulaValue.New(f.Name)), new NamedValue("Value", FormulaValue.New(f.Value))));
+        await SetInputAsync(e, "Attachments", await KeyAsync(e, "Attachments"), FormulaValue.NewTable(record, rows));
+        var after = files.Select(f => f.Value).ToHashSet();
+        if (after.Except(before).Any() && await RunAsync(e, "OnAddFile") is ErrorValue error) return error;
+        return before.Except(after).Any() ? await RunAsync(e, "OnRemoveFile") : FormulaValue.New(true);
+    });
+
     // Choix dans une liste (DropDown, ComboBox…) : lignes de Items désignées par leur identité (Selected : la première ;
     // SelectedItems pour une liste à choix multiple), puis OnChange si la sélection a changé
     public Task<string?> PickAsync(string target, IReadOnlyList<string> ids) => ActAsync(target, false, true, async (e, _) =>

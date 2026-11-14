@@ -1,0 +1,66 @@
+// Dépôt de fichiers (relevé « Releves interface ») : AddMedia (Media, FileName, OnChange) et Attachments (table Name/Value,
+// OnAddFile, OnRemoveFile) par FilesAsync ; un fichier déposé s'affiche par l'URL que l'hôte lui donne (RunContext.Blob)
+using PpCanvas.Execution;
+using PpCanvas.Hosting;
+
+namespace PpCanvas.Tests;
+
+public class FileTests
+{
+    [Fact]
+    public async Task AddMedia()
+    {
+        var blobs = new Blobs();
+        var (runtime, props) = await Started(blobs);
+        Assert.Equal("||", props["lblPhoto.Text"]);
+        Assert.Equal("", props["imgPhoto.Image"]);
+
+        var first = blobs.Add("logo.png", "image/png", [1, 2, 3]);
+        Assert.Matches("^appres://blobmanager/[0-9a-f]{32}/1$", first);
+        Assert.Null(await runtime.FilesAsync("amPhoto", [("logo.png", first)]));
+        Assert.Equal($"logo.png|{first}|1", props["lblPhoto.Text"]);
+        Assert.Equal("http://hote/blob/1", props["imgPhoto.Image"]);
+
+        // Une autre image : même identifiant, numéro suivant (relevé /1 puis /2)
+        var second = blobs.Add("photo.jpg", "image/jpeg", [4]);
+        Assert.Equal(first[..^1] + "2", second);
+        Assert.Null(await runtime.FilesAsync("amPhoto", [("photo.jpg", second)]));
+        Assert.Equal($"photo.jpg|{second}|2", props["lblPhoto.Text"]);
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
+    [Fact]
+    public async Task Attachments()
+    {
+        var blobs = new Blobs();
+        var (runtime, props) = await Started(blobs);
+        Assert.Equal("nb=0 noms= tailles= + -", props["lblPieces.Text"]);
+
+        var uri = blobs.Add("ASSA.jpg", "image/jpeg", [1]);
+        Assert.Null(await runtime.FilesAsync("attPieces", [("ASSA.jpg", uri)]));
+        Assert.Equal("nb=1 noms=ASSA.jpg tailles=55 +1 -", props["lblPieces.Text"]);
+
+        Assert.Null(await runtime.FilesAsync("attPieces", []));
+        Assert.Equal("nb=0 noms= tailles= +1 -1", props["lblPieces.Text"]);
+        Assert.NotNull(await runtime.FilesAsync("lblPieces", []));
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
+    static async Task<(Runtime, Dictionary<string, string>)> Started(Blobs blobs)
+    {
+        var app = Fixtures.Load("Fichiers");
+        var context = RunContext.Empty with
+        {
+            MediaUrl = name => $"http://hote/media/{name}",
+            Blob = uri => blobs.Number(uri) is { } n ? ($"http://hote/blob/{n}", blobs.Find(n)!.Content) : null,
+        };
+        var runtime = new Runtime(app, context: context) { Verify = true };
+        var props = new Dictionary<string, string>();
+        runtime.OnUpdate = batch =>
+        {
+            foreach (var (k, v) in batch.Props) props[k] = v.ToObject()?.ToString() ?? "";
+        };
+        await runtime.StartAsync();
+        return (runtime, props);
+    }
+}

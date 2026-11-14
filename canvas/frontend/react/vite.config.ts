@@ -20,6 +20,7 @@ export default defineConfig({
       '/app': 'http://localhost:5180',
       '/fs': 'http://localhost:5180',
       '/media': 'http://localhost:5180',
+      '/blob': 'http://localhost:5180',
     },
   },
   test: {

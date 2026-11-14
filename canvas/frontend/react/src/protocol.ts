@@ -71,6 +71,12 @@ export interface Batch {
 }
 
 /** Ce que l'UI envoie au runtime, avant numérotation. */
+/** Fichier déposé dans un `AddMedia` ou un `Attachments` : son nom et l'URI `appres://blobmanager/…` rendue par l'hôte. */
+export interface FileItem {
+  name: string;
+  value: string;
+}
+
 export type EventFields =
   | { input: string; value: Value }
   | { change: string }
@@ -79,6 +85,7 @@ export type EventFields =
   | { viewport: string; from: number; count: number }
   | { sort: string; column: string | null; descending: boolean }
   | { search: string; text: string }
+  | { files: string; items: FileItem[] }
   | { resize: { width: number; height: number } }
   | { heights: Record<string, number> };
 

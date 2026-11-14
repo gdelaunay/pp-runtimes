@@ -21,6 +21,15 @@ sealed partial class Runtime
         ["Classic/DatePicker"] = ("SelectedDate", "DefaultDate"), ["ModernDatePicker"] = ("SelectedDate", "DefaultDate"),
     };
 
+    // Sorties des contrôles de dépôt de fichiers (FilesAsync) : rien d'autre ne les écrit
+    static readonly Dictionary<string, string[]> FileOutputs = new(StringComparer.Ordinal)
+    {
+        ["AddMedia"] = ["Media", "FileName"], ["Attachments"] = ["Attachments"],
+    };
+
+    static bool IsFileOutput(Element e, string property) =>
+        e.Control != null && FileOutputs.TryGetValue(e.Control, out var outputs) && outputs.Contains(property);
+
     // Sélection dans Items : entrée par défaut (Text : valeur de la colonne Value ou de la première colonne ; Record ; Table),
     // première ligne sélectionnée à défaut
     enum Pick { Text, Record, Table }
@@ -70,10 +79,15 @@ sealed partial class Runtime
 
     // Image d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
     // média sans fichier (SampleImage) ; une URL ou une data URI reste telle quelle, et sans hôte le nom est publié tel quel.
-    // Les noms sont déclarés en texte (Typing/AppTypes) : un texte égal au nom d'un média, d'où qu'il vienne, est pris pour lui
-    FormulaValue Media(FormulaValue value, FormulaType type) =>
-        type == Types.Image && value is StringValue text && _context.MediaUrl is { } url && _media.TryGetValue(text.Value, out var media)
+    // Les noms sont déclarés en texte (Typing/AppTypes) : un texte égal au nom d'un média, d'où qu'il vienne, est pris pour lui.
+    // Un fichier déposé (appres://blobmanager/…, RunContext.Blob) devient de même l'URL que l'hôte lui donne
+    FormulaValue Media(FormulaValue value, FormulaType type)
+    {
+        if (type != Types.Image || value is not StringValue text) return value;
+        if (_context.Blob?.Invoke(text.Value) is { } blob) return FormulaValue.New(blob.Url);
+        return _context.MediaUrl is { } url && _media.TryGetValue(text.Value, out var media)
             ? media.Content != null ? FormulaValue.New(url(media.Name)) : FormulaValue.NewBlank(type) : value;
+    }
 
     // Calculée (composant, timer, écran courant, galerie, formulaire, carte, sélection), sinon valeur saisie, formule, entrée
     // qui l'initialise, défaut du catalogue
@@ -114,6 +128,8 @@ sealed partial class Runtime
             return !e.Formulas.ContainsKey(property) && IsConstant(text) ? await ConstantAsync(e, text, type)
                 : Coerce(await EvalAsync(e, text, false, type, rowScope: property != e.Items), type);
         if (await EntryAsync(e, property) is { } entry) return Coerce(entry, type);
+        // Pièces jointes sans fichier : une table vide (relevé : CountRows 0)
+        if (type is TableType empty && IsFileOutput(e, property)) return FormulaValue.NewTable(empty.ToRecord());
         return FormulaValue.NewBlank(type);
     }
 

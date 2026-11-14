@@ -1,4 +1,4 @@
-import type { Batch, Event, EventFields, Value } from './protocol';
+import type { Batch, Event, EventFields, FileItem, Value } from './protocol';
 import type { Store } from './store';
 
 const OPEN = 1; // WebSocket.OPEN, sans dépendre du global (les environnements de test le patchent)
@@ -82,6 +82,33 @@ export class Client {
   /** Recherche d'une grille moderne `Searchable` : les lignes qui contiennent le texte ; vide : toutes. */
   search(grid: string, text: string): number {
     return this.send({ search: grid, text });
+  }
+
+  /** Fichiers d'un dépôt (`AddMedia` : le dernier ; `Attachments` : la liste entière, dans l'ordre). */
+  files(target: string, items: FileItem[]): number {
+    return this.send({ files: target, items });
+  }
+
+  /** Dépose un fichier chez l'hôte (`POST /blob[/<id>]`) : son URI `appres://blobmanager/…`. */
+  async upload(file: File): Promise<string> {
+    const response = await fetch(this.blobBase(), {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+      body: file,
+    });
+    if (!response.ok) throw new Error(`dépôt refusé : ${response.status}`);
+    return ((await response.json()) as { uri: string }).uri;
+  }
+
+  /** URL d'un fichier déposé, d'après son URI (`appres://blobmanager/<id>/<n>` → `/blob[/<id>]/<n>`) ; sinon `undefined`. */
+  blobUrl(uri: string): string | undefined {
+    const n = /^appres:\/\/blobmanager\/[0-9a-f]+\/(\d+)$/.exec(uri)?.[1];
+    return n && this.url ? `${this.blobBase()}/${n}` : undefined;
+  }
+
+  // Base HTTP des fichiers déposés : celle du WebSocket, `/ws` remplacé par `/blob`
+  private blobBase(): string {
+    return (this.url ?? '').replace(/^ws/, 'http').replace(/\/ws(\/|$)/, '/blob$1');
   }
 
   viewport(gallery: string, from: number, count: number): number {

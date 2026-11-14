@@ -26,7 +26,8 @@ sealed record Trace(string Message, DateTime Timestamp);
 // appelée que pour un média qui a des octets (Media.Content). ImageUrl : l'URL d'une image gardée par la source (colonne image
 // Dataverse), que l'hôte sert en la demandant au store (ITableStore.ImageAsync) ; sans elle, le moteur la nomme lui-même (ImageLink).
 // Download : téléchargement d'une image par son URL externe (http, https), pour les mesures du contrôle Image ; null : échec ; sans
-// lui, rien n'est téléchargé (mesures blank). Le moteur n'accède pas au réseau lui-même
+// lui, rien n'est téléchargé (mesures blank). Le moteur n'accède pas au réseau lui-même. Blob : l'URL pour l'UI et les octets
+// d'un fichier déposé (AddMedia, Attachments) par son URI appres://blobmanager/… ; null : inconnu
 sealed record RunContext(
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Data,
     IReadOnlyDictionary<string, string> User,
@@ -36,7 +37,8 @@ sealed record RunContext(
     Func<string, string>? MediaUrl = null,
     IReadOnlyList<SeedAssociation>? Associations = null,
     Func<ImageLink, string>? ImageUrl = null,
-    Func<Uri, Task<byte[]?>>? Download = null)
+    Func<Uri, Task<byte[]?>>? Download = null,
+    Func<string, (string Url, byte[] Content)?>? Blob = null)
 {
     public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
         new Dictionary<string, string>(), new Dictionary<string, string>());

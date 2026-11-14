@@ -13,14 +13,4 @@ App « Releves interface » (gd-dev, env « Développement »), tablette 1366×7
 - Colonnes : en YAML, `Variant` est obligatoire (`Textual`, `Number`, `Boolean`…) et `Text` reste sur `%QUALIFIED_DATACARD_FIELD_VALUE.ID%` : à remplacer par `ThisItem.<champ>`. Les colonnes `Number` et `Boolean` exposent `Value` et non `Text` ; leurs cellules restent vides avec `ThisItem.…` posé sur `Value`.
 
 ## Attachments
-- Vide : « Il n'y a aucun fichier joint. » puis « Joindre un fichier » (trombone) ; `nb=0`, `noms=` et `tailles=` vides.
-- Après ajout de `ASSA.jpg` : ligne avec icône image, nom, « Non enregistré » en italique (petit, à droite du nom) et × à droite ; `nb=1`, `noms=ASSA.jpg`, `tailles=55`.
-- Clic sur le × : la pièce disparaît sans confirmation, retour à l'état vide (`nb=0`), le focus passe sur « Joindre un fichier » (fond bleu, contour pointillé blanc) et la bordure du contrôle s'épaissit.
-
-## AddMedia
-- Vide : texte « Appuyer ou cliquer pour ajouter une image » centré ; `FileName` et `Media` vides.
-- Avec image : le texte devient « Modifier l'image » (`ChangePictureText`), `FileName` = nom du fichier, `Media` = `appres://blobmanager/<id>/<n>` ; `<id>` reste le même et `<n>` augmente à chaque image choisie (`/1`, puis `/2`). Le contrôle affiche bien l'image uploadée (correction du relevé initial).
-- « Insérer > Ajouter une image » crée un groupe `AddMediaWithImage1` : `AddMediaButton1` (même contrôle `AddMedia`) et `UploadedImage1` (`Image`). Valeurs par défaut :
-  - Groupe : X 444, Y 40, 328 × 246 ; `UploadedImage1.X` = `AddMediaButton1.X`, de même pour Y, Width, Height.
-  - `UploadedImage1.Image` = `If(IsBlank(AddMediaButton1.Media); SampleImage; AddMediaButton1.Media)` ; position de l'image « Remplir », bordure 2, remplissage 0, `OnSelect` `false`.
-  - `AddMediaButton1` : `Text` « Appuyer ou cliquer pour ajouter une image », `ChangePictureText` « Modifier l'image », `Align.Center`, `Fill` `RGBA(0; 120; 212; 1)`, `Color` blanc, `BorderStyle.None`, `BorderThickness` 2, `BorderColor` transparent, `FocusedBorderThickness` 4, `FocusedBorderColor` `Self.BorderColor`, `Font.'Segoe UI'`, `FontWeight.Semibold`, `DisabledColor` `RGBA(161; 159; 157; 1)`, `DisabledFill` `RGBA(242; 242; 241; 0)`, `UseMobileCamera` `false`, `OnChange` et `OnSelect` `false`. Le bouton est dessiné sur l'image (capture : texte blanc sur fond bleu).
+- Après un clic sur le ×, le focus de « Joindre un fichier » se voit : fond bleu, contour pointillé blanc, et la bordure du contrôle s'épaissit (non reproduit).

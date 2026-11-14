@@ -10,13 +10,14 @@ using PpCanvas.Model;
 
 namespace PpCanvas.Hosting;
 
-sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaUrl, Func<string, ImageLink, string> imageUrl)
+sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaUrl, Func<string, ImageLink, string> imageUrl, Func<string, int, string> blobUrl)
 {
     // Une app ouverte : son id, le chemin d'où elle vient, ce que le moteur en a fait, et l'heure d'ouverture.
-    // Context : celui du chargement, avec l'URL des médias et des images de cette app (RunContext.MediaUrl, ImageUrl, portées par l'id)
-    // et le téléchargement des images externes (Download).
+    // Context : celui du chargement, avec l'URL des médias, des images et des fichiers déposés de cette app (RunContext.MediaUrl,
+    // ImageUrl, Blob, portées par l'id) et le téléchargement des images externes (Download).
     // Name : le nom d'affichage de l'archive (Properties.json), sinon le nom du dossier.
-    public sealed record Entry(string Id, string Path, CanvasApp App, RunContext Context, DateTime Opened, string Name);
+    // Blobs : les fichiers déposés (AddMedia, Attachments), gardés au rechargement.
+    public sealed record Entry(string Id, string Path, CanvasApp App, RunContext Context, DateTime Opened, string Name, Blobs Blobs);
 
     readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
     // Chemin résolu → id : ouvrir deux fois le même chemin ne recharge pas
@@ -77,8 +78,13 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
     Entry Register(string path, LoadedApp app)
     {
         var id = _ids.TryGetValue(path, out var known) ? known : NewId();
-        var entry = new Entry(id, path, app.App, app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link), Download = ImageDownload.FetchAsync },
-            DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path));
+        var blobs = _entries.TryGetValue(id, out var previous) ? previous.Blobs : new Blobs();
+        // Par son URI, ou par l'URL déjà donnée (une image publiée relue pour ses mesures)
+        (string, byte[])? Blob(string text) =>
+            (blobs.Number(text) ?? blobs.Numbers.Cast<int?>().FirstOrDefault(n => blobUrl(id, n!.Value) == text)) is { } n
+                ? (blobUrl(id, n), blobs.Find(n)!.Content) : null;
+        var context = app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link), Blob = Blob, Download = ImageDownload.FetchAsync };
+        var entry = new Entry(id, path, app.App, context, DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path), blobs);
         _entries[id] = entry;
         _ids[path] = id;
         return entry;

@@ -6,29 +6,6 @@ Résultats de relevés DOM (player publié, app « Relevés », gd-dev, tablette
 
 Méthode : JS injecté dans l'iframe `runtime-app.powerplatform.com` (attach CDP, pattern `.releves/dom.md`) ; formules des shapes lues dans `pa.control.simplecontrols3.js` puis vérifiées pixel à pixel dans le DOM. Échelle 1 (viewport 1366×768).
 
-### `Attachments` (`attTest` 500×300, bordure 2 px `#0c3b5e`, margin −1)
-
-Relevé avec pièce ajoutée (`pp-piece.jpg`, upload via `DOM.setFileInputFiles`).
-
-| Élément | Mesure |
-|---|---|
-| Ligne `li.fileItem` | hauteur **40**, flex, pleine largeur |
-| Bouton nom | 460×40, **`disabled` tant que non enregistré**, fond transparent |
-| Icône fichier | **24×24**, margin-left 12 ; SVG viewBox `0 0 16 16` (type image) |
-| Nom | 17,33 px (`Size`), span avec `title` = nom |
-| « Non enregistré » | **13 px italique**, padding-left 12, à droite du nom |
-| Bouton × | **40×40**, padding `0 12px`, aria-label/title « Supprimer <nom> » ; icône 16×16, viewBox `0 0 12 12` (polygone ×) |
-| « Joindre un fichier » | ligne 40 px (margin-top 6), icône trombone 24×24 viewBox 24, texte 17,33 px ; `input[type=file]` **multiple**, aria-label « Joindre un fichier » |
-
-**Modèle de données** (props React du contrôle) :
-```json
-{ "items": [{ "value": "appres://blobmanager/<32 hex>/<n>", "name": "pp-piece.jpg",
-  "fileExtension": "jpg", "fileType": 3, "added": true, "removed": false, "id": "<guid>" }],
-  "maxAttachments": 6, "maxAttachmentSize": 10 }
-```
-- `fileType` 3 = image ; `maxAttachmentSize` en Mo.
-- Le label `tailles=55` = `Len(Value)` : l'URI blob fait 21 + 32 + 2 = 55 caractères (pas la taille du fichier).
-
 ### `DataGrid` classique (`dgTest` 900×500, 1 colonne `Actif` booléen, 6 lignes — republié avec colonne le 2026-11-14)
 
 **Structure** : deux tables séparées — en-tête `.dyn-gridHeader` (`role=grid`) dans `.dyn-gridHeaderScrollRegion` (overflow hidden), corps `.gridBody` dans `.dyn-gridScrollRegion` (overflow auto, hauteur = contrôle − en-tête).

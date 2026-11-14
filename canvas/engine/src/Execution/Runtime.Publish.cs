@@ -317,7 +317,7 @@ sealed partial class Runtime
     // sortie d'un contrôle de saisie. Les autres propriétés ne se saisissent pas depuis l'UI (InputAsync)
     bool FormulaOnly(Element e, string property) =>
         e.Kind == ElementKind.Control && e.Control is { } control && control != "Timer" && !IsGallery(e) && !IsForm(e) && !IsCard(e)
-        && !IsList(e) && Definition(e) == null && !(Inputs.TryGetValue(control, out var io) && io.Output == property)
+        && !IsList(e) && Definition(e) == null && !(Inputs.TryGetValue(control, out var io) && io.Output == property) && !IsFileOutput(e, property)
         && !(control == "Image" && ImageMeasures.Contains(property))
         && !(property is "X" or "Y" or "Width" or "Height" && LayoutContainer(e) != null)
         && !(property == "Height" && AutoSized(e));

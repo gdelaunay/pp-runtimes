@@ -50,6 +50,12 @@ static class DevServer
         web.MapGet("/image/{id}/{source}/{key}/{column}", async Task<IResult> (string id, string source, string key, string column, string? size) =>
             registry.Find(id) is { } entry && await ImageAsync(entry, source, key, column, size == "full") is { } image
                 ? Results.File(image, ImageInfo.Mime(image)) : Results.NotFound());
+        // Fichier déposé dans l'app (AddMedia, Attachments) : octets bruts, nom dans X-File-Name ; réponse : son URI appres://
+        web.MapPost("/blob/{id}", async Task<IResult> (HttpContext http, string id) => await BlobAsync(http, registry.Find(id)));
+        web.MapGet("/blob/{id}/{n:int}", (string id, int n) => BlobFile(registry.Find(id), n));
+        // Sans id : la seule app ouverte, comme /ws
+        web.MapPost("/blob", async Task<IResult> (HttpContext http) => await BlobAsync(http, registry.Sole));
+        web.MapGet("/blob/{n:int}", (int n) => BlobFile(registry.Sole, n));
         web.Map("/ws/{id}", async (HttpContext http, string id) => await ConnectAsync(http, registry.Find(id)));
         // /ws sans id : la seule app ouverte (dev <app>, bouts d'essai) ; à zéro ou plusieurs, l'id est requis
         web.Map("/ws", async http => await ConnectAsync(http, registry.Sole));
@@ -118,6 +124,22 @@ static class DevServer
     // POST /app/upload : .msapp ou .zip d'export en octets bruts, nom dans X-File-Name (encodé). L'archive est posée
     // dans le cache d'empreinte (Upload) puis chargée comme n'importe quel chemin : redéposer le même fichier = la
     // même app ; le zip suit sa voie à lui (le .msapp unique dessous est extrait).
+    static IResult BlobFile(AppRegistry.Entry? entry, int n) =>
+        entry?.Blobs.Find(n) is { } blob ? Results.File(blob.Content, blob.ContentType) : Results.NotFound();
+
+    // Fichier déposé : rangé avec l'app (Blobs), au plus Upload.MaxBytes ; le contrôle borne lui-même (MaxAttachmentSize)
+    static async Task<IResult> BlobAsync(HttpContext http, AppRegistry.Entry? entry)
+    {
+        if (entry == null) return Results.NotFound();
+        if (http.Request.ContentLength is null or > Upload.MaxBytes)
+            return Results.Json(new JsonObject { ["error"] = $"fichier trop lourd ou taille inconnue (max {Upload.MaxBytes / 1024 / 1024} Mo)" }, statusCode: 413);
+        var name = Uri.UnescapeDataString(http.Request.Headers["X-File-Name"].ToString());
+        using var bytes = new MemoryStream();
+        await http.Request.Body.CopyToAsync(bytes);
+        var type = http.Request.ContentType is { Length: > 0 } t ? t : "application/octet-stream";
+        return Json(new JsonObject { ["uri"] = entry.Blobs.Add(name, type, bytes.ToArray()) });
+    }
+
     static async Task<IResult> UploadAsync(HttpContext http, AppRegistry registry)
     {
         var name = Uri.UnescapeDataString(http.Request.Headers["X-File-Name"].ToString());
@@ -180,6 +202,9 @@ static class DevServer
         }
         catch (JsonException) { return null; }
     }
+
+    // URL d'un fichier déposé sur ce serveur : le chemin que sert GET /blob/<id>/<n>
+    public static string BlobUrl(int port, string id, int n) => $"http://localhost:{port}/blob/{id}/{n}";
 
     // URL d'un média sur ce serveur : le chemin que sert GET /media/<id>/<nom> (nom encodé)
     public static string MediaUrl(int port, string id, string name) =>

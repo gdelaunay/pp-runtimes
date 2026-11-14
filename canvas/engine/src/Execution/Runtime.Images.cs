@@ -128,6 +128,7 @@ sealed partial class Runtime
     {
         if (value is not StringValue { Value: { } text }) return null;
         if (_media.TryGetValue(text, out var media)) return media.Content;
+        if (_context.Blob?.Invoke(text) is { } blob) return blob.Content;
         if (_context.MediaUrl is { } url)
             foreach (var m in _media.Values)
                 if (m.Content != null && url(m.Name) == text) return m.Content;

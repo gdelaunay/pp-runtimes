@@ -7,7 +7,8 @@ Serveur local qui sert des apps à une UI : il rend le front construit (page et 
 | Fichier | Rôle |
 |---|---|
 | `Apps.cs` | un chemin → l'app et son contexte d'exécution : le même chargement pour `test`, pour `dev <app>` et pour une app ouverte depuis la page |
-| `Hosting/DevServer.cs` | Kestrel ; sert le front (`GET /` et ses ressources, via `WebAssets`), l'HTTP de l'hôte (`/app`, `/fs`), une session par WebSocket sur `/ws/<id>` (`DevSession`), les médias d'une app sur `GET /media/<id>/<nom>` et les images de ses tables sur `GET /image/<id>/…` ; garde-fou d'origine |
+| `Hosting/DevServer.cs` | Kestrel ; sert le front (`GET /` et ses ressources, via `WebAssets`), l'HTTP de l'hôte (`/app`, `/fs`), une session par WebSocket sur `/ws/<id>` (`DevSession`), les médias d'une app sur `GET /media/<id>/<nom>`, les images de ses tables sur `GET /image/<id>/…` et ses fichiers déposés sur `/blob/<id>` ; garde-fou d'origine |
+| `Hosting/Blobs.cs` | fichiers déposés d'une app (`AddMedia`, `Attachments`) : URI `appres://blobmanager/…`, octets en mémoire |
 | `Hosting/ImageDownload.cs` | téléchargement d'une image externe pour les mesures du moteur (`RunContext.Download`) |
 | `Hosting/AppRegistry.cs` | les apps ouvertes : un id opaque par chemin, une app chargée une fois, rechargée sous le même id, fermée sur demande |
 | `Hosting/Upload.cs` | le dépôt depuis la page : voie HTTP vers le cache d'empreinte du chargement (`Loading/Staging.cs`) ; le `.zip` d'export ouvre le `.msapp` unique qu'il contient |
@@ -30,6 +31,8 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 | `GET /fs?path=…` | les dossiers de ce chemin (les racines sans `path`), marqués `app` s'ils sont ouvrables — `package` pour un fichier (`.msapp`, ou `.zip` **contenant** un `.msapp` unique : les autres zips ne sont pas listés) ; noms et chemins seulement, jamais le contenu |
 | `GET /media/<id>/<nom>` | les octets d'un média de cette app |
 | `GET /image/<id>/<table>/<clé>/<colonne>?size=thumbnail\|full&v=<version>` | l'image d'une ligne (colonne image Dataverse), téléchargée à la demande par le store de la table ; 404 sans image |
+| `POST /blob/<id>` | un fichier déposé dans l'app (`AddMedia`, `Attachments`), octets bruts, nom dans `X-File-Name`, type dans `Content-Type` → `{"uri": "appres://blobmanager/<32 hex>/<n>"}` ; 64 Mo au plus sinon 413 |
+| `GET /blob/<id>/<n>` | les octets d'un fichier déposé ; `/blob` et `/blob/<n>` sans id : la seule app ouverte, comme `/ws` |
 | `/ws/<id>` | la session d'une UI sur cette app ; `/ws` sans id ne répond que s'il n'y a qu'une app ouverte |
 
 **Identifiants.** Un id est aléatoire (8 octets en hexadécimal) et vaut capacité : sans lui, ni session ni média. Deux apps ouvertes ne se partagent donc rien, et le chemin d'une app ne circule pas dans les URL.
@@ -45,7 +48,7 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 - `GET /` → `web/index.html` (`text/html; charset=utf-8`, `Cache-Control: no-store` : la page suit le binaire).
 - `GET <ressource>` (ex. `/assets/app.js`) → les octets, type calculé par extension, `Cache-Control: no-cache` (noms stables — `build.rollupOptions.output` de `vite.config.ts` — le navigateur revalide à chaque page).
 - La table est fermée : un chemin inconnu, ou une traversée (`/assets/../…`), répond 404 — la requête n'est jamais lue comme un chemin. Les routes littérales de l'hôte gardent la main sur leurs chemins. Pas de fallback SPA : le front n'a pas de routage client, `/` suffit (l'app ouverte est dans `?app=<id>`, que la page lit au démarrage).
-- Le front se branche sur sa propre origine : servi par `dev`, la page, l'HTTP de l'hôte et le WebSocket sont sur son port ; en développement du front, Vite (`npm run dev`, 5173) tient la page et proxie `/app`, `/fs`, `/media` et `/ws` vers le moteur — deux voies égales une origine. `node dev.mjs` (racine de `canvas/`) lance les deux, arrêtés ensemble.
+- Le front se branche sur sa propre origine : servi par `dev`, la page, l'HTTP de l'hôte et le WebSocket sont sur son port ; en développement du front, Vite (`npm run dev`, 5173) tient la page et proxie `/app`, `/fs`, `/media`, `/blob` et `/ws` vers le moteur — deux voies égales une origine. `node dev.mjs` (racine de `canvas/`) lance les deux, arrêtés ensemble.
 
 ## Session
 
@@ -55,6 +58,7 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 - Un message par événement traité : lots publiés pendant l'action ([`Runtime.OnUpdate`](runtime.md#publication)) fusionnés ; nouvel écran : seulement ce qui suit. `error` : erreur renvoyée par l'événement.
 - Médias de l'app : servis sur `GET /media/<id>/<nom>` (octets et type de contenu du `.msapr`, nom exact ; 404 pour un média sans fichier, comme `SampleImage`). L'hôte donne au `Runtime` une fonction d'URL (`RunContext.MediaUrl`), posée à l'ouverture de l'app avec son id : une valeur d'`Image` qui nomme un média arrive sur le fil comme cette URL (blank pour un média sans fichier), une URL ou une data URI telle quelle. Le moteur ne construit aucune URL et ne lit aucun fichier : un autre hôte (WebAssembly en prod) sert les médias comme il veut, ou s'en passe et publie les noms.
 - Images des tables : une colonne image Dataverse arrive en `SourceImage` (sa version) ; le moteur en fait deux `ImageLink` (miniature, format réel) que l'hôte change en URL (`RunContext.ImageUrl`) et sert sur `GET /image/<id>/…` en demandant les octets au store (`ITableStore.ImageAsync`). La version est dans l'URL : une image modifiée change d'URL. Sans hôte, le moteur nomme le lien lui-même (`image:<table>/<clé>/<colonne>?size=…`).
+- Fichiers déposés : gardés en mémoire avec l'app (`Hosting/Blobs.cs`, conservés au rechargement), chacun sous l'URI du player `appres://blobmanager/<id>/<n>` (identifiant fixe pour l'app, `n` croissant). L'hôte donne au `Runtime` l'URL et les octets d'une URI (`RunContext.Blob`) : une valeur d'`Image` qui en est une arrive sur le fil comme son URL `/blob/<id>/<n>`, et ses mesures se lisent sur ses octets ; ailleurs (`AddMedia.Media`, `Attachments`), la valeur reste l'URI.
 - Images externes : l'hôte télécharge pour le moteur l'image d'une URL http(s) dont il mesure les dimensions (`RunContext.Download`, `Hosting/ImageDownload.cs` : GET anonyme, 15 s, 30 Mo au plus ; échec : `null`, mesures à 0). Le moteur garde chaque image d'une session.
 - `resize` : la taille de la sous-fenêtre rapportée par l'hôte alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent par la formule par défaut de l'écran, `Max(App.Width, App.MinScreenWidth)` (`Runtime.Layout`, atome `layout` ; dimensions de conception en Fixe, où le message est sans effet).
 - `heights` : hauteurs rendues des contrôles à `AutoHeight` vrai (`Runtime.Layout`, `MeasureAsync`, atome `h:<clé de Height>`) ; `Height` les vaut, arrondies.

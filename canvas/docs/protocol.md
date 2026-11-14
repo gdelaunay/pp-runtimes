@@ -12,7 +12,7 @@ WebSocket sur `ws://localhost:5180/ws/<id>`, messages texte en JSON. L'id est ce
 
 ## Une origine
 
-`pp-canvas dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](engine/hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>`, `/image/<id>/…` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
+`pp-canvas dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](engine/hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>`, `/image/<id>/…`, `/blob/<id>` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
 
 ## Messages du runtime
 
@@ -92,6 +92,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | enum, choix | sa valeur (`"Left"`, `"Edit"`) |
 | contrôle, écran | son nom |
 | image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<id>/<nom>` en dev), `null` pour un média sans fichier (`SampleImage`) ; sans hôte, son nom |
+| image d'un fichier déposé | l'URL que l'hôte lui donne (`/blob/<id>/<n>` en dev) ; les autres valeurs gardent l'URI `appres://blobmanager/<id>/<n>`, que l'UI résout de même pour l'image d'un `AddMedia` |
 | record / table | objet / tableau (profondeur 3) |
 
 Propriétés publiées : celles qui se rendent, de l'App, de l'écran courant et de ses contrôles. Pas les comportements (`OnSelect`…), ni les records et tables (`Items`, `Selected`, `AllItems` d'une galerie) — le thème de l'app, record lui aussi, a son propre champ `theme` — sauf `Items` d'une liste (`DropDown`, `ComboBox`, `Radio`, `ListBox`…) : tableau de ses lignes, dans l'ordre de `rows` ; sa sélection arrive dans `selected`, et `Item` d'un formulaire : record sans ses colonnes de navigation (tables paresseuses d'une ligne de source), ou `null` — le front distingue l'état « Aucun élément à afficher ». Une propriété sans valeur arrive à `null`. Les tables ne passent pas sur le fil, `App.SizeBreakpoints` comprise ([Limites actuelles](#limites-actuelles)).
@@ -120,6 +121,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 | `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé. Grille moderne : lignes cochées (la dernière ajoutée est `Selected`) | clé de liste ou de grille ; `ids` : identités de ses `rows` |
 | `sort` + `column` + `descending` | tri d'une grille moderne sur une colonne ; `column` `null` : l'ordre de `Items` ; `rows` arrive réordonné | clé de grille ; `column` : nom du contrôle colonne |
 | `search` + `text` | recherche d'une grille moderne `Searchable` : `rows` n'arrive qu'avec les lignes qui contiennent le texte (sous-chaîne, sans la casse, toutes les colonnes) ; `text` vide : toutes | clé de grille |
+| `files` + `items` | fichiers d'un dépôt, chacun `{ name, value }` (`value` : l'URI `appres://blobmanager/…` rendue par `POST /blob`) : `AddMedia` prend le dernier (`Media`, `FileName`, puis `OnChange`) ; `Attachments` prend la liste entière (`Attachments`, puis `OnAddFile` si un fichier est apparu, `OnRemoveFile` si un a disparu) | contrôle et lignes |
 | `viewport` | lignes visibles d'une galerie : `from` (0 = la première), `count` | clé de galerie |
 | `resize` | taille de la sous-fenêtre de l'app : alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent ; sans effet en `Fixed` | — |
 | `heights` | hauteurs rendues des contrôles à `AutoHeight` vrai, en px de l'app : `Height` les vaut, arrondies à l'entier | cibles de contrôles (`AutoHeight` posé par l'app) |

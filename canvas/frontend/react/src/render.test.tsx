@@ -769,6 +769,23 @@ describe('listes de choix classiques', () => {
     expect(html().split('id="amImage"')[1]!.split('id="')[0]).toContain('Appuyer ou cliquer pour ajouter une image');
   });
 
+  it('Attachments avec une pièce, AddMedia avec une image : relevé DOM', () => {
+    const uri = `appres://blobmanager/${'a'.repeat(32)}/1`;
+    store.apply({
+      ack: 0,
+      busy: false,
+      props: { 'attPieces.Attachments': [{ Name: 'ASSA.jpg', Value: uri }], 'amImage.Media': uri, 'amImage.ChangePictureText': "Modifier l'image" },
+    });
+    const att = html().split('id="attPieces"')[1]!.split('id="amImage"')[0]!;
+    expect(att).not.toContain('aucun fichier joint');
+    expect(att).toContain('title="ASSA.jpg"');
+    expect(att).toMatch(/font-size:13px;font-style:italic[^>]*>Non enregistré</);
+    expect(att).toContain('aria-label="Supprimer ASSA.jpg"');
+    expect(att).toMatch(/type="file" multiple=""/);
+    const media = html().split('id="amImage"')[1]!.split('</label>')[0]!;
+    expect(media).toContain("Modifier l&#x27;image");
+  });
+
   it('sélecteur de date : bouton nommé par la date courte, champ en lecture seule, calendrier fermé', () => {
     const out = tag('dpClassique');
     expect(out).toContain('role="button"');

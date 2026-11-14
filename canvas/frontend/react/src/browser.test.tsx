@@ -415,6 +415,55 @@ describe('sous-fenêtre de l app', () => {
     await until('calendrier fermé', () => picker().querySelector('[role="dialog"]') === null);
   });
 
+  // Dépôt de fichiers : POST /blob (fetch simulé) puis `files` ; le × renvoie la liste sans la pièce ; AddMedia de même
+  it('Attachments et AddMedia : dépôt chez l hôte, puis files', async () => {
+    const posted: { url: string; name: string | null }[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      posted.push({ url, name: new Headers(init.headers).get('X-File-Name') });
+      return new Response(JSON.stringify({ uri: `appres://blobmanager/${'a'.repeat(32)}/${posted.length}` }));
+    }) as typeof fetch;
+    try {
+      const { socket } = await mount(START);
+      const att = () => document.getElementById('attPieces') as HTMLElement;
+      await until('pièces rendues', () => att() !== null);
+      const choose = (input: HTMLInputElement, files: File[]) => {
+        Object.defineProperty(input, 'files', { value: files, configurable: true });
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      const sent = () => socket.sent.filter((m) => 'files' in m);
+
+      choose(att().querySelector('input[type="file"]') as HTMLInputElement, [new File(['x'], 'ASSA.jpg', { type: 'image/jpeg' })]);
+      await until('pièce envoyée', () => sent().length === 1);
+      expect(posted[0]).toEqual({ url: 'http://test', name: 'ASSA.jpg' }); // base HTTP du socket (ws://test : pas de /ws à remplacer)
+      const uri = `appres://blobmanager/${'a'.repeat(32)}/1`;
+      expect(sent()[0]).toMatchObject({ files: 'attPieces', items: [{ name: 'ASSA.jpg', value: uri }] });
+
+      // Le moteur publie la pièce : le × la retire
+      socket.emit({ ack: sent()[0]!.seq as number, busy: false, props: { 'attPieces.Attachments': [{ Name: 'ASSA.jpg', Value: uri }] } });
+      await until('pièce rendue', () => att().querySelector('[aria-label="Supprimer ASSA.jpg"]') !== null);
+      (att().querySelector('[aria-label="Supprimer ASSA.jpg"]') as HTMLButtonElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await until('retrait envoyé', () => sent().length === 2);
+      expect(sent()[1]).toMatchObject({ files: 'attPieces', items: [] });
+
+      // Trop lourd (MaxAttachmentSize 10 Mo) : refusé, rien n'est déposé
+      socket.emit({ ack: null, busy: false, props: { 'attPieces.MaxAttachmentSize': 10, 'attPieces.Attachments': [] } });
+      await wait();
+      const big = new File(['x'], 'gros.bin');
+      Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+      choose(att().querySelector('input[type="file"]') as HTMLInputElement, [big]);
+      await until('ligne d erreur', () => att().textContent!.includes('Fichier trop volumineux. 10 Mo maximum'));
+      expect(posted).toHaveLength(1);
+
+      const media = document.getElementById('amImage') as HTMLElement;
+      choose(media.querySelector('input[type="file"]') as HTMLInputElement, [new File(['y'], 'logo.png', { type: 'image/png' })]);
+      await until('image envoyée', () => sent().length === 3);
+      expect(sent()[2]).toMatchObject({ files: 'amImage', items: [{ name: 'logo.png', value: `appres://blobmanager/${'a'.repeat(32)}/2` }] });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   // `DisplayMode.View` d'un moderne : le geste est refusé au moteur, le contrôle reste atteignable.
   // Le cas « Edit » ci-dessus sert de témoin : si jsdom ne transmettait pas le clic, il échouerait.
   it('View moderne : clic refusé, contrôle toujours atteignable', async () => {

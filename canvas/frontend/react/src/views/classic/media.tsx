@@ -1,10 +1,8 @@
-import type { CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, tabIndex } from '../../a11y';
-import { boxStyle, cssColor, displayMode, isDisabled, paddingStyle, textStyle, tone, valignStyle, word } from '../../style';
+import { useRuntime } from '../../runtime';
+import { boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
-
-// `Lookup`, `Attachments` et `AddMedia` à l'état relevé (relevé Studio « posés seuls ») : sans fichier déposé ni ligne source.
-// Le moteur ne porte pas leur logique (`Attachments`, `Media`, `Items` vides) : aucun dépôt de fichier n'est rendu.
 
 /**
  * Liste de recherche (`Lookup`) : une liste déroulante à chevron, vide — son `Items` n'est pas initialisé et sa liste ouverte
@@ -49,12 +47,37 @@ export function LookupView({ id, read, box }: ViewProps) {
   );
 }
 
+// Pièce jointe publiée par le moteur (sortie `Attachments`) : son nom et son URI `appres://blobmanager/…`
+interface Attachment {
+  Name: string;
+  Value: string;
+}
+
+const attachmentsOf = (value: unknown): Attachment[] =>
+  Array.isArray(value) ? value.filter((a): a is Attachment => !!a && typeof a === 'object' && typeof (a as Attachment).Value === 'string') : [];
+
+const ROW = 40;
+// Rouge de la ligne « Fichier trop volumineux » : relevé « en rouge », teinte supposée
+const REFUSED = '#a80000';
+
 /**
- * Pièces jointes, sans pièce : le texte `NoAttachmentsText` et le lien `AddAttachmentText` dessous (relevé : le lien reste en
- * dernière ligne). Les couleurs sont `NoAttachmentsColor` et `AddAttachmentColor`. Rien ne s'attache : le lien est inerte.
+ * Pièces jointes (relevé DOM du player) : une ligne de 40 par fichier — bouton du nom (inactif tant que non enregistré) avec
+ * l'icône 24 × 24 en retrait de 12, le nom (`title`) et « Non enregistré » en 13 px italique, puis le × de 40 × 40
+ * (« Supprimer <nom> ») — sur `AddedItemFill` en `AddedItemColor`. Sans fichier, `NoAttachmentsText`. Dessous, à 6, la ligne
+ * « Joindre un fichier » (trombone 24 × 24, `AddAttachmentText`) et son `<input type="file" multiple>` ; `MaxAttachments`
+ * atteint : `MaxAttachmentsText` à la place. Un dépôt envoie la liste entière (`files`, puis `OnAddFile`) ; le × retire la pièce
+ * sans confirmation (`OnRemoveFile`) et rend le focus à « Joindre un fichier ». Fichier plus lourd que `MaxAttachmentSize` (Mo) :
+ * ligne rouge « Fichier trop volumineux. 10 Mo maximum », non comptée (relevé).
  */
 export function AttachmentsView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
   const inert = displayMode(read) !== 'Edit';
+  const items = attachmentsOf(read('Attachments'));
+  const max = num(read('MaxAttachments')) ?? Infinity;
+  const maxSize = (num(read('MaxAttachmentSize')) ?? Infinity) * 1024 * 1024;
+  const add = useRef<HTMLInputElement>(null);
+  // Fichiers refusés (trop lourds) : une ligne d'erreur chacun, hors `Attachments`
+  const [refused, setRefused] = useState<string[]>([]);
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -64,21 +87,94 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
     boxSizing: 'border-box',
     overflowY: 'auto',
   };
+  const send = (next: Attachment[]) => client.files(id, next.map((a) => ({ name: a.Name, value: a.Value })));
+  const attach = async (files: FileList | null) => {
+    const room = Math.max(0, max - items.length);
+    const all = [...(files ?? [])];
+    setRefused(all.filter((f) => f.size > maxSize).map((f) => f.name));
+    const chosen = all.filter((f) => f.size <= maxSize).slice(0, room);
+    if (chosen.length === 0) return;
+    const added = await Promise.all(chosen.map(async (f) => ({ Name: f.name, Value: await client.upload(f) })));
+    send([...items, ...added]);
+  };
+  const plain: CSSProperties = { border: 0, background: 'transparent', color: 'inherit', font: 'inherit', padding: 0, margin: 0 };
+  const full = items.length >= max;
   return (
     <div id={id} className={classicFocus} style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
-      <div style={{ color: cssColor(read('NoAttachmentsColor')) }}>{textOf(read('NoAttachmentsText'))}</div>
-      <div>
-        <span style={{ color: cssColor(read('AddAttachmentColor')), textDecoration: 'underline', cursor: inert ? 'default' : 'pointer' }}>{textOf(read('AddAttachmentText'))}</span>
-      </div>
+      {items.length === 0 ? (
+        <div style={{ color: cssColor(read('NoAttachmentsColor')) }}>{textOf(read('NoAttachmentsText'))}</div>
+      ) : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {items.map((a) => (
+            <li key={a.Value} style={{ display: 'flex', height: ROW, background: cssColor(read('AddedItemFill')), color: cssColor(read('AddedItemColor')) }}>
+              <button type="button" disabled style={{ ...plain, flex: 1, minWidth: 0, height: ROW, display: 'flex', alignItems: 'center' }}>
+                <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" style={{ flex: 'none', marginLeft: 12 }}>
+                  <path d="M2 2h12v12H2z M4 12l3-4 2 2.5 1.5-1.5L12 12z" fill="none" stroke="currentColor" strokeWidth="1" />
+                </svg>
+                <span title={a.Name} style={{ paddingLeft: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.Name}</span>
+                <span style={{ paddingLeft: 12, fontSize: 13, fontStyle: 'italic', whiteSpace: 'nowrap' }}>Non enregistré</span>
+              </button>
+              <button
+                type="button"
+                aria-label={`Supprimer ${a.Name}`}
+                title={`Supprimer ${a.Name}`}
+                disabled={inert}
+                style={{ ...plain, flex: 'none', width: ROW, height: ROW, padding: '0 12px', cursor: inert ? 'default' : 'pointer' }}
+                onClick={() => {
+                  send(items.filter((other) => other !== a));
+                  add.current?.focus();
+                }}
+              >
+                <svg viewBox="0 0 12 12" width="16" height="16" aria-hidden="true">
+                  <polygon points="1,2 2,1 6,5 10,1 11,2 7,6 11,10 10,11 6,7 2,11 1,10 5,6" fill="currentColor" />
+                </svg>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {refused.map((name) => (
+        <div key={name} title={name} style={{ height: ROW, display: 'flex', alignItems: 'center', paddingLeft: 12, color: REFUSED }}>
+          Fichier trop volumineux. {num(read('MaxAttachmentSize'))} Mo maximum
+        </div>
+      ))}
+      {full ? (
+        <div style={{ marginTop: 6, color: cssColor(read('MaxAttachmentsColor')) }}>{textOf(read('MaxAttachmentsText'))}</div>
+      ) : (
+        <label style={{ position: 'relative', marginTop: 6, height: ROW, display: 'flex', alignItems: 'center', color: cssColor(read('AddAttachmentColor')), cursor: inert ? 'default' : 'pointer' }}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style={{ flex: 'none' }}>
+            <path d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v10.5a1.5 1.5 0 0 1-3 0V6.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          <span>{textOf(read('AddAttachmentText'))}</span>
+          <input
+            ref={add}
+            type="file"
+            multiple
+            aria-label={textOf(read('AddAttachmentText'))}
+            disabled={inert}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'inherit' }}
+            onChange={(e) => {
+              void attach(e.target.files);
+              e.target.value = '';
+            }}
+          />
+        </label>
+      )}
     </div>
   );
 }
 
 /**
- * Ajout d'image, sans image : le cadre (`Fill`, bordure) et `Text` aligné par `Align` et `VerticalAlign` (relevé : « Appuyer ou
- * cliquer pour ajouter une image »). Rien ne se dépose, et `AddMedia` n'affiche pas l'image choisie (relevé).
+ * Ajout d'image : le cadre (`Fill`, bordure) et `Text` aligné par `Align` et `VerticalAlign` (« Appuyer ou cliquer pour ajouter
+ * une image ») ; un clic ouvre le choix d'une image, déposée chez l'hôte puis envoyée au moteur (`files` : `Media`, `FileName`,
+ * `OnChange`). Avec une image, le contrôle l'affiche et le texte devient `ChangePictureText` (relevé) ; ajustement de l'image
+ * supposé (contenue, centrée).
  */
 export function AddMediaView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const inert = displayMode(read) !== 'Edit';
+  const media = textOf(read('Media'));
+  const src = media ? client.blobUrl(media) : undefined;
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -90,11 +186,28 @@ export function AddMediaView({ id, read, box }: ViewProps) {
     display: 'flex',
     flexDirection: 'column',
     boxSizing: 'border-box',
-    cursor: displayMode(read) === 'Edit' ? 'pointer' : 'default',
+    cursor: inert ? 'default' : 'pointer',
+    position: 'absolute',
+    ...(src ? { backgroundImage: `url("${src}")`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : {}),
+  };
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    client.files(id, [{ name: file.name, value: await client.upload(file) }]);
   };
   return (
-    <div id={id} className={classicFocus} style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
-      {textOf(read('Text'))}
-    </div>
+    <label id={id} className={classicFocus} style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
+      {textOf(read(media ? 'ChangePictureText' : 'Text'))}
+      <input
+        type="file"
+        accept="image/*"
+        tabIndex={-1}
+        disabled={inert}
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          void pick(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+    </label>
   );
 }
