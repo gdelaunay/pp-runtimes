@@ -88,6 +88,14 @@ sealed partial class Runtime : ICanvasHost, ITracer
     readonly ConditionalWeakTable<ExpressionError, string> _notices = new();
     public List<string> Launches { get; } = [];
     public List<string> AssertFailures { get; } = [];
+    // Pannes du moteur (exception inattendue au typage ou pendant une évaluation), une fois chacune : l'hôte les signale
+    // (cas de test en échec, journal du runtime de dev)
+    public List<string> Faults { get; } = [];
+
+    void Fault(string fault)
+    {
+        if (!Faults.Contains(fault)) Faults.Add(fault);
+    }
 
     // Scripts : formules exécutées hors des éléments (étapes de test…), typées avec l'app
     public Runtime(CanvasApp app, IEnumerable<Script>? scripts = null, RunContext? context = null)
@@ -141,6 +149,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
         Notifications.Clear();
         Launches.Clear();
         AssertFailures.Clear();
+        Faults.Clear();
+        Faults.AddRange(_types.Faults);
         _saved.Clear();
         _sourceErrors.Clear();
     }
@@ -237,8 +247,11 @@ sealed partial class Runtime : ICanvasHost, ITracer
                 Notifications.Add(notice);
             return result;
         }
+        // Refus d'une source ou panne du réseau (mode direct) : erreur de formule. Toute autre exception est une panne du
+        // moteur : rendue en erreur pour ne pas arrêter l'app, et gardée dans Faults
         catch (Exception ex)
         {
+            if (ex is not (RejectedException or HttpRequestException or OperationCanceledException)) Fault($"{owner?.Name} « {text} » : {ex}");
             return Error(ex.Message, expected);
         }
         finally

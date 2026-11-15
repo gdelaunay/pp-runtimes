@@ -27,6 +27,8 @@ sealed class DevSession
     readonly SemaphoreSlim _signal = new(0);
     readonly Stopwatch _clock = Stopwatch.StartNew();
     readonly List<Publication> _batches = [];
+    // Pannes du moteur déjà journalisées
+    int _faults;
 
     public DevSession(CanvasApp app, RunContext context, Func<string, Task> send)
     {
@@ -166,6 +168,7 @@ sealed class DevSession
     // d'envoyé si rien n'a changé)
     async Task FlushAsync(long? ack, string? error)
     {
+        for (; _faults < _runtime.Faults.Count; _faults++) Log.Error($"panne du moteur : {_runtime.Faults[_faults]}");
         var batches = _batches.ToList();
         _batches.Clear();
         // Nouvel écran : ce qui le précède ne compte plus

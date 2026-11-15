@@ -22,12 +22,7 @@ Items traités ; restent les mineurs en fin de document.
 
 ## 2. Correction et robustesse
 
-- **[Important] C2 — Canvas : les pannes internes sont déguisées en erreurs de formule (4 occurrences)**
-  - Où : `canvas/engine/src/Execution/Runtime.cs:240`, `canvas/engine/src/Typing/AppTypes.cs:156`, `:200`, `:364`
-  - Problème : `catch (Exception)` transforme toute exception du moteur en `ErrorValue`, ou l'ignore au typage.
-  - Scénario : un bug du moteur pendant le calcul d'une propriété donne une valeur vide à l'écran ; dans un test, un `IfError` de l'app l'avale et le cas passe. Rien dans le journal.
-  - Correction : ne convertir que `RejectedException` et les erreurs attendues ; journaliser les autres et faire échouer la suite de tests.
-  - Effort : M
+Items traités ; restent les mineurs en fin de document.
 
 ## 3. Architecture
 
@@ -80,10 +75,9 @@ Dette à connaître, sans urgence :
 ## 8. Documentation
 
 - **D1 — README racine** (7 lignes) : il présente surtout `_upstream/`. Il manque l'objet du projet, les deux briques, les prérequis, trois commandes, la licence.
-- **D2 — Trois passages faux ou périmés** :
+- **D2 — Deux passages faux ou périmés** :
   - `canvas/README.md:137` annonce six contrôles classiques rendus ; `frontend/react/src/render.tsx:45-80` en enregistre une trentaine, galeries, formulaires et DataTable compris.
   - `canvas/README.md:23` dit Node.js facultatif (voir B2).
-  - `canvas/docs/engine.md` dit « toute autre exception est une panne » (voir C2).
 
 ---
 
@@ -104,11 +98,10 @@ Dette à connaître, sans urgence :
 
 **En cours**
 
-1. C2 : distinguer panne et erreur de formule. (M)
 2. P2 : compteur de version en mémoire, cache des libellés. (S)
 3. A2 : `enum` des types de colonne et de contrôle. (M)
 4. Mineurs.
-5. D1, B2, D2 : README racine, quickstart complet, trois corrections de doc. (S)
+5. D1, B2, D2 : README racine, quickstart complet, deux corrections de doc. (S)
 
 **Plus tard**
 

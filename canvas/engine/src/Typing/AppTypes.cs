@@ -54,6 +54,8 @@ sealed class AppTypes
 
     public PowerFxConfig Config { get; }
     // Symboles de l'app : objets globaux, sources, éléments, formules nommées, variables et collections typées
+    // Pannes du typage (exception inattendue de Power Fx ou du moteur) : la déclaration ou la formule est ignorée, la panne gardée
+    public List<string> Faults { get; } = [];
     public SymbolTable Globals { get; }
     // Thèmes modernes : PowerAppsTheme (le thème par défaut) et ceux de References/ModernThemes.json
     public IReadOnlyList<string> Themes => [.. new[] { "PowerAppsTheme" }.Concat(_app.Data.Themes.Select(t => t.Name)).Distinct()];
@@ -153,7 +155,7 @@ sealed class AppTypes
                 if (fn.Scope != FunctionScope.All && fn.Scope != here) continue;
                 var parameters = fn.Params.Select(p => Types.Property(p.Type, _enums)._type).ToArray();
                 try { Config.AddFunction(new ComponentFunctionInfo(e.Name, name, Types.Property(fn.Returns, _enums)._type, parameters, fn.Behavior)); }
-                catch (Exception) { }
+                catch (Exception ex) { Faults.Add($"fonction {e.Name}.{name} : {ex}"); }
             }
     }
 
@@ -197,7 +199,7 @@ sealed class AppTypes
             }
             _engine.Current = null;
             foreach (var udf in UserDefinedFunction.CreateFunctions(parsed.UDFs.Where(u => u.IsParseValid), _engine.CreateResolver(), out _))
-                try { Config.SymbolTable.AddFunction(udf); } catch (Exception) { }
+                try { Config.SymbolTable.AddFunction(udf); } catch (Exception ex) { Faults.Add($"fonction {udf.Name} : {ex}"); }
         }
     }
 
@@ -361,7 +363,12 @@ sealed class AppTypes
             check.ApplyErrors();
             return check;
         }
-        catch (Exception) { return null; }
+        catch (Exception ex)
+        {
+            var fault = $"typage de {source.Owner?.Name} « {text} » : {ex}";
+            if (!Faults.Contains(fault)) Faults.Add(fault);
+            return null;
+        }
     }
 
     // ---- Inférence ----

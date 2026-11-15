@@ -136,6 +136,8 @@ sealed class TestRunner
             if (await _runtime.EvalAsync(null, onComplete, true, null, Local("TestCaseResult", result)) is ErrorValue error && failure == null)
                 failure = $"OnTestCaseComplete : {Runtime.Errors(error)}";
         }
+        // Panne du moteur pendant le cas : un IfError de l'app a pu l'avaler, le cas échoue quand même
+        if (failure == null && _runtime.Faults.Count > 0) failure = $"panne du moteur : {_runtime.Faults[0]}";
         return Report(failure == null ? CaseStatus.Passed : CaseStatus.Failed, failedStep, failure);
     }
 

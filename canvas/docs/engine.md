@@ -67,7 +67,7 @@ Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](eng
 - Modèle en `record` immuables ; noms logiques partout, noms d'affichage résolus au typage.
 - Formules en syntaxe en-US (sources `pa.yaml`) ; messages d'erreur du moteur en fr-FR.
 - Fonctions du runtime seulement : préfixe `__` (`__Set`, `__Track`, `__Query`, `__Aggregate`).
-- Erreur d'une source (écriture refusée, appel de connecteur) : `RejectedException`, rendue en erreur Power Fx par le runtime ; toute autre exception est une panne.
+- Erreur d'une source (écriture refusée, appel de connecteur) : `RejectedException`, rendue en erreur Power Fx par le runtime, comme une panne du réseau. Toute autre exception est une panne du moteur : rendue elle aussi en erreur pour ne pas arrêter l'app, mais gardée dans `Runtime.Faults` (typage compris, `AppTypes.Faults`) — le cas de test échoue (« panne du moteur »), le runtime de dev l'écrit au journal.
 - Chargement : toutes les erreurs de données de test levées ensemble, avec fichier et ligne (`InvalidDataException`).
 
 ## Où toucher pour…
