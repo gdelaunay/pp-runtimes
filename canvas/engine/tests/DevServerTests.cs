@@ -13,11 +13,13 @@ public class DevServerTests
     [InlineData("evil.example", null, false)]
     [InlineData("localhost:5180", "https://evil.example", false)]
     [InlineData("localhost:5180", "http://localhost:3000", false)]
-    public void LocalOnly(string host, string? origin, bool expected)
+    [InlineData("localhost:5180", "http://localhost:5173", false)]
+    [InlineData("localhost:5173", "http://localhost:5173", true, 5173)]
+    public void LocalOnly(string host, string? origin, bool expected, int? frontPort = null)
     {
         var http = new DefaultHttpContext();
         http.Request.Host = new HostString(host);
         if (origin != null) http.Request.Headers.Origin = origin;
-        Assert.Equal(expected, DevServer.Allowed(http, 5180));
+        Assert.Equal(expected, DevServer.Allowed(http, 5180, frontPort));
     }
 }

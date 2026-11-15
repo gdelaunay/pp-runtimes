@@ -38,6 +38,6 @@ function stop(code) {
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
-run('moteur', 'dotnet', ['watch', '--project', 'engine/src', 'run', '--', 'dev', ...process.argv.slice(2)], root);
+run('moteur', 'dotnet', ['watch', '--project', 'engine/src', 'run', '--', 'dev', '--front-port', '5173', ...process.argv.slice(2)], root);
 run('front', 'npm', ['run', 'dev'], path.join(root, 'frontend/react'));
 console.log('front à chaud : http://localhost:5173 (moteur : http://localhost:5180)');

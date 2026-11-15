@@ -94,6 +94,8 @@ Code de sortie : 0 tout réussi ; 1 un cas échoue ; 2 l'app ou ses tests ne se 
 
 ### Mode direct (`--env https://<org>.crm.dynamics.com`)
 
+> **Ouvrir une app, c'est exécuter son code avec vos droits.** En mode direct (`--env`, `--dataverse`), toute app ouverte par le processus — y compris un `.msapp` glissé sur la page de `dev` — lit et écrit dans l'environnement dès son `OnStart`, sans le consentement que demande Power Apps. N'y ouvrir que des apps de confiance ; la commande l'annonce au démarrage (« mode direct : écritures réelles sur … »).
+
 - Tables Dataverse de l'app lues dans l'environnement (Web API) ; tables des connecteurs tabulaires par le service de connecteurs, avec la connexion de l'app (référence du `.msapr`) si elle est active, sinon la première active de l'API. Au lieu des données de test, à chaque cas (500 lignes au plus sans délégation).
 - Écritures faites dans la source (`Patch`, `Collect`, `Remove`, `Relate`…). Les données ne sont **pas** remises à zéro entre les cas : les tests créent leurs propres lignes et les suppriment.
 - Écriture refusée : erreur `ErrorKind.Sync` avec le message du serveur, dans `Errors`.

@@ -18,7 +18,7 @@ namespace PpCanvas.Hosting;
 
 static class DevServer
 {
-    public static async Task RunAsync(AppRegistry registry, int port)
+    public static async Task RunAsync(AppRegistry registry, int port, int? frontPort = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls($"http://localhost:{port}");
@@ -31,7 +31,7 @@ static class DevServer
         // la boucle locale (un WebSocket n'est pas soumis à la politique de même origine, et /app fait lire le disque)
         web.Use(async (http, next) =>
         {
-            if (!Allowed(http, port)) { http.Response.StatusCode = StatusCodes.Status403Forbidden; return; }
+            if (!Allowed(http, port, frontPort)) { http.Response.StatusCode = StatusCodes.Status403Forbidden; return; }
             await next();
         });
         web.MapGet("/", (HttpContext http) => ServeIndex(http));
@@ -68,14 +68,14 @@ static class DevServer
         await web.RunAsync();
     }
 
-    // Origine admise : la page servie ici, ou le Vite du front en développement (5173). Pas d'Origin : ce n'est pas un
-    // navigateur (curl, bout d'essai). Host hors boucle locale : DNS rebinding, refusé.
-    internal static bool Allowed(HttpContext http, int port)
+    // Origine admise : la page servie ici, ou le front de développement (--front-port : Vite). Pas d'Origin : ce n'est pas
+    // un navigateur (curl, bout d'essai). Host hors boucle locale : DNS rebinding, refusé.
+    internal static bool Allowed(HttpContext http, int port, int? frontPort = null)
     {
         if (http.Request.Host.Host is not ("localhost" or "127.0.0.1" or "::1" or "[::1]")) return false;
         var origin = http.Request.Headers.Origin.ToString();
         return origin.Length == 0
-            || (Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback && (uri.Port == port || uri.Port == 5173));
+            || (Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback && (uri.Port == port || uri.Port == frontPort));
     }
 
     // GET / : la page du front embarqué (à la même origine que l'HTTP de l'hôte et que /ws), sinon une page d'une

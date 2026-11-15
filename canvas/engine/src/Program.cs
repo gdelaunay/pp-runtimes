@@ -5,10 +5,11 @@
 // test et des réponses simulées ; --dataverse : URL Dataverse (environnement, ou Dataworld en local) où seules les tables
 // Dataverse sont lues ; --libraries : dossier des bibliothèques de composants, <dossier de l'app>/../../libraries par défaut.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
-// pp-canvas dev [<dossier de l'app>] [--port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>] : runtime de dev
-// (Hosting/DevServer), une UI par WebSocket. Sans dossier, la page sert un accueil où l'on ouvre une app par son chemin
-// (Hosting/AppRegistry) ; avec un dossier, l'app est ouverte au démarrage et la page l'affiche directement. Les options de
-// données valent pour toute app ouverte par ce processus.
+// pp-canvas dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>] :
+// runtime de dev (Hosting/DevServer), une UI par WebSocket. Sans dossier, la page sert un accueil où l'on ouvre une app par
+// son chemin (Hosting/AppRegistry) ; avec un dossier, l'app est ouverte au démarrage et la page l'affiche directement. Les
+// options de données valent pour toute app ouverte par ce processus. --front-port : port d'un front de développement (Vite)
+// admis comme origine.
 using System.Text;
 using Azure.Identity;
 using PpCanvas;
@@ -24,7 +25,7 @@ if (args is not [("test" or "dev") and var command, .. var tail])
 }
 // Lecture des arguments : un chemin au plus (obligatoire pour test, facultatif pour dev), et des options par paires
 // --clé valeur. Le chemin peut suivre une option, d'où la lecture séquentielle plutôt qu'un motif.
-string[] known = command == "dev" ? ["--port", "--env", "--dataverse", "--libraries"] : ["--junit", "--env", "--dataverse", "--libraries"];
+string[] known = command == "dev" ? ["--port", "--front-port", "--env", "--dataverse", "--libraries"] : ["--junit", "--env", "--dataverse", "--libraries"];
 string? dir = null;
 var options = new Dictionary<string, string>(StringComparer.Ordinal);
 for (var i = 0; i < tail.Length; i++)
@@ -44,6 +45,8 @@ if (command == "test" && dir == null || options.ContainsKey("--env") && options.
 }
 var appOptions = new AppOptions(options.GetValueOrDefault("--env"), options.GetValueOrDefault("--dataverse"),
     options.GetValueOrDefault("--libraries"));
+// Mode direct : toute app ouverte agit avec les droits de l'utilisateur, sans consentement
+if ((appOptions.Env ?? appOptions.Dataverse) is { } live) Console.Error.WriteLine($"mode direct : écritures réelles sur {live}");
 
 List<SuiteReport> suites;
 try
@@ -51,10 +54,13 @@ try
     if (command == "dev")
     {
         if (!int.TryParse(options.GetValueOrDefault("--port", "5180"), out var port)) throw new InvalidDataException("--port : nombre attendu");
+        int? frontPort = null;
+        if (options.TryGetValue("--front-port", out var front))
+            frontPort = int.TryParse(front, out var n) ? n : throw new InvalidDataException("--front-port : nombre attendu");
         var registry = new AppRegistry(appOptions, (id, name) => DevServer.MediaUrl(port, id, name), (id, link) => DevServer.ImageUrl(port, id, link), (id, n) => DevServer.BlobUrl(port, id, n));
         // App donnée sur la ligne de commande : ouverte avant de servir, une erreur de chargement arrête (code 2)
         if (dir != null) await registry.OpenAsync(dir);
-        await DevServer.RunAsync(registry, port);
+        await DevServer.RunAsync(registry, port, frontPort);
         return 0;
     }
     var loaded = await Apps.LoadAsync(dir!, appOptions);
@@ -69,7 +75,7 @@ catch (Exception e) when (e is IOException or InvalidDataException or Unauthoriz
 static void Usage()
 {
     Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
-    Console.Error.WriteLine("        pp-canvas dev [<dossier de l'app>] [--port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
+    Console.Error.WriteLine("        pp-canvas dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
 }
 static string Color(string text, int code) => Console.IsOutputRedirected ? text : $"\e[{code}m{text}\e[0m";
 

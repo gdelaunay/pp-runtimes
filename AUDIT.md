@@ -18,19 +18,7 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 
 ## 1. Sécurité
 
-- **[Important] S3 — Canvas : en mode direct, toute app ouverte agit avec les droits de l'utilisateur, sans avertissement**
-  - Où : `canvas/engine/src/Apps.cs:39-53`, `canvas/engine/src/Hosting/AppRegistry.cs:46`
-  - Problème : `--env` vaut pour toute app ouverte par le processus, y compris un `.msapp` glissé sur la page. Les formules s'exécutent dès `OnStart` avec les jetons Dataverse et API Hub.
-  - Scénario : `pp-canvas dev --env https://prod…` reste lancé ; l'utilisateur ouvre un `.msapp` reçu d'un tiers ; son `OnStart` supprime des lignes ou envoie un courriel. Power Apps demande un consentement, pas ce runtime.
-  - Correction : comportement voulu ; l'écrire en tête de `canvas/docs/tests.md` et afficher au démarrage « mode direct : écritures réelles sur <url> ».
-  - Effort : S
-
-- **[Important] S4 — Canvas : l'origine `localhost:5173` est admise en permanence**
-  - Où : `canvas/engine/src/Hosting/DevServer.cs:76`
-  - Problème : le port du Vite de développement est accepté même par le binaire publié.
-  - Scénario : l'utilisateur fait tourner un autre projet web sur 5173. Ses scripts, dépendances tierces comprises, peuvent lister les dossiers du disque, ouvrir des apps et piloter une session.
-  - Correction : n'admettre 5173 que sur option, passée par `dev.mjs`.
-  - Effort : S
+Items traités ; restent les mineurs en fin de document.
 
 ## 2. Correction et robustesse
 
@@ -128,7 +116,6 @@ Dette à connaître, sans urgence :
 **Juste après, en un lot « robustesse »**
 
 5. T2 : tests de la CLI. (S)
-7. S3 et S4 : avertissement du mode direct, origine 5173 sur option. (S)
 8. B3 : version `0.1.0` et `--version`. (S)
 
 **Ensuite**
