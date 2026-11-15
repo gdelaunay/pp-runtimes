@@ -54,6 +54,8 @@ Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte
 
 ## Plus tard
 
+**Internationalisation FR + EN** de canvas et de DataWorld : doc, messages du moteur (`fr-FR` en dur dans `Runtime.cs`), erreurs de DataWorld (aujourd'hui en anglais).
+
 **Runtime de prod en WebAssembly** : comme le player de Power Apps, le runtime tourne dans le client (navigateur), l'état de l'app y vit, l'UI reçoit `onUpdate` dans le même processus. Le runtime de dev et celui de prod partagent le même moteur ; seul l'hôte change (transport, authentification). D'où, dès maintenant : un moteur sans hypothèse d'hôte (ni réseau vers l'UI, ni fichiers, ni processus), entrées et sorties par interfaces. À vérifier le moment venu : Power Fx 1.8.1 sous WASM (taille, interpréteur ou AOT), authentification par MSAL.js à la place d'`Azure.Identity`, CORS de Dataverse et des connecteurs.
 
 Précédents : Copilot Studio exécute Power Fx C# en WASM ; démos et hôtes tiers dans [références](docs/references.md). Le player de Power Apps, lui, exécute des formules compilées en JS.

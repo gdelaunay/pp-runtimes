@@ -6,6 +6,7 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 
 - Tout compile, 669 tests passent, aucune dépendance vulnérable en production, la doc technique est exacte dans l'ensemble.
 - **Trois bloquants**, rapides à lever : DataWorld accepte les requêtes d'une page web tierce (S1), les fixtures exposent un tenant réel (S2), pas de `LICENSE` (B1).
+- Les choix sont notés sous chaque item (« Décision »). Restent à trancher à la fin : A1, et l'audit juridique (B1, L2).
 - Le runtime canvas est correctement fermé : boucle locale seule, hôte et origine filtrés, aucune traversée de chemin.
 - Aucune écriture vers un environnement réel sans `--env`, `--dataverse` ou une variable `PP_CANVAS_*`.
 - Les défauts de correction sont des cas d'erreur mal traités, pas des résultats faux.
@@ -29,6 +30,7 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
   - Scénario : à la publication, ces noms deviennent publics pour toujours, historique Git compris (254 commits).
   - Correction : décider avant le premier push public. Soit neutraliser les fixtures et publier un historique réécrit ou neuf, soit accepter avec l'accord du propriétaire du tenant. Sortir `.releves/` du dépôt dans le même geste (consignes d'agent IA, sans intérêt pour un tiers).
   - Effort : M
+  - Décision : données sans gravité, acceptées par le propriétaire du tenant. Nettoyer les fixtures comme dans pp-toolkit (commit `49ce05a`) et passer `.releves/` en `.gitignore` ; pas de réécriture de l'historique, sauf découverte d'un élément sensible (jeton ou autre).
 
 - **[Important] S3 — Canvas : en mode direct, toute app ouverte agit avec les droits de l'utilisateur, sans avertissement**
   - Où : `canvas/engine/src/Apps.cs:39-53`, `canvas/engine/src/Hosting/AppRegistry.cs:46`
@@ -45,13 +47,6 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
   - Effort : S
 
 ## 2. Correction et robustesse
-
-- **[Important] C1 — Canvas : `test` sort en 0 quand il n'y a aucun test**
-  - Où : `canvas/engine/src/Program.cs:88-92`, `canvas/engine/src/Testing/TestLoader.cs:42`
-  - Problème : sans dossier `tests/`, ou avec un `.msapp` (qui n'en porte jamais), la commande affiche « 0 réussi(s), 0 échoué(s) » et rend 0.
-  - Scénario : en CI, un chemin d'app mal réglé donne un pipeline vert qui n'a rien testé. Vérifié sur la fixture `Carre`.
-  - Correction : rendre 2 quand aucun cas n'a été joué, ou ajouter `--allow-empty`.
-  - Effort : S
 
 - **[Important] C2 — Canvas : les pannes internes sont déguisées en erreurs de formule (4 occurrences)**
   - Où : `canvas/engine/src/Execution/Runtime.cs:240`, `canvas/engine/src/Typing/AppTypes.cs:156`, `:200`, `:364`
@@ -73,13 +68,16 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
   - Scénario : un `.msapp` de 40 Mo → 400 avec un message anglais de Kestrel ; un fichier de 40 Mo dans `Attachments` → 413 et une exception non gérée en console. Vérifié.
   - Correction : régler la limite Kestrel sur `Staging.MaxBytes`, ou ramener la constante et la doc à 30 Mo.
   - Effort : S
+  - Décision : Kestrel à 64 Mo (`Staging.MaxBytes`), pour l'instant.
 
 ## 3. Architecture
 
 Dette à connaître, sans urgence :
 
 - **A1 — `Runtime` fait 4 614 lignes en 17 fichiers partiels** (`canvas/engine/src/Execution/Runtime*.cs`). Tout l'état privé est partagé, dont les drapeaux `_fresh`, `_overflow`, `_settling`, `_acting`, `_depth`. Si un découpage se fait un jour, commencer par le cache réactif (`Recalc`, `Publish`). Les trois « gros fichiers » du prompt ne posent pas de problème.
+  - Décision : à trancher à la fin.
 - **A2 — Types de colonne et de contrôle portés par des chaînes** : 30 comparaisons `Type == "Lookup"` et semblables, 15 sur `Control` (exemple : `canvas/engine/src/Data/DataverseStore.cs:205-223`). Un type oublié quelque part est ignoré en silence ; un `enum` avec des `switch` exhaustifs réglerait le problème.
+  - Décision : accepté, à faire maintenant.
 
 ## 4. Performance
 
@@ -89,35 +87,43 @@ Dette à connaître, sans urgence :
   - Mesure : fixture `SharePoint` (90 éléments), à chaud : 0,9 s avant le premier lot, dont 0,57 s de démarrage (1 724 évaluations) et le reste en typage. Fixture `Releves` (43 éléments) : 0,11 s.
   - Correction : mesurer sur une vraie app ; si le coût se confirme, typer une fois par app dans `AppRegistry`.
   - Effort : M
+  - Décision : refusé / facultatif (runtime de dev).
 
 - **[Important] P2 — DataWorld : chaque écriture parcourt toute la table**
   - Où : `database/src/Api/Writes.cs:231-236`, `database/src/OData/Query.cs:150-171`
   - Problème : `SELECT max(versionnumber)` sans index à chaque écriture ; en lecture, une requête par ligne et par lookup pour les valeurs mises en forme. Non mesuré.
   - Correction : compteur de version en mémoire ou index ; jointure ou cache pour les libellés.
   - Effort : S
+  - Décision : compteur de version en mémoire, initialisé au démarrage (le verrou global le protège déjà) ; libellés de lookup en cache le temps d'une requête.
 
 - **[Important] P3 — Canvas : premier lancement du binaire en 22 s**
   - Où : `canvas/engine/src/PpCanvas.csproj:20-27`
   - Mesure : `pp-canvas.exe` fait 52,9 Mo (publication en 57 s). Premier `test` : 22,1 s ; le suivant : 1,8 s. Cause probable : analyse antivirus d'un exécutable inconnu, ajoutée à la décompression.
   - Correction : comparer avec `EnableCompressionInSingleFile=false` ; signer le binaire si une diffusion Windows est visée.
   - Effort : S pour la mesure
+  - Décision : refusé / facultatif.
 
 ## 5. Build et release
 
 - **[Bloquant] B1 — Pas de `LICENSE`.** À trancher dans l'audit juridique ; ajouter aussi la mention de non-affiliation à Microsoft prévue dans `canvas/ROADMAP.md`.
+  - Décision : pas de licence pour l'instant ; à trancher plus tard, avec l'audit juridique (L2).
 - **B2 — Le quickstart ne donne pas de page sur un clone neuf** (`canvas/README.md:23-29`). `dist/` n'est pas dans Git : il faut `npm install && npm run build` dans `canvas/frontend/react` avant `dotnet run`. `canvas/publish.mjs:22` lance `npm run build` sans installer les dépendances, donc échoue probablement sur un clone neuf.
 - **B3 — Pas de version** : aucun `<Version>` dans les deux `.csproj`, pas d'option `--version`.
+  - Décision : version `0.1.0` à ce jour.
 - **B4 — CI proposée** : un workflow sur `windows-latest` et `ubuntu-latest` avec `dotnet test` des deux solutions et `npm ci && npm test && npm run build`. Ajouter une tâche qui lance DataWorld sur ses fixtures puis `PP_CANVAS_ENV=http://localhost:5555 dotnet test canvas/engine/tests --filter DataverseTests` : aucun secret, et c'est le seul filet de cohérence entre les deux briques. Sur étiquette : `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64`.
+  - Décision : proposition retenue, à faire plus tard.
 
 ## 6. Dépendances
 
 - **L1 — Internes de Power Fx 1.8.1** (`canvas/engine/src/PpCanvas.csproj:32-41`) : 26 types ouverts par `Krafs.Publicizer`, `CS0618` désactivé pour tout le projet. 1.8.1 est la dernière version stable. Risque accepté ; une tâche de CI qui essaie chaque nouvelle version mesurerait l'écart au fil de l'eau.
+  - Décision : accepté, à faire plus tard.
 - **L2 — Contenus tiers à soumettre à l'audit juridique** : `canvas/reference/controls.json` (extrait de Studio), `canvas/reference/icons-rendered.json` et `canvas/frontend/react/src/classic-icons.json` (tracés des 180 icônes relevés au player), fixtures `.msapr` et `.msapp`.
+  - Décision : audit juridique à faire plus tard. Référence : l'audit d'anonymisation et de conformité légale de pp-toolkit, commits `3e36cc0` à `49ce05a` (14 novembre 2026) — `3e36cc0` licences tierces et non-affiliation, `378a951` fiches de connecteurs non versionnées, `49ce05a` environnement de test anonymisé et descriptions Microsoft retirées du catalogue.
 
 ## 7. Tests
 
 - **T1 — Le filtre d'hôte et d'origine n'a aucun test** (`canvas/engine/src/Hosting/DevServer.cs:71-77`). Trois cas avec `TestHost` suffisent ; les mêmes pour DataWorld après S1.
-- **T2 — La CLI n'est pas testée** (`canvas/engine/src/Program.cs`) : codes de sortie et options. C1 en est la conséquence.
+- **T2 — La CLI n'est pas testée** (`canvas/engine/src/Program.cs`) : codes de sortie et options.
 - Les cas d'erreur de C3 ne sont pas couverts.
 
 ## 8. Documentation
@@ -128,7 +134,6 @@ Dette à connaître, sans urgence :
   - `canvas/README.md:23` dit Node.js facultatif (voir B2).
   - `canvas/docs/engine/hosting.md:28` et `:34` annoncent 64 Mo (voir C4).
   - `canvas/docs/engine.md` dit « toute autre exception est une panne » (voir C2).
-- **D3 — Tout est en français** : doc, commentaires, messages du moteur (`fr-FR` en dur, `canvas/engine/src/Execution/Runtime.cs:51`), alors que les erreurs de DataWorld sont en anglais. Décision à prendre pour une diffusion large ; au minimum un README anglais.
 
 ---
 
@@ -150,23 +155,27 @@ Dette à connaître, sans urgence :
 **Avant toute publication**
 
 1. S1 et T1 : filtre d'hôte et d'origine dans DataWorld, testé sur les deux serveurs. (S)
-2. S2 : sort des identifiants du tenant, fixtures et `.releves/`, historique réécrit ou dépôt neuf. (M)
-3. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
+2. S2 : fixtures nettoyées comme dans pp-toolkit, `.releves/` en `.gitignore`, historique conservé. (M)
+3. B1 et L2 : licence et non-affiliation, après l'audit juridique — plus tard. (S)
 4. D1, B2, D2 : README racine, quickstart complet, quatre corrections de doc. (S)
 
 **Juste après, en un lot « robustesse »**
 
-5. C1 et T2 : code de sortie sans test, tests de la CLI. (S)
-6. C3 et C4 : erreurs 500 de DataWorld, limite de dépôt. (S)
+5. T2 : tests de la CLI. (S)
+6. C3 et C4 : erreurs 500 de DataWorld, limite Kestrel à 64 Mo. (S)
 7. S3 et S4 : avertissement du mode direct, origine 5173 sur option. (S)
-8. B3 et B4 : version, CI avec la tâche DataWorld. (M)
+8. B3 : version `0.1.0` et `--version`. (S)
 
 **Ensuite**
 
 9. C2 : distinguer panne et erreur de formule. (M)
-10. P1, P2, P3 : mesurer sur une vraie app avant d'optimiser. (S à M)
-11. D3 : décider de la langue. (S à L)
-12. A1, A2, L1 : dette à suivre. (M à L)
+10. P2 : compteur de version en mémoire, cache des libellés. (S)
+11. A2 : `enum` des types de colonne et de contrôle. (M)
+
+**Plus tard**
+
+12. B4, L1 : CI avec la tâche DataWorld, tâche sur les versions de Power Fx. (M)
+13. A1 : à trancher. P1 et P3 : refusés / facultatifs.
 
 ## Mineurs
 
