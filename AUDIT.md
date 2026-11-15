@@ -41,21 +41,6 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
   - Correction : ne convertir que `RejectedException` et les erreurs attendues ; journaliser les autres et faire échouer la suite de tests.
   - Effort : M
 
-- **[Important] C3 — Dataworld : exceptions non gérées, réponse 500 sans corps d'erreur**
-  - Où : `database/src/Api/WebApi.cs:30-58`
-  - Problème : seule `ODataException` est traduite, et l'objet JSON attendu est vérifié hors du `try` qui la traduit.
-  - Scénario : `$filter=createdon gt 2024-13-45T99:99` → 500 ; corps `[1]` → 500. Vérifié.
-  - Correction : un seul `try` autour de la lecture du corps et de `Handle`, qui rend toujours le format d'erreur de Dataverse.
-  - Effort : S
-
-- **[Important] C4 — Canvas : limite de dépôt de 64 Mo jamais atteinte, Kestrel coupe à 30 Mo**
-  - Où : `canvas/engine/src/Loading/Staging.cs:13`, `canvas/engine/src/Hosting/DevServer.cs:131-157`
-  - Problème : `MaxRequestBodySize` n'est pas réglé.
-  - Scénario : un `.msapp` de 40 Mo → 400 avec un message anglais de Kestrel ; un fichier de 40 Mo dans `Attachments` → 413 et une exception non gérée en console. Vérifié.
-  - Correction : régler la limite Kestrel sur `Staging.MaxBytes`, ou ramener la constante et la doc à 30 Mo.
-  - Effort : S
-  - Décision : Kestrel à 64 Mo (`Staging.MaxBytes`), pour l'instant.
-
 ## 3. Architecture
 
 Dette à connaître, sans urgence :
@@ -109,15 +94,13 @@ Dette à connaître, sans urgence :
 ## 7. Tests
 
 - **T2 — La CLI n'est pas testée** (`canvas/engine/src/Program.cs`) : codes de sortie et options.
-- Les cas d'erreur de C3 ne sont pas couverts.
 
 ## 8. Documentation
 
 - **D1 — README racine** (7 lignes) : il présente surtout `_upstream/`. Il manque l'objet du projet, les deux briques, les prérequis, trois commandes, la licence.
-- **D2 — Quatre passages faux ou périmés** :
+- **D2 — Trois passages faux ou périmés** :
   - `canvas/README.md:137` annonce six contrôles classiques rendus ; `frontend/react/src/render.tsx:45-80` en enregistre une trentaine, galeries, formulaires et DataTable compris.
   - `canvas/README.md:23` dit Node.js facultatif (voir B2).
-  - `canvas/docs/engine/hosting.md:28` et `:34` annoncent 64 Mo (voir C4).
   - `canvas/docs/engine.md` dit « toute autre exception est une panne » (voir C2).
 
 ---
@@ -140,12 +123,11 @@ Dette à connaître, sans urgence :
 **Avant toute publication**
 
 3. B1 et L2 : licence et non-affiliation, après l'audit juridique — plus tard. (S)
-4. D1, B2, D2 : README racine, quickstart complet, quatre corrections de doc. (S)
+4. D1, B2, D2 : README racine, quickstart complet, trois corrections de doc. (S)
 
 **Juste après, en un lot « robustesse »**
 
 5. T2 : tests de la CLI. (S)
-6. C3 et C4 : erreurs 500 de Dataworld, limite Kestrel à 64 Mo. (S)
 7. S3 et S4 : avertissement du mode direct, origine 5173 sur option. (S)
 8. B3 : version `0.1.0` et `--version`. (S)
 

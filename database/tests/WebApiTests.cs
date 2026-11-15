@@ -181,6 +181,12 @@ public sealed class WebApiTests : IAsyncLifetime
         using var unknown = await _http.GetAsync("pptst_ppprojets?$select=inconnue");
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
         Assert.Contains("inconnue", await Message(unknown));
+        using var date = await _http.GetAsync("pptst_ppprojets?$filter=createdon gt 2024-13-45T99:99");
+        Assert.Equal(HttpStatusCode.BadRequest, date.StatusCode);
+        Assert.NotEmpty(await Message(date));
+        using var array = await _http.PostAsJsonAsync("pptst_ppprojets", new[] { 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, array.StatusCode);
+        Assert.Equal("JSON object expected.", await Message(array));
         using var set = await _http.GetAsync("inconnus");
         Assert.Equal(HttpStatusCode.NotFound, set.StatusCode);
         using var tooLong = await _http.PostAsJsonAsync("pptst_ppprojets", new Dictionary<string, object> { ["pptst_code"] = new string('x', 1000) });

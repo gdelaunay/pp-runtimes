@@ -22,6 +22,8 @@ static class DevServer
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls($"http://localhost:{port}");
+        // Dépôts (.msapp, fichiers joints) : la limite est Upload.MaxBytes, pas les 30 Mo par défaut de Kestrel
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = Upload.MaxBytes);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         var web = builder.Build();
         web.UseWebSockets();

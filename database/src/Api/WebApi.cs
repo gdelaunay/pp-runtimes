@@ -24,19 +24,11 @@ static partial class WebApi
         var writes = new Writes(db, Platform.User);
         app.Map(Root + "{**path}", async (HttpContext http, string? path) =>
         {
-            JsonObject? body = null;
             try
             {
+                JsonObject? body = null;
                 if (http.Request.ContentLength > 0 || http.Request.Headers.TransferEncoding.Count > 0)
                     body = await JsonNode.ParseAsync(http.Request.Body) as JsonObject ?? throw ODataException.BadRequest("JSON object expected.");
-            }
-            catch (JsonException e)
-            {
-                await Error(http, ODataException.BadRequest($"Invalid JSON: {e.Message}"));
-                return;
-            }
-            try
-            {
                 var (status, json, headers) = await db.Locked(() => Handle(http.Request, path ?? "", body, db, writes));
                 http.Response.StatusCode = status;
                 http.Response.Headers["OData-Version"] = "4.0";
@@ -50,6 +42,21 @@ static partial class WebApi
             catch (ODataException e)
             {
                 await Error(http, e);
+            }
+            catch (JsonException e)
+            {
+                await Error(http, ODataException.BadRequest($"Invalid JSON: {e.Message}"));
+            }
+            // Littéral illisible de la requête ou du corps (date, nombre, GUID)
+            catch (Exception e) when (e is FormatException or OverflowException)
+            {
+                await Error(http, ODataException.BadRequest($"Invalid value: {e.Message}"));
+            }
+            // Panne du service : même format d'erreur, et la trace en console
+            catch (Exception e) when (!http.Response.HasStarted)
+            {
+                Console.Error.WriteLine(e);
+                await Error(http, new ODataException(500, "0x80040216", $"An unexpected error occurred: {e.Message}"));
             }
         });
     }
