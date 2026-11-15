@@ -3,6 +3,7 @@ obj/
 _upstream/
 desktop.ini
 AGENTS.md
+.releves/
 node_modules/
 canvas/node_modules/
 # app de démo locale — les .msapp de canvas/engine/tests/fixtures/ sont des fixtures suivies

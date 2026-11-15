@@ -5,7 +5,7 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 ## Résumé
 
 - Tout compile, 669 tests passent, aucune dépendance vulnérable en production, la doc technique est exacte dans l'ensemble.
-- **Deux bloquants** : les fixtures exposent un tenant réel (S2), pas de `LICENSE` (B1).
+- **Un bloquant** : pas de `LICENSE` (B1). L'historique Git garde les noms du tenant de test (accepté, pas de réécriture sauf élément sensible).
 - Les items traités sont retirés de ce document au fil des commits.
 - Les choix sont notés sous chaque item (« Décision »). Restent à trancher à la fin : A1, et l'audit juridique (B1, L2).
 - Le runtime canvas est correctement fermé : boucle locale seule, hôte et origine filtrés, aucune traversée de chemin.
@@ -17,14 +17,6 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 ---
 
 ## 1. Sécurité
-
-- **[Bloquant] S2 — Identifiants d'un tenant réel dans les fichiers suivis**
-  - Où : `canvas/engine/tests/fixtures/apps/{Dataverse,Donnees,N2N,SharePoint,Tabulaire}/*.msapr`, `database/tests/fixtures/*.msapr`, `.releves/studio.md:7`, `canvas/engine/tests/fixtures/apps/Tabulaire/tests/data/Voitures.yaml:8-9`
-  - Problème : on y trouve `dev-gd.crm12.dynamics.com`, `sydappsdata.sharepoint.com/sites/SharepointSandbox-Goulwen`, `tests-gd-server.database.windows.net`, un identifiant de connexion Excel et deux adresses `@sydappsdata.onmicrosoft.com`. Aucun jeton ni mot de passe.
-  - Scénario : à la publication, ces noms deviennent publics pour toujours, historique Git compris (254 commits).
-  - Correction : décider avant le premier push public. Soit neutraliser les fixtures et publier un historique réécrit ou neuf, soit accepter avec l'accord du propriétaire du tenant. Sortir `.releves/` du dépôt dans le même geste (consignes d'agent IA, sans intérêt pour un tiers).
-  - Effort : M
-  - Décision : données sans gravité, acceptées par le propriétaire du tenant. Nettoyer les fixtures comme dans pp-toolkit (commit `49ce05a`) et passer `.releves/` en `.gitignore` ; pas de réécriture de l'historique, sauf découverte d'un élément sensible (jeton ou autre).
 
 - **[Important] S3 — Canvas : en mode direct, toute app ouverte agit avec les droits de l'utilisateur, sans avertissement**
   - Où : `canvas/engine/src/Apps.cs:39-53`, `canvas/engine/src/Hosting/AppRegistry.cs:46`
@@ -147,7 +139,6 @@ Dette à connaître, sans urgence :
 
 **Avant toute publication**
 
-2. S2 : fixtures nettoyées comme dans pp-toolkit, `.releves/` en `.gitignore`, historique conservé. (M)
 3. B1 et L2 : licence et non-affiliation, après l'audit juridique — plus tard. (S)
 4. D1, B2, D2 : README racine, quickstart complet, quatre corrections de doc. (S)
 

@@ -67,7 +67,7 @@ Cases:
       - |-
         Assert(First(test_transformation_Voitures).Test_x002d_choix_x002d_2.Value = "test-choix-custom", "choix simple : record")
       - |-
-        Assert(Concat(First(test_transformation_Voitures).Test_x002d_personnes, DisplayName & " <" & Email & ">", ", ") = "SYD Apps Members <SYDApps@sydappsdata.onmicrosoft.com>, SYD Apps Data <syd-apps-data@sydappsdata.onmicrosoft.com>")
+        Assert(Concat(First(test_transformation_Voitures).Test_x002d_personnes, DisplayName & " <" & Email & ">", ", ") = "Contoso Members <members@contoso.onmicrosoft.com>, Contoso Data <data@contoso.onmicrosoft.com>")
       - |-
         Patch(test_transformation_Voitures, First(test_transformation_Voitures), {Test_x002d_choix: Table({Value: "Choix 1"})})
       - |-
