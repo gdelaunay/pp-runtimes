@@ -56,6 +56,20 @@ public sealed class WebApiTests : IAsyncLifetime
     static async Task<string> Message(HttpResponseMessage response) =>
         (string)JsonNode.Parse(await response.Content.ReadAsStringAsync())!["error"]!["message"]!;
 
+    [Theory]
+    [InlineData("localhost", null, HttpStatusCode.OK)]
+    [InlineData("localhost", "http://localhost:5173", HttpStatusCode.OK)]
+    [InlineData("evil.example", null, HttpStatusCode.Forbidden)]
+    [InlineData("localhost", "https://evil.example", HttpStatusCode.Forbidden)]
+    public async Task LocalOnly(string host, string? origin, HttpStatusCode expected)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "pptst_ppprojets?$top=1");
+        request.Headers.Host = host;
+        if (origin != null) request.Headers.Add("Origin", origin);
+        using var response = await _http.SendAsync(request);
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     [Fact]
     public void Schema()
     {

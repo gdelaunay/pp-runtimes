@@ -68,7 +68,7 @@ static class DevServer
 
     // Origine admise : la page servie ici, ou le Vite du front en développement (5173). Pas d'Origin : ce n'est pas un
     // navigateur (curl, bout d'essai). Host hors boucle locale : DNS rebinding, refusé.
-    static bool Allowed(HttpContext http, int port)
+    internal static bool Allowed(HttpContext http, int port)
     {
         if (http.Request.Host.Host is not ("localhost" or "127.0.0.1" or "::1" or "[::1]")) return false;
         var origin = http.Request.Headers.Origin.ToString();

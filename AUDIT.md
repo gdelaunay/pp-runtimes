@@ -5,7 +5,8 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 ## Résumé
 
 - Tout compile, 669 tests passent, aucune dépendance vulnérable en production, la doc technique est exacte dans l'ensemble.
-- **Trois bloquants**, rapides à lever : DataWorld accepte les requêtes d'une page web tierce (S1), les fixtures exposent un tenant réel (S2), pas de `LICENSE` (B1).
+- **Deux bloquants** : les fixtures exposent un tenant réel (S2), pas de `LICENSE` (B1).
+- Les items traités sont retirés de ce document au fil des commits.
 - Les choix sont notés sous chaque item (« Décision »). Restent à trancher à la fin : A1, et l'audit juridique (B1, L2).
 - Le runtime canvas est correctement fermé : boucle locale seule, hôte et origine filtrés, aucune traversée de chemin.
 - Aucune écriture vers un environnement réel sans `--env`, `--dataverse` ou une variable `PP_CANVAS_*`.
@@ -16,13 +17,6 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 ---
 
 ## 1. Sécurité
-
-- **[Bloquant] S1 — DataWorld : aucun filtre d'hôte ni d'origine**
-  - Où : `database/src/Server.cs:10`, `database/src/Api/WebApi.cs:28-36`
-  - Problème : le service répond quel que soit `Host` ou `Origin`, et lit le corps JSON sans regarder `Content-Type`.
-  - Scénario : DataWorld tourne, l'utilisateur visite une page quelconque. Par DNS rebinding, la page lit, modifie et supprime toute la base. Sans rebinding, un `POST` en `text/plain` crée déjà des lignes. Vérifié : `Host: evil.example` → 200 ; `POST` avec `Origin: https://evil.example` → ligne créée.
-  - Correction : reprendre le middleware `Allowed` de `canvas/engine/src/Hosting/DevServer.cs:71-77`.
-  - Effort : S
 
 - **[Bloquant] S2 — Identifiants d'un tenant réel dans les fichiers suivis**
   - Où : `canvas/engine/tests/fixtures/apps/{Dataverse,Donnees,N2N,SharePoint,Tabulaire}/*.msapr`, `database/tests/fixtures/*.msapr`, `.releves/studio.md:7`, `canvas/engine/tests/fixtures/apps/Tabulaire/tests/data/Voitures.yaml:8-9`
@@ -122,7 +116,6 @@ Dette à connaître, sans urgence :
 
 ## 7. Tests
 
-- **T1 — Le filtre d'hôte et d'origine n'a aucun test** (`canvas/engine/src/Hosting/DevServer.cs:71-77`). Trois cas avec `TestHost` suffisent ; les mêmes pour DataWorld après S1.
 - **T2 — La CLI n'est pas testée** (`canvas/engine/src/Program.cs`) : codes de sortie et options.
 - Les cas d'erreur de C3 ne sont pas couverts.
 
@@ -154,7 +147,6 @@ Dette à connaître, sans urgence :
 
 **Avant toute publication**
 
-1. S1 et T1 : filtre d'hôte et d'origine dans DataWorld, testé sur les deux serveurs. (S)
 2. S2 : fixtures nettoyées comme dans pp-toolkit, `.releves/` en `.gitignore`, historique conservé. (M)
 3. B1 et L2 : licence et non-affiliation, après l'audit juridique — plus tard. (S)
 4. D1, B2, D2 : README racine, quickstart complet, quatre corrections de doc. (S)
