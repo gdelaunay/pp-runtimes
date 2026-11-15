@@ -25,13 +25,13 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 |---|---|
 | `GET /app` | les apps ouvertes : `id`, `name`, `path`, `loaded` |
 | `POST /app` `{"path": …}` | charge ce chemin (ou retrouve l'app déjà ouverte pour ce chemin) → son `id` : dossier dépaqueté, `.msapp`, dossier d'export (manifest.json + `.msapp` unique), ou `.zip` de ce dossier. Refus → 400 et le message du moteur (`dossier Src absent`, YAML invalide avec fichier et ligne, archive sans `Src` ni `.msapp`, plusieurs `.msapp`, dossier illisible) |
-| `POST /app/upload` | `.msapp` ou `.zip` d'export en octets bruts, nom dans `X-File-Name` : l'archive est mise en cache par empreinte (`<temp>/pp-canvas-msapp/<sha>/<nom>`, `Loading/Staging.cs`) puis ouverte comme un chemin — redéposer le même fichier retrouve la même app. Garde-fous : 64 Mo sinon 413, nom sans `.msapp` ni `.zip` → 400 |
+| `POST /app/upload` | `.msapp` ou `.zip` d'export en octets bruts, nom dans `X-File-Name` : l'archive est mise en cache par empreinte (`<temp>/pp-canvas-msapp/<sha>/<nom>`, `Loading/Staging.cs`) puis ouverte comme un chemin — redéposer le même fichier retrouve la même app ; ce cache est vidé au démarrage de `dev`. Garde-fous : 64 Mo sinon 413, nom sans `.msapp` ni `.zip` → 400 |
 | `POST /app/<id>/reload` | relit le disque sous le même id ; les sessions ouvertes gardent leur état jusqu'à reconnexion |
 | `DELETE /app/<id>` | décharge l'app |
 | `GET /fs?path=…` | les dossiers de ce chemin (les racines sans `path`), marqués `app` s'ils sont ouvrables — `package` pour un fichier (`.msapp`, ou `.zip` **contenant** un `.msapp` unique : les autres zips ne sont pas listés) ; noms et chemins seulement, jamais le contenu |
 | `GET /media/<id>/<nom>` | les octets d'un média de cette app |
 | `GET /image/<id>/<table>/<clé>/<colonne>?size=thumbnail\|full&v=<version>` | l'image d'une ligne (colonne image Dataverse), téléchargée à la demande par le store de la table ; 404 sans image |
-| `POST /blob/<id>` | un fichier déposé dans l'app (`AddMedia`, `Attachments`), octets bruts, nom dans `X-File-Name`, type dans `Content-Type` → `{"uri": "appres://blobmanager/<32 hex>/<n>"}` ; 64 Mo au plus sinon 413 |
+| `POST /blob/<id>` | un fichier déposé dans l'app (`AddMedia`, `Attachments`), octets bruts, nom dans `X-File-Name`, type dans `Content-Type` → `{"uri": "appres://blobmanager/<32 hex>/<n>"}` ; 64 Mo au plus par fichier et 256 Mo pour l'ensemble des fichiers de l'app, sinon 413 |
 | `GET /blob/<id>/<n>` | les octets d'un fichier déposé ; `/blob` et `/blob/<n>` sans id : la seule app ouverte, comme `/ws` |
 | `/ws/<id>` | la session d'une UI sur cette app ; `/ws` sans id ne répond que s'il n'y a qu'une app ouverte |
 

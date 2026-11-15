@@ -88,7 +88,8 @@ static class Values
     public static object Literal(Table table, Schema.Attribute a, Literal literal) => (a.Kind, literal.Kind, literal.Value) switch
     {
         (Kind.Text or Kind.Choices, LiteralKind.String, string s) => s,
-        (Kind.Integer or Kind.Choice, LiteralKind.Number, double n) => (long)n,
+        // Décimal face à une colonne entière : refusé, pas tronqué
+        (Kind.Integer or Kind.Choice, LiteralKind.Number, double n) when n == Math.Floor(n) => (long)n,
         (Kind.Decimal, LiteralKind.Number, double n) => n,
         (Kind.Boolean, LiteralKind.Boolean, bool b) => b ? 1L : 0L,
         (Kind.Boolean, LiteralKind.Number, double n) => n != 0 ? 1L : 0L,

@@ -5,7 +5,7 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 ## Résumé
 
 - Tout compile, 669 tests passent, aucune dépendance vulnérable en production, la doc technique est exacte dans l'ensemble.
-- **Un bloquant** : pas de `LICENSE` (B1). L'historique Git garde les noms du tenant de test (accepté, pas de réécriture sauf élément sensible).
+- **Un bloquant** : pas de `LICENSE` (B1). L'historique Git garde les noms du tenant de test et les adresses d'auteur (accepté, pas de réécriture sauf élément sensible).
 - Les items traités sont retirés de ce document au fil des commits.
 - Les choix sont notés sous chaque item (« Décision »). Restent à trancher à la fin : A1, et l'audit juridique (B1, L2).
 - Le runtime canvas est correctement fermé : boucle locale seule, hôte et origine filtrés, aucune traversée de chemin.
@@ -18,11 +18,11 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 
 ## 1. Sécurité
 
-Items traités ; restent les mineurs en fin de document.
+Items traités.
 
 ## 2. Correction et robustesse
 
-Items traités ; restent les mineurs en fin de document.
+Items traités.
 
 ## 3. Architecture
 
@@ -102,24 +102,14 @@ Dette à connaître, sans urgence :
 
 1. P2 : compteur de version en mémoire, cache des libellés. (S)
 2. A2 : `enum` des types de colonne et de contrôle. (M)
-3. Mineurs.
-4. D1, B2, D2 : README racine, quickstart complet, deux corrections de doc. (S)
+3. D1, B2, D2 : README racine, quickstart complet, deux corrections de doc. (S)
 
 **Plus tard**
 
-5. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
-6. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
-7. A1 : à trancher. P1 et P3 : refusés / facultatifs.
+4. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
+5. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
+6. A1 : à trancher. P1 et P3 : refusés / facultatifs.
 
 **À vérifier à la fin**
 
 - Tests en direct `SharePointTests` et `TabularTests` sur les fixtures anonymisées : `az login` sur le tenant de test, puis `PP_CANVAS_CONNECTORS_ENV`, `PP_CANVAS_SHAREPOINT_SITE` et `PP_CANVAS_SQL_SERVER` ([testing](canvas/docs/engine/testing.md)). Non joués depuis l'anonymisation.
-
-## Mineurs
-
-- Canvas : `%TEMP%/pp-canvas-msapp/` jamais purgé ; fichiers déposés gardés en mémoire sans plafond (`Hosting/Blobs.cs`).
-- Dataworld : littéral décimal tronqué face à une colonne entière (`Storage/Values.cs:91`).
-- Dataworld : une colonne dont le type change dans un `.msapr` garde son ancien type SQLite (`Storage/Database.cs:86-87`).
-- Racine : `AGENTS.md` et `PP-R_Demo.msapp` dans `.gitignore` sans objet pour un tiers ; ni `.editorconfig` ni `global.json`.
-- Racine : l'historique Git porte deux adresses personnelles d'auteur.
-- Front : 7 vulnérabilités modérées en dépendances de dev (`typescript-eslint` ≤ 8.72.2), corrigées seulement par `npm audit fix --force` (version majeure).

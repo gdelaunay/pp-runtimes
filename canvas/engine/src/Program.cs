@@ -64,6 +64,8 @@ try
         int? frontPort = null;
         if (options.TryGetValue("--front-port", out var front))
             frontPort = int.TryParse(front, out var n) ? n : throw new InvalidDataException("--front-port : nombre attendu");
+        // Archives déposées lors des sessions précédentes : purgées avant toute ouverture (un zip d'export y est extrait)
+        Upload.Purge();
         var registry = new AppRegistry(appOptions, (id, name) => DevServer.MediaUrl(port, id, name), (id, link) => DevServer.ImageUrl(port, id, link), (id, n) => DevServer.BlobUrl(port, id, n));
         // App donnée sur la ligne de commande : ouverte avant de servir, une erreur de chargement arrête (code 2)
         if (dir != null) await registry.OpenAsync(dir);

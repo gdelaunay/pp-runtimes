@@ -104,6 +104,38 @@ public sealed class WebApiTests : IAsyncLifetime
         Assert.Throws<InvalidDataException>(() => _db.Import(conflict));
     }
 
+    // Base rouverte, .msapr dont une colonne a changé de type : la colonne est recréée avec le nouveau type, vide
+    [Fact]
+    public void ChangedTypeRecreated()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"dataworld-{Guid.NewGuid():N}.db");
+        var meta = Msapr.Tables(Path.Combine(Fixtures, "Donnees.msapr")).First(t => (string?)t["LogicalName"] == "pptst_pptache");
+        try
+        {
+            using (var db = Database.Open(file))
+            {
+                db.Import(meta);
+                db.Execute("INSERT INTO pptst_pptache (pptst_pptacheid, pptst_titre) VALUES (x'00', 'a')");
+            }
+            var changed = (JsonObject)meta.DeepClone();
+            ((JsonArray)changed["Attributes"]!).OfType<JsonObject>().First(a => (string?)a["LogicalName"] == "pptst_titre")["AttributeType"] = "Integer";
+            using (var db = Database.Open(file))
+            {
+                db.Import(changed);
+                Assert.Equal(Kind.Integer, db.Table("pptst_pptache")!.Attribute("pptst_titre")!.Kind);
+                using var command = db.Command("SELECT type FROM pragma_table_info('pptst_pptache') WHERE name = 'pptst_titre'");
+                Assert.Equal("INTEGER", command.ExecuteScalar());
+                using var value = db.Command("SELECT pptst_titre FROM pptst_pptache");
+                Assert.Equal(DBNull.Value, value.ExecuteScalar());
+            }
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            File.Delete(file);
+        }
+    }
+
     [Fact]
     public async Task SeedData()
     {
@@ -184,6 +216,9 @@ public sealed class WebApiTests : IAsyncLifetime
         using var date = await _http.GetAsync("pptst_ppprojets?$filter=createdon gt 2024-13-45T99:99");
         Assert.Equal(HttpStatusCode.BadRequest, date.StatusCode);
         Assert.NotEmpty(await Message(date));
+        using var fraction = await _http.GetAsync("pptst_ppprojets?$filter=pptst_statut eq 1.5");
+        Assert.Equal(HttpStatusCode.BadRequest, fraction.StatusCode);
+        Assert.Contains("incompatible types", await Message(fraction));
         using var array = await _http.PostAsJsonAsync("pptst_ppprojets", new[] { 1 });
         Assert.Equal(HttpStatusCode.BadRequest, array.StatusCode);
         Assert.Equal("JSON object expected.", await Message(array));

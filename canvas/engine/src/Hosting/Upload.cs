@@ -9,4 +9,6 @@ static class Upload
     public const long MaxBytes = Staging.MaxBytes;
 
     public static string Stage(byte[] bytes, string name) => Staging.Stage(bytes, name);
+
+    public static void Purge() => Staging.Purge();
 }

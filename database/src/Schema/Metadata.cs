@@ -80,8 +80,8 @@ static class Metadata
     }
 
     // Métadonnées d'une table déjà connue, complétées par celles d'une autre app : propriétés absentes, colonnes, options et
-    // relations ajoutées ; colonne d'un autre type refusée
-    public static JsonObject Merge(JsonObject known, JsonObject incoming)
+    // relations ajoutées. Colonne d'un autre type : remplacée si `replace` (métadonnées connues périmées), sinon refusée
+    public static JsonObject Merge(JsonObject known, JsonObject incoming, bool replace = false)
     {
         var merged = (JsonObject)known.DeepClone();
         var table = Str(known["LogicalName"]);
@@ -96,8 +96,12 @@ static class Metadata
                 attributes.Add(a.DeepClone());
                 continue;
             }
-            if (Str(existing["AttributeType"]) != Str(a["AttributeType"]))
-                throw new InvalidDataException($"{table}.{Str(a["LogicalName"])} : type {Str(a["AttributeType"])}, déjà connue en {Str(existing["AttributeType"])}");
+            if (Type(existing) != Type(a))
+            {
+                if (!replace) throw new InvalidDataException($"{table}.{Str(a["LogicalName"])} : type {Type(a)}, déjà connue en {Type(existing)}");
+                attributes[attributes.IndexOf(existing)] = a.DeepClone();
+                continue;
+            }
             if (a["OptionSet"] is JsonObject set && Array(set["Options"]) is JsonArray options)
             {
                 if (existing["OptionSet"] is not JsonObject knownSet) existing["OptionSet"] = set.DeepClone();
@@ -117,6 +121,10 @@ static class Metadata
         }
         return merged;
     }
+
+    // Type d'une colonne tel qu'il décide de son stockage (Read) : date seule ou date-heure comprise
+    static string? Type(JsonObject a) =>
+        Str(a["DateTimeBehavior"]?["Value"]) == "DateOnly" ? $"{Str(a["AttributeType"])} (DateOnly)" : Str(a["AttributeType"]);
 
     public static string? Label(JsonNode? label) =>
         Str(label?["UserLocalizedLabel"]?["Label"]) ?? Str(Array(label?["LocalizedLabels"]).FirstOrDefault()?["Label"]);

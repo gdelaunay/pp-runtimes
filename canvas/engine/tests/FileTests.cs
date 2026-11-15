@@ -15,14 +15,14 @@ public class FileTests
         Assert.Equal("||", props["lblPhoto.Text"]);
         Assert.Equal("", props["imgPhoto.Image"]);
 
-        var first = blobs.Add("logo.png", "image/png", [1, 2, 3]);
+        var first = blobs.Add("logo.png", "image/png", [1, 2, 3])!;
         Assert.Matches("^appres://blobmanager/[0-9a-f]{32}/1$", first);
         Assert.Null(await runtime.FilesAsync("amPhoto", [("logo.png", first)]));
         Assert.Equal($"logo.png|{first}|1", props["lblPhoto.Text"]);
         Assert.Equal("http://hote/blob/1", props["imgPhoto.Image"]);
 
         // Une autre image : même identifiant, numéro suivant (relevé /1 puis /2)
-        var second = blobs.Add("photo.jpg", "image/jpeg", [4]);
+        var second = blobs.Add("photo.jpg", "image/jpeg", [4])!;
         Assert.Equal(first[..^1] + "2", second);
         Assert.Null(await runtime.FilesAsync("amPhoto", [("photo.jpg", second)]));
         Assert.Equal($"photo.jpg|{second}|2", props["lblPhoto.Text"]);
@@ -36,7 +36,7 @@ public class FileTests
         var (runtime, props) = await Started(blobs);
         Assert.Equal("nb=0 noms= tailles= + -", props["lblPieces.Text"]);
 
-        var uri = blobs.Add("ASSA.jpg", "image/jpeg", [1]);
+        var uri = blobs.Add("ASSA.jpg", "image/jpeg", [1])!;
         Assert.Null(await runtime.FilesAsync("attPieces", [("ASSA.jpg", uri)]));
         Assert.Equal("nb=1 noms=ASSA.jpg tailles=55 +1 -", props["lblPieces.Text"]);
 
@@ -44,6 +44,16 @@ public class FileTests
         Assert.Equal("nb=0 noms= tailles= +1 -1", props["lblPieces.Text"]);
         Assert.NotNull(await runtime.FilesAsync("lblPieces", []));
         Assert.Empty(runtime.Inconsistencies);
+    }
+
+    // Plafond par app : le dépôt qui le dépasserait est refusé, sans rien consommer
+    [Fact]
+    public void BlobsCapped()
+    {
+        var blobs = new Blobs();
+        Assert.NotNull(blobs.Add("a.bin", "application/octet-stream", new byte[Blobs.MaxTotalBytes - 1]));
+        Assert.Null(blobs.Add("b.bin", "application/octet-stream", new byte[2]));
+        Assert.NotNull(blobs.Add("c.bin", "application/octet-stream", new byte[1]));
     }
 
     static async Task<(Runtime, Dictionary<string, string>)> Started(Blobs blobs)

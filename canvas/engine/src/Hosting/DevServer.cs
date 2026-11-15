@@ -138,7 +138,8 @@ static class DevServer
         return file;
     }
 
-    // Fichier déposé : rangé avec l'app (Blobs), au plus Upload.MaxBytes ; le contrôle borne lui-même (MaxAttachmentSize)
+    // Fichier déposé : rangé avec l'app (Blobs), au plus Upload.MaxBytes, et Blobs.MaxTotalBytes pour l'ensemble de l'app ;
+    // le contrôle borne lui-même (MaxAttachmentSize)
     static async Task<IResult> BlobAsync(HttpContext http, AppRegistry.Entry? entry)
     {
         if (entry == null) return Results.NotFound();
@@ -148,7 +149,9 @@ static class DevServer
         using var bytes = new MemoryStream();
         await http.Request.Body.CopyToAsync(bytes);
         var type = http.Request.ContentType is { Length: > 0 } t ? t : "application/octet-stream";
-        return Json(new JsonObject { ["uri"] = entry.Blobs.Add(name, type, bytes.ToArray()) });
+        return entry.Blobs.Add(name, type, bytes.ToArray()) is { } uri
+            ? Json(new JsonObject { ["uri"] = uri })
+            : Results.Json(new JsonObject { ["error"] = $"fichiers déposés dans l'app : {Blobs.MaxTotalBytes / 1024 / 1024} Mo au plus" }, statusCode: 413);
     }
 
     static async Task<IResult> UploadAsync(HttpContext http, AppRegistry registry)

@@ -12,11 +12,22 @@ static class Staging
     // Garde-fou de taille : une archive de dev se compte en mégaoctets ; au-delà, on ne devine pas l'intention
     public const long MaxBytes = 64L * 1024 * 1024;
 
+    static string Root => Path.Combine(Path.GetTempPath(), "pp-canvas-msapp");
+
+    // Vide le cache (démarrage du runtime de dev) ; un fichier encore ouvert ailleurs reste en place
+    public static void Purge()
+    {
+        if (!Directory.Exists(Root)) return;
+        foreach (var dir in Directory.EnumerateDirectories(Root))
+            try { Directory.Delete(dir, true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     public static string Stage(byte[] bytes, string name)
     {
         if (bytes.Length == 0) throw new InvalidDataException("fichier vide");
         var hash = Convert.ToHexString(SHA256.HashData(bytes))[..16].ToLowerInvariant();
-        var file = Path.Combine(Path.GetTempPath(), "pp-canvas-msapp", hash, Path.GetFileName(name));
+        var file = Path.Combine(Root, hash, Path.GetFileName(name));
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         if (!File.Exists(file))
         {

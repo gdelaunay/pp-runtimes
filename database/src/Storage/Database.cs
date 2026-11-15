@@ -20,6 +20,8 @@ sealed class Database : IDisposable
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly Dictionary<string, Table> _tables = new(StringComparer.Ordinal);
     readonly Dictionary<string, JsonObject> _metadata = new(StringComparer.Ordinal);
+    // Tables importées depuis l'ouverture (Import)
+    readonly HashSet<string> _imported = new(StringComparer.Ordinal);
 
     Database(SqliteConnection db) => _db = db;
 
@@ -69,22 +71,36 @@ sealed class Database : IDisposable
     }
 
     // Métadonnées d'une table (EntityMetadata) : ajoutées, ou fusionnées avec celles déjà connues (Schema/Metadata.Merge) ;
-    // table SQLite créée ou complétée des colonnes nouvelles ; tables d'intersection des relations N-N désormais complètes
+    // table SQLite créée ou complétée des colonnes nouvelles ; tables d'intersection des relations N-N désormais complètes.
+    // Métadonnées lues du fichier et pas encore importées par ce lancement : périmées, une colonne dont le type a changé est
+    // recréée (ses valeurs sont perdues) ; entre deux apps d'un même lancement, un type différent est refusé.
     public void Import(JsonObject meta)
     {
         var logical = Schema.Metadata.Str(meta["LogicalName"]) ?? throw new InvalidDataException("EntityMetadata sans LogicalName");
-        var merged = _metadata.TryGetValue(logical, out var known) ? Schema.Metadata.Merge(known, meta) : meta;
+        var stale = _imported.Add(logical);
+        var merged = _metadata.TryGetValue(logical, out var known) ? Schema.Metadata.Merge(known, meta, replace: stale) : meta;
         var table = Schema.Metadata.Parse(merged);
+        var previous = _tables.GetValueOrDefault(logical);
         Transaction(() =>
         {
             Execute("INSERT OR REPLACE INTO _dataworld_tables (logical_name, metadata) VALUES ($name, $meta)", ("$name", logical), ("$meta", merged.ToJsonString()));
             var existing = Columns(logical);
             if (existing.Count == 0)
+            {
                 Execute($"CREATE TABLE {Quote(logical)} ({string.Join(", ", table.Attributes.Select(a =>
                     $"{Quote(a.LogicalName)} {Type(a.Kind)}{(a.LogicalName == table.PrimaryId ? " PRIMARY KEY" : "")}"))})");
-            else
-                foreach (var a in table.Attributes.Where(a => !existing.Contains(a.LogicalName)))
-                    Execute($"ALTER TABLE {Quote(logical)} ADD COLUMN {Quote(a.LogicalName)} {Type(a.Kind)}");
+                return;
+            }
+            foreach (var a in table.Attributes)
+            {
+                if (existing.Contains(a.LogicalName))
+                {
+                    if (previous?.Attribute(a.LogicalName)?.Kind is not { } kind || kind == a.Kind) continue;
+                    Execute($"ALTER TABLE {Quote(logical)} DROP COLUMN {Quote(a.LogicalName)}");
+                    Console.Error.WriteLine($"{logical}.{a.LogicalName} : type {kind} devenu {a.Kind}, colonne recréée vide");
+                }
+                Execute($"ALTER TABLE {Quote(logical)} ADD COLUMN {Quote(a.LogicalName)} {Type(a.Kind)}");
+            }
         });
         _tables[logical] = table;
         _metadata[logical] = merged;

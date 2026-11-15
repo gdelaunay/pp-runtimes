@@ -69,6 +69,6 @@ Chaque `.msapr` ajoute à la base (`Storage/Database.Import`) :
 
 - table inconnue : ajoutée ;
 - table connue : propriétés absentes ajoutées, colonnes nouvelles ajoutées (`ALTER TABLE … ADD COLUMN`), options nouvelles d'un choix ajoutées, relations nouvelles ajoutées (par `SchemaName`) ;
-- colonne connue avec un autre `AttributeType` : refusée (erreur au démarrage), jamais écrasée.
+- colonne connue avec un autre type (`AttributeType`, ou date seule devenue date-heure et l'inverse) : entre deux apps d'un même lancement, refusée (erreur au démarrage) ; face au schéma gardé par un lancement précédent (`--db`), recréée vide avec le nouveau type (le schéma de l'app a changé).
 
 Rien n'est retiré : une colonne absente d'une app reste dans la base.
