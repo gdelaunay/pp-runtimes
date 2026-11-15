@@ -160,6 +160,10 @@ Dette à connaître, sans urgence :
 12. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
 13. A1 : à trancher. P1 et P3 : refusés / facultatifs.
 
+**À vérifier à la fin**
+
+- Tests en direct `SharePointTests` et `TabularTests` sur les fixtures anonymisées : `az login` sur le tenant de test, puis `PP_CANVAS_CONNECTORS_ENV`, `PP_CANVAS_SHAREPOINT_SITE` et `PP_CANVAS_SQL_SERVER` ([testing](canvas/docs/engine/testing.md)). Non joués depuis l'anonymisation.
+
 ## Mineurs
 
 - Canvas : `/media` et `/blob` servent SVG et types fournis par le client sans `nosniff` ni CSP (`Hosting/DevServer.cs:47-58`).

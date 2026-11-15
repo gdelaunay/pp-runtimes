@@ -118,6 +118,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `PP_CANVAS_ENV` | `DataverseTests` | tables de `Donnees` (solution `pptst_`) et ligne `DATA-001` : `dataworld serve canvas/engine/tests/fixtures/apps/Donnees/Donnees.msapr --db :memory: --data database/tests/fixtures/data` |
 | `PP_CANVAS_ENV` | `DataverseN2NTests` | rapport N-N de `N2N` et son seed (essai `E1` ↔ contact `Anne`) : `dataworld serve canvas/engine/tests/fixtures/apps/N2N/N2N.msapr --db :memory: --data canvas/engine/tests/fixtures/apps/N2N/tests/data` |
 | `PP_CANVAS_CONNECTORS_ENV` | `ConnectorTests`, `SharePointTests`, `TabularTests` | connexions actives Office 365 Users et PP Runtime Test API (solution `PPRuntimeTests`) ; liste `test_transformation_Voitures` (SharePoint) ; connexions de l'app `Tabulaire` (SQL Server, Excel) |
+| `PP_CANVAS_SHAREPOINT_SITE`, `PP_CANVAS_SQL_SERVER` | `SharePointTests`, `TabularTests` | fixtures anonymisées (`contoso`) : URL réelle du site SharePoint et hôte réel du serveur SQL, remis dans le jeu de données des sources (`LiveSource`) |
 
 Les tests en direct comparent les lignes et agrégats de la source réelle à ceux du `MemoryStore` : ils garantissent que la sémantique en mémoire reste celle de la source.
 

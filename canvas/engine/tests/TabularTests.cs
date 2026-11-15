@@ -18,8 +18,8 @@ public class TabularTests
         var credential = new DefaultAzureCredential();
         var environment = await new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Connectors)!), app.Data, credential).EnvironmentIdAsync();
         var connections = new Connections(environment, credential);
-        var runtime = new Runtime(app, scripts.Select(s => new Script(s)), RunContext.Empty with { Store = s => new TabularStore(connections, s) });
-        return (runtime, name => new TabularStore(connections, app.Data.Sources.Single(s => s.Name == name)));
+        var runtime = new Runtime(app, scripts.Select(s => new Script(s)), RunContext.Empty with { Store = s => new TabularStore(connections, LiveSource.Real(s)) });
+        return (runtime, name => new TabularStore(connections, LiveSource.Real(app.Data.Sources.Single(s => s.Name == name))));
     }
 
     static string? Text(FormulaValue value) => value is ErrorValue e ? Runtime.Errors(e) : value.ToObject()?.ToString();
