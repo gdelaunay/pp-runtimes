@@ -31,6 +31,8 @@ curl "http://localhost:5555/api/data/v9.2/pptst_ppprojets?\$select=pptst_nom&\$f
 | `--data <dossier>` | données initiales au format de `pp data` (YAML, CSV de l'export du maker), chargées si la base est vide |
 | `--port <n>` | défaut 5555 |
 
+`dataworld --version` affiche la version.
+
 ## Architecture
 
 ```

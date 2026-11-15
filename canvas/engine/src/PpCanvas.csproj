@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>pp-canvas</AssemblyName>
     <RootNamespace>PpCanvas</RootNamespace>
+    <Version>0.1.0</Version>
     <!-- Messages du moteur : anglais (ressource de repli) et français -->
     <SatelliteResourceLanguages>en-US;fr-FR</SatelliteResourceLanguages>
     <!-- Membres internes du moteur (TexlFunction, DType, liaison ; table en mémoire de l'interpréteur) : fonctions et tables propres aux canvas -->

@@ -1,13 +1,19 @@
 // dataworld serve <app.msapr | dossier>… [--db <fichier>] [--data <dossier>] [--port <n>] : tables Dataverse des apps (schéma
 // lu dans leur .msapr, ajouté à celui de la base), servies par la Web API (Api/WebApi) sur http://localhost:<port>/api/data/v9.2/.
 // --db : fichier SQLite (défaut : dataworld.db ; :memory: : base non conservée) ; --data : données initiales au format de
-// pp data (Seed), chargées si la base est vide ; --port : défaut 5555.
+// pp data (Seed), chargées si la base est vide ; --port : défaut 5555. dataworld --version : la version.
 using System.Text;
 using Dataworld;
 using Dataworld.Schema;
 using Dataworld.Storage;
 
 Console.OutputEncoding = Encoding.UTF8;
+
+if (args is ["--version"])
+{
+    Console.WriteLine(typeof(Server).Assembly.GetName().Version!.ToString(3));
+    return 0;
+}
 
 string[] known = ["--db", "--data", "--port"];
 var paths = args.Skip(1).TakeWhile(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();

@@ -10,6 +10,7 @@
 // son chemin (Hosting/AppRegistry) ; avec un dossier, l'app est ouverte au démarrage et la page l'affiche directement. Les
 // options de données valent pour toute app ouverte par ce processus. --front-port : port d'un front de développement (Vite)
 // admis comme origine.
+// pp-canvas --version : la version.
 using System.Text;
 using Azure.Identity;
 using PpCanvas;
@@ -17,6 +18,12 @@ using PpCanvas.Hosting;
 using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
+
+if (args is ["--version"])
+{
+    Console.WriteLine(typeof(Apps).Assembly.GetName().Version!.ToString(3));
+    return 0;
+}
 
 if (args is not [("test" or "dev") and var command, .. var tail])
 {
@@ -75,6 +82,7 @@ catch (Exception e) when (e is IOException or InvalidDataException or Unauthoriz
 static void Usage()
 {
     Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
+    Console.Error.WriteLine("        pp-canvas --version");
     Console.Error.WriteLine("        pp-canvas dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
 }
 static string Color(string text, int code) => Console.IsOutputRedirected ? text : $"\e[{code}m{text}\e[0m";

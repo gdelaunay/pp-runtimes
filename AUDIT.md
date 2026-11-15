@@ -67,8 +67,6 @@ Dette à connaître, sans urgence :
 - **[Bloquant] B1 — Pas de `LICENSE`.** À trancher dans l'audit juridique ; ajouter aussi la mention de non-affiliation à Microsoft prévue dans `canvas/ROADMAP.md`.
   - Décision : pas de licence pour l'instant ; à trancher plus tard, avec l'audit juridique (L2).
 - **B2 — Le quickstart ne donne pas de page sur un clone neuf** (`canvas/README.md:23-29`). `dist/` n'est pas dans Git : il faut `npm install && npm run build` dans `canvas/frontend/react` avant `dotnet run`. `canvas/publish.mjs:22` lance `npm run build` sans installer les dépendances, donc échoue probablement sur un clone neuf.
-- **B3 — Pas de version** : aucun `<Version>` dans les deux `.csproj`, pas d'option `--version`.
-  - Décision : version `0.1.0` à ce jour.
 - **B4 — CI proposée** : un workflow sur `windows-latest` et `ubuntu-latest` avec `dotnet test` des deux solutions et `npm ci && npm test && npm run build`. Ajouter une tâche qui lance Dataworld sur ses fixtures puis `PP_CANVAS_ENV=http://localhost:5555 dotnet test canvas/engine/tests --filter DataverseTests` : aucun secret, et c'est le seul filet de cohérence entre les deux briques. Sur étiquette : `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64`.
   - Décision : proposition retenue, à faire plus tard.
 
@@ -78,10 +76,6 @@ Dette à connaître, sans urgence :
   - Décision : accepté, à faire plus tard.
 - **L2 — Contenus tiers à soumettre à l'audit juridique** : `canvas/reference/controls.json` (extrait de Studio), `canvas/reference/icons-rendered.json` et `canvas/frontend/react/src/classic-icons.json` (tracés des 180 icônes relevés au player), fixtures `.msapr` et `.msapp`.
   - Décision : audit juridique à faire plus tard. Référence : l'audit d'anonymisation et de conformité légale de pp-toolkit, commits `3e36cc0` à `49ce05a` (14 novembre 2026) — `3e36cc0` licences tierces et non-affiliation, `378a951` fiches de connecteurs non versionnées, `49ce05a` environnement de test anonymisé et descriptions Microsoft retirées du catalogue.
-
-## 7. Tests
-
-- **T2 — La CLI n'est pas testée** (`canvas/engine/src/Program.cs`) : codes de sortie et options.
 
 ## 8. Documentation
 
@@ -108,26 +102,19 @@ Dette à connaître, sans urgence :
 
 ## Plan d'action
 
-**Avant toute publication**
+**En cours**
 
-3. B1 et L2 : licence et non-affiliation, après l'audit juridique — plus tard. (S)
-4. D1, B2, D2 : README racine, quickstart complet, trois corrections de doc. (S)
-
-**Juste après, en un lot « robustesse »**
-
-5. T2 : tests de la CLI. (S)
-8. B3 : version `0.1.0` et `--version`. (S)
-
-**Ensuite**
-
-9. C2 : distinguer panne et erreur de formule. (M)
-10. P2 : compteur de version en mémoire, cache des libellés. (S)
-11. A2 : `enum` des types de colonne et de contrôle. (M)
+1. C2 : distinguer panne et erreur de formule. (M)
+2. P2 : compteur de version en mémoire, cache des libellés. (S)
+3. A2 : `enum` des types de colonne et de contrôle. (M)
+4. Mineurs.
+5. D1, B2, D2 : README racine, quickstart complet, trois corrections de doc. (S)
 
 **Plus tard**
 
-12. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
-13. A1 : à trancher. P1 et P3 : refusés / facultatifs.
+6. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
+7. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
+8. A1 : à trancher. P1 et P3 : refusés / facultatifs.
 
 **À vérifier à la fin**
 
