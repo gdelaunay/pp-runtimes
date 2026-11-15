@@ -11,7 +11,7 @@ Tout ce dont `engine/` dépend, et comment. Le moteur a une propriété qui comm
 | YamlDotNet 18.1 | paquet NuGet | oui, à la lecture | `Loading/`, `Testing/` |
 | ASP.NET Core (Kestrel) | référence de framework | `dev` seulement | `Hosting/` |
 | Azure.Identity 1.21.0 | paquet NuGet | mode direct (`--env`) seulement | `Data/TokenHandler.cs` |
-| `reference/*.json` | ressources embarquées (copies : pp-toolkit, `microsoft/fluentui`) | oui, au chargement et au typage | `Loading/Catalog.cs`, `Typing/BrandPalette.cs` |
+| `reference/*.json` (hors `icons-rendered.json`, relevé source des icônes du front) | ressources embarquées (copies : pp-toolkit, `microsoft/fluentui`) | oui, au chargement et au typage | `Loading/Catalog.cs`, `Typing/BrandPalette.cs` |
 | `frontend/react/dist` | ressource embarquée | `dev` seulement | `Hosting/WebAssets.cs` |
 | Node.js / Vite | build du front, jamais lancé par le moteur | non | `frontend/react`, `publish.mjs` |
 | SDK .NET 10 | outil de build | oui (sauf binaire publié) | — |

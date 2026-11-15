@@ -74,7 +74,8 @@ try
     suites = await new TestRunner(loaded.App, loaded.Tests).RunAsync();
     if (options.TryGetValue("--junit", out var junit)) JUnitReport.Write(suites, junit);
 }
-catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or HttpRequestException or AuthenticationFailedException)
+catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or HttpRequestException
+    or AuthenticationFailedException or System.Text.Json.JsonException or KeyNotFoundException)
 {
     Console.Error.WriteLine(e.Message);
     return 2;

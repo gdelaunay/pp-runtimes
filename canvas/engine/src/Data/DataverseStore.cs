@@ -30,9 +30,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
 
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read()
     {
-        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?$select={Select}&$top={ITableStore.MaxRows}"));
-        using var json = JsonDocument.Parse(response.Content.ReadAsStream());
-        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"{source.Name} : {Message(json, response)}");
+        using var json = Get($"{source.EntitySet}?$select={Select}&$top={ITableStore.MaxRows}");
         return [.. json.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
     }
 
@@ -117,11 +115,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         using var response = await http.SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
         if (response.StatusCode is HttpStatusCode.NoContent or HttpStatusCode.NotFound) return null;
         var bytes = await response.Content.ReadAsByteArrayAsync();
-        if (!response.IsSuccessStatusCode)
-        {
-            using var json = bytes.Length > 0 ? JsonDocument.Parse(bytes) : null;
-            throw new RejectedException(Message(json, response));
-        }
+        if (!response.IsSuccessStatusCode) throw new RejectedException(Message(System.Text.Encoding.UTF8.GetString(bytes), response));
         return bytes.Length > 0 ? bytes : null;
     }
 
@@ -140,9 +134,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     public IReadOnlyCollection<object> RelatedKeys(string navigation, object key)
     {
         var pk = Other(navigation).PrimaryKey!;
-        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}({key})/{navigation}?$select={pk}&$top={ITableStore.MaxRows}"));
-        using var json = JsonDocument.Parse(response.Content.ReadAsStream());
-        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"{source.Name} : {Message(json, response)}");
+        using var json = Get($"{source.EntitySet}({key})/{navigation}?$select={pk}&$top={ITableStore.MaxRows}");
         return [.. json.RootElement.GetProperty("value").EnumerateArray()
             .Where(r => r.TryGetProperty(pk, out var id) && id.ValueKind != JsonValueKind.Null)
             .Select(r => (object)r.GetProperty(pk).GetGuid())];
@@ -158,9 +150,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
             Content = JsonContent.Create(new Dictionary<string, string> { ["@odata.id"] = $"{other.EntitySet}({relatedKey})" }),
         });
         if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.PreconditionFailed) return;
-        var text = await response.Content.ReadAsStringAsync();
-        using var json = text.Length > 0 ? JsonDocument.Parse(text) : null;
-        throw new RejectedException(Message(json, response));
+        throw new RejectedException(Message(await response.Content.ReadAsStringAsync(), response));
     }
 
     // Dissociation : DELETE <set>(<id>)/<navigation>(<idAutre>)/$ref (absente : 204, sans effet)
@@ -173,19 +163,27 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     {
         using var response = await http.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
-        var json = text.Length > 0 ? JsonDocument.Parse(text) : null;
         var found = response.StatusCode != HttpStatusCode.NotFound;
-        if (response.IsSuccessStatusCode || absent && !found) return (found, json);
-        using (json) throw new RejectedException(Message(json, response));
+        if (!response.IsSuccessStatusCode && !(absent && !found)) throw new RejectedException(Message(text, response));
+        return (found, text.Length > 0 ? JsonDocument.Parse(text) : null);
     }
 
     // Lecture et ajout : la réponse seule
     async Task<JsonDocument?> Json(HttpRequestMessage request) => (await SendAsync(request)).Json;
 
-    static string Message(JsonDocument? json, HttpResponseMessage response) =>
-        json?.RootElement.TryGetProperty("error", out var e) == true && e.GetProperty("message").GetString() is { } message
-            ? message
-            : $"{(int)response.StatusCode} {response.ReasonPhrase}";
+    // Lecture synchrone (interfaces de Power Fx) : réponse JSON ; erreur du serveur : HttpRequestException
+    JsonDocument Get(string path)
+    {
+        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, path));
+        using var reader = new StreamReader(response.Content.ReadAsStream());
+        var text = reader.ReadToEnd();
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"{source.Name} : {Message(text, response)}");
+        return JsonDocument.Parse(text);
+    }
+
+    // Message d'une réponse en erreur : error.message de la Web API, sinon le statut (corps vide ou non JSON : passerelle, proxy)
+    static string Message(string text, HttpResponseMessage response) =>
+        Connections.Message(text) ?? $"{(int)response.StatusCode} {response.ReasonPhrase}";
 
     Column Column(string name) => source.Columns!.First(c => c.Name == name);
 

@@ -96,18 +96,20 @@ Dette à connaître, sans urgence :
 
 ## Plan d'action
 
-**En cours**
+**Méthode de travail** : Claude avance en autonomie, un item ou un lot cohérent à la fois, dans l'ordre ci-dessous, vite et sans effort gaspillé. À la fin de chaque lot : tests lancés, item retiré de ce document, puis arrêt pour faire valider la solution et confirmer le commit (message proposé). Les décisions déjà notées (« Décision ») ne se rediscutent pas.
 
-2. P2 : compteur de version en mémoire, cache des libellés. (S)
-3. A2 : `enum` des types de colonne et de contrôle. (M)
-4. Mineurs.
-5. D1, B2, D2 : README racine, quickstart complet, deux corrections de doc. (S)
+**À faire, dans l'ordre**
+
+1. P2 : compteur de version en mémoire, cache des libellés. (S)
+2. A2 : `enum` des types de colonne et de contrôle. (M)
+3. Mineurs.
+4. D1, B2, D2 : README racine, quickstart complet, deux corrections de doc. (S)
 
 **Plus tard**
 
-6. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
-7. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
-8. A1 : à trancher. P1 et P3 : refusés / facultatifs.
+5. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
+6. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
+7. A1 : à trancher. P1 et P3 : refusés / facultatifs.
 
 **À vérifier à la fin**
 
@@ -115,20 +117,9 @@ Dette à connaître, sans urgence :
 
 ## Mineurs
 
-- Canvas : `/media` et `/blob` servent SVG et types fournis par le client sans `nosniff` ni CSP (`Hosting/DevServer.cs:47-58`).
-- Canvas : `window.open(href, '_blank')` sans `noopener` (`frontend/react/src/views/classic/index.tsx:123`).
-- Canvas : `@odata.nextLink` suivi tel quel avec le jeton API Hub (`Data/TabularStore.cs:60`).
-- Canvas : URL d'image externe journalisée entière, paramètres de signature compris (`Hosting/ImageDownload.cs:19`).
-- Canvas : message JSON invalide sur le WebSocket → exception non gérée (`Hosting/DevSession.cs:43`).
-- Canvas : réponse d'erreur non JSON lue avant le statut → message illisible (`Data/DataverseStore.cs:34`, `:144`).
-- Canvas : `Program.cs:64` ne capture ni `JsonException` ni `KeyNotFoundException` → trace de pile au lieu d'un message.
-- Canvas : chemin absent → message système en anglais.
-- Canvas : `.msapp` extrait d'un zip d'export sans limite de taille décompressée (`Loading/AppLoader.cs:109-110`).
 - Canvas : `%TEMP%/pp-canvas-msapp/` jamais purgé ; fichiers déposés gardés en mémoire sans plafond (`Hosting/Blobs.cs`).
-- Canvas : `_token` de `TokenHandler` lu et écrit sans verrou (`Data/TokenHandler.cs:25`).
-- Canvas : `icons-rendered.json` (222 Ko) embarqué dans l'assembly sans être lu par le moteur (`PpCanvas.csproj:52`).
 - Dataworld : littéral décimal tronqué face à une colonne entière (`Storage/Values.cs:91`).
 - Dataworld : une colonne dont le type change dans un `.msapr` garde son ancien type SQLite (`Storage/Database.cs:86-87`).
 - Racine : `AGENTS.md` et `PP-R_Demo.msapp` dans `.gitignore` sans objet pour un tiers ; ni `.editorconfig` ni `global.json`.
 - Racine : l'historique Git porte deux adresses personnelles d'auteur.
-- Front : 9 vulnérabilités modérées en dépendances de dev (`npm audit fix`).
+- Front : 7 vulnérabilités modérées en dépendances de dev (`typescript-eslint` ≤ 8.72.2), corrigées seulement par `npm audit fix --force` (version majeure).

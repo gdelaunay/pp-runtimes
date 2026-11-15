@@ -56,6 +56,7 @@ sealed class Connections(string environment, TokenCredential credential)
             var json = JsonNode.Parse(text);
             return (json?["error"]?["message"] ?? json?["message"] ?? json?["Message"])?.GetValue<string>();
         }
-        catch (JsonException) { return null; }
+        // Non JSON, ou JSON d'une autre forme (tableau, message non textuel)
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { return null; }
     }
 }

@@ -7,6 +7,8 @@ namespace PpCanvas.Data;
 sealed class TokenHandler(TokenCredential credential, string scope) : DelegatingHandler(new HttpClientHandler())
 {
     AccessToken _token;
+    // Le handler est partagé entre fils (HttpClient) et AccessToken est une struct : lecture et renouvellement sous verrou
+    readonly Lock _lock = new();
 
     protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancel)
     {
@@ -22,7 +24,10 @@ sealed class TokenHandler(TokenCredential credential, string scope) : Delegating
 
     string Token(CancellationToken cancel)
     {
-        if (_token.ExpiresOn < DateTimeOffset.UtcNow.AddMinutes(5)) _token = credential.GetToken(new TokenRequestContext([scope]), cancel);
-        return _token.Token;
+        lock (_lock)
+        {
+            if (_token.ExpiresOn < DateTimeOffset.UtcNow.AddMinutes(5)) _token = credential.GetToken(new TokenRequestContext([scope]), cancel);
+            return _token.Token;
+        }
     }
 }

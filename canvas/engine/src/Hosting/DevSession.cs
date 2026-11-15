@@ -42,7 +42,17 @@ sealed class DevSession
     // suivent des hauteurs en attente s'y ajoutent (la dernière par cible)
     public void Receive(string text)
     {
-        if (JsonNode.Parse(text) is not JsonObject message) return;
+        JsonObject message;
+        try
+        {
+            if (JsonNode.Parse(text) is not JsonObject parsed) return;
+            message = parsed;
+        }
+        catch (JsonException e)
+        {
+            Log.Warn($"message illisible ignoré : {e.Message}");
+            return;
+        }
         lock (_pending)
         {
             if (message["heights"] is JsonObject heights && _pending.Last?.Value["heights"] is JsonObject waiting)

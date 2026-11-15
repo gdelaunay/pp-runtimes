@@ -120,7 +120,7 @@ export function HtmlViewerView({ id, read, box }: ViewProps) {
     if (link) {
       e.preventDefault();
       const href = link.getAttribute('href');
-      if (href) window.open(href, '_blank');
+      if (href) window.open(href, '_blank', 'noopener,noreferrer');
       return;
     }
     if (!view) client.select(id);

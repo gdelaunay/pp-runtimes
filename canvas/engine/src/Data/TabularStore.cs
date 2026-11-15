@@ -54,13 +54,24 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
         if (query.Where != null) options.Add($"$filter={Uri.EscapeDataString(Filter(query.Where))}");
         if (query.OrderBy.Count > 0) options.Add($"$orderby={Uri.EscapeDataString(string.Join(",", query.OrderBy.Select(o => $"{o.Column}{(o.Descending ? " desc" : "")}")))}");
         var rows = new List<IReadOnlyDictionary<string, object>>();
-        for (var url = await ItemsAsync(options: string.Join("&", options)); url != null && rows.Count < top;)
+        var first = await ItemsAsync(options: string.Join("&", options));
+        for (var url = first; url != null && rows.Count < top;)
         {
             using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
             rows.AddRange(json!.RootElement.GetProperty("value").EnumerateArray().Select(Row));
-            url = json.RootElement.TryGetProperty("@odata.nextLink", out var next) ? next.GetString() : null;
+            url = json.RootElement.TryGetProperty("@odata.nextLink", out var next) ? NextPage(first, next.GetString()) : null;
         }
         return rows.Take(top).ToList();
+    }
+
+    // Page suivante : suivie avec le jeton seulement sur l'origine de la première (le service ne doit pas l'envoyer ailleurs)
+    string? NextPage(string first, string? next)
+    {
+        if (next == null) return null;
+        if (Uri.TryCreate(new Uri(first), next, out var uri) && Uri.Compare(uri, new Uri(first), UriComponents.SchemeAndServer,
+                UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0)
+            return uri.AbsoluteUri;
+        throw new RejectedException($"{source.Name} : page suivante hors du service de connecteurs ({uri?.Host ?? next})");
     }
 
     // Agrégat d'une colonne ($apply : filtre puis aggregate) ; aucune valeur : 0. Comptages jamais délégués (Execution/Runtime.Delegation)

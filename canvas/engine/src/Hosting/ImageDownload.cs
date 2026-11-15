@@ -16,7 +16,8 @@ static class ImageDownload
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
-            Log.Warn($"image {url} : {e.Message}");
+            // Sans la requête : elle peut porter une signature (SAS, jeton)
+            Log.Warn($"image {url.GetLeftPart(UriPartial.Path)} : {e.Message}");
             return null;
         }
     }

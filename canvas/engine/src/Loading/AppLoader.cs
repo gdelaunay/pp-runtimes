@@ -69,6 +69,7 @@ sealed class AppLoader
     public static CanvasApp Load(string path, string? libraries = null)
     {
         var full = Path.GetFullPath(path);
+        if (!File.Exists(full) && !Directory.Exists(full)) throw new FileNotFoundException($"{full} : chemin introuvable");
         if (full.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase)) return LoadArchive(full, libraries);
         if (full.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(full)) return LoadExportZip(full, libraries);
         var src = Path.Combine(full, "Src");
@@ -106,10 +107,26 @@ sealed class AppLoader
             .Take(2).ToList();
         if (found.Count == 0) throw new InvalidDataException($"{zipPath} : aucun .msapp dans l'archive d'export");
         if (found.Count > 1) throw new InvalidDataException($"{zipPath} : plusieurs .msapp dans l'archive d'export, on ne devine pas");
+        // Taille déclarée dans le zip falsifiable : la limite se vérifie aussi en lisant
+        if (found[0].Length > MaxExtractedBytes) throw TooLarge(zipPath);
         using var inner = new MemoryStream();
-        using (var stream = found[0].Open()) stream.CopyTo(inner);
+        using (var stream = found[0].Open())
+        {
+            var buffer = new byte[81920];
+            for (int read; (read = stream.Read(buffer)) > 0;)
+            {
+                if (inner.Length + read > MaxExtractedBytes) throw TooLarge(zipPath);
+                inner.Write(buffer, 0, read);
+            }
+        }
         return LoadArchive(Staging.Stage(inner.ToArray(), Path.GetFileName(found[0].FullName.Replace('\\', '/'))), libraries);
     }
+
+    // .msapp extrait d'un zip d'export : borne contre une bombe de décompression
+    const long MaxExtractedBytes = 512L * 1024 * 1024;
+
+    static InvalidDataException TooLarge(string zipPath) =>
+        new($"{zipPath} : .msapp décompressé au-delà de {MaxExtractedBytes / 1024 / 1024} Mo");
 
     // Pièce commune des deux voies : définitions de composants d'abord (les bibliothèques s'y ajoutent), fichiers de l'app
     // ensuite, puis App défaut, règles de type et rendu

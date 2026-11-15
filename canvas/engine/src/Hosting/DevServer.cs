@@ -46,18 +46,18 @@ static class DevServer
         // littérales /app, /fs, /media/{id}/{nom}, /image/{id}/… et /ws, qui gardent la main sur leurs chemins. Pas de fallback SPA :
         // le front n'a pas de routage client, / suffit.
         web.MapGet("/{**path}", (HttpContext http) => ServeAsset(http));
-        web.MapGet("/media/{id}/{name}", (string id, string name) =>
+        web.MapGet("/media/{id}/{name}", (HttpContext http, string id, string name) =>
             registry.Find(id) is { } entry && Find(entry.App, name) is { } media
-                ? Results.File(media.Content!, media.ContentType) : Results.NotFound());
+                ? Untrusted(http, Results.File(media.Content!, media.ContentType)) : Results.NotFound());
         web.MapGet("/image/{id}/{source}/{key}/{column}", async Task<IResult> (string id, string source, string key, string column, string? size) =>
             registry.Find(id) is { } entry && await ImageAsync(entry, source, key, column, size == "full") is { } image
                 ? Results.File(image, ImageInfo.Mime(image)) : Results.NotFound());
         // Fichier déposé dans l'app (AddMedia, Attachments) : octets bruts, nom dans X-File-Name ; réponse : son URI appres://
         web.MapPost("/blob/{id}", async Task<IResult> (HttpContext http, string id) => await BlobAsync(http, registry.Find(id)));
-        web.MapGet("/blob/{id}/{n:int}", (string id, int n) => BlobFile(registry.Find(id), n));
+        web.MapGet("/blob/{id}/{n:int}", (HttpContext http, string id, int n) => BlobFile(http, registry.Find(id), n));
         // Sans id : la seule app ouverte, comme /ws
         web.MapPost("/blob", async Task<IResult> (HttpContext http) => await BlobAsync(http, registry.Sole));
-        web.MapGet("/blob/{n:int}", (int n) => BlobFile(registry.Sole, n));
+        web.MapGet("/blob/{n:int}", (HttpContext http, int n) => BlobFile(http, registry.Sole, n));
         web.Map("/ws/{id}", async (HttpContext http, string id) => await ConnectAsync(http, registry.Find(id)));
         // /ws sans id : la seule app ouverte (dev <app>, bouts d'essai) ; à zéro ou plusieurs, l'id est requis
         web.Map("/ws", async http => await ConnectAsync(http, registry.Sole));
@@ -126,8 +126,17 @@ static class DevServer
     // POST /app/upload : .msapp ou .zip d'export en octets bruts, nom dans X-File-Name (encodé). L'archive est posée
     // dans le cache d'empreinte (Upload) puis chargée comme n'importe quel chemin : redéposer le même fichier = la
     // même app ; le zip suit sa voie à lui (le .msapp unique dessous est extrait).
-    static IResult BlobFile(AppRegistry.Entry? entry, int n) =>
-        entry?.Blobs.Find(n) is { } blob ? Results.File(blob.Content, blob.ContentType) : Results.NotFound();
+    static IResult BlobFile(HttpContext http, AppRegistry.Entry? entry, int n) =>
+        entry?.Blobs.Find(n) is { } blob ? Untrusted(http, Results.File(blob.Content, blob.ContentType)) : Results.NotFound();
+
+    // Contenu venu de l'app ou du client (SVG, HTML, type déclaré par l'envoyeur), servi à l'origine du runtime : type pris tel
+    // quel et aucun script exécuté s'il est ouvert directement (pas de sandbox : elle bloquerait la visionneuse PDF)
+    static IResult Untrusted(HttpContext http, IResult file)
+    {
+        http.Response.Headers.XContentTypeOptions = "nosniff";
+        http.Response.Headers.ContentSecurityPolicy = "script-src 'none'";
+        return file;
+    }
 
     // Fichier déposé : rangé avec l'app (Blobs), au plus Upload.MaxBytes ; le contrôle borne lui-même (MaxAttachmentSize)
     static async Task<IResult> BlobAsync(HttpContext http, AppRegistry.Entry? entry)
