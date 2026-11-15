@@ -1,5 +1,5 @@
 // Erreur renvoyée au client comme Dataverse : statut HTTP, { "error": { "code", "message" } } ; messages repris de Dataverse
-namespace DataWorld.Api;
+namespace Dataworld.Api;
 
 sealed class ODataException(int status, string code, string message) : Exception(message)
 {

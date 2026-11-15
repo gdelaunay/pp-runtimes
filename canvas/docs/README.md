@@ -7,7 +7,7 @@
 | [engine](engine.md) | comprendre et modifier le moteur (un fichier par module dans `engine/`) |
 | [frontend](frontend.md) | comprendre et modifier le front (un fichier par module dans `frontend/`) |
 | [protocole](protocol.md) | messages entre le runtime de dev et un front : champs, clés, valeurs JSON |
-| [dépendances](dependencies.md) | tout ce dont le moteur dépend : paquets, ressources embarquées, pp-toolkit, DataWorld, services Microsoft, front |
+| [dépendances](dependencies.md) | tout ce dont le moteur dépend : paquets, ressources embarquées, pp-toolkit, Dataworld, services Microsoft, front |
 | [références](references.md) | sources externes : Power Fx chez Microsoft, player observé, Fluent UI, Power Fx dans le navigateur |
 | [calcul du thème Fluent](fluent-theme-calcul.md) | le calcul du Theme Designer de Fluent UI v9 que le moteur porte, confronté au player |
 

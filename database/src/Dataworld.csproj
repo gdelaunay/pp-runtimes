@@ -5,11 +5,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>dataworld</AssemblyName>
-    <RootNamespace>DataWorld</RootNamespace>
+    <RootNamespace>Dataworld</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="DataWorld.Tests" />
+    <InternalsVisibleTo Include="Dataworld.Tests" />
   </ItemGroup>
 
   <ItemGroup>

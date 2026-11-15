@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../src/DataWorld.csproj" />
+    <ProjectReference Include="../src/Dataworld.csproj" />
     <None Include="fixtures/**" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>

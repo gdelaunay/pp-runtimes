@@ -49,7 +49,7 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
   - Correction : ne convertir que `RejectedException` et les erreurs attendues ; journaliser les autres et faire échouer la suite de tests.
   - Effort : M
 
-- **[Important] C3 — DataWorld : exceptions non gérées, réponse 500 sans corps d'erreur**
+- **[Important] C3 — Dataworld : exceptions non gérées, réponse 500 sans corps d'erreur**
   - Où : `database/src/Api/WebApi.cs:30-58`
   - Problème : seule `ODataException` est traduite, et l'objet JSON attendu est vérifié hors du `try` qui la traduit.
   - Scénario : `$filter=createdon gt 2024-13-45T99:99` → 500 ; corps `[1]` → 500. Vérifié.
@@ -83,7 +83,7 @@ Dette à connaître, sans urgence :
   - Effort : M
   - Décision : refusé / facultatif (runtime de dev).
 
-- **[Important] P2 — DataWorld : chaque écriture parcourt toute la table**
+- **[Important] P2 — Dataworld : chaque écriture parcourt toute la table**
   - Où : `database/src/Api/Writes.cs:231-236`, `database/src/OData/Query.cs:150-171`
   - Problème : `SELECT max(versionnumber)` sans index à chaque écriture ; en lecture, une requête par ligne et par lookup pour les valeurs mises en forme. Non mesuré.
   - Correction : compteur de version en mémoire ou index ; jointure ou cache pour les libellés.
@@ -104,7 +104,7 @@ Dette à connaître, sans urgence :
 - **B2 — Le quickstart ne donne pas de page sur un clone neuf** (`canvas/README.md:23-29`). `dist/` n'est pas dans Git : il faut `npm install && npm run build` dans `canvas/frontend/react` avant `dotnet run`. `canvas/publish.mjs:22` lance `npm run build` sans installer les dépendances, donc échoue probablement sur un clone neuf.
 - **B3 — Pas de version** : aucun `<Version>` dans les deux `.csproj`, pas d'option `--version`.
   - Décision : version `0.1.0` à ce jour.
-- **B4 — CI proposée** : un workflow sur `windows-latest` et `ubuntu-latest` avec `dotnet test` des deux solutions et `npm ci && npm test && npm run build`. Ajouter une tâche qui lance DataWorld sur ses fixtures puis `PP_CANVAS_ENV=http://localhost:5555 dotnet test canvas/engine/tests --filter DataverseTests` : aucun secret, et c'est le seul filet de cohérence entre les deux briques. Sur étiquette : `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64`.
+- **B4 — CI proposée** : un workflow sur `windows-latest` et `ubuntu-latest` avec `dotnet test` des deux solutions et `npm ci && npm test && npm run build`. Ajouter une tâche qui lance Dataworld sur ses fixtures puis `PP_CANVAS_ENV=http://localhost:5555 dotnet test canvas/engine/tests --filter DataverseTests` : aucun secret, et c'est le seul filet de cohérence entre les deux briques. Sur étiquette : `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64`.
   - Décision : proposition retenue, à faire plus tard.
 
 ## 6. Dépendances
@@ -139,8 +139,8 @@ Dette à connaître, sans urgence :
 5. **La sécurité du runtime de dev tient en sept lignes** (`DevServer.Allowed`). Une requête sans `Origin` est acceptée : c'est voulu pour `curl`, et sans danger tant qu'aucun `GET` ne modifie rien. Toute nouvelle route `GET` à effet de bord ouvrirait une faille.
 6. **Une session vit le temps d'un WebSocket.** Reconnexion ou rechargement : nouvel état, `OnStart` rejoué. En direct, cela rejoue aussi ses écritures.
 7. **Un `Runtime` n'est pas thread-safe**, et certaines lectures sont bloquantes (`DataverseStore.Read`, `ControlRecord`) parce que Power Fx impose des interfaces synchrones. Ne jamais appeler un runtime depuis deux fils.
-8. **DataWorld est un service de dev.** Un verrou global, un utilisateur fixe, aucune sécurité, décimaux stockés en `REAL`. Le fichier `dataworld.db` est créé dans le dossier courant si `--db` est omis.
-9. **Les tests en direct écrivent dans l'environnement visé** et ne remettent rien à zéro. Ne définir `PP_CANVAS_ENV` que vers un bac à sable ou DataWorld.
+8. **Dataworld est un service de dev.** Un verrou global, un utilisateur fixe, aucune sécurité, décimaux stockés en `REAL`. Le fichier `dataworld.db` est créé dans le dossier courant si `--db` est omis.
+9. **Les tests en direct écrivent dans l'environnement visé** et ne remettent rien à zéro. Ne définir `PP_CANVAS_ENV` que vers un bac à sable ou Dataworld.
 10. **Le catalogue des contrôles vient de pp-toolkit** (`canvas/reference/`). Une propriété manquante se corrige là-bas ; les deux projets sont indépendants mais ce fichier les lie.
 
 ## Plan d'action
@@ -154,7 +154,7 @@ Dette à connaître, sans urgence :
 **Juste après, en un lot « robustesse »**
 
 5. T2 : tests de la CLI. (S)
-6. C3 et C4 : erreurs 500 de DataWorld, limite Kestrel à 64 Mo. (S)
+6. C3 et C4 : erreurs 500 de Dataworld, limite Kestrel à 64 Mo. (S)
 7. S3 et S4 : avertissement du mode direct, origine 5173 sur option. (S)
 8. B3 : version `0.1.0` et `--version`. (S)
 
@@ -166,7 +166,7 @@ Dette à connaître, sans urgence :
 
 **Plus tard**
 
-12. B4, L1 : CI avec la tâche DataWorld, tâche sur les versions de Power Fx. (M)
+12. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
 13. A1 : à trancher. P1 et P3 : refusés / facultatifs.
 
 ## Mineurs
@@ -183,8 +183,8 @@ Dette à connaître, sans urgence :
 - Canvas : `%TEMP%/pp-canvas-msapp/` jamais purgé ; fichiers déposés gardés en mémoire sans plafond (`Hosting/Blobs.cs`).
 - Canvas : `_token` de `TokenHandler` lu et écrit sans verrou (`Data/TokenHandler.cs:25`).
 - Canvas : `icons-rendered.json` (222 Ko) embarqué dans l'assembly sans être lu par le moteur (`PpCanvas.csproj:52`).
-- DataWorld : littéral décimal tronqué face à une colonne entière (`Storage/Values.cs:91`).
-- DataWorld : une colonne dont le type change dans un `.msapr` garde son ancien type SQLite (`Storage/Database.cs:86-87`).
+- Dataworld : littéral décimal tronqué face à une colonne entière (`Storage/Values.cs:91`).
+- Dataworld : une colonne dont le type change dans un `.msapr` garde son ancien type SQLite (`Storage/Database.cs:86-87`).
 - Racine : `AGENTS.md` et `PP-R_Demo.msapp` dans `.gitignore` sans objet pour un tiers ; ni `.editorconfig` ni `global.json`.
 - Racine : l'historique Git porte deux adresses personnelles d'auteur.
 - Front : 9 vulnérabilités modérées en dépendances de dev (`npm audit fix`).

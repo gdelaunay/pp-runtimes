@@ -80,7 +80,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 |---|---|
 | `… -- test <app> --junit rapport.xml` | + rapport JUnit |
 | `… -- test <app> --env https://<org>.crm.dynamics.com` | tables, listes et connecteurs en direct |
-| `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou DataWorld local) |
+| `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou Dataworld local) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
 | `… -- dev [<app>] [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son HTTP et son WebSocket. Sans `<app>`, la page s'ouvre vide et « Changer d'app » pose le panneau d'exploration (`GET /fs` : dossiers et `.msapp`) pour ouvrir une app par son chemin (`POST /app`) ou la recharger (`POST /app/<id>/reload`), et glisser un `.msapp` ou un `.zip` d'export sur la page l'ouvre aussi (`POST /app/upload`, cache par empreinte) ; avec `<app>`, elle est ouverte au démarrage. Une UI par WebSocket (`/ws/<id>`), les médias de l'app sur `GET /media/<id>/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`, pour toute app ouverte) |
 | `node dev.mjs [<app>]` | helper de dev : le moteur (`dev`, hot reload via `dotnet watch`) et le front à chaud (Vite, 5173, proxy vers 5180), arrêtés ensemble ; prérequis : Node.js |
@@ -94,7 +94,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 
 ```
   sources de l'app                      données
-  Src/*.pa.yaml, .msapr, libraries    mémoire, Dataverse/DataWorld, connecteurs
+  Src/*.pa.yaml, .msapr, libraries    mémoire, Dataverse/Dataworld, connecteurs
                 │                               │
                 ▼                               ▼
     ┌──────────────────────────────────────────────────────────┐
@@ -126,7 +126,7 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 | [docs/engine.md](docs/engine.md) | architecture du moteur, un fichier par module |
 | [docs/frontend.md](docs/frontend.md) | architecture du front, un fichier par module |
 | [docs/protocol.md](docs/protocol.md) | messages entre le runtime de dev et le front |
-| [docs/dependencies.md](docs/dependencies.md) | dépendances du moteur : paquets, pp-toolkit, DataWorld, services Microsoft, front |
+| [docs/dependencies.md](docs/dependencies.md) | dépendances du moteur : paquets, pp-toolkit, Dataworld, services Microsoft, front |
 | [docs/references.md](docs/references.md) | sources externes : Power Fx chez Microsoft, player observé, Fluent UI, pp-toolkit |
 | [docs/fluent-theme-calcul.md](docs/fluent-theme-calcul.md) | le calcul de thème Fluent porté par le moteur, confronté au player |
 | [ROADMAP.md](ROADMAP.md) | suite du projet |

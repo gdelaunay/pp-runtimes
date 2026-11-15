@@ -1,4 +1,4 @@
-// Relations N-N lues et écrites en direct (Data/Dataverse) contre l'environnement de PP_CANVAS_ENV (Live) — DataWorld sert le
+// Relations N-N lues et écrites en direct (Data/Dataverse) contre l'environnement de PP_CANVAS_ENV (Live) — Dataworld sert le
 // schéma de la fixture N2N (rapport réel Essais pp ↔ Contacts) et le seed d'un essai E1 lié à Anne. Chaque cas crée ses propres
 // lignes (code unique), les associe, les relit par la navigation des deux côtés, puis nettoie (la suppression d'une ligne retire
 // ses associations côté serveur).

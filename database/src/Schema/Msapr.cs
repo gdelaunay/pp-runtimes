@@ -5,9 +5,9 @@
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using static DataWorld.Schema.Metadata;
+using static Dataworld.Schema.Metadata;
 
-namespace DataWorld.Schema;
+namespace Dataworld.Schema;
 
 static class Msapr
 {

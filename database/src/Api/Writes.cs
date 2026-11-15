@@ -5,11 +5,11 @@
 // colonnes non modifiables ignorées ; booléen absent à la création : sa valeur par défaut.
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using DataWorld.Schema;
-using DataWorld.Storage;
-using static DataWorld.Storage.Database;
+using Dataworld.Schema;
+using Dataworld.Storage;
+using static Dataworld.Storage.Database;
 
-namespace DataWorld.Api;
+namespace Dataworld.Api;
 
 sealed partial class Writes(Database db, Guid user)
 {

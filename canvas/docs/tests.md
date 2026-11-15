@@ -87,7 +87,7 @@ dotnet run --project engine/src -- test <dossier de l'app> [--junit <fichier>] [
 |---|---|
 | `--junit <fichier>` | écrit un rapport JUnit |
 | `--env <url>` | mode direct complet (ci-dessous) |
-| `--dataverse <url>` | tables Dataverse seules lues et écrites à cette adresse (environnement, ou DataWorld en local) ; tables tabulaires en mémoire, connecteurs simulés |
+| `--dataverse <url>` | tables Dataverse seules lues et écrites à cette adresse (environnement, ou Dataworld en local) ; tables tabulaires en mémoire, connecteurs simulés |
 | `--libraries <dossier>` | bibliothèques de composants lues dans ce dossier, au lieu de `<dossier de l'app>/../../libraries` |
 
 Code de sortie : 0 tout réussi ; 1 un cas échoue ; 2 l'app ou ses tests ne se chargent pas (YAML invalide, données de test ou réponses simulées qui ne correspondent pas à l'app : fichier et ligne ou opération indiqués), ou rapport JUnit non écrit.

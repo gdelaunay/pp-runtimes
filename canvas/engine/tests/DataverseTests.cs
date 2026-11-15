@@ -125,7 +125,7 @@ public class DataverseTests
     public async Task SourceImage()
     {
         var url = new Uri(LiveFactAttribute.Url(LiveFactAttribute.Tables)!);
-        // DataWorld ne stocke pas d'images (version toujours vide) : rien à vérifier
+        // Dataworld ne stocke pas d'images (version toujours vide) : rien à vérifier
         if (url.IsLoopback) return;
         var app = Fixtures.Load("Donnees");
         var source = app.Data.Sources.Single(s => s.Name == "Projets pp");

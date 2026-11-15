@@ -6,11 +6,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using DataWorld.OData;
-using DataWorld.Storage;
-using static DataWorld.Schema.Metadata;
+using Dataworld.OData;
+using Dataworld.Storage;
+using static Dataworld.Schema.Metadata;
 
-namespace DataWorld.Api;
+namespace Dataworld.Api;
 
 static partial class Definitions
 {

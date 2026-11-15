@@ -97,7 +97,7 @@ Déduite du schéma, pour les clients qui lisent le contexte d'un environnement 
 | `RetrieveCurrentOrganization(…)` | `Detail` : `EnvironmentId`, `OrganizationId`, noms |
 | `organizations` | une organisation ; `languagecode` : langue la plus fréquente des libellés |
 | `RetrieveProvisionedLanguages()` | langues des libellés |
-| `solutions?$filter=uniquename eq '<nom>'` | la solution demandée (DataWorld n'a pas de solutions : toute solution demandée existe) ; `publisherid` (`$expand`) : préfixe le plus fréquent des colonnes personnalisées, préfixe de leurs valeurs de choix |
+| `solutions?$filter=uniquename eq '<nom>'` | la solution demandée (Dataworld n'a pas de solutions : toute solution demandée existe) ; `publisherid` (`$expand`) : préfixe le plus fréquent des colonnes personnalisées, préfixe de leurs valeurs de choix |
 
 ## Erreurs
 

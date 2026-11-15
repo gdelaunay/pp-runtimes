@@ -1,13 +1,13 @@
 // Données de la plateforme, déduites du schéma : WhoAmI, RetrieveCurrentOrganization, organisation (langue de base : la plus
 // fréquente des libellés), RetrieveProvisionedLanguages (langues des libellés), solutions. Toute solution demandée par son nom
-// (uniquename eq '…') existe : DataWorld n'a pas de solutions ; son éditeur porte le préfixe le plus fréquent des colonnes
+// (uniquename eq '…') existe : Dataworld n'a pas de solutions ; son éditeur porte le préfixe le plus fréquent des colonnes
 // personnalisées et celui de leurs valeurs de choix.
 using System.Text.Json.Nodes;
-using DataWorld.OData;
-using DataWorld.Storage;
-using static DataWorld.Schema.Metadata;
+using Dataworld.OData;
+using Dataworld.Storage;
+using static Dataworld.Schema.Metadata;
 
-namespace DataWorld.Api;
+namespace Dataworld.Api;
 
 static class Platform
 {
@@ -34,7 +34,7 @@ static class Platform
                 {
                     ["Detail"] = new JsonObject
                     {
-                        ["OrganizationId"] = Organization.ToString(), ["FriendlyName"] = "DataWorld", ["UniqueName"] = "dataworld", ["UrlName"] = "dataworld",
+                        ["OrganizationId"] = Organization.ToString(), ["FriendlyName"] = "Dataworld", ["UniqueName"] = "dataworld", ["UrlName"] = "dataworld",
                         ["EnvironmentId"] = Organization.ToString(), ["OrganizationVersion"] = "9.2", ["State"] = "Enabled",
                     },
                 };
@@ -43,7 +43,7 @@ static class Platform
             case "organizations":
                 return Definitions.List($"{url}$metadata#organizations", [new JsonObject
                 {
-                    ["organizationid"] = Organization.ToString(), ["name"] = "DataWorld", ["languagecode"] = Languages(db).FirstOrDefault(1033),
+                    ["organizationid"] = Organization.ToString(), ["name"] = "Dataworld", ["languagecode"] = Languages(db).FirstOrDefault(1033),
                 }], select, filter, expand);
             case "solutions":
                 // Solutions demandées par leur nom dans le filtre

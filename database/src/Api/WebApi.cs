@@ -6,11 +6,11 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using DataWorld.OData;
-using DataWorld.Schema;
-using DataWorld.Storage;
+using Dataworld.OData;
+using Dataworld.Schema;
+using Dataworld.Storage;
 
-namespace DataWorld.Api;
+namespace Dataworld.Api;
 
 static partial class WebApi
 {
@@ -81,7 +81,7 @@ static partial class WebApi
 
         if (Definitions.Matches(path))
             return method == "GET" ? Response.Ok(Definitions.Get(db, path, request.Query, url))
-                : throw new ODataException(405, "0x80060888", "DataWorld metadata is read-only: the schema comes from the .msapr of the apps.");
+                : throw new ODataException(405, "0x80060888", "Dataworld metadata is read-only: the schema comes from the .msapr of the apps.");
 
         var match = Resource().Match(path);
         if (!match.Success) throw new ODataException(404, "0x80060888", $"Resource not found for the segment '{path.Split('/')[0]}'.");
@@ -90,7 +90,7 @@ static partial class WebApi
         var id = Key(match.Groups["key"]);
         var query = request.Query;
         foreach (var option in query.Keys.Where(k => k.StartsWith('$') && k is not ("$select" or "$filter" or "$orderby" or "$top" or "$skiptoken" or "$apply" or "$expand")))
-            throw ODataException.BadRequest($"The query option '{option}' is not supported by DataWorld.");
+            throw ODataException.BadRequest($"The query option '{option}' is not supported by Dataworld.");
         var prefer = request.Headers["Prefer"].SelectMany(p => (p ?? "").Split(',', StringSplitOptions.TrimEntries)).ToList();
         var representation = prefer.Contains("return=representation");
         var formatted = prefer.Any(p => p.StartsWith("odata.include-annotations=", StringComparison.Ordinal) && (p.Contains("FormattedValue") || p.Contains('*')));
@@ -147,7 +147,7 @@ static partial class WebApi
             foreach (var child in db.Tables)
                 if (child.Lookups.FirstOrDefault(l => l.Target == table.LogicalName && l.ReferencedNavigation == navigation) is { } lookup)
                     return Page(child, new Query.Scope($"{Database.Quote(lookup.Attribute)} = $scope", key));
-            throw ODataException.BadRequest($"'{navigation}' is not a collection-valued navigation property of '{table.ODataType}' supported by DataWorld.");
+            throw ODataException.BadRequest($"'{navigation}' is not a collection-valued navigation property of '{table.ODataType}' supported by Dataworld.");
         }
 
         switch (method, id)
@@ -179,7 +179,7 @@ static partial class WebApi
     static Guid? Key(Group group)
     {
         if (!group.Success) return null;
-        return Guid.TryParse(group.Value, out var key) ? key : throw ODataException.BadRequest($"Alternate keys are not supported by DataWorld ({group.Value}).");
+        return Guid.TryParse(group.Value, out var key) ? key : throw ODataException.BadRequest($"Alternate keys are not supported by Dataworld ({group.Value}).");
     }
 
     static string Reference(JsonObject? body) => Metadata.Str(body?["@odata.id"]) ?? throw ODataException.BadRequest("@odata.id expected.");

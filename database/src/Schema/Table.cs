@@ -1,5 +1,5 @@
 // Schéma d'une table, lu dans son EntityMetadata (Schema/Metadata) : colonnes stockées et lookups
-namespace DataWorld.Schema;
+namespace Dataworld.Schema;
 
 // Stockage SQLite : Text, Choices (valeurs séparées par des virgules), Date (yyyy-MM-dd) et DateTime (UTC, yyyy-MM-ddTHH:mm:ssZ)
 // en TEXT ; Integer, Boolean (0 / 1) et Choice en INTEGER ; Decimal en REAL ; Guid et Lookup en BLOB(16)

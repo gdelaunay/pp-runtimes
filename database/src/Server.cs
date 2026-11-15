@@ -1,8 +1,8 @@
 // Application web du service, sur une base ouverte ; host : adresse d'écoute, ou serveur de test
-using DataWorld.Api;
-using DataWorld.Storage;
+using Dataworld.Api;
+using Dataworld.Storage;
 
-namespace DataWorld;
+namespace Dataworld;
 
 static class Server
 {

@@ -5,13 +5,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using DataWorld.Schema;
-using DataWorld.Storage;
+using Dataworld.Schema;
+using Dataworld.Storage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 
-namespace DataWorld.Tests;
+namespace Dataworld.Tests;
 
 public sealed class ManyToManyTests : IAsyncLifetime
 {
@@ -130,7 +130,7 @@ public sealed class ManyToManyTests : IAsyncLifetime
         Assert.Equal("contact", (string?)active["Entity2LogicalName"]);
         Assert.Equal(Intersect, (string?)active["Entity1NavigationPropertyName"]);
         Assert.Equal(Intersect, (string?)active["Entity2NavigationPropertyName"]);
-        // rapport vers subscription : déclaré mais table absente de DataWorld (non navigable)
+        // rapport vers subscription : déclaré mais table absente de Dataworld (non navigable)
         Assert.Contains(relations, r => (string?)r!["SchemaName"] == "contact_subscription_association");
         Assert.Equal(5, relations.Count);
     }

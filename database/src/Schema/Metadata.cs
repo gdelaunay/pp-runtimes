@@ -3,7 +3,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace DataWorld.Schema;
+namespace Dataworld.Schema;
 
 static class Metadata
 {

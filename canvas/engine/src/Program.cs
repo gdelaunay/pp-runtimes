@@ -2,7 +2,7 @@
 // tests Test Studio (tests/*.yaml) de la canvas app sur le runtime. --junit : écrit aussi le rapport JUnit
 // (Testing/JUnitReport) ; --env : URL Dataverse d'un environnement, où les tables Dataverse (Data/Dataverse) et les tables des
 // connecteurs tabulaires (Data/TabularStore) sont lues et les connecteurs appelés (Data/ConnectorClient), au lieu des données de
-// test et des réponses simulées ; --dataverse : URL Dataverse (environnement, ou DataWorld en local) où seules les tables
+// test et des réponses simulées ; --dataverse : URL Dataverse (environnement, ou Dataworld en local) où seules les tables
 // Dataverse sont lues ; --libraries : dossier des bibliothèques de composants, <dossier de l'app>/../../libraries par défaut.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
 // pp-canvas dev [<dossier de l'app>] [--port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>] : runtime de dev

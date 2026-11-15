@@ -8,13 +8,13 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
-using DataWorld.Api;
-using DataWorld.Schema;
-using DataWorld.Storage;
+using Dataworld.Api;
+using Dataworld.Schema;
+using Dataworld.Storage;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
-namespace DataWorld;
+namespace Dataworld;
 
 static class Seed
 {

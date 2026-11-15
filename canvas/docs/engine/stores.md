@@ -74,7 +74,7 @@ Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur bo
 | associer | `POST <set>(<clé>)/<navigation>/$ref`, corps `{ "@odata.id": "<autre>(<cléLiée>)" }` ; déjà présente : **412**, ignoré (le player n'en fait pas une erreur) ; ligne ou cible absente : 404 |
 | dissocier | `DELETE <set>(<clé>)/<navigation>(<cléLiée>)/$ref` ; absente : 204, sans effet |
 
-Contrat relevé sur DataWorld (miroir de Dataverse, [database/docs/api.md](../../../database/docs/api.md)). `$expand` d'une navigation N-N et filtre lambda (`any` / `all`) d'une navigation N-N : non pris en charge par le serveur, sans conséquence : Studio refuse une colonne N-N dans une condition ([delegation](delegation.md)).
+Contrat relevé sur Dataworld (miroir de Dataverse, [database/docs/api.md](../../../database/docs/api.md)). `$expand` d'une navigation N-N et filtre lambda (`any` / `all`) d'une navigation N-N : non pris en charge par le serveur, sans conséquence : Studio refuse une colonne N-N dans une condition ([delegation](delegation.md)).
 
 ## TabularStore
 

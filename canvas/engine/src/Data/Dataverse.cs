@@ -1,6 +1,6 @@
 // Connexion à un environnement Dataverse (Web API v9.2). Jeton : DefaultAzureCredential (variables AZURE_TENANT_ID,
 // AZURE_CLIENT_ID et AZURE_CLIENT_SECRET d'un utilisateur d'application en CI, session az en dev), gardé jusqu'à son expiration ;
-// aucun sur une adresse locale (DataWorld, service compatible du dossier database/).
+// aucun sur une adresse locale (Dataworld, service compatible du dossier database/).
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Azure.Core;

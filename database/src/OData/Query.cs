@@ -5,13 +5,13 @@
 // les valeurs (après en ordre décroissant) ; agrégat refusé au-delà de MaxAggregateRows lignes.
 using System.Globalization;
 using System.Text.Json.Nodes;
-using DataWorld.Api;
-using DataWorld.Schema;
-using DataWorld.Storage;
+using Dataworld.Api;
+using Dataworld.Schema;
+using Dataworld.Storage;
 using Microsoft.Data.Sqlite;
-using static DataWorld.Storage.Database;
+using static Dataworld.Storage.Database;
 
-namespace DataWorld.OData;
+namespace Dataworld.OData;
 
 static class Query
 {
@@ -116,8 +116,8 @@ static class Query
             var open = item.IndexOf('(');
             var navigation = open < 0 ? item : item[..open].Trim();
             var lookup = table.Lookups.FirstOrDefault(l => l.Navigation == navigation)
-                ?? throw ODataException.BadRequest($"$expand: '{navigation}' is not a single-valued navigation property of '{table.ODataType}' supported by DataWorld.");
-            var target = db.Table(lookup.Target) ?? throw ODataException.BadRequest($"$expand: table '{lookup.Target}' unknown to DataWorld.");
+                ?? throw ODataException.BadRequest($"$expand: '{navigation}' is not a single-valued navigation property of '{table.ODataType}' supported by Dataworld.");
+            var target = db.Table(lookup.Target) ?? throw ODataException.BadRequest($"$expand: table '{lookup.Target}' unknown to Dataworld.");
             string? select = null;
             if (open >= 0)
                 foreach (var option in item[(open + 1)..^1].Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))

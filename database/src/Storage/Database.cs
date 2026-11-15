@@ -4,10 +4,10 @@
 // Une requête à la fois (Locked).
 using System.Globalization;
 using System.Text.Json.Nodes;
-using DataWorld.Schema;
+using Dataworld.Schema;
 using Microsoft.Data.Sqlite;
 
-namespace DataWorld.Storage;
+namespace Dataworld.Storage;
 
 sealed class Database : IDisposable
 {

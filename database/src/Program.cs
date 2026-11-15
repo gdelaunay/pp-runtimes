@@ -3,9 +3,9 @@
 // --db : fichier SQLite (défaut : dataworld.db ; :memory: : base non conservée) ; --data : données initiales au format de
 // pp data (Seed), chargées si la base est vide ; --port : défaut 5555.
 using System.Text;
-using DataWorld;
-using DataWorld.Schema;
-using DataWorld.Storage;
+using Dataworld;
+using Dataworld.Schema;
+using Dataworld.Storage;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -47,7 +47,7 @@ catch (Exception e) when (e is IOException or InvalidDataException or Unauthoriz
 using (db)
 {
     var app = Server.Create(db, web => web.UseUrls($"http://localhost:{port}"));
-    Console.WriteLine($"DataWorld : http://localhost:{port}{DataWorld.Api.WebApi.Root}");
+    Console.WriteLine($"Dataworld : http://localhost:{port}{Dataworld.Api.WebApi.Root}");
     foreach (var table in db.Tables.OrderBy(t => t.LogicalName, StringComparer.Ordinal))
         Console.WriteLine($"  {table.EntitySet} ({table.Display ?? table.LogicalName})");
     await app.RunAsync();

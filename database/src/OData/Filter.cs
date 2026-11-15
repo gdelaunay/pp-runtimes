@@ -2,9 +2,9 @@
 // startswith, endswith, contains. Littéraux : 'texte' (apostrophe doublée), nombre, true / false, null, GUID, date, date et heure.
 using System.Globalization;
 using System.Text.RegularExpressions;
-using DataWorld.Api;
+using Dataworld.Api;
 
-namespace DataWorld.OData;
+namespace Dataworld.OData;
 
 enum LiteralKind { String, Number, Boolean, Guid, Date, DateTime, Null }
 

@@ -16,7 +16,7 @@ Tout ce dont `engine/` dépend, et comment. Le moteur a une propriété qui comm
 | Node.js / Vite | build du front, jamais lancé par le moteur | non | `frontend/react`, `publish.mjs` |
 | SDK .NET 10 | outil de build | oui (sauf binaire publié) | — |
 | pp-toolkit | formats et artefacts, aucun code | indirect | voir [§ pp-toolkit](#pp-toolkit) |
-| DataWorld (`database/`) | protocole OData, aucun code | non (`--dataverse`) | `Data/DataverseStore.cs` |
+| Dataworld (`database/`) | protocole OData, aucun code | non (`--dataverse`) | `Data/DataverseStore.cs` |
 | Services Microsoft | HTTP, aucun code | non (`--env`) | `Data/` |
 | Front React | protocole WebSocket, aucun code | non | `Hosting/DevSession.cs` |
 | xUnit 2.9.3 | paquet NuGet | tests seulement | `engine/tests/` |
@@ -92,15 +92,15 @@ Le catalogue et le front sont des tables fermées (chemin → contenu) : aucune 
 
 **Autres liens** : le moteur est un fork du runtime de tests de pp-toolkit (commit `8534f58`, novembre 2026), les deux évoluent séparément ; l'export d'app hors solution (écriture de `manifest.json` + `.msapp`) reste à produire côté pp-toolkit, la lecture étant faite ici ; un instantané se trouve dans `_upstream/pp-toolkit/`, et `pa-cli/src/pa_cli/licensing.py` sert de référence pour les questions de licence.
 
-## DataWorld (`database/`)
+## Dataworld (`database/`)
 
 Service local séparé sur SQLite qui répond comme la Web API Dataverse. **Zéro référence de code entre les deux** : le runtime utilise son `DataverseStore` habituel, pointé par `--dataverse <url>`.
 
-- Contrat partagé : protocole OData v4 sur `/api/data/v9.2/` et sémantique d'erreur Dataverse. Aucune authentification côté DataWorld (adresse locale : aucun jeton).
-- Format partagé : le `.msapr`. DataWorld en tire le schéma des tables, le runtime en tire le typage ([loading](engine/loading.md)).
-- DataWorld sert aussi de **référence de relevé** pour la sémantique des relations N-N, mesurée contre lui ([stores](engine/stores.md#relations-n-n)).
-- **Une limite du runtime vient de DataWorld** : ni `$expand` d'une navigation N-N, ni filtre lambda (`any` / `all`) — d'où un filtre sur une colonne N-N non délégable ici (Power Apps le délègue-t-il ? à relever) ([délégation](engine/delegation.md)).
-- Port par défaut 5555. DataWorld se pilote aussi par pp-toolkit (`pp data`), les deux dépendances se recoupent.
+- Contrat partagé : protocole OData v4 sur `/api/data/v9.2/` et sémantique d'erreur Dataverse. Aucune authentification côté Dataworld (adresse locale : aucun jeton).
+- Format partagé : le `.msapr`. Dataworld en tire le schéma des tables, le runtime en tire le typage ([loading](engine/loading.md)).
+- Dataworld sert aussi de **référence de relevé** pour la sémantique des relations N-N, mesurée contre lui ([stores](engine/stores.md#relations-n-n)).
+- **Une limite du runtime vient de Dataworld** : ni `$expand` d'une navigation N-N, ni filtre lambda (`any` / `all`) — d'où un filtre sur une colonne N-N non délégable ici (Power Apps le délègue-t-il ? à relever) ([délégation](engine/delegation.md)).
+- Port par défaut 5555. Dataworld se pilote aussi par pp-toolkit (`pp data`), les deux dépendances se recoupent.
 
 ## Services Microsoft
 
@@ -153,7 +153,7 @@ Les dépendances propres au front (React 19, Fluent UI v9, Vite, Vitest) sont d�
 | `xunit.runner.visualstudio` | 3.1.4 |
 | `Microsoft.NET.Test.Sdk` | 17.14.1 |
 
-Fixtures dans `engine/tests/fixtures/` : 12 apps dépaquetées, un `.msapp` seul, un dossier d'export et son `.zip`, et les bibliothèques de composants — copiées à la sortie. Les tests en direct (`DataverseTests`, `SharePointTests`, `TabularTests`, `DataverseN2NTests`, `Live.cs`) appellent de vrais services ou DataWorld et sont exclus par défaut ([testing](engine/testing.md#tests-du-moteur)).
+Fixtures dans `engine/tests/fixtures/` : 12 apps dépaquetées, un `.msapp` seul, un dossier d'export et son `.zip`, et les bibliothèques de composants — copiées à la sortie. Les tests en direct (`DataverseTests`, `SharePointTests`, `TabularTests`, `DataverseN2NTests`, `Live.cs`) appellent de vrais services ou Dataworld et sont exclus par défaut ([testing](engine/testing.md#tests-du-moteur)).
 
 ## Dépendances internes entre couches
 

@@ -1,4 +1,4 @@
-# DataWorld
+# Dataworld
 
 Service local qui répond comme la **Web API Dataverse** (`/api/data/v9.2/`), sur **SQLite**. On lui donne le `.msapr` d'une canvas app : il en déduit les tables (colonnes, choix, relations) et les sert, sans aucun service Microsoft. Pour le dev, la preview, la CI ou le hors ligne.
 
@@ -12,7 +12,7 @@ Prérequis : SDK .NET 10.
 # servir les tables Dataverse d'une app, avec des données initiales
 dotnet run --project database/src -- serve chemin/app.msapr --data chemin/data
 
-# jouer les tests de l'app contre DataWorld (runtime canvas)
+# jouer les tests de l'app contre Dataworld (runtime canvas)
 dotnet run --project canvas/engine/src -- test chemin/app --dataverse http://localhost:5555
 
 # gérer les données avec pp-toolkit (environnement http://localhost:5555 dans pp.config.json)
@@ -41,7 +41,7 @@ data/*.yaml|csv ──> dataworld (si base vide)  ·  pp-toolkit (pp data) ─�
 
 - **Un service, pas une bibliothèque** : comme dans Power Platform, la base existe indépendamment des apps. Le runtime canvas l'appelle par son client Dataverse habituel ; aucune référence de code entre les deux, seulement le protocole.
 - **Schéma tiré du `.msapr`** : il contient les métadonnées complètes de chaque table (format `EntityMetadata` de la Web API), gardées telles quelles dans la base.
-- **Sémantique de Dataverse** : mêmes lignes sélectionnées, mêmes tris, mêmes refus. Vérifiée par les tests en direct du runtime, qui passent à l'identique contre DataWorld.
+- **Sémantique de Dataverse** : mêmes lignes sélectionnées, mêmes tris, mêmes refus. Vérifiée par les tests en direct du runtime, qui passent à l'identique contre Dataworld.
 
 | Module (`src/`) | Rôle |
 |---|---|
@@ -60,12 +60,12 @@ data/*.yaml|csv ──> dataworld (si base vide)  ·  pp-toolkit (pp data) ─�
 - Aucune logique côté serveur (plug-ins, workflows, règles métier) : une app qui en dépend se comporte autrement.
 - Une requête à la fois : pensé pour un poste ou une CI, pas pour la charge.
 
-DataWorld implémente une interface OData (standard ouvert) ; il ne ré-héberge ni le code ni le service Dataverse.
+Dataworld implémente une interface OData (standard ouvert) ; il ne ré-héberge ni le code ni le service Dataverse.
 
 ## Développement
 
 ```
-dotnet test database/DataWorld.slnx
+dotnet test database/Dataworld.slnx
 ```
 
 Contre le runtime : servir `database/tests/fixtures` (`Donnees.msapr`, `data/`), puis `PP_CANVAS_ENV=http://localhost:5555 dotnet test canvas/engine/tests --filter DataverseTests`.

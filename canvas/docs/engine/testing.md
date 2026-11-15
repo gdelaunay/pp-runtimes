@@ -18,7 +18,7 @@ Lecture de `tests/` d'une app, exécution des suites Test Studio, rapport, CLI. 
 `pp-canvas test <dossier> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]` — la commande `dev` du même `Program.cs` : [hosting](hosting.md). `--env` et `--dataverse` : exclusifs (code 2).
 
 1. `AppLoader.Load`, `TestLoader.Load`.
-2. `--dataverse` : `Dataverse` seul. `RunContext.Store` rend la table Dataverse, `null` pour une source `Tabular` (reste en mémoire) ; connecteurs simulés. Adresse locale : sans jeton (DataWorld, `database/`).
+2. `--dataverse` : `Dataverse` seul. `RunContext.Store` rend la table Dataverse, `null` pour une source `Tabular` (reste en mémoire) ; connecteurs simulés. Adresse locale : sans jeton (Dataworld, `database/`).
 3. `--env` : `DefaultAzureCredential`, `Dataverse`, puis `Connections` si l'app a des connecteurs ou des tables tabulaires. `RunContext.Store` : `TabularStore` pour une source `Tabular`, sinon `dataverse.Store` ; `RunContext.Connectors` : `ConnectorClient`.
 4. `TestRunner.RunAsync`, `JUnitReport.Write` si `--junit`.
 5. Sortie console : une ligne par cas (✓, ✗ avec étape et message, `-` ignoré), puis totaux.
@@ -100,10 +100,10 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 | `TypingTests` | formules refusées au typage |
 | `TestDataTests` | données de test, erreurs |
 | `ConnectorTests` | connecteurs simulés ; `Live*` en direct (lecture seule) |
-| `DataverseTests` | tables en direct : lecture, écritures (dont lookup vidé sur une ligne recréée par l'upsert), refus, mêmes requêtes que la mémoire, colonne image (`SourceImage` : Dataverse seulement, sans objet sur DataWorld) |
+| `DataverseTests` | tables en direct : lecture, écritures (dont lookup vidé sur une ligne recréée par l'upsert), refus, mêmes requêtes que la mémoire, colonne image (`SourceImage` : Dataverse seulement, sans objet sur Dataworld) |
 | `DataverseStoreTests` | requêtes d'écriture sur un faux serveur : lookup vidé dans un seul `PATCH` (`_<lookup>_value: null`, `AutoDisassociate`), lookup posé par `@odata.bind` |
 | `ManyToManyTests` | N-N hors exécution : colonnes posées des deux côtés, typage (table de l'autre côté), associations des données de test, suivi mémoire partagé |
-| `DataverseN2NTests` | N-N en direct (DataWorld) : lecture par navigation des deux côtés, `Relate` / `Unrelate`, doublon et absente sans erreur, ligne introuvable |
+| `DataverseN2NTests` | N-N en direct (Dataworld) : lecture par navigation des deux côtés, `Relate` / `Unrelate`, doublon et absente sans erreur, ligne introuvable |
 | `SharePointTests` | liste ; en direct : `DelegationMatchesMemory`, `MissingRowWrites` (`Patch` et `Remove` d'une ligne supprimée entre-temps) |
 | `TabularTests` | SQL Server, Excel, colonnes tableau en direct |
 | `DelegationTests` | 600 lignes en mémoire : filtre, recherche, tri, comptage, agrégats délégués, reste plafonné |

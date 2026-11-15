@@ -2,13 +2,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using DataWorld.Schema;
-using DataWorld.Storage;
+using Dataworld.Schema;
+using Dataworld.Storage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 
-namespace DataWorld.Tests;
+namespace Dataworld.Tests;
 
 public sealed class WebApiTests : IAsyncLifetime
 {

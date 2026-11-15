@@ -3,11 +3,11 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using DataWorld.Api;
-using DataWorld.OData;
-using DataWorld.Schema;
+using Dataworld.Api;
+using Dataworld.OData;
+using Dataworld.Schema;
 
-namespace DataWorld.Storage;
+namespace Dataworld.Storage;
 
 static class Values
 {
