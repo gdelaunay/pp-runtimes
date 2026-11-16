@@ -1,4 +1,4 @@
-// Clés du protocole (docs/protocol.md).
+// Clés du protocole (docs/fr/protocol.md).
 // cellule : [instance/]élément.Propriété[#ligne…]  ·  galerie/liste : [instance/]élément[#ligne…]
 // Une identité de ligne est opaque : `@n` ou `clé=valeur`. Elle ne contient jamais de `#`.
 

@@ -2,7 +2,7 @@
 // dynamisme qu'Studio écrit dans References/ModernThemes.json. Port fidèle du calcul du Theme Designer de Fluent UI v9
 // (packages/react-components/theme-designer/src/{colors,utils} de microsoft/fluentui), en Lab D50 selon CSS Color 4.
 // Le relevé au player donne les mêmes valeurs teinte par teinte, torsion et dynamisme négatifs compris — y compris les
-// écarts du calcul de Fluent (marche visible entre 140 et 150 à une vibrance négative, docs/support.md) :
+// écarts du calcul de Fluent (marche visible entre 140 et 150 à une vibrance négative, docs/fr/support.md) :
 // la parité demande de les reproduire, pas de les corriger.
 //
 // Chemin porté : getBrandTokensFromPalette → hexColorsFromPalette (échantillons réguliers en t le long de la courbe).

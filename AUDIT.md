@@ -74,4 +74,4 @@ Items traités ; la licence du README racine attend B1.
 
 **À vérifier à la fin**
 
-- Tests en direct `SharePointTests` et `TabularTests` sur les fixtures anonymisées : `az login` sur le tenant de test, puis `PP_CANVAS_CONNECTORS_ENV`, `PP_CANVAS_SHAREPOINT_SITE` et `PP_CANVAS_SQL_SERVER` ([testing](canvas/docs/engine/testing.md)). Non joués depuis l'anonymisation.
+- Tests en direct `SharePointTests` et `TabularTests` sur les fixtures anonymisées : `az login` sur le tenant de test, puis `PP_CANVAS_CONNECTORS_ENV`, `PP_CANVAS_SHAREPOINT_SITE` et `PP_CANVAS_SQL_SERVER` ([testing](canvas/docs/fr/engine/testing.md)). Non joués depuis l'anonymisation.

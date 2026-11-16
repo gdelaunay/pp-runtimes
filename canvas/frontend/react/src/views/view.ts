@@ -8,7 +8,7 @@ import type { Target } from '../runtime';
  * `useTarget(id)`.
  *
  * Ni `instance` ni `rows` : une vue n'a pas de quoi fabriquer la clé d'un autre contrôle, la lecture
- * hors de sa cible est structurellement impossible (règle dans `docs/frontend/state.md`).
+ * hors de sa cible est structurellement impossible (règle dans `docs/fr/frontend/state.md`).
  */
 export interface ViewProps extends Target {
   /** Cible du contrôle (`[instance/]nom[#ligne…]`) : identifiant DOM et cible des événements. */

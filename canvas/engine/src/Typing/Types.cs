@@ -49,7 +49,7 @@ static class Types
 
     // Thème moderne (App.Theme) : nom, police et rampe de 16 teintes plus le texte sur Primary (doc Microsoft « Use modern
     // themes in canvas apps »). Les teintes viennent de la rampe de marque de l'app (Typing/BrandPalette), nommées d'après
-    // les indices Fluent : Darker70…Darker10 = 10…70, Primary = 80, Lighter10…Lighter80 = 90…160 (docs/support.md).
+    // les indices Fluent : Darker70…Darker10 = 10…70, Primary = 80, Lighter10…Lighter80 = 90…160 (docs/fr/support.md).
     public static RecordType Theme() => RecordType.Empty()
         .Add("Name", FormulaType.String)
         .Add("Font", FormulaType.String)

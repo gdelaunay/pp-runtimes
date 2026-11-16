@@ -2,7 +2,7 @@
 // store/client qui en projette l'état. Choisir une app ne quitte jamais la vue app : « Changer d'app » ouvre à
 // gauche le panneau d'exploration des dossiers (GET /fs), le frame reste visible. Le WebSocket ne s'ouvre qu'une
 // fois l'app connue, sur /ws/<id> : choisir une app passe par HTTP (api.ts), l'état de l'app par le protocole
-// (docs/protocol.md), qui ne change pas.
+// (docs/fr/protocol.md), qui ne change pas.
 import { useCallback, useEffect, useState } from 'react';
 import { App } from './App';
 import type { Api, AppInfo } from './api';

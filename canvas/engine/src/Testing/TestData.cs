@@ -1,4 +1,4 @@
-// Données de test d'une app : tests/data/*.yaml et *.csv, au format de `pp data` (docs/data.md de pp-toolkit), un fichier par
+// Données de test d'une app : tests/data/*.yaml et *.csv, au format de `pp data` (docs/fr/data.md de pp-toolkit), un fichier par
 // table Dataverse ou table d'un connecteur tabulaire (fichiers commençant par « _ » ignorés). Lues et vérifiées d'après les tables de l'app
 // (.msapr), toutes les erreurs levées ensemble avant l'exécution. Sortie (RunContext.Data) : lignes par table ; choix en
 // libellé, lookup en GUID de la ligne visée, colonne record (choix SharePoint…) par sa valeur (Value) ou { champ: valeur } ;

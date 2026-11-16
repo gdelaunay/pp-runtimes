@@ -25,7 +25,7 @@ export interface Interaction {
 /**
  * Lecture de `DisplayMode` pour les contrôles modernes, relevée au player : en `Disabled` le contrôle sort
  * de la tabulation, en `View` il reste atteignable (le player pose `aria-disabled`, et le champ passe en
- * `readOnly`) avec les mêmes curseurs qu'en `Edit` ([support](../../docs/support.md#contrôles-rendus)).
+ * `readOnly`) avec les mêmes curseurs qu'en `Edit` ([support](../../docs/fr/support.md#contrôles-rendus)).
  *
  * Les classiques ne passent pas par là : leur bouton sort de la tabulation dans les deux modes (son
  * `disabled` natif suffit, relevé), et leur champ est en `readOnly` en `View` — voir `views/classic.tsx`.

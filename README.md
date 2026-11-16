@@ -1,5 +1,7 @@
 # pp-runtimes
 
+[English](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/src/branch/main/README.en.md)
+
 Runtimes locaux pour Power Platform : faire tourner et tester une canvas app Power Apps sur sa machine ou en CI, sans service Microsoft.
 
 | Brique | Rôle |
@@ -31,12 +33,14 @@ dotnet run --project database/src -- serve chemin/MonApp/MonApp.msapr
 
 Tests : `dotnet test canvas/engine`, `dotnet test database`, `npm test` dans `canvas/frontend/react`.
 
+Messages en français ou en anglais : `PP_LANG` (`fr`, `en`), sinon la langue du système ; la page du runtime canvas suit celle du navigateur.
+
 ## Licence
 
 À définir. Composants tiers redistribués : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Développement
 
-CI : `.github/workflows/` et `.forgejo/workflows/` (tests des deux briques et du front ; binaires sur étiquette `v*`). `ci/dataworld-tests.sh` joue les tests en direct du runtime canvas contre Dataworld, en local comme en CI.
+CI : `.github/workflows/` et `.forgejo/workflows/` (tests des deux briques et du front, couverture des traductions ; binaires sur étiquette `v*`). `ci/dataworld-tests.sh` joue les tests en direct du runtime canvas contre Dataworld, en local comme en CI.
 
 `_upstream/` (ignoré de Git) : clones de référence, à faire à la main : pp-toolkit (fiches de relevé Studio, dont `reference/app-settings.md`), [winjs](https://github.com/winjs/winjs) (comportement des contrôles classiques), [fluentui](https://github.com/microsoft/fluentui) (`@fluentui/react-components` v9), [canvas-app-visualizer](https://github.com/ECas95/canvas-app-visualizer) (analyseur statique Blazor WASM + Power Fx).

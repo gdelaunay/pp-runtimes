@@ -1,6 +1,6 @@
 /**
  * Dates du `ModernDatePicker`, à la locale du navigateur (`locale` indéfinie), comme le player.
- * Relevé fr-FR (docs/support.md) : saisie jj/mm/aaaa ou aaaa-mm-jj, séparateurs `/ . -` ou espace, mois en
+ * Relevé fr-FR (docs/fr/support.md) : saisie jj/mm/aaaa ou aaaa-mm-jj, séparateurs `/ . -` ou espace, mois en
  * toutes lettres, année sur 2 chiffres en 20xx ; jours et mois qui débordent reportés (`31/02` → 3 mars),
  * comme un `Date` JS.
  */

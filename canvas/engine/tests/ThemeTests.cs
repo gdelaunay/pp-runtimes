@@ -1,6 +1,6 @@
 // Thèmes modernes : la rampe de marque que le moteur déduit de References/ModernThemes.json (Typing/BrandPalette, port du
 // Theme Designer de Fluent UI v9), et ce qu'en publie le moteur. Les teintes attendues sont relevées au player et dans
-// Studio (docs/support.md) : Orange et Bleu marin (torsion et dynamisme à 0), unLocked et Locked (torsion 59, dynamisme
+// Studio (docs/fr/support.md) : Orange et Bleu marin (torsion et dynamisme à 0), unLocked et Locked (torsion 59, dynamisme
 // −47, verrou ou pas sur la même clé), la série powerappsred (dont torsion 91 et dynamisme −71, et une teinte retouchée à
 // la main), RedTheme (thème prédéfini du produit, que l'archive ne décrit que par son nom, rampe relevée au player).
 using Microsoft.PowerFx.Types;

@@ -1,6 +1,6 @@
 // L'hôte qui sert cette page (le runtime de dev) : ouvrir une app par son chemin, lister celles qui sont ouvertes,
 // explorer les dossiers. HTTP, à part du protocole WebSocket qui, lui, ne porte que l'état de l'app choisie
-// (docs/protocol.md) : choisir une app est une préoccupation d'hôte, pas de l'app.
+// (docs/fr/protocol.md) : choisir une app est une préoccupation d'hôte, pas de l'app.
 
 /** Une app ouverte par le moteur : son id passe dans `/ws/<id>` et `/media/<id>/<nom>`. */
 export interface AppInfo {

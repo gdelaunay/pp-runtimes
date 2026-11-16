@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatDate, fromIso, parseDate, toIso } from './date';
 
-// Saisies relevées au player, locale fr-FR (docs/support.md, ModernDatePicker)
+// Saisies relevées au player, locale fr-FR (docs/fr/support.md, ModernDatePicker)
 const parse = (text: string) => {
   const date = parseDate(text, 'fr-FR');
   return date ? toIso(date) : null;

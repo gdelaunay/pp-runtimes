@@ -25,7 +25,7 @@ export interface Field {
 
 /**
  * Saisie d'un champ : le seul endroit du front où l'état n'appartient pas au moteur, la règle du
- * protocole « champ qui a le focus » (docs/protocol.md).
+ * protocole « champ qui a le focus » (docs/fr/protocol.md).
  *
  * Le brouillon se pose à la frappe et tombe quand l'`ack` reçue atteint le dernier `seq` envoyé par le
  * champ et qu'aucune valeur n'attend la fin d'une pause — y compris après le `change`, et y compris si

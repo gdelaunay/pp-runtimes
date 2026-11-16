@@ -1,5 +1,7 @@
 # Dataworld
 
+[English](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/src/branch/main/database/README.en.md)
+
 Service local qui répond comme la **Web API Dataverse** (`/api/data/v9.2/`), sur **SQLite**. On lui donne le `.msapr` d'une canvas app : il en déduit les tables (colonnes, choix, relations) et les sert, sans aucun service Microsoft. Pour le dev, la preview, la CI ou le hors ligne.
 
 Nom de travail. Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft ; comportements relevés par observation, pour l'interopérabilité ([README racine](../README.md)).
@@ -72,4 +74,4 @@ dotnet test database/Dataworld.slnx
 
 Contre le runtime : servir `database/tests/fixtures` (`Donnees.msapr`, `data/`), puis `PP_CANVAS_ENV=http://localhost:5555 dotnet test canvas/engine/tests --filter DataverseTests`.
 
-Documentation complète : [docs/database.md](docs/database.md).
+Documentation complète : [docs/fr/database.md](docs/fr/database.md).

@@ -1,6 +1,6 @@
 // Tests Test Studio d'une app : tests/<suite>.yaml (une suite par fichier), tests/_app.yaml (propriétés globales :
 // OnTestCaseStart, OnTestCaseComplete, OnTestSuiteComplete), et pour l'exécution locale tests/_runtime.yaml (User(), Param())
-// tests/data (TestData) et tests/connectors (ConnectorData). Format : docs/tests.md de pp-toolkit. Sans Id, une suite ou un cas est identifié par son nom.
+// tests/data (TestData) et tests/connectors (ConnectorData). Format : docs/fr/tests.md de pp-toolkit. Sans Id, une suite ou un cas est identifié par son nom.
 using PpCanvas.Execution;
 using PpCanvas.Loading;
 using PpCanvas.Model;

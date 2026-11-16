@@ -524,7 +524,7 @@ export const PROPS: Record<string, unknown> = {
 };
 
 // Thème moderne de l'app, tel que le publie `pp-canvas dev` sur la fixture `Runtime` : aucune règle `Theme` dans
-// l'archive, donc `PowerAppsTheme` et sa rampe statique de Fluent (`docs/support.md`).
+// l'archive, donc `PowerAppsTheme` et sa rampe statique de Fluent (`docs/fr/support.md`).
 export const THEME: AppTheme = {
   Name: 'PowerAppsTheme',
   Font: "'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif",

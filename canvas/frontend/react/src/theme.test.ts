@@ -4,7 +4,7 @@ import { appTheme } from './theme';
 import { THEME } from './testdata';
 
 // Les noms Power Apps de la rampe correspondent aux indices Fluent : Darker70…Darker10 = 10…70, Primary = 80,
-// Lighter10…Lighter80 = 90…160 (docs/support.md).
+// Lighter10…Lighter80 = 90…160 (docs/fr/support.md).
 describe('thème Fluent de l app', () => {
   it('rampe publiée : la couleur de l app dans les tokens de marque', () => {
     const theme = appTheme(THEME);

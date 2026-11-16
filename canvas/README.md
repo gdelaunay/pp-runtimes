@@ -1,5 +1,7 @@
 # Runtime canvas
 
+[English](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/src/branch/main/canvas/README.en.md)
+
 Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interpréteur Power Fx open source (MIT).
 
 Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft ; comportements relevés par observation, pour l'interopérabilité ([README racine](../README.md)).
@@ -12,11 +14,11 @@ Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formu
 - Tables Dataverse et connecteurs tabulaires (SharePoint, SQL Server, Excel) : cache, écritures, contraintes, lookups, relations, délégation.
 - Connecteurs d'action (Office 365, personnalisés), simulés ou en direct.
 - Fonctions canvas à effets (`Patch`, `Collect`, `SubmitForm`, `Navigate`, `Errors`, `Validate`…).
-- Réactivité : valeurs des propriétés en cache avec leurs dépendances, `OnUpdate` pour une UI à l'écoute ([détail](docs/engine/runtime.md#réactivité)).
+- Réactivité : valeurs des propriétés en cache avec leurs dépendances, `OnUpdate` pour une UI à l'écoute ([détail](docs/fr/engine/runtime.md#réactivité)).
 - Rapport JUnit pour la CI.
-- Rendu dans un navigateur (runtime de dev + front React) : écran courant, contrôles classiques et modernes ([liste](docs/support.md)), clic, saisie et focus (`SetFocus`, tabulation, noms accessibles), thème de l'app, sous-fenêtre à l'échelle (Fixe) ou à sa taille (Réactif).
+- Rendu dans un navigateur (runtime de dev + front React) : écran courant, contrôles classiques et modernes ([liste](docs/fr/support.md)), clic, saisie et focus (`SetFocus`, tabulation, noms accessibles), thème de l'app, sous-fenêtre à l'échelle (Fixe) ou à sa taille (Réactif).
 
-Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : [détail et limites](docs/support.md).
+Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : [détail et limites](docs/fr/support.md).
 
 ## Quickstart
 
@@ -73,7 +75,7 @@ Projets
 1 réussi(s), 0 échoué(s)
 ```
 
-Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/tests.md](docs/tests.md).
+Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/fr/tests.md](docs/fr/tests.md).
 
 ## Commandes
 
@@ -92,7 +94,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 | `cd frontend/react && npm run dev` | développement du front seul : serveur Vite sur `http://localhost:5173`, rechargement à chaud, proxy `/ws` vers le runtime de dev, à lancer avec `--front-port 5173` (`VITE_WS_URL` pour une autre URL) ; prérequis : Node.js |
 | `dotnet test engine` | tests du moteur |
 | `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK : single file, self-contained, compressé, symboles embarqués (~52 Mo sur win-x64 ; non signé : sous Windows, le premier lancement attend l'analyse antivirus, ~15 s, puis ~2 s ; sans compression, 112 Mo et ~30 s), dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>`. Embarque le `dist` existant (`-p:IncludeFrontend=false` pour l'exclure) ; `node publish.mjs` le garantit à jour. Trimming désactivé : la réflexion de Power Fx, YamlDotNet et Publicizer l'interdit (le rouvrir, ciblé, reste à tenter) |
-| `npm test` (dans `frontend/react`) | tests du front ([détail](docs/frontend/testing.md)) |
+| `npm test` (dans `frontend/react`) | tests du front ([détail](docs/fr/frontend/testing.md)) |
 
 ## Architecture
 
@@ -115,37 +117,37 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 | Dossier | Rôle |
 |---|---|
 | `engine/` | moteur C# (.NET 10) et CLI `pp-canvas` : `Model`, `Loading`, `Typing`, `Execution`, `Data`, `Testing` |
-| `reference/` | catalogue des contrôles (types et défauts des propriétés), extrait de Studio par pp-toolkit, embarqué dans le moteur ([origine](docs/engine/reference.md)) |
-| `frontend/` | front React (Vite, Fluent UI v9), construit à part, branché sur le runtime de dev ([protocole](docs/protocol.md)) |
-| `docs/` | documentation |
+| `reference/` | catalogue des contrôles (types et défauts des propriétés), extrait de Studio par pp-toolkit, embarqué dans le moteur ([origine](docs/fr/engine/reference.md)) |
+| `frontend/` | front React (Vite, Fluent UI v9), construit à part, branché sur le runtime de dev ([protocole](docs/fr/protocol.md)) |
+| `docs/` | documentation : `fr/` (référence), `en/` (traduction) |
 
-Principes : valeurs des propriétés gardées en cache avec leurs dépendances, invalidées par les écritures (dépendances suivies par le runtime, pas par `RecalcEngine`), envoyées à l'UI qui écoute, types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/engine.md](docs/engine.md).
+Principes : valeurs des propriétés gardées en cache avec leurs dépendances, invalidées par les écritures (dépendances suivies par le runtime, pas par `RecalcEngine`), envoyées à l'UI qui écoute, types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/fr/engine.md](docs/fr/engine.md).
 
 ## Documentation
 
 | Page | Contenu |
 |---|---|
-| [docs/tests.md](docs/tests.md) | écrire les tests d'une app, lancer, mode direct, JUnit |
-| [docs/support.md](docs/support.md) | ce qui est reproduit et rendu, limites par thème |
-| [docs/engine.md](docs/engine.md) | architecture du moteur, un fichier par module |
-| [docs/frontend.md](docs/frontend.md) | architecture du front, un fichier par module |
-| [docs/protocol.md](docs/protocol.md) | messages entre le runtime de dev et le front |
-| [docs/dependencies.md](docs/dependencies.md) | dépendances du moteur : paquets, pp-toolkit, Dataworld, services Microsoft, front |
-| [docs/references.md](docs/references.md) | sources externes : Power Fx chez Microsoft, player observé, Fluent UI, pp-toolkit |
-| [docs/fluent-theme-calcul.md](docs/fluent-theme-calcul.md) | le calcul de thème Fluent porté par le moteur, confronté au player |
+| [docs/fr/tests.md](docs/fr/tests.md) | écrire les tests d'une app, lancer, mode direct, JUnit |
+| [docs/fr/support.md](docs/fr/support.md) | ce qui est reproduit et rendu, limites par thème |
+| [docs/fr/engine.md](docs/fr/engine.md) | architecture du moteur, un fichier par module |
+| [docs/fr/frontend.md](docs/fr/frontend.md) | architecture du front, un fichier par module |
+| [docs/fr/protocol.md](docs/fr/protocol.md) | messages entre le runtime de dev et le front |
+| [docs/fr/dependencies.md](docs/fr/dependencies.md) | dépendances du moteur : paquets, pp-toolkit, Dataworld, services Microsoft, front |
+| [docs/fr/references.md](docs/fr/references.md) | sources externes : Power Fx chez Microsoft, player observé, Fluent UI, pp-toolkit |
+| [docs/fr/fluent-theme-calcul.md](docs/fr/fluent-theme-calcul.md) | le calcul de thème Fluent porté par le moteur, confronté au player |
 | [ROADMAP.md](ROADMAP.md) | suite du projet |
 
 ## Limites principales
 
 - Une app s'ouvre dépaquetée, en `.msapp` direct, en dossier d'export ou dans son `.zip` ; l'archive ne porte ni `tests/` ni `libraries/` (données de test et bibliothèques doivent venir à côté, `--libraries`).
-- Rendu partiel : une trentaine de contrôles classiques (conteneurs, galeries, formulaires et tables de données compris) et les contrôles modernes (Fluent v9), avec le thème de l'app ; un type sans vue garde son emprise, en pointillés. Contrôles rendus et écarts avec le player : [docs/support.md](docs/support.md) ; reste à rendre : [ROADMAP](ROADMAP.md#frontend-à-rendre).
+- Rendu partiel : une trentaine de contrôles classiques (conteneurs, galeries, formulaires et tables de données compris) et les contrôles modernes (Fluent v9), avec le thème de l'app ; un type sans vue garde son emprise, en pointillés. Contrôles rendus et écarts avec le player : [docs/fr/support.md](docs/fr/support.md) ; reste à rendre : [ROADMAP](ROADMAP.md#frontend-à-rendre).
 - Opérations de connecteur à corps binaire : non prises en charge.
 - Composants de bibliothèque : définitions lues dans leurs sources, pas dans la copie publiée du `.msapr` ; bibliothèque introuvable : instance opaque.
 - Le moteur Power Fx 1.8.1 diffère de Studio sur quelques cas (ex. `Patch` d'une ligne introuvable réussit sans rien écrire).
 - En direct, les données ne sont pas remises à zéro entre les cas ; en CI, un utilisateur d'application n'a pas de connexion OAuth pour les connecteurs d'action.
 
-Liste complète, par thème : [docs/support.md](docs/support.md).
+Liste complète, par thème : [docs/fr/support.md](docs/fr/support.md).
 
 ## Origine
 
-Fork du runtime de tests de pp-toolkit ([provenance et couplages](docs/dependencies.md#pp-toolkit)) ; les deux projets évoluent séparément.
+Fork du runtime de tests de pp-toolkit ([provenance et couplages](docs/fr/dependencies.md#pp-toolkit)) ; les deux projets évoluent séparément.

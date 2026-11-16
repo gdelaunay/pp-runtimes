@@ -1,4 +1,4 @@
-// Données initiales : <dossier>/*.yaml et *.csv au format de `pp data` (docs/data.md de pp-toolkit), un fichier par table
+// Données initiales : <dossier>/*.yaml et *.csv au format de `pp data` (docs/fr/data.md de pp-toolkit), un fichier par table
 // (fichiers commençant par « _ » ignorés), toutes les erreurs levées ensemble avant toute écriture. Table : clé Table du YAML,
 // sinon nom du fichier (nom logique, nom de schéma avec ou sans préfixe, jeu d'entités, nom d'affichage). Colonne : nom
 // logique, nom de schéma ou d'affichage, avec ou sans préfixe d'éditeur ; colonnes non modifiables d'un export (createdon…)

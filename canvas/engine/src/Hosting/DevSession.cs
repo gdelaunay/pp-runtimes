@@ -1,5 +1,5 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
-// n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/protocol.md.
+// n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/fr/protocol.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
 // {seq, pick, ids}, {seq, sort, column, descending}, {seq, search, text}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
 // {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées). Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
