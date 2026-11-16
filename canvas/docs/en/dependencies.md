@@ -79,7 +79,7 @@ The catalog and the front end are closed tables (path → content): no path trav
 
 | # | What comes from pp-toolkit | Where it is read | What it governs |
 |---|---|---|---|
-| 1 | `reference/controls.json`, `reference/app-screen.json` — copies of `pp-toolkit/reference/controls/` | `Loading/Catalog` (embedded) | Property types and defaults of the 113 controls, of `App` and `Screen`: the typing of any app |
+| 1 | `reference/controls.json`, `reference/app-screen.json` — copies of `pp-toolkit/reference/controls/`, fixed here | `Loading/Catalog` (embedded) | Property types and defaults of the 113 controls, of `App` and `Screen`: the typing of any app |
 | 2 | Project layout `libraries/<Lib>/Src/Components/*.pa.yaml` | `Loading/AppLoader.LibraryRoots`, default `<app>/../../libraries`, otherwise `--libraries` | Library components: typing and execution. Not found → opaque instances, without error |
 | 3 | Test data format `tests/data/*.yaml`, `*.csv` — `pp data` format, spec `docs/en/data.md` | `Testing/TestData` | Feeding the in-memory tables |
 | 4 | Test Studio test format `tests/*.yaml` — spec `docs/en/tests.md` | `Testing/TestLoader` | `test` command, JUnit report, CI. Local extensions: `_app.yaml`, `_runtime.yaml` |
@@ -87,10 +87,7 @@ The catalog and the front end are closed tables (path → content): no path trav
 
 **Provenance of the catalog**: Studio's `canvas-authoring` MCP (`describe_control`) → `raw/*.md` → `scripts/controls-parse.mjs` (pp-toolkit) → copy here. `app-screen.json` is written by hand, the MCP describing neither `App` nor `Screen`. Details and regeneration: [reference](engine/reference.md).
 
-**Correction rule.** A missing or wrongly typed property is fixed at the source (pp-toolkit), not in the copy. Two limits to this rule:
-
-- Regenerating requires the .NET 10 SDK via `dnx` and an app open in Studio with co-authoring enabled.
-- When the MCP describes nothing, upstream has nothing to give: the fix is then local. The type vocabulary is already extended in this case (`Table(Value: Number)` for `App.SizeBreakpoints`, understood by `Typing/Types.Property`).
+**Correction rule.** The catalog is fixed here, in the file, from observations — not by a workaround in the code nor by waiting for pp-toolkit. The fixes are listed in [reference](engine/reference.md#local-fixes), to reapply after a regeneration.
 
 **Other links**: the engine is a fork of the pp-toolkit test runtime (commit `8534f58`, November 2026), the two evolve separately; exporting an app outside a solution (writing `manifest.json` + `.msapp`) remains to be produced on the pp-toolkit side, the reading being done here; a snapshot is in `_upstream/pp-toolkit/`, and `pa-cli/src/pa_cli/licensing.py` serves as reference for license questions.
 
@@ -187,6 +184,6 @@ Loading → Model            Data → Model            Typing → Model
 | New front end | second consumer of the [protocol](protocol.md) — the engine does not change |
 | New delegated condition | `Condition` in `Data/TableQuery.cs` + translation in the **three** stores (`MemoryStore.Matches`, `DataverseStore.Filter`, `TabularStore.Filter`), which must stay equivalent ([stores](engine/stores.md#extending)) |
 | New column type | read/write conversions in each store, plus the six other places listed in [engine](engine.md#where-to-change) |
-| New control property | fix the catalog at the source (pp-toolkit), not in the copy ([reference](engine/reference.md)) |
+| New control property | `reference/controls.json`, fix noted in [reference](engine/reference.md#local-fixes) |
 | New app input format | `Loading/`, then `Apps.LoadAsync` — the CLI, `dev <app>`, the browsing panel and the drop share this path |
 | Upgrading Power Fx | plan the project: 26 internal types used (table above), plus the accessibility of `RecordValue.TryGetField`, and the behavior differences with Studio to observe again |

@@ -11,10 +11,6 @@ namespace PpCanvas.Loading;
 
 sealed class AppLoader
 {
-    // Propriétés de l'App lisibles hors catalogue (App.Width…) ; pas de Size : elle n'existe pas dans Power Apps (relevé)
-    static readonly (string Name, string Type)[] AppOutputs =
-        [("Width", "Number"), ("Height", "Number"), ("DesignWidth", "Number"), ("DesignHeight", "Number"), ("Theme", "Theme")];
-
     // DataType des propriétés personnalisées → type du catalogue (Screen, Record, Table, média : non typés)
     static readonly Dictionary<string, string> ComponentTypes = new()
     {
@@ -371,13 +367,12 @@ sealed class AppLoader
         }
     }
 
-    // Objet App : propriétés du catalogue plus les sorties lisibles hors catalogue (App.Width…), et les formules de ses Properties.
-    // Studio écrit toujours un nœud App ; un projet qui n'en a pas en a quand même un objet : les formules par défaut des écrans
-    // lisent ses propriétés (Max(App.Width, App.MinScreenWidth), Screen.Size)
+    // Objet App : propriétés du catalogue (pas de Size : elle n'existe pas dans Power Apps, relevé) et les formules de ses
+    // Properties. Studio écrit toujours un nœud App ; un projet qui n'en a pas en a quand même un objet : les formules par
+    // défaut des écrans lisent ses propriétés (Max(App.Width, App.MinScreenWidth), Screen.Size)
     void App(YamlNode? properties, ControlDef app)
     {
         var props = Readable(app.Inputs, app.Outputs);
-        foreach (var (name, type) in AppOutputs) props[name] = type;
         Add("App", ElementKind.App, "App", null, null, null, null, props, NoFunctions, properties, app.Inputs ?? NoInputs, app.Outputs);
     }
 
@@ -472,16 +467,13 @@ sealed class AppLoader
         var props = new Dictionary<string, string>();
         foreach (var map in maps)
             foreach (var (name, def) in map ?? [])
-                if (def.Type is not ("Behavior" or "Formulas") && !IsEvent(name)) props.TryAdd(name, TypeOf(def, name));
+                if (def.Type is not ("Behavior" or "Formulas")) props.TryAdd(name, TypeOf(def));
         return props;
     }
 
-    // Enums des sorties dont le catalogue ne donne pas le nom (formulaire)
-    static readonly Dictionary<string, string> OutputEnums = new() { ["Mode"] = "FormMode", ["ErrorKind"] = "ErrorKind", ["DisplayMode"] = "DisplayMode" };
-
     // Type du modèle : nom du catalogue, Enum:<nom> pour un enum
-    static string TypeOf(PropertyDef def, string property) =>
-        def.Type == "Enum" && (def.Enum ?? OutputEnums.GetValueOrDefault(property)) is { } name ? $"Enum:{name}" : def.Type ?? "Untyped";
+    static string TypeOf(PropertyDef def) =>
+        def.Type == "Enum" && def.Enum is { } name ? $"Enum:{name}" : def.Type ?? "Untyped";
 
     internal static bool IsEvent(string property) => property.Length > 2 && property.StartsWith("On", StringComparison.Ordinal) && char.IsUpper(property[2]);
 
@@ -498,24 +490,18 @@ sealed class AppLoader
         {
             if (Scalar(node) is not { } value || !value.StartsWith('=')) continue;
             var def = inputs.GetValueOrDefault(property);
-            // Propriétés d'action : Behavior pour App et Screen ; le catalogue des contrôles type les On… en Boolean
-            var behavior = def?.Type == "Behavior" || IsEvent(property);
+            // Propriété d'action : Behavior au catalogue ; hors catalogue (contrôle opaque), d'après son nom
+            var behavior = def == null ? IsEvent(property) : def.Type == "Behavior";
             formulas[property] = new Formula(value[1..], behavior, def?.Params?.ToDictionary(p => p.Name, p => p.Type));
         }
         // Formules par défaut des propriétés sans formule : la règle que Studio a écrite dans le .msapp, sinon le défaut du
         // gabarit de l'app, sinon celui du catalogue (entrées et sorties : Screen.Size et Screen.Orientation sont des sorties).
-        // Un défaut d'enum qui n'est pas une référence d'enum (« "" » sur BorderStyle de bien des contrôles modernes, dans les
-        // extractions du catalogue) est laissé de côté : il ne se type pas et publie une erreur pour rien.
         var rules = _rules.GetValueOrDefault(name) ?? NoStrings;
         var defaults = new Dictionary<string, string>();
         foreach (var (property, def) in inputs.Concat(outputs ?? NoOutputs))
         {
             if (formulas.ContainsKey(property)) continue;
-            var value = rules.GetValueOrDefault(property) ?? template?.GetValueOrDefault(property) ?? def.Default;
-            // Le catalogue porte des défauts d'enum réduits à une chaîne vide (BorderStyle sur bien des contrôles modernes,
-            // extraits d'un « "" ») : ils ne se typent pas et publient une erreur pour rien. Le reste est gardé tel quel.
-            if (value == null || def.Type == "Enum" && value == "\"\"") continue;
-            defaults.TryAdd(property, value);
+            if ((rules.GetValueOrDefault(property) ?? template?.GetValueOrDefault(property) ?? def.Default) is { } value) defaults.TryAdd(property, value);
         }
         _elements.Add(new Element(name, kind, control, parent, screen, itemScope, items, props, formulas, defaults, functions, component, outerScope, variant, metadataKey));
     }

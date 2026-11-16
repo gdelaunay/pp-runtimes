@@ -10,7 +10,7 @@ Types et valeurs par défaut des propriétés de chaque contrôle canvas : ce qu
 | `reference/app-screen.json` | `App` et `Screen` | écrit à la main (pp-toolkit) |
 | `reference/hue-snapping.json` | table d'ancrage de luminance du calcul de thème (360 triplets), lue par `Typing/BrandPalette` ([typing](typing.md#types)) | extraite de `microsoft/fluentui` |
 
-Les trois sont embarqués dans l'assembly (`EmbeddedResource` sur `reference/*.json`, nom logique `reference/<fichier>`) ; les deux premiers sont lus par `Catalog`. Ce sont des **copies** : `controls.json` et `app-screen.json` de `pp-toolkit/reference/controls/`, `hue-snapping.json` de `theme-designer/src/colors/hueMap.ts` (`hueToSnappingPointsMap`) — le runtime ne les génère pas.
+Les trois sont embarqués dans l'assembly (`EmbeddedResource` sur `reference/*.json`, nom logique `reference/<fichier>`) ; les deux premiers sont lus par `Catalog`. `controls.json` et `app-screen.json` viennent de `pp-toolkit/reference/controls/` et se corrigent ici ([corrections locales](#corrections-locales)) ; `hue-snapping.json` est une copie de `theme-designer/src/colors/hueMap.ts` (`hueToSnappingPointsMap`). Le runtime ne les génère pas.
 
 ## Origine
 
@@ -18,7 +18,7 @@ Les trois sont embarqués dans l'assembly (`EmbeddedResource` sur `reference/*.j
 - **`app-screen.json`** : le MCP ne décrit ni `App` ni `Screen`. Noms des propriétés vérifiés par `compile_canvas` (toute autre propriété : « Unknown property ») ; types, enums et descriptions de la doc officielle (`object-app.md`, `control-screen.md`) ; propriété sans type : non documentée. La clé `_source` du fichier le rappelle.
 - **`hue-snapping.json`** : les 360 triplets `hueToSnappingPointsMap` de `microsoft/fluentui`, `packages/react-components/theme-designer/src/colors/hueMap.ts` ([calcul du thème Fluent](../fluent-theme-calcul.md)).
 - Dans le dépôt, un instantané de pp-toolkit se trouve dans `_upstream/pp-toolkit/` ; ses `reference/controls/README.md` et `scripts/controls-*.mjs` font foi pour la génération.
-- Vocabulaire étendu localement dans `app-screen.json` : `Table(Value: Number)` (table d'une colonne, là où le MCP ne type pas `App.SizeBreakpoints`), compris par `Typing/Types.Property`. Les `default` d'`App` et de `Screen` sont des relevés des contrôles publiés des exports Studio (`msapp/Controls/<id>.json`), pas de la doc : la clé `_source` du fichier le rappelle.
+- Vocabulaire étendu localement dans `app-screen.json`, compris par `Typing/Types.Property` : `Table(Value: Number)` (table d'une colonne, là où le MCP ne type pas `App.SizeBreakpoints`) et `Theme` (record du thème moderne, `App.Theme`). Les `default` d'`App` et de `Screen` sont des relevés des contrôles publiés des exports Studio (`msapp/Controls/<id>.json`), pas de la doc : la clé `_source` du fichier le rappelle.
 
 ## Format
 
@@ -50,6 +50,15 @@ Une propriété : `type` (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Dat
 - `variant.filtered` (pp-toolkit) : liste de variantes réduite par Microsoft à celles « attendues pour les agents » ; d'autres existent. Exception : la galerie, complétée avec les 14 variantes `BrowseLayout_…_ver5.0` relevées dans Studio, et d'un `Layout` par variante (`Layout.Horizontal` pour les horizontales, `Layout.Vertical` sinon), que lit le défaut de `TemplateSize`.
 - Composants (`Component`, `CodeComponent`) : non décrits.
 
+## Corrections locales
+
+Écarts de `controls.json` et `app-screen.json` à l'extraction de pp-toolkit, à reporter après une régénération :
+
+- Propriétés `On…` des contrôles : `Behavior` (l'extraction les type `Boolean`).
+- Défauts d'enum réduits à `""` (36 entrées `BorderStyle`, `Font`, `Align`, `FontWeight` : contrôles modernes, `Header`, `InteractiveText`, `Toolbar`) : retirés — ils ne se typent pas.
+- Sorties d'enum sans nom : `Mode` → `FormMode` (`Form`, `EntityForm`), `ErrorKind` → `ErrorKind` (`Form`), `DisplayMode` → `DisplayMode` (toutes).
+- `App` : sorties `Width`, `Height`, `DesignWidth`, `DesignHeight` ; `Theme` typé `Theme`.
+
 ## Mettre à jour
 
 La génération se fait dans pp-toolkit (prérequis : SDK .NET 10 via `dnx`, une app ouverte dans Studio avec la coédition activée) :
@@ -59,12 +68,12 @@ node scripts/controls-dump.mjs <environment_id> <app_id> [login_hint]   # ~5 min
 node scripts/controls-parse.mjs                                         # raw/ → controls.json
 ```
 
-Puis copier `controls.json` (et `app-screen.json` s'il a changé) dans `canvas/reference/`. Vérifier avec `dotnet test engine` : les tests de chargement et de typage dépendent du catalogue.
+Puis copier `controls.json` (et `app-screen.json` s'il a changé) dans `canvas/reference/` et y reporter les [corrections locales](#corrections-locales). Vérifier avec `dotnet test engine` : les tests de chargement et de typage dépendent du catalogue.
 
 `hue-snapping.json` ne suit pas Studio mais `microsoft/fluentui` (branche `master`) : à recopier depuis `hueMap.ts` si le Theme Designer change ses points d'ancrage — `ThemeTests` le verrait.
 
 ## Étendre
 
-- Propriété manquante ou mal typée sur un contrôle : corriger à la source (pp-toolkit), pas dans la copie.
-- Propriété de `App` ou `Screen` : `app-screen.json` (pp-toolkit).
+- Propriété manquante ou mal typée sur un contrôle : la corriger dans `controls.json` d'après un relevé, et la noter dans les [corrections locales](#corrections-locales) — pas de rustine dans le code.
+- Propriété de `App` ou `Screen` : `app-screen.json`.
 - Contrôle absent : le régénérer ; sinon il reste opaque.

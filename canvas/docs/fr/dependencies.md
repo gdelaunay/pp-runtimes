@@ -79,7 +79,7 @@ Le catalogue et le front sont des tables fermées (chemin → contenu) : aucune 
 
 | # | Ce qui vient de pp-toolkit | Où c'est lu | Ce que ça conditionne |
 |---|---|---|---|
-| 1 | `reference/controls.json`, `reference/app-screen.json` — copies de `pp-toolkit/reference/controls/` | `Loading/Catalog` (embarqué) | Types et défauts des propriétés des 113 contrôles, d'`App` et de `Screen` : le typage de toute app |
+| 1 | `reference/controls.json`, `reference/app-screen.json` — copies de `pp-toolkit/reference/controls/`, corrigées ici | `Loading/Catalog` (embarqué) | Types et défauts des propriétés des 113 contrôles, d'`App` et de `Screen` : le typage de toute app |
 | 2 | Layout de projet `libraries/<Lib>/Src/Components/*.pa.yaml` | `Loading/AppLoader.LibraryRoots`, défaut `<app>/../../libraries`, sinon `--libraries` | Composants de bibliothèque : typage et exécution. Introuvable → instances opaques, sans erreur |
 | 3 | Format des données de test `tests/data/*.yaml`, `*.csv` — format de `pp data`, spec `docs/fr/data.md` | `Testing/TestData` | Alimentation des tables en mémoire |
 | 4 | Format des tests Test Studio `tests/*.yaml` — spec `docs/fr/tests.md` | `Testing/TestLoader` | Commande `test`, rapport JUnit, CI. Extensions locales : `_app.yaml`, `_runtime.yaml` |
@@ -87,10 +87,7 @@ Le catalogue et le front sont des tables fermées (chemin → contenu) : aucune 
 
 **Provenance du catalogue** : MCP `canvas-authoring` de Studio (`describe_control`) → `raw/*.md` → `scripts/controls-parse.mjs` (pp-toolkit) → copie ici. `app-screen.json` est écrit à la main, le MCP ne décrivant ni `App` ni `Screen`. Détail et régénération : [reference](engine/reference.md).
 
-**Règle de correction.** Une propriété manquante ou mal typée se corrige à la source (pp-toolkit), pas dans la copie. Deux limites à cette règle :
-
-- Régénérer demande SDK .NET 10 via `dnx` et une app ouverte dans Studio avec la coédition activée.
-- Quand le MCP ne décrit rien, l'amont n'a rien à donner : la correction est alors locale. Le vocabulaire des types est déjà étendu dans ce cas (`Table(Value: Number)` pour `App.SizeBreakpoints`, compris par `Typing/Types.Property`).
+**Règle de correction.** Le catalogue se corrige ici, dans le fichier, d'après les relevés — pas par une rustine dans le code ni en attendant pp-toolkit. Les corrections sont listées dans [reference](engine/reference.md#corrections-locales), à reporter après une régénération.
 
 **Autres liens** : le moteur est un fork du runtime de tests de pp-toolkit (commit `8534f58`, novembre 2026), les deux évoluent séparément ; l'export d'app hors solution (écriture de `manifest.json` + `.msapp`) reste à produire côté pp-toolkit, la lecture étant faite ici ; un instantané se trouve dans `_upstream/pp-toolkit/`, et `pa-cli/src/pa_cli/licensing.py` sert de référence pour les questions de licence.
 
@@ -187,6 +184,6 @@ Loading → Model            Data → Model            Typing → Model
 | Nouveau front | second consommateur du [protocole](protocol.md) — le moteur ne change pas |
 | Nouvelle condition déléguée | `Condition` dans `Data/TableQuery.cs` + traduction dans les **trois** stores (`MemoryStore.Matches`, `DataverseStore.Filter`, `TabularStore.Filter`), qui doivent rester équivalents ([stores](engine/stores.md#étendre)) |
 | Nouveau type de colonne | conversions lecture/écriture dans chaque store, plus les six autres endroits listés dans [engine](engine.md#où-toucher-pour) |
-| Nouvelle propriété de contrôle | corriger le catalogue à la source (pp-toolkit), pas dans la copie ([reference](engine/reference.md)) |
+| Nouvelle propriété de contrôle | `reference/controls.json`, correction notée dans [reference](engine/reference.md#corrections-locales) |
 | Nouveau format d'entrée d'app | `Loading/`, puis `Apps.LoadAsync` — la CLI, `dev <app>`, le panneau d'exploration et le dépôt partagent cette voie |
 | Monter Power Fx de version | prévoir le chantier : 26 types internes utilisés (tableau ci-dessus), plus l'accessibilité de `RecordValue.TryGetField`, et les écarts de comportement avec Studio à re-relever |

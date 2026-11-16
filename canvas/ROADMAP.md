@@ -44,8 +44,6 @@ Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte
 - **Export d'app hors solution** (écriture, côté pp-toolkit) : produire le dossier classique `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`.
 - **Langue du player** : le player suit la locale du navigateur ; l'app, elle, tourne dans une langue figée et incohérente — évaluation en en-US (`Language()`, `Text`, `Value`, `Calendar.*`), dates converties en texte et nombres en fr-FR, messages relevés de Studio et de Dataverse et textes des contrôles classiques (« Aucun élément à afficher », « Annuler »…) en français. À porter par la locale de la session (`Accept-Language`, déjà connue) ; les textes anglais sont à relever sur un player en anglais.
 - **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés) : fixture au type forcé dans le `.msapr`, à importer dans Studio.
-- **Catalogue `reference/controls.json`** : généré par pp-toolkit (`describe_controls`), dont les données sont incomplètes et parfois fausses ; il se corrige ici d'après les relevés du player, sans attendre pp-toolkit.
-
 ## Plus tard
 
 **Runtime de prod en WebAssembly** : comme le player de Power Apps, le runtime tourne dans le client (navigateur), l'état de l'app y vit, l'UI reçoit `onUpdate` dans le même processus. Le runtime de dev et celui de prod partagent le même moteur ; seul l'hôte change (transport, authentification). D'où, dès maintenant : un moteur sans hypothèse d'hôte (ni réseau vers l'UI, ni fichiers, ni processus), entrées et sorties par interfaces. À vérifier le moment venu : Power Fx 1.8.1 sous WASM (taille, interpréteur ou AOT), authentification par MSAL.js à la place d'`Azure.Identity`, CORS de Dataverse et des connecteurs.

@@ -142,11 +142,11 @@
     "default": "false"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Padding": {
@@ -317,6 +317,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Error": {
@@ -638,11 +639,11 @@
     "default": "0"
    },
    "OnAddressSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -815,6 +816,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "ExtendedPostalCode": {
@@ -1020,11 +1022,11 @@
     "default": "false"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnMixedRealitySelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -1172,6 +1174,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -1286,7 +1289,7 @@
     "default": "ColorFade(Self.Fill, 15%)"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedBorderColor": {
@@ -1401,6 +1404,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -1706,15 +1710,15 @@
     "default": "\"Il n'y a aucun fichier joint.\""
    },
    "OnAddFile": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnRemoveFile": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnUndoRemoveFile": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -1900,6 +1904,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "DropTargetBackgroundColor": {
@@ -2190,15 +2195,15 @@
     "default": "SampleAudio"
    },
    "OnEnd": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnPause": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnStart": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Reset": {
@@ -2313,6 +2318,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Duration": {
@@ -2505,7 +2511,7 @@
     "default": "1"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -2646,6 +2652,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -2942,6 +2949,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -3131,15 +3139,15 @@
     "default": "false"
    },
    "OnCancel": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnScan": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -3322,6 +3330,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -3510,11 +3519,11 @@
     "default": "false"
    },
    "OnCancel": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnScan": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -3710,6 +3719,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -3887,11 +3897,11 @@
     "default": "[\"Item 1\", \"Item 2\", \"Item 3\"]"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Visible": {
@@ -3966,6 +3976,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -4074,7 +4085,7 @@
     "default": "true"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "ShowControls": {
@@ -4205,6 +4216,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Email": {
@@ -4333,11 +4345,11 @@
     "default": "300"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnStream": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "StreamRate": {
@@ -4447,6 +4459,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "FocusedBorderColor": {
@@ -4615,6 +4628,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Endpoint": {
@@ -4724,7 +4738,7 @@
     "default": "Self.Fill"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedFill": {
@@ -4831,6 +4845,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -5022,7 +5037,7 @@
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -5210,6 +5225,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -5485,15 +5501,15 @@
     "default": "false"
    },
    "OnCheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnUncheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -5678,6 +5694,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -5979,11 +5996,11 @@
     "default": "\"\""
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -6186,6 +6203,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -6480,11 +6498,11 @@
     "type": "Text"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -6642,6 +6660,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -6907,11 +6926,11 @@
     "default": "DropDownSample"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -7098,6 +7117,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -7504,7 +7524,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -7655,6 +7675,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -7903,11 +7924,11 @@
     "default": "1.2"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -8085,6 +8106,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -8320,11 +8342,11 @@
     "default": "0"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedBorderColor": {
@@ -8459,6 +8481,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "FocusedBorderColor": {
@@ -8738,6 +8761,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -8967,11 +8991,11 @@
     ]
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -9163,6 +9187,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "EnableSpellCheck": {
@@ -9450,19 +9475,19 @@
     "default": "5"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnCheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnUncheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedBorderColor": {
@@ -9618,6 +9643,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "FalseFill": {
@@ -9776,11 +9802,11 @@
     "type": "Table"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "UserName": {
@@ -9867,6 +9893,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "ExternalWebsiteSource1": {
@@ -10050,6 +10077,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -10237,6 +10265,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -10966,7 +10995,7 @@
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Order": {
@@ -11098,15 +11127,15 @@
     "default": "40"
    },
    "OnError": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnScan": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnScanComplete": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "ProfileName": {
@@ -11193,6 +11222,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "EventData": {
@@ -11361,15 +11391,15 @@
     "type": "Record"
    },
    "OnFailure": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnFieldSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSuccess": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Pattern": {
@@ -11514,6 +11544,7 @@
    },
    "Mode": {
     "type": "Enum",
+    "enum": "FormMode",
     "description": "Mode actuel du formulaire"
    },
    "PrimaryColor1": {
@@ -11698,7 +11729,7 @@
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Padding": {
@@ -11870,6 +11901,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Error": {
@@ -12261,15 +12293,15 @@
     "default": "3"
    },
    "OnFailure": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnReset": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSuccess": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "SnapToColumns": {
@@ -12364,6 +12396,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "Mode d'affichage actuel du formulaire"
    },
    "Error": {
@@ -12372,6 +12405,7 @@
    },
    "ErrorKind": {
     "type": "Enum",
+    "enum": "ErrorKind",
     "description": "Type d’erreur"
    },
    "Fill": {
@@ -12396,6 +12430,7 @@
    },
    "Mode": {
     "type": "Enum",
+    "enum": "FormMode",
     "description": "Mode actuel du formulaire"
    },
    "Unsaved": {
@@ -12507,7 +12542,7 @@
     "default": "\"\""
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "ShowBoundingBoxes": {
@@ -12610,6 +12645,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fields": {
@@ -12821,6 +12857,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "Mode d'affichage actuel du formulaire"
    },
    "Fill": {
@@ -12912,7 +12949,7 @@
     "default": "300"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "SurveyID": {
@@ -13007,6 +13044,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -14462,6 +14500,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -14674,6 +14713,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "errorCode": {
@@ -15165,7 +15205,6 @@
   "inputs": {
    "Align": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Align",
     "values": [
      "Center",
@@ -15194,7 +15233,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -15225,7 +15263,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -15275,7 +15312,7 @@
     "default": "\"L’image du logo\""
    },
    "OnSelectLogo": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -15400,6 +15437,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -15504,7 +15542,7 @@
     "default": "Self.Fill"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedFill": {
@@ -15611,6 +15649,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -15760,7 +15799,7 @@
     "default": "\"Affichez votre texte <b><font color=blue>HTML</font></b> ici.\""
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -15887,6 +15926,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -16078,7 +16118,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -16239,6 +16279,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "EXIFOrientation": {
@@ -16493,7 +16534,7 @@
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Padding": {
@@ -16668,6 +16709,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Error": {
@@ -16803,7 +16845,6 @@
    },
    "Align": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Align",
     "values": [
      "Center",
@@ -16836,7 +16877,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -16864,7 +16904,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -16904,7 +16943,6 @@
    },
    "FontWeight": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "FontWeight",
     "values": [
      "Bold",
@@ -16921,7 +16959,7 @@
     "type": "Color"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -17026,6 +17064,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -17189,15 +17228,15 @@
     ]
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnCommandRun": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnDataRefresh": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "SectionHeaderFontSize": {
@@ -17328,6 +17367,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -17521,7 +17561,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Overflow": {
@@ -17718,6 +17758,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -18073,6 +18114,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -18229,7 +18271,7 @@
     "default": "1"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -18370,6 +18412,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -18620,11 +18663,11 @@
     "default": "1.2"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -18803,6 +18846,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -19112,11 +19156,11 @@
     "default": "false"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -19311,6 +19355,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -19588,43 +19633,43 @@
     ]
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnItemsChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnLoad": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnMapClick": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnRouteDirectionChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnShapeCreated": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnShapeDeleted": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnShapeEdited": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnShapeSelected": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PinColor": {
@@ -19817,6 +19862,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "GeocodedItems": {
@@ -20085,15 +20131,15 @@
     ]
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnMixedRealitySelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -20252,6 +20298,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -20415,15 +20462,15 @@
     "default": "0"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnStart": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnStop": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedBorderColor": {
@@ -20557,6 +20604,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -20662,7 +20710,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -20711,7 +20758,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -20754,23 +20800,23 @@
     "default": "\"Aucune pièce jointe\""
    },
    "OnAddFile": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnError": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnRemoveFile": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnUndoRemoveFile": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -20911,6 +20957,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "DropShadow": {
@@ -21070,7 +21117,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -21104,7 +21150,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -21150,7 +21195,7 @@
     "default": "User().FullName"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -21302,6 +21347,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -21430,7 +21476,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -21468,7 +21513,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -21534,7 +21578,7 @@
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -21696,6 +21740,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -21828,7 +21873,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -21859,7 +21903,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -21925,7 +21968,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -22080,6 +22123,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -22278,7 +22322,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Subtitle": {
@@ -22395,6 +22439,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "DropShadow": {
@@ -22527,7 +22572,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -22569,11 +22613,11 @@
     "default": "\"Checkbox\""
    },
    "OnCheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnUncheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Size": {
@@ -22683,6 +22727,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -22775,7 +22820,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -22816,7 +22860,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -22875,7 +22918,7 @@
     "default": "\", \""
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -23031,6 +23074,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -23179,7 +23223,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -23206,7 +23249,7 @@
     "type": "Table"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Required": {
@@ -23325,6 +23368,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -23463,7 +23507,7 @@
      "default": "\"\""
     },
     "OnSelect": {
-     "type": "Boolean",
+     "type": "Behavior",
      "default": "false"
     },
     "Text": {
@@ -23770,7 +23814,7 @@
     "default": "false"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -23941,6 +23985,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -24065,7 +24110,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -24102,7 +24146,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -24149,7 +24192,7 @@
     "default": "ComboBoxSample"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -24301,6 +24344,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -24410,7 +24454,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -24460,7 +24503,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -24591,6 +24634,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -24732,7 +24776,7 @@
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -24847,6 +24891,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -24948,7 +24993,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -24982,7 +25026,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -25194,6 +25237,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -25374,7 +25418,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -25423,7 +25466,7 @@
     "type": "Number"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -25592,6 +25635,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -25866,6 +25910,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -25920,7 +25965,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -25961,7 +26005,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -26022,7 +26065,7 @@
     "default": "16"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -26178,6 +26221,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -26333,7 +26377,7 @@
     "default": "5"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Step": {
@@ -26429,6 +26473,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -26518,7 +26563,7 @@
     "default": "0"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Size": {
@@ -26614,6 +26659,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -26695,7 +26741,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -26876,6 +26921,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -27034,7 +27080,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -27080,11 +27125,11 @@
     "default": "Table({Value: \"Article 1\"}, {Value: \"Article 2\"}, {Value: \"Élément 3\"})"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -27216,6 +27261,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -27321,7 +27367,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -27355,7 +27400,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -27394,7 +27438,7 @@
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -27554,6 +27598,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -27689,7 +27734,6 @@
    },
    "BorderStyle": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -27727,7 +27771,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -27769,7 +27812,7 @@
     "type": "Number"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -27949,6 +27992,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -28097,7 +28141,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -28149,11 +28192,11 @@
     ]
    },
    "OnCheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnUncheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Size": {
@@ -28263,6 +28306,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Font": {
@@ -28463,6 +28507,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "ErrorCode": {
@@ -28635,6 +28680,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "ErrorCode": {
@@ -28767,7 +28813,7 @@
     "default": "\"\""
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "ShowBoundingBoxes": {
@@ -28862,6 +28908,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "GroupedResults": {
@@ -28971,7 +29018,7 @@
     "default": "Self.Fill"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedFill": {
@@ -29078,6 +29125,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -29210,7 +29258,7 @@
     "default": "Self.BorderColor"
    },
    "OnStateChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -29357,6 +29405,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -29509,7 +29558,7 @@
     "default": "Self.Fill"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedFill": {
@@ -29616,6 +29665,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -29741,7 +29791,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Reset": {
@@ -29848,6 +29898,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -29965,7 +30016,7 @@
     "default": "Self.Fill"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedFill": {
@@ -30072,6 +30123,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -30234,7 +30286,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedBorderColor": {
@@ -30345,6 +30397,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Explode": {
@@ -30480,7 +30533,7 @@
     "default": "true"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PowerBIInteractions": {
@@ -30583,6 +30636,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -30672,7 +30726,7 @@
     "default": "350"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "TabIndex": {
@@ -30767,6 +30821,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -30863,11 +30918,11 @@
     "default": "5"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "RatingFill": {
@@ -30982,6 +31037,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -31117,7 +31173,7 @@
     "default": "true"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "ShowBoundingBoxes": {
@@ -31220,6 +31276,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -31361,7 +31418,7 @@
     "default": "Self.Fill"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedFill": {
@@ -31468,6 +31525,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -31572,7 +31630,7 @@
     "default": "222"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Size": {
@@ -31663,6 +31721,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "EnableSpellCheck": {
@@ -32337,6 +32396,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -32485,7 +32545,7 @@
     "default": "0"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Precision": {
@@ -32572,6 +32632,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -32681,7 +32742,7 @@
     "default": "Self.Fill"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedFill": {
@@ -32788,6 +32849,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -33013,19 +33075,19 @@
     ]
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnCheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnUncheck": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Visible": {
@@ -33104,6 +33166,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -33204,7 +33267,7 @@
     "default": "true"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "ShowBoundingBoxes": {
@@ -33299,6 +33362,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "FullText": {
@@ -33487,15 +33551,15 @@
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnTimerEnd": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnTimerStart": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -33699,6 +33763,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Duration": {
@@ -33894,7 +33959,6 @@
    },
    "Font": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -33934,7 +33998,6 @@
    },
    "FontWeight": {
     "type": "Enum",
-    "default": "\"\"",
     "enum": "FontWeight",
     "values": [
      "Bold",
@@ -33988,7 +34051,7 @@
     ]
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "Switch(Self.Selected.ItemKey,/* Action for Key 'new' */\"new\",Notify(\"New clicked\"),/* Action for 'edit' */\"edit\",Notify(\"Edit clicked\"),/* Action for 'delete' */ \"delete\",Notify(\"Delete clicked\"),/* Action for 'info' */ \"info\",Notify(\"Info clicked\"), /* Default action */  Notify(\"Unrecognized button clicked\"))"
    },
    "Padding": {
@@ -34073,6 +34136,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -34207,7 +34271,7 @@
     "default": "Self.Fill"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PressedFill": {
@@ -34314,6 +34378,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Fill": {
@@ -39370,6 +39435,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "DisplayName": {
@@ -39512,15 +39578,15 @@
     "default": "SampleVideo"
    },
    "OnEnd": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnPause": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnStart": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "Reset": {
@@ -39635,6 +39701,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Duration": {
@@ -39767,15 +39834,15 @@
     "default": "0"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnModelLoad": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PinsX": {
@@ -39894,6 +39961,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -40148,15 +40216,15 @@
     "default": "0"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnMixedRealitySelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnSelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -40319,6 +40387,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {
@@ -40533,11 +40602,11 @@
     "default": "false"
    },
    "OnChange": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "OnMixedRealitySelect": {
-    "type": "Boolean",
+    "type": "Behavior",
     "default": "false"
    },
    "PaddingBottom": {
@@ -40708,6 +40777,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "enum": "DisplayMode",
     "description": "État visuel et d'interaction du contrôle."
    },
    "Height": {

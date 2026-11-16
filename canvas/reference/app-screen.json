@@ -1,5 +1,5 @@
 {
- "_source": "Écrit à la main, le MCP ne décrit ni App ni Screen. Noms des propriétés d'entrée vérifiés par compile_canvas (le 27/10/2026 : toute autre propriété → « Unknown property »). Types, enums et descriptions : doc officielle, power-platform/power-fx/reference/object-app.md et powerapps-docs/maker/canvas-apps/controls/control-screen.md. Sans type : non documenté. Défauts (clé « default ») : relevés des contrôles publiés des exports Studio (msapp/Controls/<id>.json du .msapr). « Table(Value: Number) » étend localement le vocabulaire des types : table d'une colonne, là où le MCP ne type pas cette table.",
+ "_source": "Écrit à la main, le MCP ne décrit ni App ni Screen. Noms des propriétés d'entrée vérifiés par compile_canvas (le 27/10/2026 : toute autre propriété → « Unknown property »). Types, enums et descriptions : doc officielle, power-platform/power-fx/reference/object-app.md et powerapps-docs/maker/canvas-apps/controls/control-screen.md. Sans type : non documenté. Défauts (clé « default ») : relevés des contrôles publiés des exports Studio (msapp/Controls/<id>.json du .msapr). « Table(Value: Number) » (table d'une colonne, là où le MCP ne type pas cette table) et « Theme » (record du thème moderne) étendent localement le vocabulaire des types.",
  "App": {
   "name": "App",
   "inputs": {
@@ -13,11 +13,15 @@
    "OnStart": { "type": "Behavior", "description": "Exécuté au démarrage de l'app. Navigate n'y est pas permis : utiliser StartScreen." },
    "SizeBreakpoints": { "type": "Table(Value: Number)", "description": "Seuils de largeur des tailles d'écran (Screen.Size) : table d'une colonne Value." },
    "StartScreen": { "type": "Screen", "description": "Premier écran affiché." },
-   "Theme": { "description": "Thème de l'app (ex. PowerAppsTheme)." }
+   "Theme": { "type": "Theme", "description": "Thème de l'app (ex. PowerAppsTheme)." }
   },
   "outputs": {
    "ActiveScreen": { "type": "Screen", "description": "Écran affiché." },
-   "StudioVersion": { "type": "Text", "description": "Version de Studio qui a publié l'app." }
+   "DesignHeight": { "type": "Number", "description": "Hauteur de conception de l'app." },
+   "DesignWidth": { "type": "Number", "description": "Largeur de conception de l'app." },
+   "Height": { "type": "Number", "description": "Hauteur de la fenêtre de l'app." },
+   "StudioVersion": { "type": "Text", "description": "Version de Studio qui a publié l'app." },
+   "Width": { "type": "Number", "description": "Largeur de la fenêtre de l'app." }
   }
  },
  "Screen": {
