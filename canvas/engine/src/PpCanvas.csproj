@@ -8,6 +8,8 @@
     <AssemblyName>pp-canvas</AssemblyName>
     <RootNamespace>PpCanvas</RootNamespace>
     <Version>0.1.0</Version>
+    <!-- Figée : le moteur ouvre ses internes (Publicize). Autre version : -p:PowerFxVersion=<v> (ci/powerfx-latest.sh) -->
+    <PowerFxVersion Condition="'$(PowerFxVersion)' == ''">1.8.1</PowerFxVersion>
     <!-- Messages du moteur : anglais (ressource de repli) et français -->
     <SatelliteResourceLanguages>en-US;fr-FR</SatelliteResourceLanguages>
     <!-- Membres internes du moteur (TexlFunction, DType, liaison ; table en mémoire de l'interpréteur) : fonctions et tables propres aux canvas -->
@@ -34,10 +36,10 @@
     <!-- Runtime de dev (Hosting) : Kestrel, WebSocket -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
-    <PackageReference Include="Microsoft.PowerFx.Core" Version="1.8.1" />
-    <PackageReference Include="Microsoft.PowerFx.Interpreter" Version="1.8.1" />
+    <PackageReference Include="Microsoft.PowerFx.Core" Version="$(PowerFxVersion)" />
+    <PackageReference Include="Microsoft.PowerFx.Interpreter" Version="$(PowerFxVersion)" />
     <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.PowerFx.Json" Version="1.8.1" />
+    <PackageReference Include="Microsoft.PowerFx.Json" Version="$(PowerFxVersion)" />
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
     <Publicize Include="Microsoft.PowerFx.Core" />
     <Publicize Include="Microsoft.PowerFx.Interpreter" />
