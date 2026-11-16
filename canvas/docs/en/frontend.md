@@ -65,7 +65,7 @@ Entry: `main.tsx` mounts `Host`, which chooses the app (the one in `?app=<id>`, 
 | Viewport, zoom, presets, scale | `frame.tsx`, `scale.ts` |
 | Chrome theme (light/dark/auto) | `useTheme` (`theme.ts`) |
 | App theme (ramp published by the engine) | `appTheme`, `useAppTheme` (`theme.ts`), `theme` in `App.tsx` |
-| Chrome text | ``tr`…` `` (`i18n.ts`), then `node ci/i18n-test.mjs --write` and the English in `en.json` |
+| Chrome text | ``tr`…` `` (`i18n.ts`), then `node scripts/i18n-test.mjs --write` and the English in `en.json` |
 
 ## Keeping the docs up to date
 

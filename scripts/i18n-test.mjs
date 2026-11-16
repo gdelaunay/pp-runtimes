@@ -100,7 +100,7 @@ for (const brick of bricks) {
 
 if (problems.length) {
   console.error(problems.slice(0, 30).join('\n') + (problems.length > 30 ? `\n… et ${problems.length - 30} autre(s)` : ''));
-  console.error('`node ci/i18n-test.mjs --write` met les en.json à jour (textes à traduire vides).');
+  console.error('`node scripts/i18n-test.mjs --write` met les en.json à jour (textes à traduire vides).');
   process.exit(1);
 }
 if (!write) console.log(`ok : ${total} textes traduits`);

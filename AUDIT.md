@@ -36,7 +36,7 @@ Items traités. Le premier lancement du binaire Windows non signé attend l'anal
 
 - **[Bloquant] B1 — Pas de `LICENSE`.** Comme pp-toolkit, qui n'en a pas non plus. Posés sur son modèle : `THIRD-PARTY-NOTICES.md` (paquets .NET du binaire, port Fluent UI, licences du bundle front générées par Vite), non-affiliation et interopérabilité dans les trois README, API non documentées signalées.
   - Décision : pas de licence pour l'instant ; à trancher plus tard, avec l'audit juridique (L2).
-- **B4 — CI écrite, à jouer sur les forges** : `.github/workflows/` (tests sur Windows et Linux) et `.forgejo/workflows/` (Linux, étiquette de runner `docker` supposée). Tâches : tests du front, du runtime canvas et de Dataworld ; runtime canvas contre Dataworld (`ci/dataworld-tests.sh`, joué en local) ; sur étiquette `v*`, `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64` depuis Linux ; chaque lundi, `powerfx.yml` (dernière version de Power Fx, `ci/powerfx-latest.sh`, joué en local). Jamais exécutés sur une forge : versions des actions, image du runner Forgejo et publication croisée à vérifier au premier passage.
+- **B4 — CI écrite, à jouer sur les forges** : `.github/workflows/` (tests sur Windows et Linux) et `.forgejo/workflows/` (Linux, étiquette de runner `docker` supposée). Tâches : tests du front, du runtime canvas et de Dataworld ; runtime canvas contre Dataworld (`scripts/dataworld-tests.sh`, joué en local) ; sur étiquette `v*`, `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64` depuis Linux ; chaque lundi, `powerfx.yml` (dernière version de Power Fx, `scripts/powerfx-latest.sh`, joué en local). Jamais exécutés sur une forge : versions des actions, image du runner Forgejo et publication croisée à vérifier au premier passage.
 
 ## 6. Dépendances
 

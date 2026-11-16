@@ -8,7 +8,7 @@
     <AssemblyName>pp-canvas</AssemblyName>
     <RootNamespace>PpCanvas</RootNamespace>
     <Version>0.1.0</Version>
-    <!-- Figée : le moteur ouvre ses internes (Publicize). Autre version : -p:PowerFxVersion=<v> (ci/powerfx-latest.sh) -->
+    <!-- Figée : le moteur ouvre ses internes (Publicize). Autre version : -p:PowerFxVersion=<v> (scripts/powerfx-latest.sh) -->
     <PowerFxVersion Condition="'$(PowerFxVersion)' == ''">1.8.1</PowerFxVersion>
     <!-- Messages du moteur : anglais (ressource de repli) et français -->
     <SatelliteResourceLanguages>en-US;fr-FR</SatelliteResourceLanguages>

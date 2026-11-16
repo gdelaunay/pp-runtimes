@@ -27,7 +27,7 @@ jobs:
           cache: npm
           cache-dependency-path: canvas/frontend/react/package-lock.json
       - name: Traductions
-        run: node ci/i18n-test.mjs
+        run: node scripts/i18n-test.mjs
       # Avant le moteur : le front construit y est embarqué, et ses tests (WebAssetsTests) ne sont plus sautés
       - name: Front
         working-directory: canvas/frontend/react
@@ -48,4 +48,4 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: bash ci/dataworld-tests.sh
+      - run: bash scripts/dataworld-tests.sh

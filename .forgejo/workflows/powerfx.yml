@@ -18,4 +18,4 @@ jobs:
       - uses: https://github.com/actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: bash ci/powerfx-latest.sh ${{ inputs.version }}
+      - run: bash scripts/powerfx-latest.sh ${{ inputs.version }}

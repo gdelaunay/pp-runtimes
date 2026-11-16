@@ -65,7 +65,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 | Sous-fenêtre, ratio d'affichage, presets, échelle | `frame.tsx`, `scale.ts` |
 | Thème du chrome (clair/sombre/auto) | `useTheme` (`theme.ts`) |
 | Thème de l'app (rampe publiée par le moteur) | `appTheme`, `useAppTheme` (`theme.ts`), `theme` dans `App.tsx` |
-| Texte du chrome | ``tr`…` `` (`i18n.ts`), puis `node ci/i18n-test.mjs --write` et l'anglais dans `en.json` |
+| Texte du chrome | ``tr`…` `` (`i18n.ts`), puis `node scripts/i18n-test.mjs --write` et l'anglais dans `en.json` |
 
 ## Tenir la doc à jour
 

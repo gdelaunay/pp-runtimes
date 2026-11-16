@@ -41,6 +41,6 @@ To be defined. Redistributed third-party components: [THIRD-PARTY-NOTICES.md](TH
 
 ## Development
 
-CI: `.github/workflows/` and `.forgejo/workflows/` (tests of both parts and of the front end, translation coverage; binaries on `v*` tags). `ci/dataworld-tests.sh` runs the canvas runtime live tests against Dataworld, locally as in CI.
+CI: `.github/workflows/` and `.forgejo/workflows/` (tests of both parts and of the front end, translation coverage; binaries on `v*` tags). `scripts/dataworld-tests.sh` runs the canvas runtime live tests against Dataworld, locally as in CI.
 
 `_upstream/` (ignored by Git): reference clones, to be made by hand: pp-toolkit (Studio observation sheets, including `reference/app-settings.md`), [winjs](https://github.com/winjs/winjs) (behavior of classic controls), [fluentui](https://github.com/microsoft/fluentui) (`@fluentui/react-components` v9), [canvas-app-visualizer](https://github.com/ECas95/canvas-app-visualizer) (Blazor WASM + Power Fx static analyzer).

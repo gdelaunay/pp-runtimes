@@ -36,7 +36,7 @@ Vitest, `node` environment by default, `jsdom` for DOM mounting. `npm test` in `
 
 - `npm run typecheck`: typing only (`tsc --noEmit`, `strict` and `noUncheckedIndexedAccess`; the `build` script already includes it).
 - `npm run lint`: ESLint (flat config `eslint.config.js`) with the `react-hooks` rules and those of `typescript-eslint`, deliberately **without** type-checking — `tsc --noEmit` is already stricter on types, and it runs in `build`. The linter carries the structure and hooks rules the editor's language server does not know; it runs in `build`.
-- `node ci/i18n-test.mjs` (repository root): each chrome text has its English translation (also the engine's and Dataworld's).
+- `node scripts/i18n-test.mjs` (repository root): each chrome text has its English translation (also the engine's and Dataworld's).
 
 ## Method
 
@@ -51,4 +51,4 @@ Vitest, `node` environment by default, `jsdom` for DOM mounting. `npm test` in `
 
 - New control: a case in `render.test.tsx`, with its properties in `testdata.ts` (values as the runtime publishes them).
 - New event: its shape in `client.test.ts`, its sending from the UI in `browser.test.tsx`.
-- New chrome text: ``tr`…` ``, then `node ci/i18n-test.mjs --write` and its English in `en.json`.
+- New chrome text: ``tr`…` ``, then `node scripts/i18n-test.mjs --write` and its English in `en.json`.
