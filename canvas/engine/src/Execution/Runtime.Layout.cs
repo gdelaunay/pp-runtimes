@@ -62,7 +62,7 @@ sealed partial class Runtime
         {
             if (Target(target, withProperty: false) is not { } t || !AutoSized(t.Element))
             {
-                errors.Add($"{target} : pas de hauteur automatique");
+                errors.Add(T($"{target} : pas de hauteur automatique"));
                 continue;
             }
             var rounded = Math.Round(Math.Max(0, height), MidpointRounding.AwayFromZero);
@@ -73,7 +73,7 @@ sealed partial class Runtime
                 _heights[key] = rounded;
                 Invalidate("h:" + key);
             });
-            if (!found) errors.Add($"{target} : ligne introuvable");
+            if (!found) errors.Add(T($"{target} : ligne introuvable"));
         }
         await SettleAsync();
         return errors.Count > 0 ? string.Join(" ; ", errors) : null;

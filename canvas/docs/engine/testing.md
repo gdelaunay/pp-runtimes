@@ -25,6 +25,8 @@ Lecture de `tests/` d'une app, exécution des suites Test Studio, rapport, CLI. 
 
 Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 2 usage, chargement ou écriture du rapport (`IOException`, `InvalidDataException`, accès, HTTP, authentification).
 
+Langue des messages : `PP_LANG` (`fr`, `en`), sinon celle du système ; anglais si ce n'est pas le français ([conventions](../engine.md#conventions)).
+
 ## AppTests
 
 `AppTests(Properties, Suites, Context)` : `Properties` = `_app.yaml` (`OnTestCaseStart`, `OnTestCaseComplete`, `OnTestSuiteComplete`) ; `Suites` : `TestSuite(Id, Name, Description, Cases)` ; `TestCase(Id, Name, Description, Steps)` ; `TestStep(Description, Formula)` ; `Context` : `RunContext` ([runtime](runtime.md#runcontext)).
@@ -69,7 +71,7 @@ Code de sortie : 0 tout réussi ; 1 un cas ou `OnTestSuiteComplete` en échec ; 
 
 ## Tests du moteur
 
-`engine/tests/` (xUnit, `PpCanvas.Tests`). Apps de test : `fixtures/apps/` (`Fixtures.Load`, `Fixtures.Dir`) ; bibliothèques de composants : `fixtures/libraries/` (`<appDir>/../../libraries` depuis une app de test). `fixtures/apps/` compte 12 apps dépaquetées, un `.msapp` seul (`Packaged/Runtime.msapp`), un dossier d'export classique (`Exportee`) et son `.zip` (`Exportee.zip`).
+`engine/tests/` (xUnit, `PpCanvas.Tests`), messages en français quelle que soit la langue de la machine (`I18nTests`). Apps de test : `fixtures/apps/` (`Fixtures.Load`, `Fixtures.Dir`) ; bibliothèques de composants : `fixtures/libraries/` (`<appDir>/../../libraries` depuis une app de test). `fixtures/apps/` compte 12 apps dépaquetées, un `.msapp` seul (`Packaged/Runtime.msapp`), un dossier d'export classique (`Exportee`) et son `.zip` (`Exportee.zip`).
 
 | App | Origine / contenu |
 |---|---|

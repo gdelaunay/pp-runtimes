@@ -28,7 +28,7 @@ static class Values
         long n => n,
         double d => d,
         string s => s,
-        _ => throw new InvalidOperationException($"{a.LogicalName} : valeur stockée inattendue ({stored.GetType().Name})"),
+        _ => throw new InvalidOperationException(T($"{a.LogicalName} : valeur stockée inattendue ({stored.GetType().Name})")),
     };
 
     // JSON d'une écriture → stockage (lookups exclus : @odata.bind)

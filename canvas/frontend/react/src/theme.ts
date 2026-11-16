@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createDarkTheme, createLightTheme, webLightTheme, type BrandVariants, type Theme } from '@fluentui/react-components';
+import { tr } from './i18n';
 import type { AppTheme } from './protocol';
 import { useStatus } from './runtime';
 
@@ -33,11 +34,8 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 
 const NEXT: Record<ThemeMode, ThemeMode> = { auto: 'light', light: 'dark', dark: 'auto' };
 
-export const THEME_LABEL: Record<ThemeMode, string> = {
-  auto: 'Thème : auto',
-  light: 'Thème : clair',
-  dark: 'Thème : sombre',
-};
+export const themeLabel = (mode: ThemeMode): string =>
+  mode === 'light' ? tr`Thème : clair` : mode === 'dark' ? tr`Thème : sombre` : tr`Thème : auto`;
 
 // Ni `localStorage` ni `matchMedia` hors navigateur (rendu serveur des tests) : on retombe sur les défauts.
 const savedMode = (): ThemeMode => {

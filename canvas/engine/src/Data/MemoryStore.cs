@@ -73,7 +73,7 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     {
         if (Find(id) is not { } row)
         {
-            if (source.Tabular != null) throw new RejectedException($"{source.Name} : {id} : ligne introuvable");
+            if (source.Tabular != null) throw new RejectedException(T($"{source.Name} : {id} : ligne introuvable"));
             _rows.Add(row = Owned(new Dictionary<string, object>(StringComparer.Ordinal) { [_key] = id }, _owner));
         }
         Apply(row, changes.Where(c => c.Key != _key));
@@ -93,13 +93,13 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
 
     // Images en mémoire : la valeur de la colonne porte l'image (texte ou octets), jamais de SourceImage
     public Task<byte[]?> ImageAsync(object key, string column, bool full) =>
-        throw new NotSupportedException($"{source.Name} : image téléchargée à part non prise en charge en mémoire");
+        throw new NotSupportedException(T($"{source.Name} : image téléchargée à part non prise en charge en mémoire"));
 
     // ---- Relations N-N (suivi des associations, partagé entre les deux tables du rapport) ----
 
     ManyToMany Relation(string navigation) =>
         source.Columns!.FirstOrDefault(c => c.Type == ColumnType.ManyToMany &&c.Name == navigation)?.NtoN
-        ?? throw new NotSupportedException($"{source.Name} : {navigation} : relation N-N inconnue");
+        ?? throw new NotSupportedException(T($"{source.Name} : {navigation} : relation N-N inconnue"));
 
     public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) =>
         associations == null ? []
@@ -109,7 +109,7 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     public Task RelateAsync(string navigation, object key, object relatedKey)
     {
         var relation = Relation(navigation);
-        if (associations == null) throw new NotSupportedException($"{source.Name} : pas de suivi des associations N-N");
+        if (associations == null) throw new NotSupportedException(T($"{source.Name} : pas de suivi des associations N-N"));
         associations.Relate(relation, (Guid)key, (Guid)relatedKey);
         return Task.CompletedTask;
     }

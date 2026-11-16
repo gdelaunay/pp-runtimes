@@ -40,7 +40,7 @@ static class JUnitReport
         var element = new XElement("testcase", new XAttribute("name", c.Name), new XAttribute("classname", suite.Name),
             Time(c.Duration.TotalSeconds));
         if (c.Status == CaseStatus.Failed)
-            element.Add(new XElement("failure", new XAttribute("message", c.Step != null ? $"étape {c.Step} : {c.Message}" : c.Message ?? "")));
+            element.Add(new XElement("failure", new XAttribute("message", c.Step != null ? T($"étape {c.Step} : {c.Message}") : c.Message ?? "")));
         else if (c.Status == CaseStatus.Skipped)
             element.Add(new XElement("skipped", new XAttribute("message", c.Message ?? "")));
         var output = c.Traces.Select(t => $"Trace : {t.Message}")

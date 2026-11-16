@@ -37,7 +37,7 @@ sealed class Connections(string environment, TokenCredential credential)
                 && statuses.EnumerateArray().Any(s => s.GetProperty("status").GetString() == "Connected"))
             .Select(c => c.GetProperty("name").GetString()).ToList();
         var id = active.Contains(connection) ? connection : active.FirstOrDefault();
-        return id != null ? $"{url}/{id}" : throw new RejectedException($"aucune connexion {api} active dans l'environnement");
+        return id != null ? $"{url}/{id}" : throw new RejectedException(T($"aucune connexion {api} active dans l'environnement"));
     }
 
     async Task<JsonDocument> GetAsync(string url)

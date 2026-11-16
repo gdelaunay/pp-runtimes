@@ -32,13 +32,13 @@ static class Apps
         var tests = TestLoader.Load(appDir, app);
         if (options.Dataverse is { } tables)
         {
-            if (!Uri.TryCreate(tables, UriKind.Absolute, out var uri)) throw new InvalidDataException($"--dataverse : URL attendue ({tables})");
+            if (!Uri.TryCreate(tables, UriKind.Absolute, out var uri)) throw new InvalidDataException(T($"--dataverse : URL attendue ({tables})"));
             var dataverse = new Dataverse(uri, app.Data);
             tests = tests with { Context = tests.Context with { Store = source => source.Tabular == null ? dataverse.Store(source) : null } };
         }
         if (options.Env is { } url)
         {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) throw new InvalidDataException($"--env : URL attendue ({url})");
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) throw new InvalidDataException(T($"--env : URL attendue ({url})"));
             var credential = new DefaultAzureCredential();
             var dataverse = new Dataverse(uri, app.Data, credential);
             var connections = app.Data.Connectors.Count > 0 || app.Data.Sources.Any(s => s.Tabular != null)

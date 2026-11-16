@@ -5,6 +5,7 @@ import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button
 import { AppGeneric20Regular, Archive20Regular, DocumentFolder20Regular, Folder20Regular, Open20Regular } from '@fluentui/react-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { HostUnreachable, type Api, type Listing } from './api';
+import { tr } from './i18n';
 
 const LAST_DIR_KEY = 'pp-canvas.lastDir';
 
@@ -108,7 +109,7 @@ export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => 
   return (
     <div className="explorer">
       {listing && (
-        <nav aria-label="Chemin exploré">
+        <nav aria-label={tr`Chemin exploré`}>
           <Breadcrumb>
             {displayed(crumbsOf(listing.path)).map((crumb, i, all) => {
               const hidden = crumb === HIDDEN;
@@ -135,12 +136,12 @@ export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => 
           <Text>{error}</Text>
           {!unreachable && (
             <Button appearance="subtle" size="small" onClick={() => go(null)}>
-              Reprendre aux racines
+              {tr`Reprendre aux racines`}
             </Button>
           )}
         </div>
       ) : !listing ? (
-        <Spinner size="small" label="Lecture des dossiers…" />
+        <Spinner size="small" label={tr`Lecture des dossiers…`} />
       ) : (
         <ul className="folderlist">
           {listing.folders.map((folder) => (
@@ -168,13 +169,13 @@ export function Explorer({ api, onPick }: { api: Api; onPick: (path: string) => 
                 </Text>
               </Button>
               {folder.app && (
-                <Button appearance="subtle" size="small" icon={<Open20Regular />} iconPosition="after" title={`Ouvrir ${folder.name}`} onClick={() => onPick(folder.path)}>
-                  Ouvrir
+                <Button appearance="subtle" size="small" icon={<Open20Regular />} iconPosition="after" title={tr`Ouvrir ${folder.name}`} onClick={() => onPick(folder.path)}>
+                  {tr`Ouvrir`}
                 </Button>
               )}
             </li>
           ))}
-          {!listing.folders.length && <Text>Vide.</Text>}
+          {!listing.folders.length && <Text>{tr`Vide.`}</Text>}
         </ul>
       )}
     </div>

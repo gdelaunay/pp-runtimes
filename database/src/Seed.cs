@@ -32,7 +32,7 @@ static class Seed
     // Nombre de lignes écrites
     public static int Load(Database db, string dir)
     {
-        if (!Directory.Exists(dir)) throw new DirectoryNotFoundException($"--data : dossier {dir} introuvable");
+        if (!Directory.Exists(dir)) throw new DirectoryNotFoundException(T($"--data : dossier {dir} introuvable"));
         var errors = new List<string>();
         var rows = new List<Row>();
         var files = Directory.EnumerateFiles(dir)
@@ -52,7 +52,7 @@ static class Seed
             var table = FindTable(db, name);
             if (table == null)
             {
-                errors.Add($"{at} : table {name} inconnue (tables : {string.Join(", ", db.Tables.Select(t => t.LogicalName))})");
+                errors.Add(T($"{at} : table {name} inconnue (tables : {string.Join(", ", db.Tables.Select(t => t.LogicalName))})"));
                 continue;
             }
             foreach (var record in records)
@@ -71,7 +71,7 @@ static class Seed
                 }
                 if (targets.Count != 1)
                 {
-                    errors.Add($"{where} : {(targets.Count > 0 ? "plusieurs lignes" : "aucune ligne")} de {lookup.Target} pour {Describe(reference)}");
+                    errors.Add(Unmatched(where, targets.Count, lookup.Target, Describe(reference)));
                     continue;
                 }
                 row.Values[lookup.Attribute] = targets[0].Values[targets[0].Table.PrimaryId];
@@ -82,13 +82,13 @@ static class Seed
             {
                 var targets = rows.Where(r => r.Table.LogicalName == side.Other && Matches(r, reference)).ToList();
                 if (targets.Count != 1)
-                    errors.Add($"{where} : {(targets.Count > 0 ? "plusieurs lignes" : "aucune ligne")} de {side.Other} pour {Describe(reference)}");
+                    errors.Add(Unmatched(where, targets.Count, side.Other, Describe(reference)));
                 else
                     associations.Add((side.Relationship.Intersect, side.Attribute, side.OtherAttribute,
                         new Guid((byte[])row.Values[row.Table.PrimaryId]!), new Guid((byte[])targets[0].Values[targets[0].Table.PrimaryId]!)));
             }
 
-        if (errors.Count > 0) throw new InvalidDataException($"Données initiales invalides :\n{string.Join("\n", errors.Select(e => $"  {e}"))}");
+        if (errors.Count > 0) throw new InvalidDataException(T($"Données initiales invalides :\n{string.Join("\n", errors.Select(e => $"  {e}"))}"));
         var writes = new Writes(db, Platform.User);
         db.Transaction(() =>
         {
@@ -99,6 +99,11 @@ static class Seed
         });
         return rows.Count;
     }
+
+    // Référence à une ligne qui en désigne plusieurs ou aucune
+    static string Unmatched(string where, int count, string table, string reference) => count > 0
+        ? T($"{where} : plusieurs lignes de {table} pour {reference}")
+        : T($"{where} : aucune ligne de {table} pour {reference}");
 
     static Table? FindTable(Database db, string name) => db.Tables.FirstOrDefault(t => Same(t.LogicalName, name) || Same(t.SchemaName, name)
         || Same(Unprefixed(t.SchemaName), name) || Same(t.EntitySet, name) || Same(t.Display, name));
@@ -121,12 +126,12 @@ static class Seed
         {
             void Fail(string message) => errors.Add($"{record.Where} : {key} : {message}");
             var attribute = Column(table, key);
-            if (attribute == null) { Fail($"colonne inconnue de {table.LogicalName}"); continue; }
+            if (attribute == null) { Fail(T($"colonne inconnue de {table.LogicalName}")); continue; }
             if (attribute.LogicalName == table.PrimaryId) { id = Text(raw); continue; }
             if (attribute.Computed || !attribute.ValidForCreate || raw == null && attribute.Kind == Kind.Lookup) continue;
             if (attribute.Kind == Kind.Lookup)
             {
-                if (table.Lookups.FirstOrDefault(l => l.Attribute == attribute.LogicalName) is not { } lookup) Fail("lookup sans relation connue");
+                if (table.Lookups.FirstOrDefault(l => l.Attribute == attribute.LogicalName) is not { } lookup) Fail(T($"lookup sans relation connue"));
                 else row.Lookups.Add((lookup, raw!, $"{record.Where} : {key}"));
                 continue;
             }
@@ -136,7 +141,7 @@ static class Seed
         }
         if (id == null) row.Values[table.PrimaryId] = Values.Guid(Guid.NewGuid());
         else if (Guid.TryParse(id, out var guid)) row.Values[table.PrimaryId] = Values.Guid(guid);
-        else errors.Add($"{record.Where} : {table.PrimaryId} : GUID attendu ({id})");
+        else errors.Add(T($"{record.Where} : {table.PrimaryId} : GUID attendu ({id})"));
         return row;
     }
 
@@ -148,8 +153,8 @@ static class Seed
         if (bySchema != null) { error = ""; return bySchema; }
         var other = FindTable(db, name);
         var byTable = sides.Where(s => s.Other == other?.LogicalName).ToList();
-        error = byTable.Count > 1 ? $"plusieurs relations N-N vers {other!.LogicalName} ({string.Join(", ", byTable.Select(s => s.Relationship.SchemaName))}) : donner son nom de schéma"
-            : $"aucune relation N-N de {table.LogicalName} ({(sides.Count > 0 ? string.Join(", ", sides.Select(s => s.Relationship.SchemaName)) : "aucune")})";
+        error = byTable.Count > 1 ? T($"plusieurs relations N-N vers {other!.LogicalName} ({string.Join(", ", byTable.Select(s => s.Relationship.SchemaName))}) : donner son nom de schéma")
+            : T($"aucune relation N-N de {table.LogicalName} ({(sides.Count > 0 ? string.Join(", ", sides.Select(s => s.Relationship.SchemaName)) : T($"aucune"))})");
         return byTable.Count == 1 ? byTable[0] : null;
     }
 
@@ -178,7 +183,7 @@ static class Seed
             case Kind.Date or Kind.DateTime or Kind.Text or Kind.Guid when raw is string:
                 return text;
         }
-        throw ODataException.BadRequest($"valeur invalide ({Text(raw)})");
+        throw ODataException.BadRequest(T($"valeur invalide ({Text(raw)})"));
     }
 
     // Choix : libellé (casse ignorée) ou valeur
@@ -187,7 +192,7 @@ static class Seed
         ?? (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null);
 
     static ODataException Unknown(Schema.Attribute a, string text) =>
-        ODataException.BadRequest($"choix inconnu « {text} » ({string.Join(", ", a.Options?.Select(o => o.Label) ?? [])})");
+        ODataException.BadRequest(T($"choix inconnu « {text} » ({string.Join(", ", a.Options?.Select(o => o.Label) ?? [])})"));
 
     static bool Matches(Row row, object reference)
     {
@@ -221,11 +226,11 @@ static class Seed
             : Path.GetFileNameWithoutExtension(file);
         var records = new List<RawRecord>();
         if (root?.Children.TryGetValue(new YamlScalarNode("Records"), out var r) != true) return (table, records);
-        if (r is not YamlSequenceNode seq) throw new InvalidDataException("Records : liste attendue");
+        if (r is not YamlSequenceNode seq) throw new InvalidDataException(T($"Records : liste attendue"));
         foreach (var item in seq.Children)
         {
             var where = $"{at}:{item.Start.Line}";
-            if (item is not YamlMappingNode map) throw new InvalidDataException($"ligne {item.Start.Line} : enregistrement attendu (colonne: valeur)");
+            if (item is not YamlMappingNode map) throw new InvalidDataException(T($"ligne {item.Start.Line} : enregistrement attendu (colonne: valeur)"));
             string? id = null;
             Dictionary<string, object?>? manyToMany = null;
             var values = new List<(string, object?)>();
@@ -233,7 +238,7 @@ static class Seed
             {
                 var key = ((YamlScalarNode)k).Value ?? "";
                 if (key == "Id") id = Value(v) as string;
-                else if (key == "ManyToMany") manyToMany = Value(v) as Dictionary<string, object?> ?? throw new InvalidDataException($"ligne {v.Start.Line} : ManyToMany : {{ relation: [lignes] }} attendu");
+                else if (key == "ManyToMany") manyToMany = Value(v) as Dictionary<string, object?> ?? throw new InvalidDataException(T($"ligne {v.Start.Line} : ManyToMany : {{ relation: [lignes] }} attendu"));
                 else values.Add((key, Value(v)));
             }
             records.Add(new RawRecord(id, values, where, manyToMany));

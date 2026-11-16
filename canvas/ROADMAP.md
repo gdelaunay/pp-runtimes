@@ -45,11 +45,12 @@ Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte
 
 - **Export d'app hors solution** (écriture, côté pp-toolkit) : produire le dossier classique `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`.
 - **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés).
+- **Langue du player** : l'app tourne comme sur un player en français, quelle que soit la langue du navigateur — `Language()`, formats de `Text` et `Value`, dates converties en texte, messages relevés de Studio et de Dataverse que l'app lit, textes des contrôles classiques (« Aucun élément à afficher », « Annuler »…). Le player suit la locale du navigateur : la session la connaît déjà (`Accept-Language`) ; les textes anglais sont à relever sur un player en anglais.
 - **Catalogue `reference/controls.json`** : généré par pp-toolkit (`describe_controls`), dont les données sont incomplètes et parfois fausses ; il se corrige ici d'après les relevés du player, sans attendre pp-toolkit.
 
 ## Plus tard
 
-**Internationalisation FR + EN** de canvas et de Dataworld : doc, messages du moteur (`fr-FR` en dur dans `Runtime.cs`), erreurs de Dataworld (aujourd'hui en anglais).
+**Documentation en anglais** : README, `docs/` des deux briques, sur le modèle de pp-toolkit une fois le sien fini (README en français avec un lien vers `README.en.md`, `docs/fr/` et `docs/en/`). Les messages du moteur, de Dataworld et du front le sont déjà ([conventions](docs/engine.md#conventions)).
 
 **Runtime de prod en WebAssembly** : comme le player de Power Apps, le runtime tourne dans le client (navigateur), l'état de l'app y vit, l'UI reçoit `onUpdate` dans le même processus. Le runtime de dev et celui de prod partagent le même moteur ; seul l'hôte change (transport, authentification). D'où, dès maintenant : un moteur sans hypothèse d'hôte (ni réseau vers l'UI, ni fichiers, ni processus), entrées et sorties par interfaces. À vérifier le moment venu : Power Fx 1.8.1 sous WASM (taille, interpréteur ou AOT), authentification par MSAL.js à la place d'`Azure.Identity`, CORS de Dataverse et des connecteurs.
 

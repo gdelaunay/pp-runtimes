@@ -267,10 +267,10 @@ static class BrandPalette
     static readonly Lazy<double[][]> SnapTable = new(() =>
     {
         using var stream = typeof(BrandPalette).Assembly.GetManifestResourceStream("reference/hue-snapping.json")
-            ?? throw new InvalidOperationException("reference/hue-snapping.json absent de l'assemblage");
+            ?? throw new InvalidOperationException(T($"reference/hue-snapping.json absent de l'assembly"));
         var rows = JsonDocument.Parse(stream).RootElement.EnumerateArray()
             .Select(r => r.EnumerateArray().Select(v => v.GetDouble()).ToArray()).ToArray();
-        if (rows.Length != 360 || rows.Any(r => r.Length != 3)) throw new InvalidOperationException("hue-snapping.json : 360 triplets attendus");
+        if (rows.Length != 360 || rows.Any(r => r.Length != 3)) throw new InvalidOperationException(T($"hue-snapping.json : 360 triplets attendus"));
         return rows;
     });
     static double[] Snapping(int hue) => SnapTable.Value[Math.Min(hue, 359)];

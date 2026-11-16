@@ -307,7 +307,7 @@ sealed partial class Runtime
 
         public async Task<FormulaValue> InvokeAsync(FunctionInvokeInfo info, CancellationToken cancel)
         {
-            if (info.Args[0] is not SourceTable table) return Error($"{Name} : table Dataverse attendue", info.ReturnType);
+            if (info.Args[0] is not SourceTable table) return Error(T($"{Name} : table Dataverse attendue"), info.ReturnType);
             var query = plan.Query([.. plan.Converters.Select((convert, i) => convert(info.Args[i + 1]))]);
             return aggregate is { } a ? await table.AggregateAsync(query, a, column, info.ReturnType) : await table.QueryAsync(query);
         }

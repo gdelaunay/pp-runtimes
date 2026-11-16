@@ -160,7 +160,7 @@ sealed partial class Runtime
     async Task<FormulaValue> SetPropertyAsync(string target, FormulaValue value)
     {
         var dot = target.IndexOf('.');
-        if (dot < 0 || !_elements.TryGetValue(target[..dot], out var e)) return Error($"SetProperty : {target} inconnu", null);
+        if (dot < 0 || !_elements.TryGetValue(target[..dot], out var e)) return Error(T($"SetProperty : {target} inconnu"), null);
         var property = target[(dot + 1)..];
         await SetInputAsync(e, property, await KeyAsync(e, property), value);
         return await ChangeAsync(e, value);

@@ -18,7 +18,7 @@ sealed partial class Runtime
         // Saisie d'une sortie sans entrée associée : la recherche d'un ComboBox (`SearchText`, gardée après fermeture)
         var search = e.Control == "Classic/ComboBox" && property == "SearchText";
         if (e.Control == null || !(search || Inputs.TryGetValue(e.Control, out var io) && io.Output == property) || PropertyType(e, property) is not { } type)
-            return Error($"{target} : pas la sortie d'un contrôle de saisie", null);
+            return Error(T($"{target} : pas la sortie d'un contrôle de saisie"), null);
         if (await InFormViewAsync(e)) return FormulaValue.New(true);
         await SetInputAsync(e, property, await KeyAsync(e, property), Coerce(FromInput(value, type), type));
         return FormulaValue.New(true);
@@ -55,7 +55,7 @@ sealed partial class Runtime
             await SetInputAsync(e, "FileName", await KeyAsync(e, "FileName"), FormulaValue.New(name));
             return await RunAsync(e, "OnChange");
         }
-        if (e.Control != "Attachments" || PropertyType(e, "Attachments") is not TableType type) return Error($"{target} : pas un dépôt de fichiers", null);
+        if (e.Control != "Attachments" || PropertyType(e, "Attachments") is not TableType type) return Error(T($"{target} : pas un dépôt de fichiers"), null);
         var before = (await PropertyAsync(e, "Attachments", type) as TableValue)?.Rows
             .Select(r => r.IsValue && r.Value.GetField("Value") is StringValue s ? s.Value : null).ToHashSet() ?? [];
         var record = type.ToRecord();
@@ -73,16 +73,16 @@ sealed partial class Runtime
         if (IsDataGrid(e))
         {
             var rows = await LinesAsync(e);
-            if (ids.FirstOrDefault(id => rows.IndexOf(id) == 0) is { } absent) return Error($"{target} : ligne {absent} introuvable", null);
+            if (ids.FirstOrDefault(id => rows.IndexOf(id) == 0) is { } absent) return Error(T($"{target} : ligne {absent} introuvable"), null);
             return await CheckAsync(e, ids) ? await RunAsync(e, "OnChange") : FormulaValue.New(true);
         }
-        if (e.Control == null || !Selections.TryGetValue(e.Control, out var list)) return Error($"{target} : pas une liste", null);
+        if (e.Control == null || !Selections.TryGetValue(e.Control, out var list)) return Error(T($"{target} : pas une liste"), null);
         if (await InFormViewAsync(e)) return FormulaValue.New(true);
         var lines = await LinesAsync(e);
-        if (ids.FirstOrDefault(id => lines.IndexOf(id) == 0) is { } missing) return Error($"{target} : ligne {missing} introuvable", null);
+        if (ids.FirstOrDefault(id => lines.IndexOf(id) == 0) is { } missing) return Error(T($"{target} : ligne {missing} introuvable"), null);
         var records = ids.Select(id => lines.Records[lines.IndexOf(id) - 1]).ToList();
         var (property, other) = list.Kind == Pick.Table || Multiple(e) ? ("SelectedItems", "Selected") : ("Selected", "SelectedItems");
-        if (PropertyType(e, property) is not { } type) return Error($"{target}.{property} : propriété inconnue", null);
+        if (PropertyType(e, property) is not { } type) return Error(T($"{target}.{property} : propriété inconnue"), null);
         var before = await SelectedIdsAsync(e);
         var otherKey = await KeyAsync(e, other);
         if (_overrides.ContainsKey(otherKey)) RemoveInput(otherKey);
@@ -106,7 +106,7 @@ sealed partial class Runtime
 
     async Task<string?> ActAsync(string target, bool withProperty, bool rowless, Func<Element, string, Task<FormulaValue>> action)
     {
-        if (Target(target, withProperty, rowless) is not { } t) return $"{target} : cible inconnue";
+        if (Target(target, withProperty, rowless) is not { } t) return T($"{target} : cible inconnue");
         FormulaValue result = FormulaValue.New(true);
         bool found;
         _acting = true;
@@ -115,7 +115,7 @@ sealed partial class Runtime
         try { found = await InRowsAsync(t.Rows, t.Instances, async () => result = await action(t.Element, t.Property)); }
         finally { _acting = false; }
         await SettleAsync();
-        return !found ? $"{target} : ligne introuvable" : result is ErrorValue error ? Errors(error) : null;
+        return !found ? T($"{target} : ligne introuvable") : result is ErrorValue error ? Errors(error) : null;
     }
 
     // Date saisie en texte ISO (l'UI n'envoie que du texte, des nombres et des booléens)

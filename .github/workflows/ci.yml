@@ -26,6 +26,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: canvas/frontend/react/package-lock.json
+      - name: Traductions
+        run: node ci/i18n-test.mjs
       # Avant le moteur : le front construit y est embarqué, et ses tests (WebAssetsTests) ne sont plus sautés
       - name: Front
         working-directory: canvas/frontend/react

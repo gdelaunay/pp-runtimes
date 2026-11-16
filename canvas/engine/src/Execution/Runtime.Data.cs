@@ -227,7 +227,7 @@ sealed partial class Runtime
         (ColumnType.Table, TableValue t) when column.Fields != null => Rows(t).Select(r => RawFields(column.Fields, r)).ToList(),
         (ColumnType.Lookup, RecordValue r) when column.Targets is [var t] && SourceOf(t)?.PrimaryKey is { } key
             && r.Type.FieldNames.Contains(key) && r.GetField(key) is GuidValue id => id.Value,
-        _ => throw new InvalidOperationException($"{column.Display ?? column.Name} : valeur non enregistrable ({value.Type})"),
+        _ => throw new InvalidOperationException(T($"{column.Display ?? column.Name} : valeur non enregistrable ({value.Type})")),
     };
 
     Dictionary<string, object> RawFields(IEnumerable<Column> fields, RecordValue record) =>
@@ -535,7 +535,7 @@ sealed partial class Runtime
         // Clear et ClearCollect : collections seulement (doc Microsoft : Clear)
         public override Task<DValue<BooleanValue>> ClearAsync(CancellationToken cancel) =>
             Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError
-                { Kind = ErrorKind.InvalidArgument, Message = "Clear : collections seulement, RemoveIf(table, true) pour une table" })));
+                { Kind = ErrorKind.InvalidArgument, Message = T($"Clear : collections seulement, RemoveIf(table, true) pour une table") })));
 
         public override bool TryShallowCopy(out FormulaValue copy)
         {
@@ -665,11 +665,11 @@ sealed partial class Runtime
     {
         if (relation.Lookup is not { } lookup
             || !_types.Globals.TryLookupSlot(relation.Target.Name, out var slot) || _globalValues.Get(slot) is not SourceTable keyed)
-            return Error($"{name} : relation non prise en charge", returnType);
+            return Error(T($"{name} : relation non prise en charge"), returnType);
         if (keyed.Find(record) is not { } row)
-            return NotFound($"{name} : ligne introuvable", returnType);
+            return NotFound(T($"{name} : ligne introuvable"), returnType);
         if (!relate && !(row.GetField(lookup) is RecordValue linked && HasKey(linked, relation.Source.PrimaryKey, relation.Id)))
-            return NotFound($"{name} : la ligne n'est pas dans cette relation", returnType);
+            return NotFound(T($"{name} : la ligne n'est pas dans cette relation"), returnType);
         var field = keyed.Type.ToRecord().GetFieldType(lookup);
         var replaced = await keyed.ReplaceFieldAsync(row, lookup, relate && field is RecordType linkedType
             ? new LinkedRecord(this, relation.Source, relation.Id, linkedType)
@@ -717,10 +717,10 @@ sealed partial class Runtime
     async Task<FormulaValue> RelateManyAsync(string name, RelatedManyTable relation, RecordValue record, bool relate, FormulaType returnType)
     {
         if (StoreOf(relation.Source) is not { } store || relation.Source.Columns!.FirstOrDefault(c => c.Name == relation.Navigation)?.NtoN is null)
-            return Error($"{name} : relation non prise en charge", returnType);
+            return Error(T($"{name} : relation non prise en charge"), returnType);
         if (_types.Globals.TryLookupSlot(relation.Target.Name, out var slot) is false || _globalValues.Get(slot) is not SourceTable keyed
             || keyed.Find(record) is not { } row || Runtime.KeyOf(row, relation.Target.PrimaryKey) is not Guid other)
-            return NotFound($"{name} : ligne introuvable", returnType);
+            return NotFound(T($"{name} : ligne introuvable"), returnType);
         try
         {
             if (relate) await store.RelateAsync(relation.Navigation, relation.Id, other);

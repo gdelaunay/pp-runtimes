@@ -32,6 +32,7 @@ DevServer ──WebSocket /ws/<id>──▶ DevSession : un Runtime par UI, év�
 | Connecteurs | `Loading/Wadl`, `Typing/ConnectorFunction`, `Execution/Runtime.Connectors`, `Data/{IConnectorService,ConnectorClient}` | [connectors](engine/connectors.md) |
 | Sources de lignes | `Data/` | [stores](engine/stores.md) |
 | Tests et CLI | `Testing/`, `Program.cs`, `Apps.cs` | [testing](engine/testing.md) |
+| Langue des messages | `I18n.cs`, `en.json` | [conventions](#conventions) |
 | Runtime de dev | `Hosting/` | [hosting](engine/hosting.md) |
 
 Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](engine/testing.md#tests-du-moteur).
@@ -65,7 +66,8 @@ Tests du moteur lui-même : `engine/tests/` (xUnit), décrits dans [testing](eng
 ## Conventions
 
 - Modèle en `record` immuables ; noms logiques partout, noms d'affichage résolus au typage.
-- Formules en syntaxe en-US (sources `pa.yaml`) ; messages d'erreur du moteur en fr-FR.
+- Formules en syntaxe en-US (sources `pa.yaml`).
+- Messages en français ou en anglais (`I18n.cs`) : `T($"…")`, dont la clé est le texte français écrit dans le code, l'anglais venant de `en.json` (embarqué) ; messages de Power Fx dans la même langue (`ErrorCulture`). Langue : `CultureInfo.CurrentUICulture`, française ou sinon anglaise ; fixée au démarrage par `PP_LANG` (`fr`, `en`), sinon par le système, et dans le runtime de dev par la langue du navigateur ([hosting](engine/hosting.md#session)). Restent en français, quelle que soit la langue, les textes relevés dans Power Apps que l'app lit (« Le champ « X » est obligatoire. », erreurs réseau notifiées, dates converties en texte) : leur version anglaise est à relever. `node ci/i18n-test.mjs` vérifie que chaque texte est traduit (`--write` ajoute les manquants à `en.json`).
 - Fonctions du runtime seulement : préfixe `__` (`__Set`, `__Track`, `__Query`, `__Aggregate`).
 - Erreur d'une source (écriture refusée, appel de connecteur) : `RejectedException`, rendue en erreur Power Fx par le runtime, comme une panne du réseau. Toute autre exception est une panne du moteur : rendue elle aussi en erreur pour ne pas arrêter l'app, mais gardée dans `Runtime.Faults` (typage compris, `AppTypes.Faults`) — le cas de test échoue (« panne du moteur »), le runtime de dev l'écrit au journal.
 - Chargement : toutes les erreurs de données de test levées ensemble, avec fichier et ligne (`InvalidDataException`).

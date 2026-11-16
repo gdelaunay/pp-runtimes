@@ -31,7 +31,7 @@ curl "http://localhost:5555/api/data/v9.2/pptst_ppprojets?\$select=pptst_nom&\$f
 | `--data <dossier>` | données initiales au format de `pp data` (YAML, CSV de l'export du maker), chargées si la base est vide |
 | `--port <n>` | défaut 5555 |
 
-`dataworld --version` affiche la version.
+`dataworld --version` affiche la version. Messages de la CLI et du chargement en français ou en anglais : `PP_LANG` (`fr`, `en`), sinon la langue du système ; les erreurs de la Web API restent en anglais, comme celles de Dataverse.
 
 ## Architecture
 

@@ -20,13 +20,13 @@ static class Msapr
     // Fichiers .msapr d'un chemin : le fichier lui-même, ou ceux d'un dossier
     public static IEnumerable<string> Files(string path) =>
         Directory.Exists(path) ? Directory.EnumerateFiles(path, "*.msapr").Order(StringComparer.Ordinal)
-        : File.Exists(path) ? [path] : throw new FileNotFoundException($"{path} : .msapr ou dossier introuvable");
+        : File.Exists(path) ? [path] : throw new FileNotFoundException(T($"{path} : .msapr ou dossier introuvable"));
 
     public static List<JsonObject> Tables(string file)
     {
         using var zip = ZipFile.OpenRead(file);
         var entry = zip.Entries.FirstOrDefault(e => e.FullName.Replace('\\', '/').EndsWith("References/DataSources.json", StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidDataException($"{file} : References/DataSources.json absent");
+            ?? throw new InvalidDataException(T($"{file} : References/DataSources.json absent"));
         JsonNode? root;
         using (var stream = entry.Open()) root = JsonNode.Parse(stream);
         var tables = new List<JsonObject>();

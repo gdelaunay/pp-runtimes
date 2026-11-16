@@ -101,11 +101,11 @@ sealed class TestRunner
                 [.. _runtime.Traces], [.. _runtime.Notifications], [.. _runtime.Launches]);
 
         // Cas sans étape : non jouable dans Test Studio
-        if (c.Steps.Count == 0) return Report(CaseStatus.Skipped, null, "aucune étape");
+        if (c.Steps.Count == 0) return Report(CaseStatus.Skipped, null, T($"aucune étape"));
 
         int? failedStep = null;
         string? failure = null;
-        if (await _runtime.StartAsync() is { } startError) failure = $"démarrage de l'app : {startError}";
+        if (await _runtime.StartAsync() is { } startError) failure = T($"démarrage de l'app : {startError}");
         else if (Property("OnTestCaseStart") is { } onStart && Failure(await _runtime.EvalAsync(null, onStart, true, null)) is { } e)
             failure = $"OnTestCaseStart : {e}";
         else
@@ -137,7 +137,7 @@ sealed class TestRunner
                 failure = $"OnTestCaseComplete : {Runtime.Errors(error)}";
         }
         // Panne du moteur pendant le cas : un IfError de l'app a pu l'avaler, le cas échoue quand même
-        if (failure == null && _runtime.Faults.Count > 0) failure = $"panne du moteur : {_runtime.Faults[0]}";
+        if (failure == null && _runtime.Faults.Count > 0) failure = T($"panne du moteur : {_runtime.Faults[0]}");
         return Report(failure == null ? CaseStatus.Passed : CaseStatus.Failed, failedStep, failure);
     }
 

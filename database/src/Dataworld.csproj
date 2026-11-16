@@ -11,6 +11,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Dataworld.Tests" />
+    <!-- Messages en anglais (I18n) -->
+    <EmbeddedResource Include="en.json" LogicalName="i18n/en.json" />
+    <Content Remove="en.json" />
   </ItemGroup>
 
   <ItemGroup>

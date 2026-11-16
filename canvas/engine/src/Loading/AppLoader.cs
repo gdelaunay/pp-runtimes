@@ -69,7 +69,7 @@ sealed class AppLoader
     public static CanvasApp Load(string path, string? libraries = null)
     {
         var full = Path.GetFullPath(path);
-        if (!File.Exists(full) && !Directory.Exists(full)) throw new FileNotFoundException($"{full} : chemin introuvable");
+        if (!File.Exists(full) && !Directory.Exists(full)) throw new FileNotFoundException(T($"{full} : chemin introuvable"));
         if (full.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase)) return LoadArchive(full, libraries);
         if (full.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(full)) return LoadExportZip(full, libraries);
         var src = Path.Combine(full, "Src");
@@ -81,7 +81,7 @@ sealed class AppLoader
             return Build(files, msapr, libraries ?? Path.Combine(full, "..", "..", "libraries"));
         }
         if (FindMsapp(full) is { } msapp) return LoadArchive(msapp, libraries);
-        throw new DirectoryNotFoundException($"{full} : dossier Src absent, ce n'est pas une canvas app");
+        throw new DirectoryNotFoundException(T($"{full} : dossier Src absent, ce n'est pas une canvas app"));
     }
 
     // Archive .msapp : Src/*.pa.yaml en tête d'entrée, Msapr ouvert sur l'archive elle-même (les lectures Msapr finissent
@@ -94,7 +94,7 @@ sealed class AppLoader
             .OrderBy(e => e.FullName.Replace('\\', '/'), StringComparer.Ordinal)
             .Select(e => (File: $"{Path.GetFileName(msapp)}!{e.FullName.Replace('\\', '/')}", Root: Parse(e, msapp)))
             .ToList();
-        if (files.Count == 0) throw new InvalidDataException($"{msapp} : aucun Src/*.pa.yaml dans l'archive, ce n'est pas une canvas app");
+        if (files.Count == 0) throw new InvalidDataException(T($"{msapp} : aucun Src/*.pa.yaml dans l'archive, ce n'est pas une canvas app"));
         return Build(files, new Msapr(zip), libraries);
     }
 
@@ -105,8 +105,8 @@ sealed class AppLoader
         using var outer = ZipFile.OpenRead(zipPath);
         var found = outer.Entries.Where(e => e.FullName.Replace('\\', '/').EndsWith(".msapp", StringComparison.OrdinalIgnoreCase))
             .Take(2).ToList();
-        if (found.Count == 0) throw new InvalidDataException($"{zipPath} : aucun .msapp dans l'archive d'export");
-        if (found.Count > 1) throw new InvalidDataException($"{zipPath} : plusieurs .msapp dans l'archive d'export, on ne devine pas");
+        if (found.Count == 0) throw new InvalidDataException(T($"{zipPath} : aucun .msapp dans l'archive d'export"));
+        if (found.Count > 1) throw new InvalidDataException(T($"{zipPath} : plusieurs .msapp dans l'archive d'export, on ne devine pas"));
         // Taille déclarée dans le zip falsifiable : la limite se vérifie aussi en lisant
         if (found[0].Length > MaxExtractedBytes) throw TooLarge(zipPath);
         using var inner = new MemoryStream();
@@ -126,7 +126,7 @@ sealed class AppLoader
     const long MaxExtractedBytes = 512L * 1024 * 1024;
 
     static InvalidDataException TooLarge(string zipPath) =>
-        new($"{zipPath} : .msapp décompressé au-delà de {MaxExtractedBytes / 1024 / 1024} Mo");
+        new(T($"{zipPath} : .msapp décompressé au-delà de {MaxExtractedBytes / 1024 / 1024} Mo"));
 
     // Pièce commune des deux voies : définitions de composants d'abord (les bibliothèques s'y ajoutent), fichiers de l'app
     // ensuite, puis App défaut, règles de type et rendu
@@ -261,7 +261,7 @@ sealed class AppLoader
     }
 
     public static InvalidDataException InvalidYaml(string file, YamlException e) =>
-        new($"{file} (ligne {e.Start.Line}) : YAML invalide, {(e.InnerException ?? e).Message}", e);
+        new(T($"{file} (ligne {e.Start.Line}) : YAML invalide, {(e.InnerException ?? e).Message}"), e);
 
     // Ordre des écrans de Studio (_EditorState.pa.yaml → ScreensOrder), puis les écrans qu'il ne cite pas
     static List<string> ScreensOrder(YamlMappingNode? editorState, List<string> screens)

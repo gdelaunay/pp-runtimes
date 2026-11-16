@@ -50,7 +50,7 @@ Réinitialisé par `Reset()` (à chaque cas de test) : valeurs en cache, `_globa
 
 1. Profondeur > `MaxDepth` (64) : erreur.
 2. `locals` : à défaut, si la formule lit `ThisItem`, celui de la galerie / du formulaire de `owner` (`ItemScope`, ou `OuterScope` si `rowScope` est faux).
-3. Compilation mise en cache, clé = écran, élément, comportement, type attendu, type des locals, texte (`Compile`) : `FormulaRewriter.Rewrite` → `CheckResult` (erreurs en fr-FR) → évaluateur, et atomes lus ([réactivité](#réactivité)). Formule invalide : erreur `formule invalide : …`.
+3. Compilation mise en cache, clé = écran, élément, comportement, type attendu, type des locals, texte (`Compile`) : `FormulaRewriter.Rewrite` → `CheckResult` (erreurs dans la langue de la session, `I18n.ErrorCulture`) → évaluateur, et atomes lus ([réactivité](#réactivité)). Formule invalide : erreur `formule invalide : …`.
 4. `RuntimeConfig` : valeurs composées (locals, contexte de l'écran, globaux) ; services `ICanvasHost`, `IConnectorHost`, `ITracer`.
 5. Formules nommées lues par la formule : recalculées avant, si elles ont été invalidées.
 6. Écriture en échec non gérée dans une action de premier niveau : notification (`_notices`, première erreur seulement).

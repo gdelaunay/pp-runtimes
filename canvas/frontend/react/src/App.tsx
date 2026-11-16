@@ -12,7 +12,8 @@ import { ErrorBar } from './errorbar';
 import { AppFrame } from './frame';
 import { CurrentScreen } from './render';
 import { useStatus } from './runtime';
-import { THEME_LABEL, useAppTheme, useTheme, type ThemeMode } from './theme';
+import { themeLabel, useAppTheme, useTheme, type ThemeMode } from './theme';
+import { tr } from './i18n';
 
 const THEME_ICON: Record<ThemeMode, typeof DarkTheme20Regular> = {
   auto: DarkTheme20Regular,
@@ -48,7 +49,7 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
   const ThemeIcon = THEME_ICON[mode];
 
   useEffect(() => {
-    if (error) console.error('runtime :', error);
+    if (error) console.error('runtime:', error);
   }, [error]);
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
   return (
     <FluentProvider theme={theme}>
       <div className="host">
-        <div className="bar" role="toolbar" aria-label="État du runtime">
+        <div className="bar" role="toolbar" aria-label={tr`État du runtime`}>
           <div className="zone left">
             {/* Les gestes de l'hôte avant l'identité de l'app : changer d'app, puis relire ses sources */}
             {host && (
@@ -72,15 +73,15 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
                 <Button
                   appearance="subtle"
                   icon={<FolderOpen20Regular />}
-                  aria-label="Changer d'app"
-                  title="Explorer les dossiers pour ouvrir une app"
+                  aria-label={tr`Changer d'app`}
+                  title={tr`Explorer les dossiers pour ouvrir une app`}
                   onClick={host.change}
                 />
                 <Button
                   appearance="subtle"
                   icon={<ArrowClockwise20Regular />}
-                  aria-label="Recharger l'app"
-                  title={host.path ? `Relire les sources de ${host.path}` : 'Aucune app à recharger'}
+                  aria-label={tr`Recharger l'app`}
+                  title={host.path ? tr`Relire les sources de ${host.path}` : tr`Aucune app à recharger`}
                   disabled={!host.path}
                   onClick={host.reload}
                 />
@@ -90,22 +91,22 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
               {appName ?? 'Canvas'}
             </Text>
             <Badge appearance="tint" color={connected ? 'success' : 'danger'}>
-              {connected ? 'Connectée' : 'Déconnectée'}
+              {connected ? tr`Connectée` : tr`Déconnectée`}
             </Badge>
-            {busy && <Spinner size="extra-tiny" label="Occupée…" labelPosition="after" />}
+            {busy && <Spinner size="extra-tiny" label={tr`Occupée…`} labelPosition="after" />}
           </div>
           <div className="zone center">
             {screen ? (
               <>
                 <Window20Regular style={{ color: 'var(--colorNeutralForeground3)' }} />
-                <Text weight="semibold">{`Écran ${screen}`}</Text>
+                <Text weight="semibold">{tr`Écran ${screen}`}</Text>
               </>
             ) : (
-              <Text>Aucun écran</Text>
+              <Text>{tr`Aucun écran`}</Text>
             )}
           </div>
           <div className="zone right">
-            <Button appearance="subtle" icon={<ThemeIcon />} aria-label={THEME_LABEL[mode]} title={THEME_LABEL[mode]} onClick={cycle} />
+            <Button appearance="subtle" icon={<ThemeIcon />} aria-label={themeLabel(mode)} title={themeLabel(mode)} onClick={cycle} />
           </div>
         </div>
         {/* Clé sur le message : chaque message repart d'un bandeau neuf, visible même si le même texte revient */}
@@ -125,7 +126,7 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
                 <CurrentScreen />
               </FluentProvider>
             ) : (
-              <Text>{host && !host.path ? 'Aucune app ouverte' : 'En attente du runtime…'}</Text>
+              <Text>{host && !host.path ? tr`Aucune app ouverte` : tr`En attente du runtime…`}</Text>
             )}
           </AppFrame>
         </main>

@@ -156,7 +156,7 @@ sealed class AppTypes
                 if (fn.Scope != FunctionScope.All && fn.Scope != here) continue;
                 var parameters = fn.Params.Select(p => Types.Property(p.Type, _enums)._type).ToArray();
                 try { Config.AddFunction(new ComponentFunctionInfo(e.Name, name, Types.Property(fn.Returns, _enums)._type, parameters, fn.Behavior)); }
-                catch (Exception ex) { Faults.Add($"fonction {e.Name}.{name} : {ex}"); }
+                catch (Exception ex) { Faults.Add(T($"fonction {e.Name}.{name} : {ex}")); }
             }
     }
 
@@ -171,7 +171,7 @@ sealed class AppTypes
         public Task<FormulaValue> InvokeAsync(FunctionInvokeInfo info, CancellationToken cancel) =>
             info.FunctionServices?.GetService(typeof(ICanvasHost)) is ICanvasHost host
                 ? host.InvokeAsync($"{component}.{Name}", info.Args, info.ReturnType)
-                : Task.FromResult<FormulaValue>(FormulaValue.NewError(new ExpressionError { Message = $"{component}.{Name} : pas de runtime", Kind = ErrorKind.NotSupported }, info.ReturnType));
+                : Task.FromResult<FormulaValue>(FormulaValue.NewError(new ExpressionError { Message = T($"{component}.{Name} : pas de runtime"), Kind = ErrorKind.NotSupported }, info.ReturnType));
 
         public override bool IsSelfContained => !behavior;
 
@@ -200,7 +200,7 @@ sealed class AppTypes
             }
             _engine.Current = null;
             foreach (var udf in UserDefinedFunction.CreateFunctions(parsed.UDFs.Where(u => u.IsParseValid), _engine.CreateResolver(), out _))
-                try { Config.SymbolTable.AddFunction(udf); } catch (Exception ex) { Faults.Add($"fonction {udf.Name} : {ex}"); }
+                try { Config.SymbolTable.AddFunction(udf); } catch (Exception ex) { Faults.Add(T($"fonction {udf.Name} : {ex}")); }
         }
     }
 
@@ -366,7 +366,7 @@ sealed class AppTypes
         }
         catch (Exception ex)
         {
-            var fault = $"typage de {source.Owner?.Name} « {text} » : {ex}";
+            var fault = T($"typage de {source.Owner?.Name} « {text} » : {ex}");
             if (!Faults.Contains(fault)) Faults.Add(fault);
             return null;
         }

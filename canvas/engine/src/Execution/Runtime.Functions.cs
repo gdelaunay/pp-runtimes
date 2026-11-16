@@ -60,7 +60,7 @@ sealed partial class Runtime
                 return ok;
             case "LoadData" when args is [TableValue table, var key, ..]:
                 if (!_saved.TryGetValue(Text(key), out var saved))
-                    return args.Count > 2 && args[2] is BooleanValue { Value: true } ? ok : Error($"LoadData : aucune donnée enregistrée sous « {Text(key)} »", returnType);
+                    return args.Count > 2 && args[2] is BooleanValue { Value: true } ? ok : Error(T($"LoadData : aucune donnée enregistrée sous « {Text(key)} »"), returnType);
                 // Lignes ajoutées à la collection (doc Microsoft)
                 foreach (var row in saved)
                     if (await table.AppendAsync(Coerce(row, table.Type.ToRecord()) as RecordValue ?? row, CancellationToken.None) is { IsError: true } failed)
@@ -94,7 +94,7 @@ sealed partial class Runtime
             case "Relate" or "Unrelate" when args is [RelatedManyTable relation, RecordValue record]:
                 return await RelateManyAsync(name, relation, record, name == "Relate", returnType);
             case "Relate" or "Unrelate":
-                return Error($"{name} : attendu une relation d'une ligne (ligne.'Relation')", returnType);
+                return Error(T($"{name} : attendu une relation d'une ligne (ligne.'Relation')"), returnType);
             // Colonne passée en texte (nom logique), sinon ligne d'origine (record ou vide)
             case "Validate" when args is [var table, StringValue column, var checkedValue]:
                 return Validate(table, column.Value, checkedValue);
@@ -117,7 +117,7 @@ sealed partial class Runtime
     {
         BlankValue => FormulaValue.New(false),
         RecordValue r when _app.Data.Sources.Any(s => s.Columns != null && s.PrimaryKey is { } key && r.Type.FieldNames.Contains(key)) => FormulaValue.New(true),
-        _ => Error("RecordInfo : ligne d'une table Dataverse attendue", type),
+        _ => Error(T($"RecordInfo : ligne d'une table Dataverse attendue"), type),
     };
 
     RecordValue User()

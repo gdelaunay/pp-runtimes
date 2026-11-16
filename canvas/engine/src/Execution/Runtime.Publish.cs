@@ -514,9 +514,11 @@ sealed partial class Runtime
         await DiscoverScreenAsync(full, null);
         foreach (var (key, spot) in full)
             if (!_published.TryGetValue(key, out var published) || published.Text != spot.Text)
-                Inconsistencies.Add($"publication {key.Item1} {key.Item2} : {(published == null ? "absente" : published.Text)} publiée, {spot.Text} attendue");
+                Inconsistencies.Add(published == null
+                    ? T($"publication {key.Item1} {key.Item2} : absente, {spot.Text} attendue")
+                    : T($"publication {key.Item1} {key.Item2} : {published.Text} publiée, {spot.Text} attendue"));
         // Valeur d'un modèle de galerie publiée avant que ses lignes ne disparaissent : elle reste (constante, ou relue avec sa cellule)
         foreach (var key in _published.Where(p => !p.Value.Fixed && !p.Value.Template && !full.ContainsKey(p.Key)).Select(p => p.Key))
-            Inconsistencies.Add($"publication {key.Item1} {key.Item2} : publiée en trop");
+            Inconsistencies.Add(T($"publication {key.Item1} {key.Item2} : publiée en trop"));
     }
 }

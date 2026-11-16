@@ -46,7 +46,8 @@ sealed record RunContext(
 
 sealed partial class Runtime : ICanvasHost, ITracer
 {
-    // Syntaxe des formules : en-US (séparateur virgule), comme les sources pa.yaml ; messages en français
+    // Syntaxe des formules : en-US (séparateur virgule), comme les sources pa.yaml ; messages dans la langue courante (I18n) ;
+    // dates converties en texte au format relevé au player en français (FrFr)
     static readonly CultureInfo EnUs = new("en-US");
     static readonly CultureInfo FrFr = new("fr-FR");
     const int MaxDepth = 64;
@@ -206,7 +207,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         if (_depth >= MaxDepth)
         {
             _overflow = true;
-            return Error("référence circulaire ou imbrication trop profonde", expected);
+            return Error(T($"référence circulaire ou imbrication trop profonde"), expected);
         }
         // ThisItem : seulement pour une formule qui le lit (Studio n'expose pas les colonnes de la ligne sans ThisItem.)
         if (locals == null && text.Contains("ThisItem") && (rowScope ? owner?.ItemScope : owner?.OuterScope) is { } scope
@@ -215,7 +216,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         var screen = owner?.Screen ?? CurrentScreen;
         var key = $"{screen}\u0001{owner?.Name}\u0001{behavior}\u0001{expected?._type}\u0001{locals?.Type._type}\u0001{text}";
         if (!_compiled.TryGetValue(key, out var compiled)) _compiled[key] = compiled = Compile(owner, text, behavior, expected, locals?.Type, screen);
-        if (compiled.Evaluator is not { } evaluator) return Error($"formule invalide : {compiled.Error}", expected);
+        if (compiled.Evaluator is not { } evaluator) return Error(T($"formule invalide : {compiled.Error}"), expected);
 
         var values = new List<ReadOnlySymbolValues>();
         if (locals != null) values.Add(ReadOnlySymbolValues.NewFromRecord(compiled.Locals!, locals));
@@ -235,7 +236,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             if (++_actionEvaluations > MaxEvaluations)
             {
                 _overflow = true;
-                return Error("trop d'évaluations dans une action : boucle de formules ?", expected);
+                return Error(T($"trop d'évaluations dans une action : boucle de formules ?"), expected);
             }
             // Lectures : formules nommées à jour avant l'évaluation ; l'App et les scripts voient le contexte de l'écran courant
             foreach (var atom in compiled.Reads)
@@ -255,7 +256,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         // moteur : rendue en erreur pour ne pas arrêter l'app, et gardée dans Faults
         catch (Exception ex)
         {
-            if (ex is not (RejectedException or HttpRequestException or OperationCanceledException)) Fault($"{owner?.Name} « {text} » : {ex}");
+            if (ex is not (RejectedException or HttpRequestException or OperationCanceledException)) Fault(T($"{owner?.Name} « {text} » : {ex}"));
             return Error(ex.Message, expected);
         }
         finally
@@ -277,7 +278,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             var result = new CheckResult(_engine)
                 .SetText(FormulaRewriter.Rewrite(_engine, formula, options, owner, _names), options)
                 .SetBindingInfo(Symbols(locals, screen))
-                .SetDefaultErrorCulture(FrFr);
+                .SetDefaultErrorCulture(ErrorCulture);
             if (type != null) result.SetExpectedReturnValue(type, allowCoerceTo: true);
             result.ApplyErrors();
             return result;
@@ -357,7 +358,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
                 var child = args.Count > 2 && args[2] is ControlRecord inRow ? inRow.Element : null;
                 return await SelectAsync(c.Element, row, child) is ErrorValue error ? error : ok;
             case "__Set" when args is [StringValue variable, var value]:
-                if (!_types.Globals.TryLookupSlot(variable.Value, out var slot)) return Error($"Set : {variable.Value} inconnu", returnType);
+                if (!_types.Globals.TryLookupSlot(variable.Value, out var slot)) return Error(T($"Set : {variable.Value} inconnu"), returnType);
                 if (value is ErrorValue setValueError) return setValueError;
                 _globalValues.Set(slot, Stored(Coerce(value, _types.Globals.GetTypeFromSlot(slot)), "v:" + variable.Value));
                 Invalidate("v:" + variable.Value);
@@ -403,7 +404,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
                 return ok;
         }
         if (await InvokeMoreAsync(name, args, returnType) is { } more) return more;
-        return Error($"{name} : non pris en charge par le runtime", returnType);
+        return Error(T($"{name} : non pris en charge par le runtime"), returnType);
     }
 
     // Trace : fonction du moteur, journal fourni par le runtime

@@ -25,7 +25,7 @@ static class Staging
 
     public static string Stage(byte[] bytes, string name)
     {
-        if (bytes.Length == 0) throw new InvalidDataException("fichier vide");
+        if (bytes.Length == 0) throw new InvalidDataException(T($"fichier vide"));
         var hash = Convert.ToHexString(SHA256.HashData(bytes))[..16].ToLowerInvariant();
         var file = Path.Combine(Root, hash, Path.GetFileName(name));
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);

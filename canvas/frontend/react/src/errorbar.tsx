@@ -4,6 +4,7 @@
 import { Button, MessageBar, MessageBarActions, MessageBarBody } from '@fluentui/react-components';
 import { Dismiss20Regular, ErrorCircle20Filled } from '@fluentui/react-icons';
 import { useState } from 'react';
+import { tr } from './i18n';
 
 /** `singleLine` : une ligne avec ellipse, le texte complet au survol (le bandeau de l'app est étroit). */
 export function ErrorBar({ message, singleLine = false }: { message: string; singleLine?: boolean }) {
@@ -18,7 +19,7 @@ export function ErrorBar({ message, singleLine = false }: { message: string; sin
         {message}
       </MessageBarBody>
       <MessageBarActions>
-        <Button size="small" appearance="transparent" icon={<Dismiss20Regular />} aria-label="Fermer le message" onClick={() => setHidden(true)} />
+        <Button size="small" appearance="transparent" icon={<Dismiss20Regular />} aria-label={tr`Fermer le message`} onClick={() => setHidden(true)} />
       </MessageBarActions>
     </MessageBar>
   );

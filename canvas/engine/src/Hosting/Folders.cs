@@ -16,7 +16,7 @@ static class Folders
     {
         if (string.IsNullOrWhiteSpace(path)) return new Listing(null, null, Roots());
         var dir = Path.GetFullPath(path);
-        if (!Directory.Exists(dir)) throw new DirectoryNotFoundException($"{dir} : dossier introuvable");
+        if (!Directory.Exists(dir)) throw new DirectoryNotFoundException(T($"{dir} : dossier introuvable"));
         return new Listing(dir, Parent(dir), Children(dir));
     }
 

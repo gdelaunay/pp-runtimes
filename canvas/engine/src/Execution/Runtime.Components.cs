@@ -40,10 +40,10 @@ sealed partial class Runtime
     // Comp.Fn(args) : corps dans la définition (OutputFunction, Action) ou sur l'instance (InputFunction, Event), paramètres en portée
     async Task<FormulaValue> CallComponentAsync(string target, string function, IReadOnlyList<FormulaValue> args, FormulaType returnType)
     {
-        if (!_elements.TryGetValue(target, out var e)) return Error($"{target}.{function} : composant inconnu", returnType);
+        if (!_elements.TryGetValue(target, out var e)) return Error(T($"{target}.{function} : composant inconnu"), returnType);
         var instance = e.Kind == ElementKind.Component ? CurrentInstance(e) : e;
         if (instance == null || Definition(instance) is not { } def || def.Functions.GetValueOrDefault(function) is not { } fn)
-            return Error($"{target}.{function} : appel hors d'une instance du composant", returnType);
+            return Error(T($"{target}.{function} : appel hors d'une instance du composant"), returnType);
 
         var body = Body(def, function) is { } own ? (Owner: def, Text: own)
             : Body(instance, function) is { } onInstance ? (Owner: instance, Text: onInstance)

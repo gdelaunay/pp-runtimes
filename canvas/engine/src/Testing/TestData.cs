@@ -60,7 +60,7 @@ static partial class TestData
             var source = tables.FirstOrDefault(s => Same(s.Name, table) || Same(s.LogicalName, table) || Same(s.EntitySet, table));
             if (source == null)
             {
-                errors.Add($"{at} : table {table} absente de l'app (tables : {(tables.Count > 0 ? string.Join(", ", tables.Select(s => s.Name)) : "aucune")})");
+                errors.Add(T($"{at} : table {table} absente de l'app (tables : {(tables.Count > 0 ? string.Join(", ", tables.Select(s => s.Name)) : T($"aucune"))})"));
                 continue;
             }
             if (!loaded.TryGetValue(source.Name, out var rows)) loaded[source.Name] = rows = [];
@@ -72,12 +72,12 @@ static partial class TestData
                 {
                     if (source.Tabular != null && double.TryParse(record.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) row[source.PrimaryKey!] = number;
                     else if (source.Tabular == null && System.Guid.TryParse(record.Id, out var id) && Guid().IsMatch(record.Id)) row[source.PrimaryKey!] = id;
-                    else errors.Add($"{record.Where} : {source.PrimaryKey} : {(source.Tabular != null ? "nombre" : "GUID")} attendu");
+                    else errors.Add(source.Tabular != null ? T($"{record.Where} : {source.PrimaryKey} : nombre attendu") : T($"{record.Where} : {source.PrimaryKey} : GUID attendu"));
                 }
                 foreach (var (key, raw) in record.Values)
                 {
                     void Fail(string message) => errors.Add($"{record.Where} : {key} : {message}");
-                    if (FindColumn(source, key) is not { } column) { Fail($"colonne inconnue de {source.Name}"); continue; }
+                    if (FindColumn(source, key) is not { } column) { Fail(T($"colonne inconnue de {source.Name}")); continue; }
                     if (raw == null) { row.Remove(column.Name); continue; }
                     if (column.Type == ColumnType.Lookup) { lookups.Add(new Lookup(column, raw, $"{record.Where} : {key}")); continue; }
                     if (Convert(column, raw, data, Fail) is { } value) row[column.Name] = value;
@@ -102,13 +102,13 @@ static partial class TestData
                 var target = column.Targets is [var t] ? tables.FirstOrDefault(s => Same(s.LogicalName, t)) : null;
                 if (target == null)
                 {
-                    errors.Add($"{where} : table visée ({string.Join(", ", column.Targets ?? [])}) absente de l'app ou lookup polymorphe");
+                    errors.Add(T($"{where} : table visée ({string.Join(", ", column.Targets ?? [])}) absente de l'app ou lookup polymorphe"));
                     continue;
                 }
                 var matches = (loaded.GetValueOrDefault(target.Name) ?? []).Select(r => r.Row).Where(r => Matches(r, reference, target)).ToList();
                 if (matches.Count != 1)
                 {
-                    errors.Add($"{where} : {(matches.Count > 0 ? "plusieurs lignes" : "aucune ligne")} de {target.Name} pour {Describe(reference)}");
+                    errors.Add(Unmatched(where, matches.Count, target.Name, Describe(reference)));
                     continue;
                 }
                 row[column.Name] = matches[0][target.PrimaryKey!];
@@ -127,21 +127,21 @@ static partial class TestData
                 {
                     var where = $"{name} : ManyToMany : {relation}";
                     if (NtoNOf(selfTable, relation, errors) is not { } column) continue;
-                    if (row.GetValueOrDefault(selfTable.PrimaryKey!) is not Guid self) { errors.Add($"{where} : {name} sans clé"); continue; }
+                    if (row.GetValueOrDefault(selfTable.PrimaryKey!) is not Guid self) { errors.Add(T($"{where} : {name} sans clé")); continue; }
                     var target = tables.FirstOrDefault(s => Same(s.LogicalName, column.Targets![0]));
-                    if (target == null) { errors.Add($"{where} : table visée ({column.Targets![0]}) absente de l'app"); continue; }
+                    if (target == null) { errors.Add(T($"{where} : table visée ({column.Targets![0]}) absente de l'app")); continue; }
                     foreach (var reference in refs as List<object?> ?? [refs])
                     {
                         if (reference == null) continue;
                         var matches = (loaded.GetValueOrDefault(target.Name) ?? []).Select(r => r.Row).Where(r => Matches(r, reference, target)).ToList();
                         if (matches.Count != 1)
                         {
-                            errors.Add($"{where} : {(matches.Count > 0 ? "plusieurs lignes" : "aucune ligne")} de {target.Name} pour {Describe(reference)}");
+                            errors.Add(Unmatched(where, matches.Count, target.Name, Describe(reference)));
                             continue;
                         }
                         if (matches[0].GetValueOrDefault(target.PrimaryKey!) is not Guid other)
                         {
-                            errors.Add($"{where} : {target.Name} sans clé");
+                            errors.Add(T($"{where} : {target.Name} sans clé"));
                             continue;
                         }
                         var (one, two) = column.NtoN!.ThisIsEntity1 ? (self, other) : (other, self);
@@ -150,11 +150,16 @@ static partial class TestData
                 }
         }
 
-        if (errors.Count > 0) throw new InvalidDataException($"Données de test invalides :\n{string.Join("\n", errors.Select(e => $"  {e}"))}");
+        if (errors.Count > 0) throw new InvalidDataException(T($"Données de test invalides :\n{string.Join("\n", errors.Select(e => $"  {e}"))}"));
         foreach (var (name, rows) in loaded) result[name] = rows.Select(r => (IReadOnlyDictionary<string, object>)r.Row).ToList();
         associations = assoc;
         return result;
     }
+
+    // Référence à une ligne qui en désigne plusieurs ou aucune
+    static string Unmatched(string where, int count, string table, string reference) => count > 0
+        ? T($"{where} : plusieurs lignes de {table} pour {reference}")
+        : T($"{where} : aucune ligne de {table} pour {reference}");
 
     static string Unprefixed(string name) => name[(name.IndexOf('_') + 1)..];
 
@@ -169,8 +174,8 @@ static partial class TestData
         var byTable = columns.Where(c => Same(c.Targets![0], name)).ToList();
         if (byTable.Count == 1) return byTable[0];
         errors.Add($"{source.Name} : ManyToMany : {name} : "
-            + (byTable.Count > 1 ? $"plusieurs relations N-N vers {name} ({string.Join(", ", byTable.Select(c => c.Name))}) : donner son nom"
-            : $"aucune relation N-N de {source.Name} ({(columns.Count > 0 ? string.Join(", ", columns.Select(c => c.Name)) : "aucune")})"));
+            + (byTable.Count > 1 ? T($"plusieurs relations N-N vers {name} ({string.Join(", ", byTable.Select(c => c.Name))}) : donner son nom")
+            : T($"aucune relation N-N de {source.Name} ({(columns.Count > 0 ? string.Join(", ", columns.Select(c => c.Name)) : T($"aucune"))})")));
         return null;
     }
 
@@ -206,13 +211,13 @@ static partial class TestData
         var fields = raw as Dictionary<string, object?> ?? (column.Fields!.Any(f => f.Name == "Value") ? new() { ["Value"] = raw } : null);
         if (fields == null)
         {
-            fail("{ champ: valeur } attendu");
+            fail(T($"{{ champ: valeur }} attendu"));
             return null;
         }
         var result = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var (name, value) in fields)
         {
-            if (column.Fields!.FirstOrDefault(f => Same(f.Name, name)) is not { } field) fail($"champ {name} inconnu ({string.Join(", ", column.Fields!.Select(f => f.Name))})");
+            if (column.Fields!.FirstOrDefault(f => Same(f.Name, name)) is not { } field) fail(T($"champ {name} inconnu ({string.Join(", ", column.Fields!.Select(f => f.Name))})"));
             else if (value != null && Convert(field, value, data, fail) is { } converted) result[field.Name] = converted;
         }
         return result;
@@ -228,12 +233,12 @@ static partial class TestData
             case ColumnType.Number when double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n):
                 return n;
             case ColumnType.Number:
-                fail($"nombre attendu ({Text(raw)})");
+                fail(T($"nombre attendu ({Text(raw)})"));
                 return null;
             case ColumnType.Boolean when bool.TryParse(text, out var b):
                 return b;
             case ColumnType.Boolean:
-                fail($"booléen attendu ({Text(raw)})");
+                fail(T($"booléen attendu ({Text(raw)})"));
                 return null;
             // Date-heure sans fuseau (SQL Server) : telle quelle
             case ColumnType.DateTime when column.Unzoned && DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local):
@@ -241,18 +246,18 @@ static partial class TestData
             case ColumnType.Date or ColumnType.DateTime when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d):
                 return column.Type == ColumnType.Date ? d.Date : d;
             case ColumnType.Date or ColumnType.DateTime:
-                fail($"date attendue ({Text(raw)})");
+                fail(T($"date attendue ({Text(raw)})"));
                 return null;
             case ColumnType.Guid when Guid().IsMatch(text):
                 return System.Guid.Parse(text);
             case ColumnType.Guid:
-                fail($"GUID attendu ({Text(raw)})");
+                fail(T($"GUID attendu ({Text(raw)})"));
                 return null;
             // Image : URL, data URI ou nom de média (le runtime en fait le record {Full, Value})
             case ColumnType.Image when raw is string:
                 return text;
             case ColumnType.Image:
-                fail("image attendue (URL, data URI)");
+                fail(T($"image attendue (URL, data URI)"));
                 return null;
             case ColumnType.Choice:
                 return Option(column, raw, data, fail);
@@ -261,7 +266,7 @@ static partial class TestData
                 var labels = values.Select(v => Option(column, v, data, fail)).ToList();
                 return labels.All(l => l != null) ? labels.Cast<string>().ToList() : null;
             case ColumnType.Text:
-                fail("texte attendu");
+                fail(T($"texte attendu"));
                 return null;
             // Record : { champ: valeur }, ou sa valeur (Value) seule ; Table : liste de records
             case ColumnType.Record when column.Fields != null:
@@ -270,7 +275,7 @@ static partial class TestData
                 var rows = (raw as List<object?> ?? [raw]).Select(r => Fields(column, r, data, fail)).ToList();
                 return rows.All(r => r != null) ? rows.Cast<IReadOnlyDictionary<string, object>>().ToList() : null;
         }
-        fail($"colonne de type {column.Type} non prise en charge dans les données de test");
+        fail(T($"colonne de type {column.Type} non prise en charge dans les données de test"));
         return null;
     }
 
@@ -282,7 +287,7 @@ static partial class TestData
         var text = Text(raw);
         var label = mapping.Values.FirstOrDefault(l => l == text) ?? mapping.Values.FirstOrDefault(l => Same(l, text)) ?? mapping.GetValueOrDefault(text)
             ?? (bool.TryParse(text, out var b) && column.OptionSet != null && data.BooleanOptionSets.Contains(column.OptionSet) ? mapping.GetValueOrDefault(b ? "1" : "0") : null);
-        if (label == null) fail($"choix inconnu « {text} » ({string.Join(", ", mapping.Values)})");
+        if (label == null) fail(T($"choix inconnu « {text} » ({string.Join(", ", mapping.Values)})"));
         return label;
     }
 
@@ -298,11 +303,11 @@ static partial class TestData
             : Path.GetFileNameWithoutExtension(file);
         var records = new List<RawRecord>();
         if (root?.Children.TryGetValue(new YamlScalarNode("Records"), out var r) != true) return (table, records);
-        if (r is not YamlSequenceNode seq) throw new InvalidDataException("Records : liste attendue");
+        if (r is not YamlSequenceNode seq) throw new InvalidDataException(T($"Records : liste attendue"));
         foreach (var item in seq.Children)
         {
             var where = $"{at}:{item.Start.Line}";
-            if (item is not YamlMappingNode map) throw new InvalidDataException($"ligne {item.Start.Line} : enregistrement attendu (colonne: valeur)");
+            if (item is not YamlMappingNode map) throw new InvalidDataException(T($"ligne {item.Start.Line} : enregistrement attendu (colonne: valeur)"));
             string? id = null;
             Dictionary<string, object?>? manyToMany = null;
             var values = new List<(string, object?)>();
@@ -310,7 +315,7 @@ static partial class TestData
             {
                 var key = ((YamlScalarNode)k).Value ?? "";
                 if (key == "Id") id = Value(v) as string;
-                else if (key == "ManyToMany") manyToMany = Value(v) as Dictionary<string, object?> ?? throw new InvalidDataException($"ligne {v.Start.Line} : ManyToMany : {{ relation: [lignes] }} attendu");
+                else if (key == "ManyToMany") manyToMany = Value(v) as Dictionary<string, object?> ?? throw new InvalidDataException(T($"ligne {v.Start.Line} : ManyToMany : {{ relation: [lignes] }} attendu"));
                 else values.Add((key, Value(v)));
             }
             records.Add(new RawRecord(id, values, where, manyToMany));

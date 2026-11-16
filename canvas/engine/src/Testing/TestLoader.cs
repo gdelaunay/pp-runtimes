@@ -56,26 +56,26 @@ static class TestLoader
         static InvalidDataException Invalid(string message) => new($"tests/_runtime.yaml : {message}");
         var data = Read<Dictionary<string, object?>?>(file) ?? [];
         var unknown = data.Keys.Except(["User", "Params"]).ToList();
-        if (unknown.Count > 0) throw Invalid($"clé(s) inconnue(s) {string.Join(", ", unknown)} (User, Params)");
+        if (unknown.Count > 0) throw Invalid(T($"clé(s) inconnue(s) {string.Join(", ", unknown)} (User, Params)"));
         Dictionary<string, string> Map(string key)
         {
             if (data.GetValueOrDefault(key) is not { } value) return [];
-            if (value is not Dictionary<object, object?> map) throw Invalid($"{key} : clés et valeurs attendues");
-            return map.ToDictionary(p => p.Key.ToString()!, p => p.Value as string ?? throw Invalid($"{key}.{p.Key} : valeur simple attendue"));
+            if (value is not Dictionary<object, object?> map) throw Invalid(T($"{key} : clés et valeurs attendues"));
+            return map.ToDictionary(p => p.Key.ToString()!, p => p.Value as string ?? throw Invalid(T($"{key}.{p.Key} : valeur simple attendue")));
         }
         var user = Map("User");
         var extra = user.Keys.Except(UserFields).ToList();
-        if (extra.Count > 0) throw Invalid($"User : champ(s) inconnu(s) {string.Join(", ", extra)} ({string.Join(", ", UserFields)})");
+        if (extra.Count > 0) throw Invalid(T($"User : champ(s) inconnu(s) {string.Join(", ", extra)} ({string.Join(", ", UserFields)})"));
         return (user, Map("Params"));
     }
 
     static TestSuite Suite(string file)
     {
         var s = Read<SuiteFile?>(file);
-        if (s?.Suite == null) throw new InvalidDataException($"tests/{Path.GetFileName(file)} : Suite attendu");
+        if (s?.Suite == null) throw new InvalidDataException(T($"tests/{Path.GetFileName(file)} : Suite attendu"));
         var cases = (s.Cases ?? []).Select(c => new TestCase(c.Id ?? c.Name ?? "", c.Name ?? "", c.Description,
             (c.Steps ?? []).Select((step, i) => Step(step) ?? throw new InvalidDataException(
-                $"tests/{Path.GetFileName(file)}, cas « {c.Name} », étape {i + 1} : formule attendue (texte, ou Formula), à mettre entre guillemets ou en bloc |- si elle contient « : »")).ToList())).ToList();
+                T($"tests/{Path.GetFileName(file)}, cas « {c.Name} », étape {i + 1} : formule attendue (texte, ou Formula), à mettre entre guillemets ou en bloc |- si elle contient « : »"))).ToList())).ToList();
         return new TestSuite(s.Id ?? s.Suite, s.Suite, s.Description, cases);
     }
 

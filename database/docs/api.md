@@ -7,6 +7,7 @@ Routes, écritures, métadonnées et erreurs, sous `/api/data/v9.2/`, sans authe
 | Fichier | Rôle |
 |---|---|
 | `Program.cs` | CLI `serve` : base, import des `.msapr`, données initiales, écoute |
+| `I18n.cs`, `en.json` | messages de la CLI et du chargement en français ou en anglais (`PP_LANG`, sinon la langue du système) ; `T($"…")`, clé : le texte français |
 | `Server.cs` | application web (adresse d'écoute ou serveur de test) |
 | `Api/WebApi.cs` | routes, `Prefer`, réponses |
 | `Api/Writes.cs` | création, modification, suppression, lookups, associations N-N |

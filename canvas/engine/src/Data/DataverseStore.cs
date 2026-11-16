@@ -263,14 +263,14 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         (_, double n) => n,
         (_, bool b) => b,
         (_, Guid g) => g.ToString(),
-        _ => throw new InvalidOperationException($"{column.Name} : valeur non enregistrable ({value.GetType().Name})"),
+        _ => throw new InvalidOperationException(T($"{column.Name} : valeur non enregistrable ({value.GetType().Name})")),
     };
 
     // Valeur Dataverse d'un libellé de choix
     string Value(Column column, string label) =>
-        Labels(column).FirstOrDefault(l => l.Value == label).Key ?? throw new RejectedException($"{column.Display ?? column.Name} : choix inconnu ({label})");
+        Labels(column).FirstOrDefault(l => l.Value == label).Key ?? throw new RejectedException(T($"{column.Display ?? column.Name} : choix inconnu ({label})"));
 
     string Target(Column lookup) =>
         data.Sources.FirstOrDefault(s => lookup.Targets is [var t] && string.Equals(s.LogicalName, t, StringComparison.OrdinalIgnoreCase))?.EntitySet
-        ?? throw new RejectedException($"{lookup.Display ?? lookup.Name} : table visée absente de l'app");
+        ?? throw new RejectedException(T($"{lookup.Display ?? lookup.Name} : table visée absente de l'app"));
 }

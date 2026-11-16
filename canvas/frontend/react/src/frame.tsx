@@ -8,6 +8,7 @@ import {
   Tablet20Regular,
 } from '@fluentui/react-icons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { tr } from './i18n';
 import type { Layout } from './protocol';
 import { useRuntime } from './runtime';
 import { center, clamp, fit, type Size } from './scale';
@@ -15,10 +16,10 @@ import { center, clamp, fit, type Size } from './scale';
 /** Taille du cadre vide (aucune app) : sa base de référence, comme la conception pour une app. */
 const BLANK: Size = { width: 1280, height: 800 };
 
-const DEVICES: { label: string; size: Size; icon: typeof Phone20Regular }[] = [
-  { label: 'Téléphone', size: { width: 375, height: 667 }, icon: Phone20Regular },
-  { label: 'Tablette', size: { width: 1024, height: 768 }, icon: Tablet20Regular },
-  { label: 'Bureau', size: { width: 1280, height: 800 }, icon: Desktop20Regular },
+const devices = (): { label: string; size: Size; icon: typeof Phone20Regular }[] => [
+  { label: tr`Téléphone`, size: { width: 375, height: 667 }, icon: Phone20Regular },
+  { label: tr`Tablette`, size: { width: 1024, height: 768 }, icon: Tablet20Regular },
+  { label: tr`Bureau`, size: { width: 1280, height: 800 }, icon: Desktop20Regular },
 ];
 
 /**
@@ -133,17 +134,17 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
   }, [avail?.width, avail?.height, view]);
 
   const presets = [
-    ...(design ? [{ label: 'Conception', size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }] : []),
-    ...DEVICES,
+    ...(design ? [{ label: tr`Conception`, size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }] : []),
+    ...devices(),
   ];
 
   return (
     <div className="frame">
       {/* Panneau de réglages flottant en haut à droite : presets, largeur/hauteur, puis ratio. Il ne bouge pas
           quand le sélecteur d'app prend la place de la sous-fenêtre. */}
-      <div className="devpanel" role="group" aria-label="Réglages de la sous-fenêtre">
+      <div className="devpanel" role="group" aria-label={tr`Réglages de la sous-fenêtre`}>
         <div className="presets">
-          {design && <Badge appearance="tint" color="informative">{responsive ? 'Réactif' : 'Fixe'}</Badge>}
+          {design && <Badge appearance="tint" color="informative">{responsive ? tr`Réactif` : tr`Fixe`}</Badge>}
           {presets.map((preset) => {
             const Icon = preset.icon;
             return (
@@ -163,23 +164,23 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
         <Divider />
         <div className="sizes">
           <span className="pair">
-            <Label size="small">Largeur</Label>
+            <Label size="small">{tr`Largeur`}</Label>
             <Input size="small" type="number" min={120} value={String(frame.width)} style={{ width: 60 }} onChange={(_, data) => setFrame(cap({ ...frame, width: clamp(Number(data.value)) }))} />
           </span>
           <span className="pair">
-            <Label size="small">Hauteur</Label>
+            <Label size="small">{tr`Hauteur`}</Label>
             <Input size="small" type="number" min={120} value={String(frame.height)} style={{ width: 60 }} onChange={(_, data) => setFrame(cap({ ...frame, height: clamp(Number(data.value)) }))} />
           </span>
         </div>
         <Divider />
         <div className="zoom">
-          <Button size="small" appearance="subtle" icon={<Subtract20Regular />} aria-label="Diminuer le ratio" title="Diminuer le ratio (multiple de 5 inférieur)" disabled={zoomPct <= 10} onClick={() => stepZoom(false)} />
+          <Button size="small" appearance="subtle" icon={<Subtract20Regular />} aria-label={tr`Diminuer le ratio`} title={tr`Diminuer le ratio (multiple de 5 inférieur)`} disabled={zoomPct <= 10} onClick={() => stepZoom(false)} />
           <span className="zoom-field">
             <Input
               size="small"
               type="text"
               inputMode="numeric"
-              aria-label="Ratio d'affichage"
+              aria-label={tr`Ratio d'affichage`}
               value={zoomDraft ?? String(zoomPct)}
               style={{ width: 56, paddingRight: 16 }}
               onChange={(_, data) => {
@@ -191,7 +192,7 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
             />
             <Text weight="semibold" className="zoom-suffix">%</Text>
           </span>
-          <Button size="small" appearance="subtle" icon={<Add20Regular />} aria-label="Augmenter le ratio" title="Augmenter le ratio (multiple de 5 supérieur)" disabled={zoomPct >= 400} onClick={() => stepZoom(true)} />
+          <Button size="small" appearance="subtle" icon={<Add20Regular />} aria-label={tr`Augmenter le ratio`} title={tr`Augmenter le ratio (multiple de 5 supérieur)`} disabled={zoomPct >= 400} onClick={() => stepZoom(true)} />
         </div>
       </div>
       {/* Panneau d'exploration à gauche, du même style que les réglages à droite : il se pose sur la scène, le
@@ -203,8 +204,8 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
         <>
           <div className="dropscrim" />
           <div className="droppanel" role="presentation">
-            <Text weight="semibold" size={400}>Déposez pour ouvrir</Text>
-            <Text size={200} className="hint">Déposer le fichier d’export de Studio : .msapp ou .zip.</Text>
+            <Text weight="semibold" size={400}>{tr`Déposez pour ouvrir`}</Text>
+            <Text size={200} className="hint">{tr`Déposer le fichier d’export de Studio : .msapp ou .zip.`}</Text>
           </div>
         </>
       )}

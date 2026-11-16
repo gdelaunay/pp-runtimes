@@ -24,11 +24,11 @@ sealed class SimulatedConnectors(IReadOnlyDictionary<string, IReadOnlyDictionary
         var match = cases.GetValueOrDefault(connector.Name)?.GetValueOrDefault(operation.Name)?.FirstOrDefault(c =>
             c.Args == null || c.Args.All(a => JsonNode.DeepEquals(a.Value, args.GetValueOrDefault(a.Key))));
         if (match == null)
-            throw new RejectedException($"{connector.Name}.{operation.Name} : appel non simulé ({Describe(args)}), à déclarer dans tests/connectors");
+            throw new RejectedException(T($"{connector.Name}.{operation.Name} : appel non simulé ({Describe(args)}), à déclarer dans tests/connectors"));
         if (match.Error != null) throw new RejectedException(match.Error);
         return Task.FromResult(match.Response?.DeepClone());
     }
 
     static string Describe(IReadOnlyDictionary<string, JsonNode?> args) =>
-        args.Count == 0 ? "sans argument" : string.Join(", ", args.Select(a => $"{a.Key}: {a.Value?.ToJsonString() ?? "vide"}"));
+        args.Count == 0 ? T($"sans argument") : string.Join(", ", args.Select(a => $"{a.Key}: {a.Value?.ToJsonString() ?? T($"vide")}"));
 }

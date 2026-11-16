@@ -247,7 +247,7 @@ sealed partial class Runtime
             foreach (var (key, cell) in _cells.ToList())
             {
                 var (cached, now) = (Canonical(cell.Value), Canonical(await InContextAsync(cell.Rows, cell.Instances, cell.Compute)));
-                if (cached != now) Inconsistencies.Add($"{key} : {cached} en cache, {now} recalculé");
+                if (cached != now) Inconsistencies.Add(T($"{key} : {cached} en cache, {now} recalculé"));
             }
         }
         finally { _fresh = false; }

@@ -9,7 +9,7 @@ static class Metadata
 {
     public static Table Parse(JsonObject meta)
     {
-        var logical = Str(meta["LogicalName"]) ?? throw new InvalidDataException("EntityMetadata sans LogicalName");
+        var logical = Str(meta["LogicalName"]) ?? throw new InvalidDataException(T($"EntityMetadata sans LogicalName"));
         var attributes = new List<Attribute>();
         var all = Array(meta["Attributes"]).OfType<JsonObject>().ToList();
         foreach (var a in all)
@@ -33,8 +33,8 @@ static class Metadata
                 Str(r["Entity1LogicalName"])!, Str(r["Entity1IntersectAttribute"])!, Str(r["Entity1NavigationPropertyName"]),
                 Str(r["Entity2LogicalName"])!, Str(r["Entity2IntersectAttribute"])!, Str(r["Entity2NavigationPropertyName"])))
             .ToList();
-        return new Table(logical, Str(meta["SchemaName"]) ?? logical, Str(meta["EntitySetName"]) ?? throw new InvalidDataException($"{logical} : EntitySetName absent"),
-            Str(meta["PrimaryIdAttribute"]) ?? throw new InvalidDataException($"{logical} : PrimaryIdAttribute absent"),
+        return new Table(logical, Str(meta["SchemaName"]) ?? logical, Str(meta["EntitySetName"]) ?? throw new InvalidDataException(T($"{logical} : EntitySetName absent")),
+            Str(meta["PrimaryIdAttribute"]) ?? throw new InvalidDataException(T($"{logical} : PrimaryIdAttribute absent")),
             Str(meta["PrimaryNameAttribute"]), Label(meta["DisplayName"]), attributes, lookups, manyToMany);
     }
 
@@ -98,7 +98,7 @@ static class Metadata
             }
             if (Type(existing) != Type(a))
             {
-                if (!replace) throw new InvalidDataException($"{table}.{Str(a["LogicalName"])} : type {Type(a)}, déjà connue en {Type(existing)}");
+                if (!replace) throw new InvalidDataException(T($"{table}.{Str(a["LogicalName"])} : type {Type(a)}, déjà connue en {Type(existing)}"));
                 attributes[attributes.IndexOf(existing)] = a.DeepClone();
                 continue;
             }

@@ -26,7 +26,8 @@ L'app à brancher se choisit avant, par HTTP ([hôte](frontend/state.md#hôte-ch
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Rendu des contrôles | `render.tsx`, `views/view.ts`, `views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `classic-icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
-| Tests | `*.test.ts(x)`, `testdata.ts` | [testing](frontend/testing.md) |
+| Langue du chrome | `i18n.ts`, `en.json` | [conventions](#conventions) |
+| Tests | `*.test.ts(x)`, `testdata.ts`, `test-setup.ts` | [testing](frontend/testing.md) |
 
 Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la seule ouverte, sinon vue app vide), puis crée un `Store` et un `Client` branchés sur `/ws/<id>` et monte `App` sous `RuntimeProvider` ; `App` porte le `FluentProvider` (thème du chrome). `VITE_WS_URL` surcharge explicitement la base du WebSocket.
 
@@ -44,7 +45,8 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 - Rien n'est singleton : store et client viennent du `RuntimeProvider`.
 - Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` (valeurs d'un contrôle), jamais en s'abonnant à tout ; `useTarget` ne donne accès qu'à sa cible ([state](frontend/state.md#hooks-et-règles-de-lecture)).
 - Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.
-- Noms Power Apps conservés tels quels (types, propriétés, enums) ; commentaires et messages en français.
+- Noms Power Apps conservés tels quels (types, propriétés, enums) ; commentaires en français.
+- Textes du chrome en français ou en anglais selon la langue du navigateur (`i18n.ts`) : ``tr`…` ``, dont la clé est le texte français, l'anglais venant de `en.json` ; le moteur suit la même langue, ses messages arrivent traduits. Les textes des contrôles relevés sur le player (« Aucun élément à afficher », « Annuler »…) restent en français : leur version anglaise est à relever. Tests : français imposé (`test-setup.ts`).
 - Le chrome (bandeau, sous-fenêtre) est en composants Fluent v9 avec les tokens du thème, sans style propre hors mise en page (`index.css`) ; l'app rendue garde les styles calculés par le moteur, dans son propre `FluentProvider` monté depuis le champ `theme`.
 
 ## Où toucher pour…

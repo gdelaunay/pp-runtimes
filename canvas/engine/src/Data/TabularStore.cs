@@ -39,11 +39,11 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
     public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) => throw Unsupported();
     public Task RelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
     public Task UnrelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
-    static NotSupportedException Unsupported() => new("relations N-N non prises en charge par un connecteur tabulaire");
+    static NotSupportedException Unsupported() => new(T($"relations N-N non prises en charge par un connecteur tabulaire"));
 
     // Images d'une liste : en URL dans la valeur de la colonne, jamais de SourceImage
     public Task<byte[]?> ImageAsync(object key, string column, bool full) =>
-        throw new NotSupportedException("image téléchargée à part non prise en charge par un connecteur tabulaire");
+        throw new NotSupportedException(T($"image téléchargée à part non prise en charge par un connecteur tabulaire"));
 
     public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => QueryAsync(new TableQuery(null, [], null)).GetAwaiter().GetResult();
 
@@ -71,7 +71,7 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
         if (Uri.TryCreate(new Uri(first), next, out var uri) && Uri.Compare(uri, new Uri(first), UriComponents.SchemeAndServer,
                 UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0)
             return uri.AbsoluteUri;
-        throw new RejectedException($"{source.Name} : page suivante hors du service de connecteurs ({uri?.Host ?? next})");
+        throw new RejectedException(T($"{source.Name} : page suivante hors du service de connecteurs ({uri?.Host ?? next})"));
     }
 
     // Agrégat d'une colonne ($apply : filtre puis aggregate) ; aucune valeur : 0. Comptages jamais délégués (Execution/Runtime.Delegation)

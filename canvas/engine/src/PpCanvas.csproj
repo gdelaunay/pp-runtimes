@@ -58,6 +58,8 @@
          relevé source des icônes du front, n'est pas lu par le moteur -->
     <EmbeddedResource Include="../../reference/*.json" Exclude="../../reference/icons-rendered.json"
                       LogicalName="reference/%(Filename)%(Extension)" />
+    <!-- Messages en anglais (I18n) -->
+    <EmbeddedResource Include="en.json" LogicalName="i18n/en.json" />
     <!-- Front construit (dist), embarqué sous web/ quand il existe : servi par le runtime de dev à la même origine -->
     <EmbeddedResource Include="../../frontend/react/dist/**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)"
                       Condition="'$(IncludeFrontend)' != 'false' And Exists('$(FrontendIndex)')" />

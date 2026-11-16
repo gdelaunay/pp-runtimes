@@ -36,6 +36,7 @@ import {
 import { BreadcrumbView, HeaderView, InteractiveTextView, SpinButtonView, ToolbarView } from './views/fluent-v9';
 import { targetKey } from './keys';
 import type { ViewProps } from './views/view';
+import { tr } from './i18n';
 import type { ScreenElement } from './protocol';
 import { useStatus, useTarget } from './runtime';
 import { bool, num } from './style';
@@ -208,7 +209,7 @@ function NotRendered({ el, id, box }: { el: ScreenElement; id: string; box: CSSP
         overflow: 'hidden',
       }}
     >
-      {el.name} · {el.control ?? 'type inconnu'}
+      {el.name} · {el.control ?? tr`type inconnu`}
     </div>
   );
 }

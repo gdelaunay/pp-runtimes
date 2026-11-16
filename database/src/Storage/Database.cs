@@ -78,7 +78,7 @@ sealed class Database : IDisposable
     // recréée (ses valeurs sont perdues) ; entre deux apps d'un même lancement, un type différent est refusé.
     public void Import(JsonObject meta)
     {
-        var logical = Schema.Metadata.Str(meta["LogicalName"]) ?? throw new InvalidDataException("EntityMetadata sans LogicalName");
+        var logical = Schema.Metadata.Str(meta["LogicalName"]) ?? throw new InvalidDataException(T($"EntityMetadata sans LogicalName"));
         var stale = _imported.Add(logical);
         var merged = _metadata.TryGetValue(logical, out var known) ? Schema.Metadata.Merge(known, meta, replace: stale) : meta;
         var table = Schema.Metadata.Parse(merged);
@@ -99,7 +99,7 @@ sealed class Database : IDisposable
                 {
                     if (previous?.Attribute(a.LogicalName)?.Kind is not { } kind || kind == a.Kind) continue;
                     Execute($"ALTER TABLE {Quote(logical)} DROP COLUMN {Quote(a.LogicalName)}");
-                    Console.Error.WriteLine($"{logical}.{a.LogicalName} : type {kind} devenu {a.Kind}, colonne recréée vide");
+                    Console.Error.WriteLine(T($"{logical}.{a.LogicalName} : type {kind} devenu {a.Kind}, colonne recréée vide"));
                 }
                 Execute($"ALTER TABLE {Quote(logical)} ADD COLUMN {Quote(a.LogicalName)} {Type(a.Kind)}");
             }

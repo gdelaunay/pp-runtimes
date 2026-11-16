@@ -2,6 +2,7 @@
 // embarqué dans l'assembly), les apps ouvertes depuis la page (AppRegistry : GET/POST /app, GET /fs pour les choisir),
 // une session par WebSocket sur /ws/<id> (DevSession), les médias d'une app sur /media/<id>/<nom> et les images de ses
 // tables (colonne image Dataverse) sur /image/<id>/<table>/<clé>/<colonne>.
+using System.Globalization;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -32,6 +33,8 @@ static class DevServer
         web.Use(async (http, next) =>
         {
             if (!Allowed(http, port, frontPort)) { http.Response.StatusCode = StatusCodes.Status403Forbidden; return; }
+            // Langue des messages de la requête, et de la session pour /ws : celle du navigateur (I18n)
+            CultureInfo.CurrentUICulture = Language(http);
             await next();
         });
         web.MapGet("/", (HttpContext http) => ServeIndex(http));
@@ -61,12 +64,17 @@ static class DevServer
         web.Map("/ws/{id}", async (HttpContext http, string id) => await ConnectAsync(http, registry.Find(id)));
         // /ws sans id : la seule app ouverte (dev <app>, bouts d'essai) ; à zéro ou plusieurs, l'id est requis
         web.Map("/ws", async http => await ConnectAsync(http, registry.Sole));
-        Console.WriteLine($"pp-canvas dev : http://localhost:{port} (Ctrl+C pour arrêter)");
+        Console.WriteLine(T($"pp-canvas dev : http://localhost:{port} (Ctrl+C pour arrêter)"));
         foreach (var entry in registry.Entries) Console.WriteLine($"  app : {entry.Path}");
-        if (registry.Entries.Count == 0) Console.WriteLine("  aucune app : la page propose d'en ouvrir une");
-        if (!WebAssets.HasFront) Console.WriteLine("  front non embarqué : lancer « npm install && npm run build » dans frontend/react, puis recompiler");
+        if (registry.Entries.Count == 0) Console.WriteLine(T($"  aucune app : la page propose d'en ouvrir une"));
+        if (!WebAssets.HasFront) Console.WriteLine(T($"  front non embarqué : lancer « npm install && npm run build » dans frontend/react, puis recompiler"));
         await web.RunAsync();
     }
+
+    // Première langue de Accept-Language (par qualité décroissante) ; sans en-tête, ou « * » : celle du terminal
+    internal static CultureInfo Language(HttpContext http) =>
+        http.Request.GetTypedHeaders().AcceptLanguage.OrderByDescending(l => l.Quality ?? 1)
+            .Select(l => l.Value.Value).FirstOrDefault(l => l is { Length: > 0 } and not "*") is { } lang ? I18n.Of(lang) : Terminal;
 
     // Origine admise : la page servie ici, ou le front de développement (--front-port : Vite). Pas d'Origin : ce n'est pas
     // un navigateur (curl, bout d'essai). Host hors boucle locale : DNS rebinding, refusé.
@@ -85,7 +93,7 @@ static class DevServer
         http.Response.Headers.CacheControl = "no-store"; // la page de garde suit toujours le binaire
         if (WebAssets.Index is { } index) { await Write(http, index); return; }
         http.Response.ContentType = "text/html; charset=utf-8";
-        await http.Response.WriteAsync("<pre>pp-canvas dev : front non embarqué. Lancer « cd frontend/react && npm install && npm run build », puis recompiler. L'hôte répond sur /app et /fs, le WebSocket sur /ws/&lt;id&gt;.</pre>");
+        await http.Response.WriteAsync(T($"<pre>pp-canvas dev : front non embarqué. Lancer « cd frontend/react && npm install && npm run build », puis recompiler. L'hôte répond sur /app et /fs, le WebSocket sur /ws/&lt;id&gt;.</pre>"));
     }
 
     // GET <chemin> : une ressource du front, par son chemin exact dans la table (octets bruts, nom hashe donc cache immuable) ; inconnu : 404
@@ -118,7 +126,7 @@ static class DevServer
     // si ce n'est pas une app, si le YAML est invalide, si le dossier est illisible
     static async Task<IResult> OpenAsync(HttpContext http, AppRegistry registry)
     {
-        if (await Body(http) is not { } body || string.IsNullOrWhiteSpace(body)) return Fail("path : le chemin d'une app est attendu");
+        if (await Body(http) is not { } body || string.IsNullOrWhiteSpace(body)) return Fail(T($"path : le chemin d'une app est attendu"));
         try { return Json(Describe(await registry.OpenAsync(body))); }
         catch (Exception e) when (LoadFailure(e)) { return Fail(e.Message); }
     }
@@ -143,24 +151,25 @@ static class DevServer
     static async Task<IResult> BlobAsync(HttpContext http, AppRegistry.Entry? entry)
     {
         if (entry == null) return Results.NotFound();
-        if (http.Request.ContentLength is null or > Upload.MaxBytes)
-            return Results.Json(new JsonObject { ["error"] = $"fichier trop lourd ou taille inconnue (max {Upload.MaxBytes / 1024 / 1024} Mo)" }, statusCode: 413);
+        if (http.Request.ContentLength is null or > Upload.MaxBytes) return TooLarge();
         var name = Uri.UnescapeDataString(http.Request.Headers["X-File-Name"].ToString());
         using var bytes = new MemoryStream();
         await http.Request.Body.CopyToAsync(bytes);
         var type = http.Request.ContentType is { Length: > 0 } t ? t : "application/octet-stream";
         return entry.Blobs.Add(name, type, bytes.ToArray()) is { } uri
             ? Json(new JsonObject { ["uri"] = uri })
-            : Results.Json(new JsonObject { ["error"] = $"fichiers déposés dans l'app : {Blobs.MaxTotalBytes / 1024 / 1024} Mo au plus" }, statusCode: 413);
+            : Results.Json(new JsonObject { ["error"] = T($"fichiers déposés dans l'app : {Blobs.MaxTotalBytes / 1024 / 1024} Mo au plus") }, statusCode: 413);
     }
+
+    static IResult TooLarge() =>
+        Results.Json(new JsonObject { ["error"] = T($"fichier trop lourd ou taille inconnue (max {Upload.MaxBytes / 1024 / 1024} Mo)") }, statusCode: 413);
 
     static async Task<IResult> UploadAsync(HttpContext http, AppRegistry registry)
     {
         var name = Uri.UnescapeDataString(http.Request.Headers["X-File-Name"].ToString());
         if (!name.EndsWith(".msapp", StringComparison.OrdinalIgnoreCase) && !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-            return Fail("X-File-Name : un fichier .msapp ou .zip est attendu");
-        if (http.Request.ContentLength is null or > Upload.MaxBytes)
-            return Results.Json(new JsonObject { ["error"] = $"fichier trop lourd ou taille inconnue (max {Upload.MaxBytes / 1024 / 1024} Mo)" }, statusCode: 413);
+            return Fail(T($"X-File-Name : un fichier .msapp ou .zip est attendu"));
+        if (http.Request.ContentLength is null or > Upload.MaxBytes) return TooLarge();
         try
         {
             using var bytes = new MemoryStream();

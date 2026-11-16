@@ -18,6 +18,7 @@ using PpCanvas.Hosting;
 using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
+UseTerminalLanguage();
 
 if (args is ["--version"])
 {
@@ -47,23 +48,23 @@ for (var i = 0; i < tail.Length; i++)
 }
 if (command == "test" && dir == null || options.ContainsKey("--env") && options.ContainsKey("--dataverse"))
 {
-    Console.Error.WriteLine(command == "test" && dir == null ? "test : le dossier de l'app est attendu" : "--env et --dataverse : l'un ou l'autre");
+    Console.Error.WriteLine(command == "test" && dir == null ? T($"test : le dossier de l'app est attendu") : T($"--env et --dataverse : l'un ou l'autre"));
     return 2;
 }
 var appOptions = new AppOptions(options.GetValueOrDefault("--env"), options.GetValueOrDefault("--dataverse"),
     options.GetValueOrDefault("--libraries"));
 // Mode direct : toute app ouverte agit avec les droits de l'utilisateur, sans consentement
-if ((appOptions.Env ?? appOptions.Dataverse) is { } live) Console.Error.WriteLine($"mode direct : écritures réelles sur {live}");
+if ((appOptions.Env ?? appOptions.Dataverse) is { } live) Console.Error.WriteLine(T($"mode direct : écritures réelles sur {live}"));
 
 List<SuiteReport> suites;
 try
 {
     if (command == "dev")
     {
-        if (!int.TryParse(options.GetValueOrDefault("--port", "5180"), out var port)) throw new InvalidDataException("--port : nombre attendu");
+        if (!int.TryParse(options.GetValueOrDefault("--port", "5180"), out var port)) throw new InvalidDataException(T($"--port : nombre attendu"));
         int? frontPort = null;
         if (options.TryGetValue("--front-port", out var front))
-            frontPort = int.TryParse(front, out var n) ? n : throw new InvalidDataException("--front-port : nombre attendu");
+            frontPort = int.TryParse(front, out var n) ? n : throw new InvalidDataException(T($"--front-port : nombre attendu"));
         // Archives déposées lors des sessions précédentes : purgées avant toute ouverture (un zip d'export y est extrait)
         Upload.Purge();
         var registry = new AppRegistry(appOptions, (id, name) => DevServer.MediaUrl(port, id, name), (id, link) => DevServer.ImageUrl(port, id, link), (id, n) => DevServer.BlobUrl(port, id, n));
@@ -84,9 +85,9 @@ catch (Exception e) when (e is IOException or InvalidDataException or Unauthoriz
 }
 static void Usage()
 {
-    Console.Error.WriteLine("Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
-    Console.Error.WriteLine("        pp-canvas --version");
-    Console.Error.WriteLine("        pp-canvas dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>]");
+    Console.Error.WriteLine(T($"Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]"));
+    Console.Error.WriteLine(T($"        pp-canvas --version"));
+    Console.Error.WriteLine(T($"        pp-canvas dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>]"));
 }
 static string Color(string text, int code) => Console.IsOutputRedirected ? text : $"\e[{code}m{text}\e[0m";
 
@@ -97,7 +98,7 @@ foreach (var suite in suites)
         Console.WriteLine(c.Status switch
         {
             CaseStatus.Passed => $"  {Color("✓", 32)} {c.Name}",
-            CaseStatus.Failed => $"  {Color("✗", 31)} {c.Name}{Color($" — {(c.Step != null ? $"étape {c.Step} : " : "")}{c.Message}", 31)}",
+            CaseStatus.Failed => $"  {Color("✗", 31)} {c.Name}{Color($" — {(c.Step != null ? T($"étape {c.Step} : ") : "")}{c.Message}", 31)}",
             _ => $"  {Color("-", 90)} {c.Name}{Color($" ({c.Message})", 90)}",
         });
     if (suite.Error != null) Console.WriteLine(Color($"  {suite.Error}", 31));
@@ -105,5 +106,5 @@ foreach (var suite in suites)
 var cases = suites.SelectMany(s => s.Cases).ToList();
 var failed = cases.Count(c => c.Status == CaseStatus.Failed);
 var skipped = cases.Count(c => c.Status == CaseStatus.Skipped);
-Console.WriteLine($"\n{cases.Count(c => c.Status == CaseStatus.Passed)} réussi(s), {failed} échoué(s){(skipped > 0 ? $", {skipped} ignoré(s)" : "")}");
+Console.WriteLine(T($"\n{cases.Count(c => c.Status == CaseStatus.Passed)} réussi(s), {failed} échoué(s){(skipped > 0 ? T($", {skipped} ignoré(s)") : "")}"));
 return failed > 0 || suites.Any(s => s.Error != null) ? 1 : 0;

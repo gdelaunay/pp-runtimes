@@ -77,7 +77,7 @@ Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Form
 
 ## Commandes
 
-Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --project engine/src` (ou le binaire `pp-canvas`).
+Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --project engine/src` (ou le binaire `pp-canvas`). Messages en français ou en anglais : `PP_LANG` (`fr`, `en`), sinon la langue du système ; la page suit celle du navigateur.
 
 | Commande | Effet |
 |---|---|

@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import type { Batch, Event, EventFields, FileItem, Value } from './protocol';
 import type { Store } from './store';
 
@@ -33,13 +34,13 @@ export class Client {
     const socket = this.open(url);
     this.socket = socket;
     socket.onopen = () => {
-      console.info('runtime : connecté', url);
+      console.info(tr`runtime : connecté`, url);
       this.store.setConnected(true);
     };
     socket.onclose = () => {
       if (this.socket !== socket) return; // remplacé par un autre start()
       this.store.setConnected(false);
-      console.info(this.closed ? 'runtime : déconnecté' : `runtime : déconnecté, reconnexion dans ${this.retryMs} ms`);
+      console.info(this.closed ? tr`runtime : déconnecté` : tr`runtime : déconnecté, reconnexion dans ${this.retryMs} ms`);
       setTimeout(() => {
         if (!this.closed && this.socket === socket) this.connect(url);
       }, this.retryMs);
@@ -48,10 +49,10 @@ export class Client {
     socket.onmessage = (e: MessageEvent<string>) => {
       try {
         const batch = JSON.parse(e.data) as Batch;
-        if (batch.app) console.info('runtime : app reçue', batch.app.name ?? '');
+        if (batch.app) console.info(tr`runtime : app reçue`, batch.app.name ?? '');
         this.store.apply(batch);
       } catch (err) {
-        console.error('message du runtime illisible', e.data, err);
+        console.error(tr`message du runtime illisible`, e.data, err);
       }
     };
   }
@@ -96,7 +97,7 @@ export class Client {
       headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
       body: file,
     });
-    if (!response.ok) throw new Error(`dépôt refusé : ${response.status}`);
+    if (!response.ok) throw new Error(tr`dépôt refusé : ${response.status}`);
     return ((await response.json()) as { uri: string }).uri;
   }
 
@@ -147,7 +148,7 @@ export class Client {
     const socket = this.socket;
     const message: Event = { seq, ...fields };
     if (socket && socket.readyState === OPEN) socket.send(JSON.stringify(message));
-    else console.warn('WebSocket fermé, événement ignoré', message);
+    else console.warn(tr`WebSocket fermé, événement ignoré`, message);
     return seq;
   }
 }

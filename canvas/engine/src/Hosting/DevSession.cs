@@ -170,7 +170,7 @@ sealed class DevSession
         }
         if (message["heights"] is JsonObject heights)
             return await _runtime.MeasureAsync(heights.Where(h => Dim(h.Value) != null).ToDictionary(h => h.Key, h => Dim(h.Value)!.Value, StringComparer.Ordinal));
-        if (Text("viewport") is not { } viewport) return "message inconnu";
+        if (Text("viewport") is not { } viewport) return T($"message inconnu");
         await _runtime.ViewportAsync(viewport, Number("from"), Number("count"));
         return null;
     }

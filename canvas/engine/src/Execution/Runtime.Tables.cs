@@ -63,7 +63,7 @@ sealed partial class Runtime
                     case ErrorValue error:
                         return error;
                     default:
-                        return Error("UpdateIf : changements attendus en record", returnType);
+                        return Error(T($"UpdateIf : changements attendus en record"), returnType);
                 }
                 break;
             }

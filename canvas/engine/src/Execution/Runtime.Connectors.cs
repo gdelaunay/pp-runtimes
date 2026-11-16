@@ -32,7 +32,7 @@ sealed partial class Runtime : IConnectorHost
         try { return Value(response, returnType); }
         catch (JsonException e)
         {
-            return FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.InvalidJSON, Message = $"{connector.Name}.{operation.Name} : réponse invalide ({e.Message})" }, returnType);
+            return FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.InvalidJSON, Message = T($"{connector.Name}.{operation.Name} : réponse invalide ({e.Message})") }, returnType);
         }
     }
 
@@ -72,6 +72,6 @@ sealed partial class Runtime : IConnectorHost
         (_, JsonValue v) when type == FormulaType.Date && v.TryGetValue<string>(out var s)
             && DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) => FormulaValue.NewDateOnly(d.Date),
         _ when type == FormulaType.UntypedObject => FormulaValue.New(new Microsoft.PowerFx.Functions.JsonUntypedObject(JsonDocument.Parse(json.ToJsonString()).RootElement)),
-        _ => throw new JsonException($"{type._type.GetKindString()} attendu : {json.ToJsonString()}"),
+        _ => throw new JsonException(T($"{type._type.GetKindString()} attendu : {json.ToJsonString()}")),
     };
 }

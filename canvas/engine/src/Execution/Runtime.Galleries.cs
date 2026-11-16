@@ -88,7 +88,7 @@ sealed partial class Runtime
     // Recherche saisie dans la barre de la grille (`Searchable`) ; vide : toutes les lignes
     public Task<string?> SearchAsync(string target, string text) => ActAsync(target, false, true, async (e, _) =>
     {
-        if (!IsDataGrid(e)) return Error($"{target} : pas une grille", null);
+        if (!IsDataGrid(e)) return Error(T($"{target} : pas une grille"), null);
         if (text.Length == 0) _search.Remove(e.Name);
         else _search[e.Name] = text;
         Invalidate("o:" + e.Name);
@@ -115,12 +115,12 @@ sealed partial class Runtime
     // Tri d'une colonne de la grille (clic sur son en-tête) : champ `FieldName` de la colonne ; sans colonne, retour à l'ordre de Items
     public Task<string?> SortAsync(string target, string? column, bool descending) => ActAsync(target, false, true, async (e, _) =>
     {
-        if (!IsDataGrid(e)) return Error($"{target} : pas une grille", null);
+        if (!IsDataGrid(e)) return Error(T($"{target} : pas une grille"), null);
         if (column == null) _sort.Remove(e.Name);
         else
         {
             if (!_elements.TryGetValue(column, out var col) || col.Parent != e.Name || Formula(col, "FieldName") is not { } text)
-                return Error($"{target} : colonne {column} introuvable", null);
+                return Error(T($"{target} : colonne {column} introuvable"), null);
             var field = await EvalAsync(col, text, false, FormulaType.String, rowScope: false);
             var variant = Formula(col, "FieldVariantName") is { } v ? await EvalAsync(col, v, false, FormulaType.String, rowScope: false) : null;
             _sort[e.Name] = (field is StringValue s ? s.Value : "", descending, variant is StringValue { Value: "currencyColumn" });

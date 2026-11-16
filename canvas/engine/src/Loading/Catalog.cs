@@ -47,7 +47,7 @@ sealed class Catalog
     static T Read<T>(string file)
     {
         using var stream = typeof(Catalog).Assembly.GetManifestResourceStream($"reference/{file}")
-            ?? throw new InvalidOperationException($"reference/{file} absent de l'assembly");
+            ?? throw new InvalidOperationException(I18n.T($"reference/{file} absent de l'assembly"));
         return JsonSerializer.Deserialize<T>(stream, Options)!;
     }
 

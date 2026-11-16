@@ -8,6 +8,7 @@ import { App } from './App';
 import type { Api, AppInfo } from './api';
 import { Client } from './client';
 import { Explorer } from './explorer';
+import { tr } from './i18n';
 import { RuntimeProvider, type Runtime } from './runtime';
 import { Store } from './store';
 
@@ -127,7 +128,7 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
       setDropping(false);
       const file = Array.from(transfer?.files ?? []).find((each) => /\.(msapp|zip)$/i.test(each.name));
       if (!file) {
-        setNotice('Déposer un .msapp ou un .zip d’export');
+        setNotice(tr`Déposer un .msapp ou un .zip d’export`);
         return;
       }
       void (async () => {
