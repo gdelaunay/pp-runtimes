@@ -7,11 +7,11 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 - Tout compile, 669 tests passent, aucune dépendance vulnérable en production, la doc technique est exacte dans l'ensemble.
 - **Un bloquant** : pas de `LICENSE` (B1). L'historique Git garde les noms du tenant de test et les adresses d'auteur (accepté, pas de réécriture sauf élément sensible).
 - Les items traités sont retirés de ce document au fil des commits.
-- Les choix sont notés sous chaque item (« Décision »). Restent à trancher à la fin : A1, A2 (contrôles), et l'audit juridique (B1, L2).
+- Les choix sont notés sous chaque item (« Décision »). Reste à trancher à la fin : l'audit juridique (B1, L2).
 - Le runtime canvas est correctement fermé : boucle locale seule, hôte et origine filtrés, aucune traversée de chemin.
 - Aucune écriture vers un environnement réel sans `--env`, `--dataverse` ou une variable `PP_CANVAS_*`.
 - Les défauts de correction sont des cas d'erreur mal traités, pas des résultats faux.
-- La livraison n'est pas prête : licence, CI.
+- La livraison n'est pas prête : licence, CI écrite mais jamais jouée sur une forge.
 - Non exécuté : clone neuf, build Linux ou macOS, tests en direct, binaire sur une machine sans .NET.
 
 ---
@@ -26,12 +26,7 @@ Items traités.
 
 ## 3. Architecture
 
-Dette à connaître, sans urgence :
-
-- **A1 — `Runtime` fait 4 614 lignes en 17 fichiers partiels** (`canvas/engine/src/Execution/Runtime*.cs`). Tout l'état privé est partagé, dont les drapeaux `_fresh`, `_overflow`, `_settling`, `_acting`, `_depth`. Si un découpage se fait un jour, commencer par le cache réactif (`Recalc`, `Publish`). Les trois « gros fichiers » du prompt ne posent pas de problème.
-  - Décision : à trancher à la fin.
-- **A2 — Types de contrôle portés par des chaînes** : 15 comparaisons sur `Element.Control` (`"Timer"`, `"Form"`…). Les types de colonne sont passés en `enum` (`ColumnType`). Pour les contrôles, l'ensemble est ouvert : il vient du catalogue (`canvas/reference/controls.json`), sert de clé au front et aux tables du runtime, et un type inconnu reste permis. Un `enum` recopierait le catalogue.
-  - Décision : à trancher (laisser en chaînes, ou constantes nommées pour les types que le moteur traite à part).
+Items traités ; la taille de `Runtime` est assumée (voir « Pour assumer le projet », point 11).
 
 ## 4. Performance
 
@@ -54,8 +49,7 @@ Dette à connaître, sans urgence :
 
 - **[Bloquant] B1 — Pas de `LICENSE`.** À trancher dans l'audit juridique ; ajouter aussi la mention de non-affiliation à Microsoft prévue dans `canvas/ROADMAP.md`.
   - Décision : pas de licence pour l'instant ; à trancher plus tard, avec l'audit juridique (L2).
-- **B4 — CI proposée** : un workflow sur `windows-latest` et `ubuntu-latest` avec `dotnet test` des deux solutions et `npm ci && npm test && npm run build`. Ajouter une tâche qui lance Dataworld sur ses fixtures puis `PP_CANVAS_ENV=http://localhost:5555 dotnet test canvas/engine/tests --filter DataverseTests` : aucun secret, et c'est le seul filet de cohérence entre les deux briques. Sur étiquette : `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64`.
-  - Décision : proposition retenue, à faire plus tard.
+- **B4 — CI écrite, à jouer sur les forges** : `.github/workflows/` (tests sur Windows et Linux) et `.forgejo/workflows/` (Linux, étiquette de runner `docker` supposée). Tâches : tests du front, du runtime canvas et de Dataworld ; runtime canvas contre Dataworld (`ci/dataworld-tests.sh`, joué en local) ; sur étiquette `v*`, `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64` depuis Linux. Jamais exécutés sur une forge : versions des actions, image du runner Forgejo et publication croisée à vérifier au premier passage.
 
 ## 6. Dépendances
 
@@ -82,6 +76,7 @@ Items traités ; la licence du README racine attend B1.
 8. **Dataworld est un service de dev.** Un verrou global, un utilisateur fixe, aucune sécurité, décimaux stockés en `REAL`. Le fichier `dataworld.db` est créé dans le dossier courant si `--db` est omis.
 9. **Les tests en direct écrivent dans l'environnement visé** et ne remettent rien à zéro. Ne définir `PP_CANVAS_ENV` que vers un bac à sable ou Dataworld.
 10. **Le catalogue des contrôles vient de pp-toolkit** (`canvas/reference/`). Une propriété manquante se corrige là-bas ; les deux projets sont indépendants mais ce fichier les lie.
+11. **`Runtime` est une seule classe de 4 600 lignes en 17 fichiers partiels** (`canvas/engine/src/Execution/Runtime*.cs`). Tout l'état privé est partagé, dont les drapeaux `_fresh`, `_overflow`, `_settling`, `_acting`, `_depth`. Si un découpage se fait un jour, commencer par le cache réactif (`Recalc`, `Publish`).
 
 ## Plan d'action
 
@@ -90,8 +85,9 @@ Items traités ; la licence du README racine attend B1.
 **Plus tard**
 
 1. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
-2. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
-3. A1, A2 (contrôles) : à trancher. P1 et P3 : refusés / facultatifs.
+2. B4 : jouer la CI sur les forges et corriger ce qui casse. (S)
+3. L1 : tâche de CI sur les versions de Power Fx. (S)
+4. P1 et P3 : refusés / facultatifs.
 
 **À vérifier à la fin**
 
