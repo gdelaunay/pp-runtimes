@@ -1,7 +1,8 @@
-// Release : construit le front puis publie le binaire autonome qui l'embarque (toujours à jour).
+// Release : construit le front (npm ci d'abord sans node_modules) puis publie le binaire autonome qui l'embarque (toujours à jour).
 // --no-front : publie sans front (pas de npm, rien d'embarqué). Les autres arguments passent à dotnet publish (-r <rid>…).
 // Usage : node publish.mjs [--no-front] [options de dotnet publish]
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,5 +20,10 @@ function run(command, cmdArgs, cwd) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-if (!noFront) run('npm', ['run', 'build'], path.join(root, 'frontend/react'));
+if (!noFront) {
+  const front = path.join(root, 'frontend/react');
+  // Clone neuf : dépendances du front à installer
+  if (!existsSync(path.join(front, 'node_modules'))) run('npm', ['ci'], front);
+  run('npm', ['run', 'build'], front);
+}
 run('dotnet', ['publish', 'engine/src', '-c', 'Release', ...(noFront ? ['-p:IncludeFrontend=false'] : []), ...publishArgs], root);

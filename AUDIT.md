@@ -7,11 +7,11 @@ Audit du 15 novembre 2026, commit `51c35a6`. Passe large sur les deux briques ; 
 - Tout compile, 669 tests passent, aucune dépendance vulnérable en production, la doc technique est exacte dans l'ensemble.
 - **Un bloquant** : pas de `LICENSE` (B1). L'historique Git garde les noms du tenant de test et les adresses d'auteur (accepté, pas de réécriture sauf élément sensible).
 - Les items traités sont retirés de ce document au fil des commits.
-- Les choix sont notés sous chaque item (« Décision »). Restent à trancher à la fin : A1, et l'audit juridique (B1, L2).
+- Les choix sont notés sous chaque item (« Décision »). Restent à trancher à la fin : A1, A2 (contrôles), et l'audit juridique (B1, L2).
 - Le runtime canvas est correctement fermé : boucle locale seule, hôte et origine filtrés, aucune traversée de chemin.
 - Aucune écriture vers un environnement réel sans `--env`, `--dataverse` ou une variable `PP_CANVAS_*`.
 - Les défauts de correction sont des cas d'erreur mal traités, pas des résultats faux.
-- La livraison n'est pas prête : README racine, quickstart, version, CI.
+- La livraison n'est pas prête : licence, CI.
 - Non exécuté : clone neuf, build Linux ou macOS, tests en direct, binaire sur une machine sans .NET.
 
 ---
@@ -30,8 +30,8 @@ Dette à connaître, sans urgence :
 
 - **A1 — `Runtime` fait 4 614 lignes en 17 fichiers partiels** (`canvas/engine/src/Execution/Runtime*.cs`). Tout l'état privé est partagé, dont les drapeaux `_fresh`, `_overflow`, `_settling`, `_acting`, `_depth`. Si un découpage se fait un jour, commencer par le cache réactif (`Recalc`, `Publish`). Les trois « gros fichiers » du prompt ne posent pas de problème.
   - Décision : à trancher à la fin.
-- **A2 — Types de colonne et de contrôle portés par des chaînes** : 30 comparaisons `Type == "Lookup"` et semblables, 15 sur `Control` (exemple : `canvas/engine/src/Data/DataverseStore.cs:205-223`). Un type oublié quelque part est ignoré en silence ; un `enum` avec des `switch` exhaustifs réglerait le problème.
-  - Décision : accepté, à faire maintenant.
+- **A2 — Types de contrôle portés par des chaînes** : 15 comparaisons sur `Element.Control` (`"Timer"`, `"Form"`…). Les types de colonne sont passés en `enum` (`ColumnType`). Pour les contrôles, l'ensemble est ouvert : il vient du catalogue (`canvas/reference/controls.json`), sert de clé au front et aux tables du runtime, et un type inconnu reste permis. Un `enum` recopierait le catalogue.
+  - Décision : à trancher (laisser en chaînes, ou constantes nommées pour les types que le moteur traite à part).
 
 ## 4. Performance
 
@@ -42,13 +42,6 @@ Dette à connaître, sans urgence :
   - Correction : mesurer sur une vraie app ; si le coût se confirme, typer une fois par app dans `AppRegistry`.
   - Effort : M
   - Décision : refusé / facultatif (runtime de dev).
-
-- **[Important] P2 — Dataworld : chaque écriture parcourt toute la table**
-  - Où : `database/src/Api/Writes.cs:231-236`, `database/src/OData/Query.cs:150-171`
-  - Problème : `SELECT max(versionnumber)` sans index à chaque écriture ; en lecture, une requête par ligne et par lookup pour les valeurs mises en forme. Non mesuré.
-  - Correction : compteur de version en mémoire ou index ; jointure ou cache pour les libellés.
-  - Effort : S
-  - Décision : compteur de version en mémoire, initialisé au démarrage (le verrou global le protège déjà) ; libellés de lookup en cache le temps d'une requête.
 
 - **[Important] P3 — Canvas : premier lancement du binaire en 22 s**
   - Où : `canvas/engine/src/PpCanvas.csproj:20-27`
@@ -61,7 +54,6 @@ Dette à connaître, sans urgence :
 
 - **[Bloquant] B1 — Pas de `LICENSE`.** À trancher dans l'audit juridique ; ajouter aussi la mention de non-affiliation à Microsoft prévue dans `canvas/ROADMAP.md`.
   - Décision : pas de licence pour l'instant ; à trancher plus tard, avec l'audit juridique (L2).
-- **B2 — Le quickstart ne donne pas de page sur un clone neuf** (`canvas/README.md:23-29`). `dist/` n'est pas dans Git : il faut `npm install && npm run build` dans `canvas/frontend/react` avant `dotnet run`. `canvas/publish.mjs:22` lance `npm run build` sans installer les dépendances, donc échoue probablement sur un clone neuf.
 - **B4 — CI proposée** : un workflow sur `windows-latest` et `ubuntu-latest` avec `dotnet test` des deux solutions et `npm ci && npm test && npm run build`. Ajouter une tâche qui lance Dataworld sur ses fixtures puis `PP_CANVAS_ENV=http://localhost:5555 dotnet test canvas/engine/tests --filter DataverseTests` : aucun secret, et c'est le seul filet de cohérence entre les deux briques. Sur étiquette : `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64`.
   - Décision : proposition retenue, à faire plus tard.
 
@@ -74,10 +66,7 @@ Dette à connaître, sans urgence :
 
 ## 8. Documentation
 
-- **D1 — README racine** (7 lignes) : il présente surtout `_upstream/`. Il manque l'objet du projet, les deux briques, les prérequis, trois commandes, la licence.
-- **D2 — Deux passages faux ou périmés** :
-  - `canvas/README.md:137` annonce six contrôles classiques rendus ; `frontend/react/src/render.tsx:45-80` en enregistre une trentaine, galeries, formulaires et DataTable compris.
-  - `canvas/README.md:23` dit Node.js facultatif (voir B2).
+Items traités ; la licence du README racine attend B1.
 
 ---
 
@@ -98,17 +87,11 @@ Dette à connaître, sans urgence :
 
 **Méthode de travail** : Claude avance en autonomie, un item ou un lot cohérent à la fois, dans l'ordre ci-dessous, vite et sans effort gaspillé. À la fin de chaque lot : tests lancés, item retiré de ce document, puis arrêt pour faire valider la solution et confirmer le commit (message proposé). Les décisions déjà notées (« Décision ») ne se rediscutent pas.
 
-**À faire, dans l'ordre**
-
-1. P2 : compteur de version en mémoire, cache des libellés. (S)
-2. A2 : `enum` des types de colonne et de contrôle. (M)
-3. D1, B2, D2 : README racine, quickstart complet, deux corrections de doc. (S)
-
 **Plus tard**
 
-4. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
-5. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
-6. A1 : à trancher. P1 et P3 : refusés / facultatifs.
+1. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
+2. B4, L1 : CI avec la tâche Dataworld, tâche sur les versions de Power Fx. (M)
+3. A1, A2 (contrôles) : à trancher. P1 et P3 : refusés / facultatifs.
 
 **À vérifier à la fin**
 
