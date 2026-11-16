@@ -4,7 +4,7 @@ Reproduced behaviors, by topic, with their limits. Each behavior was taken from 
 
 Outside these topics: a formula depending on an unhandled element fails the case with its error; a canvas function not listed gives "not supported by the runtime".
 
-Texts that Power Apps shows and that the app reads (Studio and Dataverse messages, control texts, dates converted to text) are those observed on a French player: they stay in French whatever the language of the messages ([conventions](engine.md#conventions)).
+The app runs in the browser's locale, like the player: `Language()`, `Text`, `Value`, `Calendar.*`, numbers and dates converted to text; without a browser, fr-FR ([conventions](engine.md#conventions)). Texts that Power Apps shows and that the app reads (Studio and Dataverse messages, texts of the classic controls) are those observed on a French player: they stay in French whatever the locale, their English version remains to be observed. Date-time converted to text outside French: the locale's short date and time (assumed; in French, observed: "1 janvier 2026 8:30").
 
 ## Contents
 
@@ -201,7 +201,7 @@ Implemented by the runtime (the other Power Fx functions: [Power Fx engine](#pow
 | `Relate`, `Unrelate` | 1-N (`row.'Tâches pp'`): the target row's lookup is set to this row, or cleared (`Unrelate`, only if it currently targets the relationship's row). N-N (`row.'Contacts'`): association through the source, no effect, no error if already present or absent (see Tables). Target row not found: `NotFound`, nothing changed |
 | `RecordInfo(row, info)` | always true on a Dataverse row (also copied in a collection), false on an empty record, error outside Dataverse |
 | `HashTags` | `#` followed by letters, digits, `_` or currency symbols, at least one of which a letter or a digit |
-| `Calendar.*`, `Clock.*` | in the evaluation's language, that of `Text` and `Language`: en-US (the engine's default, whatever the system). `Clock.AmPm` and `AmPmShort` blank with a 24-hour clock |
+| `Calendar.*`, `Clock.*` | in the app locale, that of `Text` and `Language`. `Clock.AmPm` and `AmPmShort` blank with a 24-hour clock |
 | `Copy`, `Download`, `Print`, `Exit`, `RequestHide`, `Enable`, `Disable` | no effect (signals with fixed values) |
 | `SetFocus(target)` | the target goes in the batch's `focus`, the front end puts the focus on it. No effect, and no error: gallery, control out of the tab order (negative `TabIndex`), control of a gallery template targeted outside its row, invisible control or one of another screen, modern control (no `TabIndex`, and Studio already refuses the formula). Two calls in the same action: the last wins. `Navigate` does not move the focus, and the startup sets none without `SetFocus` |
 | `Concurrent` | arguments evaluated in order |

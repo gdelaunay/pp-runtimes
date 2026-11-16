@@ -41,8 +41,7 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 
 Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
 
-- **Export d'app hors solution** (écriture, côté pp-toolkit) : produire le dossier classique `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`.
-- **Langue du player** : le player suit la locale du navigateur ; l'app, elle, tourne dans une langue figée et incohérente — évaluation en en-US (`Language()`, `Text`, `Value`, `Calendar.*`), dates converties en texte et nombres en fr-FR, messages relevés de Studio et de Dataverse et textes des contrôles classiques (« Aucun élément à afficher », « Annuler »…) en français. À porter par la locale de la session (`Accept-Language`, déjà connue) ; les textes anglais sont à relever sur un player en anglais.
+- **Textes du player hors français** : l'évaluation suit la locale du navigateur, mais les messages relevés de Studio et de Dataverse et les textes des contrôles classiques (« Aucun élément à afficher », « Annuler »…) restent en français, et la date-heure convertie en texte hors français est supposée. À relever sur un player en anglais, puis à porter par la locale de la session (à ajouter au protocole pour les textes du front).
 - **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés) : fixture au type forcé dans le `.msapr`, à importer dans Studio.
 ## Plus tard
 

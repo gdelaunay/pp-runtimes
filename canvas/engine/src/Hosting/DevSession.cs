@@ -5,6 +5,7 @@
 // {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées). Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PpCanvas.Execution;
@@ -31,11 +32,15 @@ sealed class DevSession
     // Pannes du moteur déjà journalisées
     int _faults;
 
-    public DevSession(AppTypes types, RunContext context, Func<string, Task> send)
+    // culture : locale de l'app, celle du navigateur
+    public DevSession(AppTypes types, RunContext context, Func<string, Task> send, CultureInfo? culture = null)
     {
         _app = types.App;
         _send = send;
-        _runtime = new Runtime(types, context) { Clock = () => _clock.Elapsed.TotalMilliseconds, OnUpdate = _batches.Add };
+        _runtime = new Runtime(types, context)
+        {
+            Culture = culture ?? Runtime.DefaultCulture, Clock = () => _clock.Elapsed.TotalMilliseconds, OnUpdate = _batches.Add,
+        };
     }
 
     // Message de l'UI, mis en file ; une saisie qui suit une saisie en attente de la même cible la remplace.

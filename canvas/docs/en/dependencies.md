@@ -89,7 +89,7 @@ The catalog and the front end are closed tables (path → content): no path trav
 
 **Correction rule.** The catalog is fixed here, in the file, from observations — not by a workaround in the code nor by waiting for pp-toolkit. The fixes are listed in [reference](engine/reference.md#local-fixes), to reapply after a regeneration.
 
-**Other links**: the engine is a fork of the pp-toolkit test runtime (commit `8534f58`, November 2026), the two evolve separately; exporting an app outside a solution (writing `manifest.json` + `.msapp`) remains to be produced on the pp-toolkit side, the reading being done here; a snapshot is in `_upstream/pp-toolkit/`, and `pa-cli/src/pa_cli/licensing.py` serves as reference for license questions.
+**Other links**: the engine is a fork of the pp-toolkit test runtime (commit `8534f58`, November 2026), the two evolve separately; a snapshot is in `_upstream/pp-toolkit/`, and `pa-cli/src/pa_cli/licensing.py` serves as reference for license questions.
 
 ## Dataworld (`database/`)
 

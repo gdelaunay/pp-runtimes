@@ -46,10 +46,14 @@ sealed record RunContext(
 
 sealed partial class Runtime : ICanvasHost, ITracer
 {
-    // Syntaxe des formules : en-US (séparateur virgule), comme les sources pa.yaml ; messages dans la langue courante (I18n) ;
-    // dates converties en texte au format relevé au player en français (FrFr)
+    // Syntaxe des formules : en-US (séparateur virgule), comme les sources pa.yaml, quelle que soit la locale ; messages dans
+    // la langue courante (I18n)
     static readonly CultureInfo EnUs = new("en-US");
-    static readonly CultureInfo FrFr = new("fr-FR");
+    // Locale par défaut : celle des relevés
+    public static readonly CultureInfo DefaultCulture = new("fr-FR");
+
+    // Locale de l'app, celle du navigateur au player : Language(), Text, Value, Calendar.*, valeurs converties en texte
+    public CultureInfo Culture { get; init; } = DefaultCulture;
     const int MaxDepth = 64;
     // Garde-fou d'une action : au-delà, c'est une boucle de formules, pas une app complexe ; l'action rend une erreur au
     // lieu de laisser le process gonfler sans fin. Réglable pour les tests
@@ -226,6 +230,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         config.AddService<ICanvasHost>(this);
         config.AddService<IConnectorHost>(this);
         config.AddService<ITracer>(this);
+        config.SetCulture(Culture);
 
         if (_depth == 0 && !_acting && !_settling) { _overflow = false; _actionEvaluations = 0; }
         _depth++;
@@ -317,17 +322,21 @@ sealed partial class Runtime : ICanvasHost, ITracer
 
     // Valeur vers le type attendu (le moteur vérifie le type attendu sans convertir la valeur) : valeur simple en texte
     // (Text: =5, SetProperty(txt.Text, 5) : acceptés par Studio), record et table ramenés aux colonnes du type
-    static FormulaValue Coerce(FormulaValue value, FormulaType type)
+    FormulaValue Coerce(FormulaValue value, FormulaType type)
     {
         if (value is ErrorValue || value.Type == type || value is BlankValue) return value;
         // Une valeur d'énumération dans une propriété de texte : son libellé (les familles du menu Police, notamment)
         if (type == FormulaType.String && value is OptionSetValue option) return FormulaValue.New(option.Option);
-        if (type == FormulaType.String && value is PrimitiveValue<double> or PrimitiveValue<decimal> or BooleanValue)
-            return FormulaValue.New(Convert.ToString(value.ToObject(), CultureInfo.InvariantCulture) ?? "");
-        // Date en texte : format court de l'app (relevé au player : « 01/01/2026 ») ; date-heure : jour sans zéro, mois en lettres,
-        // heure sans zéro, sans secondes (relevé : « 1 janvier 2026 8:30 »)
-        if (type == FormulaType.String && value is DateValue date) return FormulaValue.New(date.GetConvertedValue(null).ToString("d", FrFr));
-        if (type == FormulaType.String && value is DateTimeValue dateTime) return FormulaValue.New(dateTime.GetConvertedValue(null).ToString("d MMMM yyyy H:mm", FrFr));
+        if (type == FormulaType.String && value is BooleanValue b) return FormulaValue.New(b.Value ? "true" : "false");
+        // Nombre en texte : à la locale, comme Text (« 1,5 » en français)
+        if (type == FormulaType.String && value is PrimitiveValue<double> or PrimitiveValue<decimal>)
+            return FormulaValue.New(Convert.ToString(value.ToObject(), Culture) ?? "");
+        // Date en texte : format court de la locale (relevé au player en français : « 01/01/2026 ») ; date-heure en français :
+        // jour sans zéro, mois en lettres, heure sans zéro, sans secondes (relevé : « 1 janvier 2026 8:30 »), autre locale :
+        // date et heure courtes (supposé)
+        if (type == FormulaType.String && value is DateValue date) return FormulaValue.New(date.GetConvertedValue(null).ToString("d", Culture));
+        if (type == FormulaType.String && value is DateTimeValue dateTime)
+            return FormulaValue.New(dateTime.GetConvertedValue(null).ToString(Culture.TwoLetterISOLanguageName == "fr" ? "d MMMM yyyy H:mm" : "g", Culture));
         if (type is RecordType rt && value is RecordValue record) return Conform(record, rt);
         if (type is TableType tt && value is TableValue table)
             return FormulaValue.NewTable(tt.ToRecord(), Rows(table).Select(r => Conform(r, tt.ToRecord())));
@@ -336,7 +345,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
 
     // Record aux colonnes du type : champ par son nom, sinon par son nom d'affichage (record écrit avec les noms d'une table
     // Dataverse, que le moteur ne traduit pas hors de Patch), champs absents vides, valeurs converties
-    static RecordValue Conform(RecordValue record, RecordType type) =>
+    RecordValue Conform(RecordValue record, RecordType type) =>
         FormulaValue.NewRecordFromFields(type, type.FieldNames.Select(n =>
         {
             var field = type.GetFieldType(n);

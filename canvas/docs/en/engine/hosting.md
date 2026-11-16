@@ -53,7 +53,7 @@ Choosing an app is a host concern, not the app's: it goes through HTTP, and the 
 
 ## Session
 
-- Language: each request, and the session opened by `/ws`, takes the first language of its `Accept-Language` (French, otherwise English), failing that the terminal's; the HTTP refusals and the engine's messages arrive in that language. The log stays in the terminal's (`Log`).
+- Language: each request, and the session opened by `/ws`, takes the first language of its `Accept-Language` (French, otherwise English), failing that the terminal's; the HTTP refusals and the engine's messages arrive in that language. The log stays in the terminal's (`Log`). The session also takes the app locale from that first language (`DevServer.Locale`: `fr` → fr-FR, `de-DE` as is); without a header or with an unknown locale: fr-FR.
 - One `Runtime` per UI (each tab has its app's state); the app is typed once when opened (`AppTypes`, kept by `AppRegistry`) and its sessions share these types, `RunContext` data as for `test`: test data and mocked responses, or live. Two tabs can carry two different apps.
 - Startup: `StartAsync`, then a message with the app's layout (`app`), its modern theme (`theme`) and the whole screen (`ack` 0).
 - Queue: events processed one by one (the engine is not thread-safe). An input following a pending input on the same target replaces it; a resize following a pending resize replaces it — a size is a state, only the last counts; heights following pending heights are added to them, the last per target.

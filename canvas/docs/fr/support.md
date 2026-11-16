@@ -4,7 +4,7 @@ Comportements reproduits, par thème, avec leurs limites. Chaque comportement a 
 
 Hors de ces thèmes : une formule qui dépend d'un élément non géré fait échouer le cas avec son erreur ; une fonction canvas non listée donne « non pris en charge par le runtime ».
 
-Les textes que Power Apps affiche et que l'app lit (messages de Studio et de Dataverse, textes des contrôles, dates converties en texte) sont ceux relevés sur un player en français : ils restent en français quelle que soit la langue des messages ([conventions](engine.md#conventions)).
+L'app tourne dans la locale du navigateur, comme au player : `Language()`, `Text`, `Value`, `Calendar.*`, nombres et dates convertis en texte ; sans navigateur, fr-FR ([conventions](engine.md#conventions)). Les textes que Power Apps affiche et que l'app lit (messages de Studio et de Dataverse, textes des contrôles classiques) sont ceux relevés sur un player en français : ils restent en français quelle que soit la locale, leur version anglaise est à relever. Date-heure convertie en texte hors français : date et heure courtes de la locale (supposé ; en français, relevé : « 1 janvier 2026 8:30 »).
 
 ## Sommaire
 
@@ -201,7 +201,7 @@ Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx]
 | `Relate`, `Unrelate` | 1-N (`ligne.'Tâches pp'`) : le lookup de la ligne visée est mis à cette ligne, ou vidé (`Unrelate`, seulement s'il vise aujourd'hui la ligne de la relation). N-N (`ligne.'Contacts'`) : association par la source, sans effet ni erreur si déjà présente ou absente (voir Tables). Ligne visée introuvable : `NotFound`, rien de changé |
 | `RecordInfo(ligne, info)` | toujours vrai sur une ligne Dataverse (aussi copiée dans une collection), faux sur un record vide, erreur hors Dataverse |
 | `HashTags` | `#` suivi de lettres, chiffres, `_` ou symboles monétaires, dont au moins une lettre ou un chiffre |
-| `Calendar.*`, `Clock.*` | dans la langue de l'évaluation, celle de `Text` et `Language` : en-US (défaut du moteur, quel que soit le système). `Clock.AmPm` et `AmPmShort` vides avec une horloge sur 24 heures |
+| `Calendar.*`, `Clock.*` | dans la locale de l'app, celle de `Text` et `Language`. `Clock.AmPm` et `AmPmShort` vides avec une horloge sur 24 heures |
 | `Copy`, `Download`, `Print`, `Exit`, `RequestHide`, `Enable`, `Disable` | sans effet (signaux aux valeurs fixes) |
 | `SetFocus(cible)` | la cible part dans le lot `focus`, le front y pose le focus. Sans effet, et sans erreur : galerie, contrôle hors tabulation (`TabIndex` négatif), contrôle d'un modèle de galerie visé hors de sa ligne, contrôle invisible ou d'un autre écran, contrôle moderne (pas de `TabIndex`, et Studio refuse déjà la formule). Deux appels dans la même action : le dernier gagne. `Navigate` ne déplace pas le focus, et le démarrage n'en pose aucun sans `SetFocus` |
 | `Concurrent` | arguments évalués dans l'ordre |

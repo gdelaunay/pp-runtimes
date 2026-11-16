@@ -355,7 +355,7 @@ sealed partial class Runtime
                 return true;
             }
             var row = runtime.CurrentRows(target).FirstOrDefault(r => HasKey(r, target.PrimaryKey, id));
-            result = row != null && row.Type.FieldNames.Contains(fieldName) ? Lazy(row.GetField(fieldName), fieldType) : EmptyOf(fieldType);
+            result = row != null && row.Type.FieldNames.Contains(fieldName) ? runtime.Lazy(row.GetField(fieldName), fieldType) : EmptyOf(fieldType);
             return true;
         }
 
@@ -364,20 +364,20 @@ sealed partial class Runtime
 
     // Valeur liée ramenée au type demandé à la lecture de chaque champ : une conversion immédiate suivrait sans fin les lookups et
     // les relations (projet → tâches → projet…), la profondeur ne décroît qu'au fil des lectures
-    static FormulaValue Lazy(FormulaValue value, FormulaType type) => (value, type) switch
+    FormulaValue Lazy(FormulaValue value, FormulaType type) => (value, type) switch
     {
         _ when value.Type == type => value,
-        (RecordValue r, RecordType rt) => new RecordView(r, rt),
+        (RecordValue r, RecordType rt) => new RecordView(this, r, rt),
         (RelatedTable t, TableType tt) => t.As(tt.ToRecord()),
         (RelatedManyTable t, TableType tt) => t.As(tt.ToRecord()),
         _ => Coerce(value, type),
     };
 
-    sealed class RecordView(RecordValue inner, RecordType type) : RecordValue(type)
+    sealed class RecordView(Runtime runtime, RecordValue inner, RecordType type) : RecordValue(type)
     {
         public override bool TryGetField(FormulaType fieldType, string fieldName, out FormulaValue result)
         {
-            result = inner.Type.FieldNames.Contains(fieldName) ? Lazy(inner.GetField(fieldName), fieldType) : EmptyOf(fieldType);
+            result = inner.Type.FieldNames.Contains(fieldName) ? runtime.Lazy(inner.GetField(fieldName), fieldType) : EmptyOf(fieldType);
             return true;
         }
 
@@ -400,7 +400,7 @@ sealed partial class Runtime
         public override IEnumerable<DValue<RecordValue>> Rows => Lookup is { } lookup
             ? runtime.CurrentRows(target)
                 .Where(r => r.Type.FieldNames.Contains(lookup) && r.GetField(lookup) is RecordValue linked && HasKey(linked, source.PrimaryKey, id))
-                .Select(r => DValue<RecordValue>.Of(r.Type == Type.ToRecord() ? r : new RecordView(r, Type.ToRecord())))
+                .Select(r => DValue<RecordValue>.Of(r.Type == Type.ToRecord() ? r : new RecordView(runtime, r, Type.ToRecord())))
                 .ToList()
             : [];
 
@@ -427,7 +427,7 @@ sealed partial class Runtime
                 if (linked.Count == 0) return [];
                 return runtime.CurrentRows(target)
                     .Where(r => Runtime.KeyOf(r, target.PrimaryKey) is { } k && linked.Contains(k))
-                    .Select(r => DValue<RecordValue>.Of(r.Type == Type.ToRecord() ? r : new RecordView(r, Type.ToRecord())))
+                    .Select(r => DValue<RecordValue>.Of(r.Type == Type.ToRecord() ? r : new RecordView(runtime, r, Type.ToRecord())))
                     .ToList();
             }
         }

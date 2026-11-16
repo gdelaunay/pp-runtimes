@@ -91,7 +91,7 @@ sealed partial class Runtime
 
     // GroupBy(T, c1…, g) : une ligne par valeur distincte de c1… (comparées comme Same), dans l'ordre de première apparition ;
     // g : lignes du groupe, sans c1…. Colonnes d'après le type du résultat (noms logiques)
-    static TableValue GroupBy(TableValue table, string group, TableType type)
+    TableValue GroupBy(TableValue table, string group, TableType type)
     {
         var record = type.ToRecord();
         var inner = ((TableType)record.GetFieldType(group)).ToRecord();
@@ -108,7 +108,7 @@ sealed partial class Runtime
     }
 
     // Ungroup(T, g) : une ligne par ligne de g, avec les autres colonnes de T, qui l'emportent sur celles de g ; g vide : aucune ligne
-    static TableValue Ungroup(TableValue table, string group, TableType type)
+    TableValue Ungroup(TableValue table, string group, TableType type)
     {
         var record = type.ToRecord();
         return FormulaValue.NewTable(record, Rows(table).SelectMany(row => Rows(row.GetField(group) as TableValue).Select(inner =>

@@ -72,9 +72,19 @@ static class DevServer
     }
 
     // Première langue de Accept-Language (par qualité décroissante) ; sans en-tête, ou « * » : celle du terminal
-    internal static CultureInfo Language(HttpContext http) =>
+    internal static CultureInfo Language(HttpContext http) => Preferred(http) is { } lang ? I18n.Of(lang) : Terminal;
+
+    // Locale de l'app, comme au player : la première de Accept-Language (« fr » → fr-FR) ; sans en-tête ou inconnue : celle
+    // par défaut du Runtime
+    internal static CultureInfo Locale(HttpContext http)
+    {
+        try { return Preferred(http) is { } lang && CultureInfo.CreateSpecificCulture(lang) is { Name.Length: > 0 } c ? c : Runtime.DefaultCulture; }
+        catch (CultureNotFoundException) { return Runtime.DefaultCulture; }
+    }
+
+    static string? Preferred(HttpContext http) =>
         http.Request.GetTypedHeaders().AcceptLanguage.OrderByDescending(l => l.Quality ?? 1)
-            .Select(l => l.Value.Value).FirstOrDefault(l => l is { Length: > 0 } and not "*") is { } lang ? I18n.Of(lang) : Terminal;
+            .Select(l => l.Value.Value).FirstOrDefault(l => l is { Length: > 0 } and not "*");
 
     // Origine admise : la page servie ici, ou le front de développement (--front-port : Vite). Pas d'Origin : ce n'est pas
     // un navigateur (curl, bout d'essai). Host hors boucle locale : DNS rebinding, refusé.
@@ -267,16 +277,16 @@ static class DevServer
         }
         using var socket = await http.WebSockets.AcceptWebSocketAsync();
         Log.Info($"session ouverte : {entry.Name} ({entry.Id})");
-        await ServeAsync(socket, entry, http.RequestAborted);
+        await ServeAsync(socket, entry, Locale(http), http.RequestAborted);
         Log.Info($"session fermée : {entry.Name} ({entry.Id})");
     }
 
     // Messages de l'UI reçus pendant que la session les traite ; fin à la fermeture du WebSocket
-    static async Task ServeAsync(WebSocket socket, AppRegistry.Entry entry, CancellationToken aborted)
+    static async Task ServeAsync(WebSocket socket, AppRegistry.Entry entry, CultureInfo culture, CancellationToken aborted)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(aborted);
         var session = new DevSession(entry.Types, entry.Context, text =>
-            socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, stop.Token));
+            socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, stop.Token), culture);
         var running = session.RunAsync(stop.Token);
         var buffer = new byte[16 * 1024];
         var message = new MemoryStream();

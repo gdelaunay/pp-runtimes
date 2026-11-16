@@ -89,7 +89,7 @@ Le catalogue et le front sont des tables fermées (chemin → contenu) : aucune 
 
 **Règle de correction.** Le catalogue se corrige ici, dans le fichier, d'après les relevés — pas par une rustine dans le code ni en attendant pp-toolkit. Les corrections sont listées dans [reference](engine/reference.md#corrections-locales), à reporter après une régénération.
 
-**Autres liens** : le moteur est un fork du runtime de tests de pp-toolkit (commit `8534f58`, novembre 2026), les deux évoluent séparément ; l'export d'app hors solution (écriture de `manifest.json` + `.msapp`) reste à produire côté pp-toolkit, la lecture étant faite ici ; un instantané se trouve dans `_upstream/pp-toolkit/`, et `pa-cli/src/pa_cli/licensing.py` sert de référence pour les questions de licence.
+**Autres liens** : le moteur est un fork du runtime de tests de pp-toolkit (commit `8534f58`, novembre 2026), les deux évoluent séparément ; un instantané se trouve dans `_upstream/pp-toolkit/`, et `pa-cli/src/pa_cli/licensing.py` sert de référence pour les questions de licence.
 
 ## Dataworld (`database/`)
 
