@@ -119,7 +119,7 @@ sealed partial class Runtime
         // Search(T, texte, colonnes…) : texte contenu dans l'une des colonnes ; texte vide : toutes les lignes
         public bool Search(IReadOnlyList<IntermediateNode> args)
         {
-            var columns = args.Skip(1).Select(a => a is TextLiteralNode name && Find(name.LiteralValue, "Text") is { } c && Allows("contains", c) ? c : null).ToList();
+            var columns = args.Skip(1).Select(a => a is TextLiteralNode name && Find(name.LiteralValue, ColumnType.Text) is { } c && Allows("contains", c) ? c : null).ToList();
             if (_limited || args.Count < 2 || columns.Any(c => c == null) || columns.Count > 1 && !Allows("or") || !Combinable(1)) return false;
             if (Value(args[0], v => (v as StringValue)?.Value ?? "") is not { } i) return false;
             _filtered = true;
@@ -170,7 +170,7 @@ sealed partial class Runtime
 
         // Colonne nombre agrégée (Sum, Average, Min, Max), si le nombre de lignes n'est pas fixé et que la source sait l'agréger
         public Column? Aggregable(IntermediateNode node, string function) =>
-            !_limited && Column(node) is { Type: "Number" } column && Allows(function.ToLowerInvariant(), column) ? column : null;
+            !_limited && Column(node) is { Type: ColumnType.Number } column && Allows(function.ToLowerInvariant(), column) ? column : null;
 
         // Étape appliquée à la requête des étapes précédentes
         void Compose(Func<TableQuery, object?[], TableQuery> step)
@@ -199,11 +199,11 @@ sealed partial class Runtime
                 case CallNode { Function.Name: "IsBlank", Args: [var arg] } when Column(arg) is { } column && Allows("isblank", column):
                     return _ => new Comparison(column.Name, Op.Eq, null);
                 case CallNode { Function.Name: "StartsWith", Args: [var text, var prefix] }
-                    when Column(text) is { Type: "Text" } column && Allows("startswith", column) && Value(prefix, column) is { } i:
+                    when Column(text) is { Type: ColumnType.Text } column && Allows("startswith", column) && Value(prefix, column) is { } i:
                     return values => new StartsWith(column.Name, values[i] as string ?? "");
                 // "texte" in Colonne : texte contenu
                 case IRBinaryOpNode { Op: BinaryOpKind.InText } binary
-                    when Column(binary.Right) is { Type: "Text" } column && Allows("contains", column) && Value(binary.Left, column) is { } i:
+                    when Column(binary.Right) is { Type: ColumnType.Text } column && Allows("contains", column) && Value(binary.Left, column) is { } i:
                     return values => new Contains(column.Name, values[i] as string ?? "");
                 // Colonne in [valeurs] : l'une des valeurs ; aucune : aucune ligne
                 case IRBinaryOpNode { Op: BinaryOpKind.InScalarTable } binary when Column(binary.Left) is { } column
@@ -226,13 +226,13 @@ sealed partial class Runtime
         {
             LazyEvalNode lazy => Column(lazy.Child),
             ScopeAccessNode { Value: ScopeAccessSymbol s } when s.Parent == scope =>
-                Find(s.Name.Value, "Text", "Number", "Boolean", "Date", "DateTime", "Choice", "Guid"),
+                Find(s.Name.Value, ColumnType.Text, ColumnType.Number, ColumnType.Boolean, ColumnType.Date, ColumnType.DateTime, ColumnType.Choice, ColumnType.Guid),
             RecordFieldAccessNode { From: ScopeAccessNode { Value: ScopeAccessSymbol s }, Field: var field } when s.Parent == scope =>
-                Find(s.Name.Value, "Lookup") is { Targets: [var t] } lookup && runtime.SourceOf(t)?.PrimaryKey == field.Value ? lookup : null,
+                Find(s.Name.Value, ColumnType.Lookup) is { Targets: [var t] } lookup && runtime.SourceOf(t)?.PrimaryKey == field.Value ? lookup : null,
             _ => null,
         };
 
-        Column? Find(string name, params string[] types) =>
+        Column? Find(string name, params ColumnType[] types) =>
             plan.Source.Columns!.FirstOrDefault(c => c.Name == name && (types.Length == 0 || types.Contains(c.Type)));
 
         // Fonction de filtre exécutée par la source : toutes pour Dataverse (types des colonnes vérifiés ci-dessus), celles des
@@ -240,7 +240,7 @@ sealed partial class Runtime
         bool Allows(string function, Column? column = null) => plan.Source.Tabular is not { } list
             || list.Functions.Contains(function) && (column == null || list.Filters.GetValueOrDefault(column.Name)?.Contains(function) == true);
 
-        Column? Sortable(Column? column) => column?.Type is "Text" or "Number" or "Boolean" or "Date" or "DateTime" or "Guid"
+        Column? Sortable(Column? column) => column?.Type is ColumnType.Text or ColumnType.Number or ColumnType.Boolean or ColumnType.Date or ColumnType.DateTime or ColumnType.Guid
             && plan.Source.Tabular?.Sortable.Contains(column.Name) != false ? column : null;
 
         static object Descending(FormulaValue order) =>
@@ -259,7 +259,7 @@ sealed partial class Runtime
             return _values.Count - 1;
         }
 
-        object? Raw(Column column, FormulaValue value) => value is GuidValue g && column.Type == "Lookup" ? g.Value : runtime.Raw(column, value);
+        object? Raw(Column column, FormulaValue value) => value is GuidValue g && column.Type == ColumnType.Lookup ? g.Value : runtime.Raw(column, value);
 
         static Op? Operator(BinaryOpKind kind) => kind.ToString() switch
         {

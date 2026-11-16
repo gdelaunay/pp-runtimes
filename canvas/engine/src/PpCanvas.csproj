@@ -13,6 +13,9 @@
     <!-- Membres internes du moteur (TexlFunction, DType, liaison ; table en mémoire de l'interpréteur) : fonctions et tables propres aux canvas -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);CS0618</NoWarn>
+    <!-- switch sur un enum sans cas par défaut : une valeur nommée oubliée est une erreur (CS8509) ; valeur hors enum ignorée (CS8524) -->
+    <NoWarn>$(NoWarn);CS8524</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
   </PropertyGroup>
 
   <!-- Distribution (voir ROADMAP) : en Release, binaire autonome sans SDK. Pas de RID fixé : celui de la machine

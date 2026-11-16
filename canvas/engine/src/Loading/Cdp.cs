@@ -55,18 +55,18 @@ static class Cdp
         var fields = row?["properties"] is JsonObject properties ? Columns(properties, null, new HashSet<string>()) : null;
         var type = (Str(schema["type"]), Str(schema["format"])) switch
         {
-            ("string", "date-time" or "date-no-tz") => "DateTime",
-            ("string", "date") => "Date",
-            ("string", _) => "Text",
-            ("number" or "integer", _) => "Number",
-            ("boolean", _) => "Boolean",
-            ("array", _) when fields != null => "Table",
-            _ when fields != null => "Record",
-            _ => "Untyped",
+            ("string", "date-time" or "date-no-tz") => ColumnType.DateTime,
+            ("string", "date") => ColumnType.Date,
+            ("string", _) => ColumnType.Text,
+            ("number" or "integer", _) => ColumnType.Number,
+            ("boolean", _) => ColumnType.Boolean,
+            ("array", _) when fields != null => ColumnType.Table,
+            _ when fields != null => ColumnType.Record,
+            _ => ColumnType.Untyped,
         };
         var display = Str(names?[name]);
         return new Column(name, display != name ? display : null, type, Required: required.Contains(name), MaxLength: Number(schema["maxLength"]),
-            Unzoned: Str(schema["format"]) == "date-no-tz", Fields: type is "Record" or "Table" ? fields : null,
+            Unzoned: Str(schema["format"]) == "date-no-tz", Fields: type is ColumnType.Record or ColumnType.Table ? fields : null,
             ReadOnly: Str(schema["x-ms-permission"]) == "read-only");
     }
 }

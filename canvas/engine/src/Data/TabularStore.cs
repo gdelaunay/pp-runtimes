@@ -18,7 +18,7 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
     Tabular Table => source.Tabular!;
 
     // Colonnes lues : typées, hors colonnes système ({Link}…) ; colonnes écrites : celles-ci, hors lecture seule
-    readonly List<Column> _columns = [.. source.Columns!.Where(c => c.Type != "Untyped" && !c.Name.StartsWith('{'))];
+    readonly List<Column> _columns = [.. source.Columns!.Where(c => c.Type != ColumnType.Untyped &&!c.Name.StartsWith('{'))];
 
     // Adresse des lignes (ou d'une ligne) ; jeu de données encodé deux fois (EncodeDataset : SharePoint), sinon tel quel
     async Task<string> ItemsAsync(object? key = null, string? options = null)
@@ -109,7 +109,7 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
         string s => $"'{s.Replace("'", "''")}'",
         bool b => b ? "true" : "false",
         double n => n.ToString("R", CultureInfo.InvariantCulture),
-        DateTime d when column?.Type == "Date" => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        DateTime d when column?.Type == ColumnType.Date => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         // Date-heure : littéral ISO en OData v4, datetime'…' en v3
         DateTime d when V4 => $"{(column?.Unzoned == true ? d : d.ToUniversalTime()):yyyy-MM-ddTHH:mm:ss}Z",
         DateTime d => $"datetime'{(column?.Unzoned == true ? d : d.ToUniversalTime()):yyyy-MM-ddTHH:mm:ss}'",
@@ -161,14 +161,14 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
 
     static object? Value(Column column, JsonElement value) => (column.Type, value.ValueKind) switch
     {
-        ("Text", JsonValueKind.String) => value.GetString(),
-        ("Number", JsonValueKind.Number) => value.GetDouble(),
-        ("Boolean", JsonValueKind.True or JsonValueKind.False) => value.GetBoolean(),
+        (ColumnType.Text, JsonValueKind.String) => value.GetString(),
+        (ColumnType.Number, JsonValueKind.Number) => value.GetDouble(),
+        (ColumnType.Boolean, JsonValueKind.True or JsonValueKind.False) => value.GetBoolean(),
         // Date illisible (cellule Excel d'un autre format) : vide
-        ("DateTime", JsonValueKind.String) when value.TryGetDateTime(out var d) => column.Unzoned ? d : d.ToLocalTime(),
-        ("Date", JsonValueKind.String) when value.TryGetDateTime(out var d) => d.Date,
-        ("Record", JsonValueKind.Object) when column.Fields != null => Fields(column.Fields, value),
-        ("Table", JsonValueKind.Array) when column.Fields != null =>
+        (ColumnType.DateTime, JsonValueKind.String) when value.TryGetDateTime(out var d) => column.Unzoned ? d : d.ToLocalTime(),
+        (ColumnType.Date, JsonValueKind.String) when value.TryGetDateTime(out var d) => d.Date,
+        (ColumnType.Record, JsonValueKind.Object) when column.Fields != null => Fields(column.Fields, value),
+        (ColumnType.Table, JsonValueKind.Array) when column.Fields != null =>
             value.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object).Select(r => (IReadOnlyDictionary<string, object>)Fields(column.Fields, r)).ToList(),
         _ => null,
     };
@@ -190,7 +190,7 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
         string s => s,
         double n => n,
         bool b => b,
-        DateTime d when column?.Type == "Date" => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        DateTime d when column?.Type == ColumnType.Date => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         DateTime d when column?.Unzoned == true => d.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
         DateTime d => d.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture),
         IReadOnlyDictionary<string, object> fields => new JsonObject(fields.Select(f => KeyValuePair.Create(f.Key, Json(f.Value, column?.Fields?.FirstOrDefault(c => c.Name == f.Key))))),

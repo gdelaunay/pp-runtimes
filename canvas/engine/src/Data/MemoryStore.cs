@@ -62,7 +62,7 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         Apply(row, values);
         Owned(row, _owner);
         row.TryAdd(_key, source.Tabular == null ? Guid.NewGuid()
-            : source.Columns!.First(c => c.Name == _key).Type == "Text" ? Guid.NewGuid().ToString("N")
+            : source.Columns!.First(c => c.Name == _key).Type == ColumnType.Text ? Guid.NewGuid().ToString("N")
             : _rows.Select(r => r.GetValueOrDefault(_key)).OfType<double>().DefaultIfEmpty().Max() + 1);
         _rows.Add(row);
         return Task.FromResult<IReadOnlyDictionary<string, object>>(Copy(row));
@@ -98,7 +98,7 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     // ---- Relations N-N (suivi des associations, partagé entre les deux tables du rapport) ----
 
     ManyToMany Relation(string navigation) =>
-        source.Columns!.FirstOrDefault(c => c.Type == "ManyToMany" && c.Name == navigation)?.NtoN
+        source.Columns!.FirstOrDefault(c => c.Type == ColumnType.ManyToMany &&c.Name == navigation)?.NtoN
         ?? throw new NotSupportedException($"{source.Name} : {navigation} : relation N-N inconnue");
 
     public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) =>

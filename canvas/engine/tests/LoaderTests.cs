@@ -241,7 +241,7 @@ public class LoaderTests
         Assert.True(nom.Required);
         Assert.Equal(200, nom.MaxLength);
         // Lookup : nom de sa propriété de navigation, nom logique à part
-        var projet = taches.Columns!.Single(c => c.Type == "Lookup" && c.Targets is [var t] && t == projets.LogicalName);
+        var projet = taches.Columns!.Single(c => c.Type == ColumnType.Lookup &&c.Targets is [var t] && t == projets.LogicalName);
         Assert.NotEqual(projet.Name, projet.Logical);
         Assert.Contains(data.OptionValues[projets.Columns!.Single(c => c.Display == "Statut").OptionSet!].Values, v => v == "Actif");
     }
@@ -253,7 +253,7 @@ public class LoaderTests
         var essais = app.Data.Sources.Single(s => s.Name == "Essais pp");
         Assert.NotNull(essais.LogicalName);
         var etat = essais.Columns!.Single(c => c.Display == "État");
-        Assert.Equal(("Choice", "État (Essais pp)"), (etat.Type, etat.OptionSet));
+        Assert.Equal((ColumnType.Choice, "État (Essais pp)"), (etat.Type, etat.OptionSet));
         Assert.Contains("Ouvert", app.Data.OptionSets["État (Essais pp)"]);
         // Thème moderne : nommé dans les thèmes (avec ses réglages quand l'archive en porte), pas dans les sources ;
         // composant d'une bibliothèque absente des fixtures : connu, non typé

@@ -20,7 +20,7 @@ public class ManyToManyTests
 
     static CanvasApp App() => Fixtures.Load("N2N");
     static DataSource Source(string name) => App().Data.Sources.Single(s => s.Name == name);
-    static Column NtoN(DataSource s) => s.Columns!.Single(c => c.Type == "ManyToMany");
+    static Column NtoN(DataSource s) => s.Columns!.Single(c => c.Type == ColumnType.ManyToMany);
 
     // Une colonne N-N de chaque côté : nom = propriété de navigation, cible = l'autre table, même intersection, sens opposés
     [Fact]
@@ -41,7 +41,7 @@ public class ManyToManyTests
     // Les rapports vers des tables hors de l'app (subscription, adx_invitation…) ne sont pas navigables : aucune colonne posée
     [Fact]
     public void OnlyNavigableRelationships() =>
-        Assert.Single(Source("Contacts").Columns!, c => c.Type == "ManyToMany");
+        Assert.Single(Source("Contacts").Columns!, c => c.Type == ColumnType.ManyToMany);
 
     // Typage : la colonne N-N porte le type table de l'autre côté (mêmes champs que la table liée)
     [Fact]

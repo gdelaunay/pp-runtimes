@@ -300,14 +300,14 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             foreach (var a in attributes.OfType<JsonObject>())
             {
                 var logical = Str(a["LogicalName"])!;
-                var columnType = ColumnType(a);
+                var columnType = TypeOf(a);
                 // Colonnes techniques (xxxname, identifiant d'une image…) : absentes des formules, sauf l'image elle-même
-                if (a["IsValidForRead"]?.GetValueKind() == JsonValueKind.False || (Str(a["AttributeOf"]) != null && columnType != "Image")) continue;
+                if (a["IsValidForRead"]?.GetValueKind() == JsonValueKind.False || (Str(a["AttributeOf"]) != null && columnType != ColumnType.Image)) continue;
                 var column = new Column(logical, Display(logical, Label(a["DisplayName"])), columnType,
                     Required: Str(a["RequiredLevel"]?["Value"]) is "ApplicationRequired" or "SystemRequired" && a["IsValidForCreate"]?.GetValueKind() != JsonValueKind.False,
                     MaxLength: Number(a["MaxLength"]), MinValue: Number(a["MinValue"]), MaxValue: Number(a["MaxValue"]),
                     Integer: Str(a["AttributeType"]) is "Integer" or "BigInt");
-                if (columnType == "Lookup")
+                if (columnType == ColumnType.Lookup)
                 {
                     // Dans les formules, un lookup porte le nom de sa propriété de navigation (pptst_Projet) ; nom d'affichage
                     // d'après celle-ci, ou d'après le nom de la Web API (_ownerid_value : Owner)
@@ -319,12 +319,12 @@ sealed class Msapr(ZipArchive zip) : IDisposable
                         Targets = Array(a["Targets"]).Select(Str).OfType<string>().ToList(), Navigation = nav,
                     };
                 }
-                if (columnType is "Choice" or "Choices" or "Boolean")
+                if (columnType is ColumnType.Choice or ColumnType.Choices or ColumnType.Boolean)
                 {
                     if (choices.TryGetValue($"{name}|{logical}", out var set))
-                        column = column with { Type = columnType == "Choices" ? "Choices" : "Choice", OptionSet = set };
-                    else if (columnType != "Boolean")
-                        column = column with { Type = "Untyped" };
+                        column = column with { Type = columnType == ColumnType.Choices ? ColumnType.Choices : ColumnType.Choice, OptionSet = set };
+                    else if (columnType != ColumnType.Boolean)
+                        column = column with { Type = ColumnType.Untyped };
                 }
                 columns.Add(column with { Default = DefaultValue(a, column, optionValues) });
             }
@@ -333,7 +333,7 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             {
                 var nav = Str(r?["ReferencedEntityNavigationPropertyName"]);
                 if (nav != null && Str(names?[nav]) is { } display)
-                    columns.Add(new Column(nav, display, "Relation", [Str(r?["ReferencingEntity"])!], Referencing: Str(r?["ReferencingAttribute"])));
+                    columns.Add(new Column(nav, display, ColumnType.Relation,[Str(r?["ReferencingEntity"])!], Referencing: Str(r?["ReferencingAttribute"])));
             }
             var sourceLogical = Str(s["LogicalName"]) ?? Str(meta["LogicalName"]);
             // Rapports N-N déclarés par cette table (l'une ou l'autre suffit : le rapport porte les deux côtés), et les noms
@@ -356,7 +356,7 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             if (self == null || target == null || self.Columns!.Any(c => c.Name == nav)) return;
             var display = Str(displays.TryGetValue(entity, out var map) ? map[nav] : null) ?? target.Name;
             var i = sources.IndexOf(self);
-            sources[i] = self with { Columns = [.. self.Columns!, new Column(nav, display, "ManyToMany", [other],
+            sources[i] = self with { Columns = [.. self.Columns!, new Column(nav, display, ColumnType.ManyToMany,[other],
                 NtoN: new ManyToMany(intersect, entity1, otherNav))] };
         }
         foreach (var (schema, rel) in n2n)
@@ -389,8 +389,8 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         var value = a["DefaultValue"] ?? (a["DefaultFormValue"] is { } f && Number(f) != -1 ? f : null);
         if (value == null) return null;
         var kind = value.GetValueKind();
-        if (column.Type == "Boolean") return kind is JsonValueKind.True or JsonValueKind.False ? kind == JsonValueKind.True : null;
-        if (column.Type != "Choice" || column.OptionSet == null || !optionValues.TryGetValue(column.OptionSet, out var labels)) return null;
+        if (column.Type == ColumnType.Boolean) return kind is JsonValueKind.True or JsonValueKind.False ? kind == JsonValueKind.True : null;
+        if (column.Type != ColumnType.Choice ||column.OptionSet == null || !optionValues.TryGetValue(column.OptionSet, out var labels)) return null;
         var key = kind switch { JsonValueKind.True => "1", JsonValueKind.False => "0", JsonValueKind.Number => value.ToString(), _ => null };
         return key != null ? labels.GetValueOrDefault(key) : null;
     }
@@ -417,24 +417,24 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         return byColumn;
     }
 
-    static string ColumnType(JsonObject a)
+    static ColumnType TypeOf(JsonObject a)
     {
         var typeName = Str(a["AttributeTypeName"]?["Value"]);
         return Str(a["AttributeType"]) switch
         {
-            "String" or "Memo" or "EntityName" => "Text",
-            "Integer" or "BigInt" or "Decimal" or "Double" or "Money" => "Number",
-            "Boolean" => "Boolean",
-            "DateTime" => Str(a["Format"]) == "DateOnly" ? "Date" : "DateTime",
-            "Uniqueidentifier" => "Guid",
-            "Lookup" or "Customer" or "Owner" => "Lookup",
-            "Picklist" or "State" or "Status" => "Choice",
+            "String" or "Memo" or "EntityName" => ColumnType.Text,
+            "Integer" or "BigInt" or "Decimal" or "Double" or "Money" => ColumnType.Number,
+            "Boolean" => ColumnType.Boolean,
+            "DateTime" => Str(a["Format"]) == "DateOnly" ? ColumnType.Date : ColumnType.DateTime,
+            "Uniqueidentifier" => ColumnType.Guid,
+            "Lookup" or "Customer" or "Owner" => ColumnType.Lookup,
+            "Picklist" or "State" or "Status" => ColumnType.Choice,
             _ => typeName switch
             {
-                "MultiSelectPicklistType" => "Choices",
-                "ImageType" => "Image",
-                "FileType" => "File",
-                _ => "Untyped",
+                "MultiSelectPicklistType" => ColumnType.Choices,
+                "ImageType" => ColumnType.Image,
+                "FileType" => ColumnType.File,
+                _ => ColumnType.Untyped,
             },
         };
     }
@@ -472,7 +472,8 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             var type = field[(at + 1)..].Trim();
             columns.Add(new Column(name, null, type switch
             {
-                "n" => "Number", "b" => "Boolean", "d" => "DateTime", "t" => "Date", "g" => "Guid", _ => "Text",
+                "n" => ColumnType.Number, "b" => ColumnType.Boolean, "d" => ColumnType.DateTime, "t" => ColumnType.Date, "g" => ColumnType.Guid,
+                _ => ColumnType.Text,
             }));
         }
         // Ordre des colonnes de Studio quand il porte les mêmes noms (le schéma ne dit rien de l'ordre voulu)

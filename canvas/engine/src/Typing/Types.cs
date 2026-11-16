@@ -126,27 +126,24 @@ static class Types
         {
             FormulaType type = c.Type switch
             {
-                "Text" => FormulaType.String,
-                "Number" => FormulaType.Number,
-                "Boolean" => FormulaType.Boolean,
-                "DateTime" => FormulaType.DateTime,
-                "Date" => FormulaType.Date,
-                "Guid" => FormulaType.Guid,
-                "Image" => RecordType.Empty().Add("Full", Image).Add("Value", Image),
-                "File" => RecordType.Empty().Add("FileName", FormulaType.String).Add("Value", FormulaType.Hyperlink),
-                "Choice" when c.OptionSet != null && optionSets.TryGetValue(c.OptionSet, out var os) => os.FormulaType,
-                "Choices" when c.OptionSet != null && optionSets.TryGetValue(c.OptionSet, out var os) => TableType.Empty().Add("Value", os.FormulaType),
-                "Record" when c.Fields != null => Record(c.Fields, optionSets, null),
-                "Table" when c.Fields != null => Record(c.Fields, optionSets, null).ToTable(),
-                // Dernier niveau : vide, que le niveau supérieur (plus détaillé) satisfait dans Patch, Set…
-                "Lookup" when linked == null => RecordType.Empty(),
-                "Relation" when linked == null => TableType.Empty(),
-                "Lookup" => c.Targets is [var target] && linked!.TryGetValue(target, out var r) ? r : RecordType.Empty(),
-                "Relation" => c.Targets is [var target] && linked!.TryGetValue(target, out var r) ? r.ToTable() : TableType.Empty(),
+                ColumnType.Text => FormulaType.String,
+                ColumnType.Number => FormulaType.Number,
+                ColumnType.Boolean => FormulaType.Boolean,
+                ColumnType.DateTime => FormulaType.DateTime,
+                ColumnType.Date => FormulaType.Date,
+                ColumnType.Guid => FormulaType.Guid,
+                ColumnType.Image => RecordType.Empty().Add("Full", Image).Add("Value", Image),
+                ColumnType.File => RecordType.Empty().Add("FileName", FormulaType.String).Add("Value", FormulaType.Hyperlink),
+                ColumnType.Choice => c.OptionSet != null && optionSets.TryGetValue(c.OptionSet, out var os) ? os.FormulaType : Opaque,
+                ColumnType.Choices => c.OptionSet != null && optionSets.TryGetValue(c.OptionSet, out var os) ? TableType.Empty().Add("Value", os.FormulaType) : Opaque,
+                ColumnType.Record => c.Fields != null ? Record(c.Fields, optionSets, null) : Opaque,
+                ColumnType.Table => c.Fields != null ? Record(c.Fields, optionSets, null).ToTable() : Opaque,
+                // Dernier niveau (linked null) : vide, que le niveau supérieur (plus détaillé) satisfait dans Patch, Set…
+                ColumnType.Lookup => c.Targets is [var target] && linked?.TryGetValue(target, out var r) == true ? r : RecordType.Empty(),
                 // Relation N-N : table de l'autre côté (comme une relation 1-N)
-                "ManyToMany" when linked == null => TableType.Empty(),
-                "ManyToMany" => c.Targets is [var target] && linked!.TryGetValue(target, out var r) ? r.ToTable() : TableType.Empty(),
-                _ => Opaque,
+                ColumnType.Relation or ColumnType.ManyToMany =>
+                    c.Targets is [var target] && linked?.TryGetValue(target, out var r) == true ? r.ToTable() : TableType.Empty(),
+                ColumnType.Untyped => Opaque,
             };
             if (!DName.IsValidDName(c.Name) || !used.Add(c.Name)) continue;
             var display = c.Display != null && c.Display != c.Name && DName.IsValidDName(c.Display) && used.Add(c.Display) ? c.Display : null;

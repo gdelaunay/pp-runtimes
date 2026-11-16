@@ -1,4 +1,5 @@
 // Données de test (tests/data) et réglages (tests/_runtime.yaml) lus par TestLoader
+using PpCanvas.Model;
 using PpCanvas.Testing;
 
 namespace PpCanvas.Tests;
@@ -12,7 +13,7 @@ public class TestDataTests
         var data = TestData.Load(Fixtures.Dir("Donnees"), app.Data);
         var projets = app.Data.Sources.Single(s => s.Name == "Projets pp");
         var taches = app.Data.Sources.Single(s => s.Name == "Tâches pp");
-        var lookup = taches.Columns!.Single(c => c.Type == "Lookup" && c.Targets is [var t] && t == projets.LogicalName).Name;
+        var lookup = taches.Columns!.Single(c => c.Type == ColumnType.Lookup &&c.Targets is [var t] && t == projets.LogicalName).Name;
 
         var alpha = data["Projets pp"][0];
         var beta = data["Projets pp"][1];

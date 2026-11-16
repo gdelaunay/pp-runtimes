@@ -17,14 +17,23 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
 {
     // Colonne et son attribut dans la Web API
     readonly List<(Column Column, string Attribute)> _columns = [.. source.Columns!
-        .Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Lookup" or "Image")
+        .Where(c => Stored(c.Type))
         .Select(c => (c, c.Type switch
         {
-            "Lookup" => $"_{c.Logical ?? c.Name}_value",
+            ColumnType.Lookup => $"_{c.Logical ?? c.Name}_value",
             // Image : sa version seule (vide sans image) ; les octets se téléchargent à part (ImageAsync)
-            "Image" => $"{c.Logical ?? c.Name}_timestamp",
+            ColumnType.Image => $"{c.Logical ?? c.Name}_timestamp",
             _ => c.Name,
         }))];
+
+    // Colonne lue par $select : les relations se lisent par navigation, le reste n'est pas lu (fichier, type inconnu ;
+    // Record et Table : connecteurs tabulaires seulement)
+    static bool Stored(ColumnType type) => type switch
+    {
+        ColumnType.Text or ColumnType.Number or ColumnType.Boolean or ColumnType.Guid or ColumnType.Date or ColumnType.DateTime
+            or ColumnType.Choice or ColumnType.Choices or ColumnType.Lookup or ColumnType.Image => true,
+        ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany or ColumnType.Record or ColumnType.Table => false,
+    };
 
     string Select => string.Join(",", _columns.Select(c => c.Attribute));
 
@@ -83,7 +92,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     string Attribute(string column) => _columns.First(c => c.Column.Name == column).Attribute;
 
     // Littéral OData : texte entre apostrophes, le reste comme dans le corps d'une écriture, sans guillemets
-    string Literal(Column column, object value) => column.Type == "Text" && value is string text
+    string Literal(Column column, object value) => column.Type == ColumnType.Text && value is string text
         ? $"'{text.Replace("'", "''")}'"
         : Json(column, value) is JsonValue v && v.TryGetValue<string>(out var s) ? s : Json(column, value)!.ToJsonString();
 
@@ -101,7 +110,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     {
         if (changes.Count == 0) return;
         var request = new HttpRequestMessage(HttpMethod.Patch, $"{source.EntitySet}({key})") { Content = Body(changes) };
-        if (changes.Any(c => c.Value == null && Column(c.Key).Type == "Lookup")) request.Headers.Add("AutoDisassociate", "true");
+        if (changes.Any(c => c.Value == null && Column(c.Key).Type == ColumnType.Lookup)) request.Headers.Add("AutoDisassociate", "true");
         (await SendAsync(request)).Json?.Dispose();
     }
 
@@ -125,7 +134,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     // ---- Relations N-N : lecture par navigation, association et dissociation par $ref (Web API) ----
 
     // Table de l'autre côté d'une colonne N-N (propriété de navigation = Column.Name)
-    Column Many(string navigation) => source.Columns!.First(c => c.Type == "ManyToMany" && c.Name == navigation);
+    Column Many(string navigation) => source.Columns!.First(c => c.Type == ColumnType.ManyToMany && c.Name == navigation);
 
     DataSource Other(string navigation) =>
         data.Sources.First(s => string.Equals(s.LogicalName, Many(navigation).Targets![0], StringComparison.OrdinalIgnoreCase));
@@ -202,22 +211,23 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
 
     object? Value(Column column, JsonElement value) => column.Type switch
     {
-        "Text" => value.GetString(),
-        "Number" => value.GetDouble(),
-        "Boolean" => value.GetBoolean(),
-        "Guid" or "Lookup" => value.GetGuid(),
-        "Date" => DateTime.ParseExact(value.GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-        "DateTime" => value.GetDateTime(),
+        ColumnType.Text => value.GetString(),
+        ColumnType.Number => value.GetDouble(),
+        ColumnType.Boolean => value.GetBoolean(),
+        ColumnType.Guid or ColumnType.Lookup => value.GetGuid(),
+        ColumnType.Date => DateTime.ParseExact(value.GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+        ColumnType.DateTime => value.GetDateTime(),
         // Oui/Non : valeur booléenne, libellés sous « 1 » et « 0 »
-        "Choice" => Label(column, value.ValueKind switch
+        ColumnType.Choice => Label(column, value.ValueKind switch
         {
             JsonValueKind.True => "1",
             JsonValueKind.False => "0",
             _ => value.GetInt32().ToString(CultureInfo.InvariantCulture),
         }),
-        "Choices" => value.GetString()!.Split(',').Select(v => Label(column, v)).OfType<string>().ToList(),
-        "Image" => new SourceImage(value.ToString()),
-        _ => null,
+        ColumnType.Choices => value.GetString()!.Split(',').Select(v => Label(column, v)).OfType<string>().ToList(),
+        ColumnType.Image => new SourceImage(value.ToString()),
+        // Jamais lues (Stored)
+        ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany or ColumnType.Record or ColumnType.Table => null,
     };
 
     IReadOnlyDictionary<string, string> Labels(Column column) =>
@@ -233,8 +243,8 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         foreach (var (name, value) in values)
         {
             var column = Column(name);
-            if (column.Type == "Lookup" && value == null) body[Attribute(name)] = null;
-            else if (column.Type == "Lookup") body[$"{Navigation(column)}@odata.bind"] = $"/{Target(column)}({value})";
+            if (column.Type == ColumnType.Lookup && value == null) body[Attribute(name)] = null;
+            else if (column.Type == ColumnType.Lookup) body[$"{Navigation(column)}@odata.bind"] = $"/{Target(column)}({value})";
             else body[name] = Json(column, value);
         }
         return JsonContent.Create(body);
@@ -243,12 +253,12 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     JsonNode? Json(Column column, object? value) => (column.Type, value) switch
     {
         (_, null) => null,
-        ("Date", DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        (ColumnType.Date, DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         // Date et heure sans fuseau : heure locale, comme la saisie dans Power Apps
-        ("DateTime", DateTime d) => d.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture),
-        ("Choice", string label) when column.OptionSet != null && data.BooleanOptionSets.Contains(column.OptionSet) => Value(column, label) == "1",
-        ("Choice", string label) => int.Parse(Value(column, label), CultureInfo.InvariantCulture),
-        ("Choices", IEnumerable<string> labels) => string.Join(",", labels.Select(l => Value(column, l))),
+        (ColumnType.DateTime, DateTime d) => d.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture),
+        (ColumnType.Choice, string label) when column.OptionSet != null && data.BooleanOptionSets.Contains(column.OptionSet) => Value(column, label) == "1",
+        (ColumnType.Choice, string label) => int.Parse(Value(column, label), CultureInfo.InvariantCulture),
+        (ColumnType.Choices, IEnumerable<string> labels) => string.Join(",", labels.Select(l => Value(column, l))),
         (_, string s) => s,
         (_, double n) => n,
         (_, bool b) => b,

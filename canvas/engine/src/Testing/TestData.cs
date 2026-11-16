@@ -79,7 +79,7 @@ static partial class TestData
                     void Fail(string message) => errors.Add($"{record.Where} : {key} : {message}");
                     if (FindColumn(source, key) is not { } column) { Fail($"colonne inconnue de {source.Name}"); continue; }
                     if (raw == null) { row.Remove(column.Name); continue; }
-                    if (column.Type == "Lookup") { lookups.Add(new Lookup(column, raw, $"{record.Where} : {key}")); continue; }
+                    if (column.Type == ColumnType.Lookup) { lookups.Add(new Lookup(column, raw, $"{record.Where} : {key}")); continue; }
                     if (Convert(column, raw, data, Fail) is { } value) row[column.Name] = value;
                 }
                 if (source is { PrimaryKey: { } primary, Tabular: null }) row.TryAdd(primary, System.Guid.NewGuid());
@@ -162,7 +162,7 @@ static partial class TestData
     // préfixe), ou par le nom logique de la table de l'autre côté (s'il n'y a qu'une relation vers elle) ; null avec erreur si ambiguë
     static Column? NtoNOf(DataSource source, string name, List<string> errors)
     {
-        var columns = source.Columns!.Where(c => c.Type == "ManyToMany" && c.NtoN != null).ToList();
+        var columns = source.Columns!.Where(c => c.Type == ColumnType.ManyToMany && c.NtoN != null).ToList();
         Column? Match(string value) => columns.FirstOrDefault(c =>
             Same(c.Name, value) || Same(c.NtoN!.Intersect, value) || Same(Unprefixed(c.Name), value) || Same(Unprefixed(c.NtoN!.Intersect), value));
         if (Match(name) is { } byName) return byName;
@@ -176,7 +176,7 @@ static partial class TestData
 
     static Column? FindColumn(DataSource source, string key) =>
         source.Columns!.FirstOrDefault(c => c.Names.Any(n => Same(n, key)))
-        ?? source.Columns!.FirstOrDefault(c => c.Type != "Relation" && new[] { c.Name, c.Logical }.Any(n => n != null && n.Contains('_') && Same(Unprefixed(n), key)));
+        ?? source.Columns!.FirstOrDefault(c => c.Type != ColumnType.Relation &&new[] { c.Name, c.Logical }.Any(n => n != null && n.Contains('_') && Same(Unprefixed(n), key)));
 
     static bool Matches(Dictionary<string, object> row, object reference, DataSource target)
     {
@@ -223,50 +223,50 @@ static partial class TestData
         var text = raw as string ?? "";
         switch (column.Type)
         {
-            case "Text" when raw is string:
+            case ColumnType.Text when raw is string:
                 return text;
-            case "Number" when double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n):
+            case ColumnType.Number when double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n):
                 return n;
-            case "Number":
+            case ColumnType.Number:
                 fail($"nombre attendu ({Text(raw)})");
                 return null;
-            case "Boolean" when bool.TryParse(text, out var b):
+            case ColumnType.Boolean when bool.TryParse(text, out var b):
                 return b;
-            case "Boolean":
+            case ColumnType.Boolean:
                 fail($"booléen attendu ({Text(raw)})");
                 return null;
             // Date-heure sans fuseau (SQL Server) : telle quelle
-            case "DateTime" when column.Unzoned && DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local):
+            case ColumnType.DateTime when column.Unzoned && DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local):
                 return local;
-            case "Date" or "DateTime" when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d):
-                return column.Type == "Date" ? d.Date : d;
-            case "Date" or "DateTime":
+            case ColumnType.Date or ColumnType.DateTime when DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d):
+                return column.Type == ColumnType.Date ? d.Date : d;
+            case ColumnType.Date or ColumnType.DateTime:
                 fail($"date attendue ({Text(raw)})");
                 return null;
-            case "Guid" when Guid().IsMatch(text):
+            case ColumnType.Guid when Guid().IsMatch(text):
                 return System.Guid.Parse(text);
-            case "Guid":
+            case ColumnType.Guid:
                 fail($"GUID attendu ({Text(raw)})");
                 return null;
             // Image : URL, data URI ou nom de média (le runtime en fait le record {Full, Value})
-            case "Image" when raw is string:
+            case ColumnType.Image when raw is string:
                 return text;
-            case "Image":
+            case ColumnType.Image:
                 fail("image attendue (URL, data URI)");
                 return null;
-            case "Choice":
+            case ColumnType.Choice:
                 return Option(column, raw, data, fail);
-            case "Choices":
+            case ColumnType.Choices:
                 var values = raw is List<object?> list ? list : text.Split(';').Select(v => v.Trim()).Where(v => v != "").Cast<object?>().ToList();
                 var labels = values.Select(v => Option(column, v, data, fail)).ToList();
                 return labels.All(l => l != null) ? labels.Cast<string>().ToList() : null;
-            case "Text":
+            case ColumnType.Text:
                 fail("texte attendu");
                 return null;
             // Record : { champ: valeur }, ou sa valeur (Value) seule ; Table : liste de records
-            case "Record" when column.Fields != null:
+            case ColumnType.Record when column.Fields != null:
                 return Fields(column, raw, data, fail);
-            case "Table" when column.Fields != null:
+            case ColumnType.Table when column.Fields != null:
                 var rows = (raw as List<object?> ?? [raw]).Select(r => Fields(column, r, data, fail)).ToList();
                 return rows.All(r => r != null) ? rows.Cast<IReadOnlyDictionary<string, object>>().ToList() : null;
         }

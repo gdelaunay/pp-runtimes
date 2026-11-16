@@ -1,6 +1,6 @@
 // Modèle d'une canvas app chargée (Loading/AppLoader) : éléments et leurs formules, sources de données, enums.
-// Types de propriétés et de colonnes : noms du catalogue (Text, Number, Boolean, Color, Enum:<nom>, Record, Table…),
-// convertis en types Power Fx par Typing/Types.
+// Types de propriétés : noms du catalogue (Text, Number, Boolean, Color, Enum:<nom>, Record, Table…) ; types de colonnes :
+// ColumnType ; convertis en types Power Fx par Typing/Types.
 namespace PpCanvas.Model;
 
 // Screens : écrans dans l'ordre de Studio, le premier est l'écran de départ à défaut de App.StartScreen.
@@ -135,9 +135,12 @@ sealed record Tabular(string Api, string Dataset, string Table, IReadOnlySet<str
     IReadOnlyDictionary<string, IReadOnlySet<string>> Filters, IReadOnlySet<string> Sortable,
     string BaseUrl = "/", bool Encode = false, string? KeyQuery = null, string? Connection = null);
 
-// Type : Text, Number, Boolean, DateTime (Unzoned : sans fuseau, date-heure SQL Server), Date, Guid, Image, File, Untyped,
-// Lookup et Relation (Targets : tables liées), Choice et Choices (OptionSet : nom du choix), Record et Table (Fields : ses
-// champs, ceux d'une ligne pour Table ; choix, personne, image, recherche de SharePoint ; choix et personnes multiples).
+// Untyped : type inconnu du moteur (colonne opaque). Relation : 1-N ; ManyToMany : N-N (Column.NtoN)
+enum ColumnType { Text, Number, Boolean, DateTime, Date, Guid, Image, File, Untyped, Lookup, Relation, ManyToMany, Choice, Choices, Record, Table }
+
+// Type : DateTime (Unzoned : sans fuseau, date-heure SQL Server), Lookup et Relation (Targets : tables liées), Choice et
+// Choices (OptionSet : nom du choix), Record et Table (Fields : ses champs, ceux d'une ligne pour Table ; choix, personne,
+// image, recherche de SharePoint ; choix et personnes multiples).
 // Logical : nom logique d'un lookup (Name : sa propriété de navigation).
 // Required, MaxLength, MinValue, MaxValue : contraintes (DataSourceInfo, Validate, rejet à l'écriture) ; Required : colonne
 // exigée (ApplicationRequired ou SystemRequired, comme la clé et le propriétaire), sauf celles qu'on ne renseigne pas à la
@@ -145,7 +148,7 @@ sealed record Tabular(string Api, string Dataset, string Table, IReadOnlySet<str
 // (Defaults), booléen ou libellé d'un choix. Referencing : nom logique du lookup visé par une relation 1-N
 // (ReferencingAttribute du .msapr). Navigation : propriété de navigation d'un lookup dans la Web API (@odata.bind).
 // ReadOnly : remplie par la source, jamais écrite (ID, Created… de SharePoint)
-sealed record Column(string Name, string? Display, string Type, IReadOnlyList<string>? Targets = null, string? OptionSet = null,
+sealed record Column(string Name, string? Display, ColumnType Type,IReadOnlyList<string>? Targets = null, string? OptionSet = null,
     string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null,
     bool Integer = false, bool Unzoned = false, object? Default = null,
     string? Referencing = null, string? Navigation = null, IReadOnlyList<Column>? Fields = null, bool ReadOnly = false,
@@ -155,7 +158,7 @@ sealed record Column(string Name, string? Display, string Type, IReadOnlyList<st
     public IEnumerable<string> Names => new[] { Name, Logical, Display }.OfType<string>();
 }
 
-// Relation N-N (ManyToManyRelationships du .msapr) : porte une colonne de relation (Type « ManyToMany ») de CHAQUE côté, là où
+// Relation N-N (ManyToManyRelationships du .msapr) : porte une colonne de relation (ColumnType.ManyToMany) de CHAQUE côté, là où
 // « Relation » (1-N) ne porte le nom que du côté référencé. Referencing n'est pas détourné : il reste propre au lookup 1-N.
 // Intersect : table d'intersection, clé canonique du rapport (identique des deux côtés, partagée par le suivi des associations).
 // ThisIsEntity1 : la table de la colonne est-elle Entity1 du rapport ? (dit le sens de la paire dans l'intersection).

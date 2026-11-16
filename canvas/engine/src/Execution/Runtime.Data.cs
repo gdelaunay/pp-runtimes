@@ -190,35 +190,42 @@ sealed partial class Runtime
     static string? Number(double? n) => n?.ToString(CultureInfo.GetCultureInfo("fr-FR"));
 
     // Nom de la colonne dans la Web API, celui des messages de Dataverse et d'Errors : _ownerid_value pour un lookup
-    static string ApiName(Column column) => column.Type == "Lookup" ? $"_{column.Logical ?? column.Name}_value" : column.Name;
+    static string ApiName(Column column) => column.Type == ColumnType.Lookup ? $"_{column.Logical ?? column.Name}_value" : column.Name;
 
     // Record vers une ligne de la source (format de Data/ITableStore) : colonnes stockées présentes dans le record, vide en null
     Dictionary<string, object?> Raw(DataSource source, RecordValue record) =>
         Raw(source.Columns!, record);
 
     Dictionary<string, object?> Raw(IEnumerable<Column> columns, RecordValue record) =>
-        // Lookup vers plusieurs tables (propriétaire) : jamais écrit
-        columns.Where(c => c.Type is "Text" or "Number" or "Boolean" or "Guid" or "Date" or "DateTime" or "Choice" or "Choices" or "Record" or "Table"
-                || c.Type == "Lookup" && c.Targets is [_])
+        columns.Where(Written)
             .Where(c => record.Type.FieldNames.Contains(c.Name))
             .ToDictionary(c => c.Name, c => Raw(c, record.GetField(c.Name)), StringComparer.Ordinal);
+
+    // Colonne écrite dans la source ; lookup vers plusieurs tables (propriétaire) : jamais écrit ; relations : par Relate
+    static bool Written(Column column) => column.Type switch
+    {
+        ColumnType.Text or ColumnType.Number or ColumnType.Boolean or ColumnType.Guid or ColumnType.Date or ColumnType.DateTime
+            or ColumnType.Choice or ColumnType.Choices or ColumnType.Record or ColumnType.Table => true,
+        ColumnType.Lookup => column.Targets is [_],
+        ColumnType.Image or ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany => false,
+    };
 
     object? Raw(Column column, FormulaValue value) => (column.Type, value) switch
     {
         (_, BlankValue) => null,
-        ("Text", StringValue s) => s.Value,
-        ("Number", NumberValue n) => n.Value,
-        ("Number", DecimalValue d) => (double)d.Value,
-        ("Boolean", BooleanValue b) => b.Value,
-        ("Guid", GuidValue g) => g.Value,
-        ("Date", DateValue d) => d.Value,
-        ("DateTime", DateTimeValue d) => d.Value,
-        ("Choice", OptionSetValue o) => o.Option,
-        ("Choices", TableValue t) => Rows(t).Select(r => r.GetField("Value")).OfType<OptionSetValue>().Select(o => o.Option).ToList(),
+        (ColumnType.Text, StringValue s) => s.Value,
+        (ColumnType.Number, NumberValue n) => n.Value,
+        (ColumnType.Number, DecimalValue d) => (double)d.Value,
+        (ColumnType.Boolean, BooleanValue b) => b.Value,
+        (ColumnType.Guid, GuidValue g) => g.Value,
+        (ColumnType.Date, DateValue d) => d.Value,
+        (ColumnType.DateTime, DateTimeValue d) => d.Value,
+        (ColumnType.Choice, OptionSetValue o) => o.Option,
+        (ColumnType.Choices, TableValue t) => Rows(t).Select(r => r.GetField("Value")).OfType<OptionSetValue>().Select(o => o.Option).ToList(),
         // Record (choix, personne de SharePoint) : ses champs renseignés ; Table (choix, personnes multiples) : de même par ligne
-        ("Record", RecordValue r) when column.Fields != null => RawFields(column.Fields, r),
-        ("Table", TableValue t) when column.Fields != null => Rows(t).Select(r => RawFields(column.Fields, r)).ToList(),
-        ("Lookup", RecordValue r) when column.Targets is [var t] && SourceOf(t)?.PrimaryKey is { } key
+        (ColumnType.Record, RecordValue r) when column.Fields != null => RawFields(column.Fields, r),
+        (ColumnType.Table, TableValue t) when column.Fields != null => Rows(t).Select(r => RawFields(column.Fields, r)).ToList(),
+        (ColumnType.Lookup, RecordValue r) when column.Targets is [var t] && SourceOf(t)?.PrimaryKey is { } key
             && r.Type.FieldNames.Contains(key) && r.GetField(key) is GuidValue id => id.Value,
         _ => throw new InvalidOperationException($"{column.Display ?? column.Name} : valeur non enregistrable ({value.Type})"),
     };
@@ -234,19 +241,19 @@ sealed partial class Runtime
     {
         var column = source.Columns!.FirstOrDefault(c => c.Name == name);
         // Relation 1-N : lignes de la table liée dont un lookup vise cette ligne
-        if (column?.Type == "Relation")
+        if (column?.Type == ColumnType.Relation)
             return type is TableType related && column.Targets is [var t] && SourceOf(t) is { } target
                 && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid key
                 ? new RelatedTable(this, source, target, key, related.ToRecord(), column.Referencing)
                 : EmptyOf(type);
         // Relation N-N : lignes de l'autre table associées à cette ligne (navigation côté source)
-        if (column?.Type == "ManyToMany")
+        if (column?.Type == ColumnType.ManyToMany)
             return type is TableType many && column.Targets is [var otherName] && SourceOf(otherName) is { } linked
                 && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid rowKey
                 ? new RelatedManyTable(this, source, linked, rowKey, many.ToRecord(), column.Name)
                 : EmptyOf(type);
         // Image gardée par la source : Value (miniature) et Full (format réel) en URL, téléchargées à la demande
-        if (column?.Type == "Image" && row.TryGetValue(name, out var cell) && cell is SourceImage image
+        if (column?.Type == ColumnType.Image &&row.TryGetValue(name, out var cell) && cell is SourceImage image
             && source.PrimaryKey is { } primary && row.TryGetValue(primary, out var imageKey))
             return SourceImageRecord(source, imageKey, column.Name, image, type);
         return column != null && row.TryGetValue(name, out var value) ? Value(column, value, type) : EmptyOf(type);
@@ -262,37 +269,37 @@ sealed partial class Runtime
     {
         switch (column.Type, value)
         {
-            case ("Lookup", Guid id) when type is RecordType linked && column.Targets is [var t] && SourceOf(t) is { PrimaryKey: not null } target:
+            case (ColumnType.Lookup, Guid id) when type is RecordType linked && column.Targets is [var t] && SourceOf(t) is { PrimaryKey: not null } target:
                 return new LinkedRecord(this, target, id, linked);
             // Table visée absente de l'app, ou plusieurs (propriétaire : utilisateur ou équipe) : lookup renseigné, sans champs lus
-            case ("Lookup", Guid) when type is RecordType linked:
+            case (ColumnType.Lookup, Guid) when type is RecordType linked:
                 return FormulaValue.NewRecordFromFields(linked, linked.FieldNames.Select(n => new NamedValue(n, EmptyOf(linked.GetFieldType(n)))));
-            case ("Choice", string label) when type is OptionSetValueType os && os.TryGetValue(label, out var option):
+            case (ColumnType.Choice, string label) when type is OptionSetValueType os && os.TryGetValue(label, out var option):
                 return option;
-            case ("Choices", IEnumerable<string> labels) when type is TableType choices && choices.ToRecord().GetFieldType("Value") is OptionSetValueType os:
+            case (ColumnType.Choices, IEnumerable<string> labels) when type is TableType choices && choices.ToRecord().GetFieldType("Value") is OptionSetValueType os:
                 return FormulaValue.NewTable(choices.ToRecord(), labels
                     .Select(l => os.TryGetValue(l, out var o) ? o : null).OfType<OptionSetValue>()
                     .Select(o => FormulaValue.NewRecordFromFields(choices.ToRecord(), new NamedValue("Value", o))));
-            case ("Record", IReadOnlyDictionary<string, object> fields) when type is RecordType record && column.Fields != null:
+            case (ColumnType.Record, IReadOnlyDictionary<string, object> fields) when type is RecordType record && column.Fields != null:
                 return Fields(column.Fields, fields, record);
-            case ("Table", IEnumerable<IReadOnlyDictionary<string, object>> rows) when type is TableType table && column.Fields != null:
+            case (ColumnType.Table, IEnumerable<IReadOnlyDictionary<string, object>> rows) when type is TableType table && column.Fields != null:
                 return FormulaValue.NewTable(table.ToRecord(), rows.Select(r => Fields(column.Fields, r, table.ToRecord())));
-            case ("Text", string text):
+            case (ColumnType.Text, string text):
                 return FormulaValue.New(text);
-            case ("Number", double number):
+            case (ColumnType.Number, double number):
                 return FormulaValue.New(number);
-            case ("Boolean", bool boolean):
+            case (ColumnType.Boolean, bool boolean):
                 return FormulaValue.New(boolean);
-            case ("Guid", Guid guid):
+            case (ColumnType.Guid, Guid guid):
                 return FormulaValue.New(guid);
-            case ("Date", DateTime date):
+            case (ColumnType.Date, DateTime date):
                 return FormulaValue.NewDateOnly(date.Date);
-            case ("DateTime", DateTime dateTime):
+            case (ColumnType.DateTime, DateTime dateTime):
                 return FormulaValue.New(dateTime);
             // Colonne image : record {Full, Value} ; texte (URL, data URI, nom de média) tel quel, octets en data URI
-            case ("Image", string image):
+            case (ColumnType.Image, string image):
                 return ImageRecord(image, type);
-            case ("Image", byte[] bytes):
+            case (ColumnType.Image, byte[] bytes):
                 return ImageRecord(ImageInfo.DataUri(bytes), type);
         }
         return EmptyOf(type);
@@ -387,7 +394,7 @@ sealed partial class Runtime
         public Guid Id => id;
 
         // Lookup de la table liée visé par la relation (ReferencingAttribute du .msapr)
-        public string? Lookup { get; } = target.Columns!.FirstOrDefault(c => c.Type == "Lookup"
+        public string? Lookup { get; } = target.Columns!.FirstOrDefault(c => c.Type == ColumnType.Lookup
             && string.Equals(c.Logical ?? c.Name, referencing, StringComparison.OrdinalIgnoreCase))?.Name;
 
         public override IEnumerable<DValue<RecordValue>> Rows => Lookup is { } lookup
@@ -677,7 +684,7 @@ sealed partial class Runtime
 
     bool ReadsManyInRowScope(CheckResult check)
     {
-        var names = _app.Data.Sources.SelectMany(s => s.Columns ?? []).Where(c => c.Type == "ManyToMany")
+        var names = _app.Data.Sources.SelectMany(s => s.Columns ?? []).Where(c => c.Type == ColumnType.ManyToMany)
             .SelectMany(c => new[] { c.Name, c.Display }).OfType<string>().ToHashSet(StringComparer.Ordinal);
         if (names.Count == 0 || check.Binding is not { } binding) return false;
         var scan = new ManyScan(binding, names);
