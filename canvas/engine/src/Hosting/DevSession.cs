@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PpCanvas.Execution;
 using PpCanvas.Model;
+using PpCanvas.Typing;
 
 namespace PpCanvas.Hosting;
 
@@ -30,11 +31,11 @@ sealed class DevSession
     // Pannes du moteur déjà journalisées
     int _faults;
 
-    public DevSession(CanvasApp app, RunContext context, Func<string, Task> send)
+    public DevSession(AppTypes types, RunContext context, Func<string, Task> send)
     {
-        _app = app;
+        _app = types.App;
         _send = send;
-        _runtime = new Runtime(app, null, context) { Clock = () => _clock.Elapsed.TotalMilliseconds, OnUpdate = _batches.Add };
+        _runtime = new Runtime(types, context) { Clock = () => _clock.Elapsed.TotalMilliseconds, OnUpdate = _batches.Add };
     }
 
     // Message de l'UI, mis en file ; une saisie qui suit une saisie en attente de la même cible la remplace.

@@ -258,15 +258,15 @@ static class DevServer
         }
         using var socket = await http.WebSockets.AcceptWebSocketAsync();
         Log.Info($"session ouverte : {entry.Name} ({entry.Id})");
-        await ServeAsync(socket, entry.App, entry.Context, http.RequestAborted);
+        await ServeAsync(socket, entry, http.RequestAborted);
         Log.Info($"session fermée : {entry.Name} ({entry.Id})");
     }
 
     // Messages de l'UI reçus pendant que la session les traite ; fin à la fermeture du WebSocket
-    static async Task ServeAsync(WebSocket socket, CanvasApp app, RunContext context, CancellationToken aborted)
+    static async Task ServeAsync(WebSocket socket, AppRegistry.Entry entry, CancellationToken aborted)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(aborted);
-        var session = new DevSession(app, context, text =>
+        var session = new DevSession(entry.Types, entry.Context, text =>
             socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, stop.Token));
         var running = session.RunAsync(stop.Token);
         var buffer = new byte[16 * 1024];

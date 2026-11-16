@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using PpCanvas.Execution;
 using PpCanvas.Model;
+using PpCanvas.Typing;
 
 namespace PpCanvas.Hosting;
 
@@ -17,7 +18,8 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
     // ImageUrl, Blob, portées par l'id) et le téléchargement des images externes (Download).
     // Name : le nom d'affichage de l'archive (Properties.json), sinon le nom du dossier.
     // Blobs : les fichiers déposés (AddMedia, Attachments), gardés au rechargement.
-    public sealed record Entry(string Id, string Path, CanvasApp App, RunContext Context, DateTime Opened, string Name, Blobs Blobs);
+    // Types : typés une fois au chargement, partagés par les sessions.
+    public sealed record Entry(string Id, string Path, CanvasApp App, AppTypes Types, RunContext Context, DateTime Opened, string Name, Blobs Blobs);
 
     readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
     // Chemin résolu → id : ouvrir deux fois le même chemin ne recharge pas
@@ -84,7 +86,7 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
             (blobs.Number(text) ?? blobs.Numbers.Cast<int?>().FirstOrDefault(n => blobUrl(id, n!.Value) == text)) is { } n
                 ? (blobUrl(id, n), blobs.Find(n)!.Content) : null;
         var context = app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link), Blob = Blob, Download = ImageDownload.FetchAsync };
-        var entry = new Entry(id, path, app.App, context, DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path), blobs);
+        var entry = new Entry(id, path, app.App, new AppTypes(app.App), context, DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path), blobs);
         _entries[id] = entry;
         _ids[path] = id;
         return entry;

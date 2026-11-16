@@ -2,6 +2,8 @@
 // composants et de l'utilisateur), variables globales (Set), de contexte (UpdateContext, Navigate), collections (Collect),
 // formules nommées et lignes des galeries et formulaires, inférés par passes successives sur toutes les formules.
 // Le runtime évalue ensuite chaque formule avec les symboles finaux (Globals, Contexts).
+// Figé après construction : le runtime de dev partage les types d'une app entre ses sessions, qui le lisent en parallèle.
+using System.Collections.Concurrent;
 using System.Globalization;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Binding;
@@ -52,6 +54,7 @@ sealed class AppTypes
     readonly HashSet<string> _opaqueProps = new(StringComparer.Ordinal);
     readonly Dictionary<string, RecordType> _records = new(StringComparer.Ordinal);
 
+    public CanvasApp App => _app;
     public PowerFxConfig Config { get; }
     // Symboles de l'app : objets globaux, sources, éléments, formules nommées, variables et collections typées
     // Pannes du typage (exception inattendue de Power Fx ou du moteur) : la déclaration ou la formule est ignorée, la panne gardée
@@ -60,17 +63,13 @@ sealed class AppTypes
     // Thèmes modernes : PowerAppsTheme (le thème par défaut) et ceux de References/ModernThemes.json
     public IReadOnlyList<string> Themes => [.. new[] { "PowerAppsTheme" }.Concat(_app.Data.Themes.Select(t => t.Name)).Distinct()];
 
-    readonly Dictionary<string, RecordValue> _themeValues = new(StringComparer.Ordinal);
+    readonly ConcurrentDictionary<string, RecordValue> _themeValues = new(StringComparer.Ordinal);
 
     // Valeurs d'un thème moderne (record, non publié tel quel : le moteur évalue les formules qui le lisent). Calculées une
     // fois par nom. Un nom que l'archive ne décrit pas — PowerAppsTheme, ou un thème retiré de l'app — vaut le thème par
     // défaut : sans clé, donc la rampe statique de Fluent.
-    public RecordValue ThemeValue(string name)
-    {
-        if (!_themeValues.TryGetValue(name, out var value))
-            _themeValues[name] = value = Types.ThemeValue(_app.Data.Themes.FirstOrDefault(t => t.Name == name) ?? new ModernTheme(name));
-        return value;
-    }
+    public RecordValue ThemeValue(string name) => _themeValues.GetOrAdd(name,
+        n => Types.ThemeValue(_app.Data.Themes.FirstOrDefault(t => t.Name == n) ?? new ModernTheme(n)));
     // Variables de contexte de chaque écran
     public IReadOnlyDictionary<string, SymbolTable> Contexts { get; }
     // Tables Dataverse de l'app
@@ -140,6 +139,8 @@ sealed class AppTypes
         _records.Clear(); // les records de l'inférence portent des propriétés différées : le type final les remplace
         Globals = Symbols(final: true);
         Contexts = _contexts.ToDictionary(c => c.Key, c => ContextTable(c.Key, c.Value, final: true), StringComparer.Ordinal);
+        // Fonctions propres à l'exécution (réécritures de Set, Calendar, Clock), hors du typage
+        CanvasLibrary.AddRuntimeFunctions(Config);
     }
 
     // ---- Déclarations ----

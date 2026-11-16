@@ -30,20 +30,7 @@ Items traités ; la taille de `Runtime` est assumée (voir « Pour assumer le pr
 
 ## 4. Performance
 
-- **[Important] P1 — Canvas : chaque session retype toute l'app**
-  - Où : `canvas/engine/src/Hosting/DevSession.cs:35`, `canvas/engine/src/Execution/Runtime.cs:98`
-  - Problème : chaque WebSocket crée un `Runtime`, donc un `AppTypes` complet ; rien n'est partagé entre onglets ni entre reconnexions.
-  - Mesure : fixture `SharePoint` (90 éléments), à chaud : 0,9 s avant le premier lot, dont 0,57 s de démarrage (1 724 évaluations) et le reste en typage. Fixture `Releves` (43 éléments) : 0,11 s.
-  - Correction : mesurer sur une vraie app ; si le coût se confirme, typer une fois par app dans `AppRegistry`.
-  - Effort : M
-  - Décision : refusé / facultatif (runtime de dev).
-
-- **[Important] P3 — Canvas : premier lancement du binaire en 22 s**
-  - Où : `canvas/engine/src/PpCanvas.csproj:20-27`
-  - Mesure : `pp-canvas.exe` fait 52,9 Mo (publication en 57 s). Premier `test` : 22,1 s ; le suivant : 1,8 s. Cause probable : analyse antivirus d'un exécutable inconnu, ajoutée à la décompression.
-  - Correction : comparer avec `EnableCompressionInSingleFile=false` ; signer le binaire si une diffusion Windows est visée.
-  - Effort : S pour la mesure
-  - Décision : refusé / facultatif.
+Items traités. Le premier lancement du binaire Windows non signé attend l'analyse antivirus (~15 s compressé, ~30 s sans compression) ; la signature est remise à plus tard.
 
 ## 5. Build et release
 
@@ -87,7 +74,6 @@ Items traités ; la licence du README racine attend B1.
 1. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
 2. B4 : jouer la CI sur les forges et corriger ce qui casse. (S)
 3. L1 : tâche de CI sur les versions de Power Fx. (S)
-4. P1 et P3 : refusés / facultatifs.
 
 **À vérifier à la fin**
 

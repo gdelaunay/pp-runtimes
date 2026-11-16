@@ -52,7 +52,7 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 
 ## Session
 
-- Un `Runtime` par UI (chaque onglet a l'état de son app), données de `RunContext` comme pour `test` : données de test et réponses simulées, ou en direct. Deux onglets peuvent porter deux apps différentes.
+- Un `Runtime` par UI (chaque onglet a l'état de son app) ; l'app est typée une fois à l'ouverture (`AppTypes`, gardé par `AppRegistry`) et ses sessions partagent ces types, données de `RunContext` comme pour `test` : données de test et réponses simulées, ou en direct. Deux onglets peuvent porter deux apps différentes.
 - Démarrage : `StartAsync`, puis un message avec le layout de l'app (`app`), son thème moderne (`theme`) et tout l'écran (`ack` 0).
 - File : événements traités un à un (le moteur n'est pas thread-safe). Une saisie qui suit une saisie en attente de la même cible la remplace ; un resize qui suit un resize en attente le remplace — une taille est un état, seule la dernière compte ; des hauteurs qui suivent des hauteurs en attente s'y ajoutent, la dernière par cible.
 - Un message par événement traité : lots publiés pendant l'action ([`Runtime.OnUpdate`](runtime.md#publication)) fusionnés ; nouvel écran : seulement ce qui suit. `error` : erreur renvoyée par l'événement.

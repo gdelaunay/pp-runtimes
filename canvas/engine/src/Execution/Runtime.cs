@@ -99,12 +99,16 @@ sealed partial class Runtime : ICanvasHost, ITracer
 
     // Scripts : formules exécutées hors des éléments (étapes de test…), typées avec l'app
     public Runtime(CanvasApp app, IEnumerable<Script>? scripts = null, RunContext? context = null)
+        : this(new AppTypes(app, scripts), context) { }
+
+    // App déjà typée (types partagés entre les sessions du runtime de dev)
+    public Runtime(AppTypes types, RunContext? context = null)
     {
+        var app = types.App;
         _app = app;
         _layout = app.Layout;
         _context = context ?? RunContext.Empty;
-        _types = new AppTypes(app, scripts);
-        CanvasLibrary.AddRuntimeFunctions(_types.Config);
+        _types = types;
         _engine = new RecalcEngine(_types.Config);
         _engine.IRTransformList.Add(new Delegation(this));
         _elements = app.Elements.GroupBy(e => e.Name).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);

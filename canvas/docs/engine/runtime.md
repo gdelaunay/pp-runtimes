@@ -22,7 +22,7 @@ Le dispatch des propriétés (`PropertyAsync`, `ComputePropertyAsync`) et les cl
 
 - `RecalcEngine` **sans son recalcul** (pas de `SetFormula` : il ne connaît que des noms de premier niveau, sans ligne de galerie, instance de composant ni état des contrôles) : il n'expose que les fonctions implémentées. Les dépendances sont suivies par le runtime ([réactivité](#réactivité)).
 - Chaque contrôle, écran et l'App est un `ControlRecord` (`RecordValue`) : `TryGetField` appelle `Runtime.PropertyAsync`.
-- Types : ceux d'`AppTypes` ([typing](typing.md)). `Runtime` complète la config par `CanvasLibrary.AddRuntimeFunctions` et ajoute la transformation d'IR `Delegation`.
+- Types : ceux d'`AppTypes` ([typing](typing.md)), qui ajoute aussi à la config les fonctions d'exécution (`CanvasLibrary.AddRuntimeFunctions`) ; figés après construction, ils peuvent servir à plusieurs `Runtime` (`new Runtime(types, context)`). `Runtime` ajoute la transformation d'IR `Delegation`.
 - `Runtime` implémente `ICanvasHost`, `IConnectorHost`, `ITracer`.
 
 ## RunContext

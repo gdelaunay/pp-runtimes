@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using PpCanvas.Execution;
 using PpCanvas.Hosting;
+using PpCanvas.Typing;
 
 namespace PpCanvas.Tests;
 
@@ -18,7 +19,9 @@ public class DevSessionTests
 
         public DevSession Session { get; }
 
-        public Ui(string app = "Runtime", RunContext? context = null) => Session = new DevSession(Fixtures.Load(app), context ?? RunContext.Empty, text =>
+        public Ui(string app = "Runtime", RunContext? context = null) : this(new AppTypes(Fixtures.Load(app)), context) { }
+
+        public Ui(AppTypes types, RunContext? context = null) => Session = new DevSession(types, context ?? RunContext.Empty, text =>
         {
             _sent.Writer.TryWrite((JsonObject)JsonNode.Parse(text)!);
             return Task.CompletedTask;
@@ -73,6 +76,26 @@ public class DevSessionTests
         var unknown = await ui.NextAsync();
         Assert.Equal("inconnu : cible inconnue", unknown["error"]!.GetValue<string>());
         Assert.Null(unknown["props"]);
+    }
+
+    // Deux onglets sur la même app : types partagés, états séparés
+    [Fact]
+    public async Task SessionsShareTypesNotState()
+    {
+        var types = new AppTypes(Fixtures.Load("Runtime"));
+        await using var first = new Ui(types);
+        await using var second = new Ui(types);
+        first.Start();
+        second.Start();
+        await first.NextAsync();
+        await second.NextAsync();
+
+        first.Session.Receive("""{"seq": 1, "input": "txtNom.Text", "value": "Alpha"}""");
+        Assert.Equal("Alpha", (await first.NextAsync())["props"]!["txtNom.Text"]!.GetValue<string>());
+        second.Session.Receive("""{"seq": 1, "select": "btnAjouter"}""");
+        Assert.Equal("Tâches (3) — Ana — 1", (await second.NextAsync())["props"]!["lblTitre.Text"]!.GetValue<string>());
+        first.Session.Receive("""{"seq": 2, "select": "btnAjouter"}""");
+        Assert.Equal("Tâches (3) — Ana — 1", (await first.NextAsync())["props"]!["lblTitre.Text"]!.GetValue<string>());
     }
 
     // Layout : le message de démarrage porte les réglages de l'app, et les dimensions publiées en viennent ; en Fixe, une taille
