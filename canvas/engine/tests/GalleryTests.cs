@@ -18,6 +18,21 @@ public class GalleryTests
         Assert.Equal(expected, string.Join(",", new[] { "TemplateWidth", "TemplateHeight", "TemplatePadding" }.Select(p => props[$"{gallery}.{p}"])));
     }
 
+    // Illisibles en formule (relevé Studio : le label qui les lit est en erreur), mais évaluées et publiées
+    [Theory]
+    [InlineData("TemplateSize")]
+    [InlineData("ShowScrollbar")]
+    [InlineData("ShowNavigation")]
+    [InlineData("NavigationStep")]
+    [InlineData("Transition")]
+    [InlineData("WrapCount")]
+    public async Task Hidden(string prop)
+    {
+        var (runtime, props, _) = await Started();
+        Assert.StartsWith("erreur", await Eval(runtime, $"Text(galA.{prop})"));
+        if (prop != "Transition") Assert.Contains($"galA.{prop}", props.Keys);
+    }
+
     // VisibleIndex : 1 au chargement, puis la première ligne de la fenêtre rapportée par l'UI ; Default : la galerie part
     // défilée jusqu'à sa ligne (VisibleIndex 5), et ses lignes autour sont publiées
     [Fact]

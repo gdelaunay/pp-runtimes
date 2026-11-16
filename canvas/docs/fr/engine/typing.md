@@ -27,7 +27,7 @@ Ce que Studio ajoute au moteur Power Fx, et l'inférence des types d'une app. Se
 
 Figé après construction : le runtime de dev partage les types d'une app entre ses sessions, qui les lisent en parallèle.
 
-**Sorties** : `Config`, `Globals` (`SymbolTable` : fonctions et objets globaux, tables, éléments, formules nommées, variables, collections), `Contexts` (variables de contexte par écran), `Tables`, `NamedFormulas` (nom, texte, dans l'ordre), `UserFunctions` (corps des fonctions utilisateur, dont le runtime relève les lectures), `ItemsOf(nom)` (type des lignes d'une galerie ou d'un formulaire), `TemplateControls(galerie)` (contrôles de son modèle).
+**Sorties** : `Config`, `Globals` (`SymbolTable` : fonctions et objets globaux, tables, éléments, formules nommées, variables, collections ; un élément y porte ses propriétés lisibles en formule), `Properties` (toutes les propriétés de chaque élément, que le runtime évalue et publie, dont celles illisibles en formule : `TemplateSize` d'une galerie…), `Contexts` (variables de contexte par écran), `Tables`, `NamedFormulas` (nom, texte, dans l'ordre), `UserFunctions` (corps des fonctions utilisateur, dont le runtime relève les lectures), `ItemsOf(nom)` (type des lignes d'une galerie ou d'un formulaire), `TemplateControls(galerie)` (contrôles de son modèle).
 
 **Inférence** (`Infer`) : chaque formule est vérifiée (`Check`) dans sa portée ; les types sont déduits des appels de formules d'action :
 

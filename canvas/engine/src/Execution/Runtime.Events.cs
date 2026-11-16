@@ -93,10 +93,9 @@ sealed partial class Runtime
         return (await SelectedIdsAsync(e)).SequenceEqual(before) ? FormulaValue.New(true) : await RunAsync(e, "OnChange");
     });
 
-    // Type d'une propriété lisible de l'élément ; null si elle n'existe pas
+    // Type d'une propriété de l'élément, lisible en formule ou non ; null si elle n'existe pas
     FormulaType? PropertyType(Element e, string property) =>
-        _types.Globals.TryLookupSlot(e.Symbol, out var slot) && _types.Globals.GetTypeFromSlot(slot) is RecordType type && type.FieldNames.Contains(property)
-            ? type.GetFieldType(property) : null;
+        _types.Properties.TryGetValue(e.Name, out var type) && type.FieldNames.Contains(property) ? type.GetFieldType(property) : null;
 
     // Clic : OnSelect du contrôle, qui sélectionne sa ligne ; galerie : sélectionne la ligne, puis son OnSelect
     public Task<string?> SelectAsync(string target) => ActAsync(target, false, (e, _) => SelectAsync(e, null, null));

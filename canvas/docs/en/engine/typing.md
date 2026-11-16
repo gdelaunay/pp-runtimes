@@ -27,7 +27,7 @@ What Studio adds to the Power Fx engine, and the inference of an app's types. Us
 
 Frozen after construction: the dev runtime shares an app's types between its sessions, which read them in parallel.
 
-**Outputs**: `Config`, `Globals` (`SymbolTable`: global functions and objects, tables, elements, named formulas, variables, collections), `Contexts` (context variables per screen), `Tables`, `NamedFormulas` (name, text, in order), `UserFunctions` (bodies of the user functions, whose reads the runtime records), `ItemsOf(name)` (row type of a gallery or form), `TemplateControls(gallery)` (controls of its template).
+**Outputs**: `Config`, `Globals` (`SymbolTable`: global functions and objects, tables, elements, named formulas, variables, collections; an element carries its properties readable in formulas), `Properties` (all the properties of each element, which the runtime evaluates and publishes, including those unreadable in formulas: a gallery's `TemplateSize`…), `Contexts` (context variables per screen), `Tables`, `NamedFormulas` (name, text, in order), `UserFunctions` (bodies of the user functions, whose reads the runtime records), `ItemsOf(name)` (row type of a gallery or form), `TemplateControls(gallery)` (controls of its template).
 
 **Inference** (`Infer`): each formula is checked (`Check`) in its scope; the types are inferred from the calls in behavior formulas:
 

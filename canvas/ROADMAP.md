@@ -27,9 +27,7 @@ Le front ne fait que projeter l'état du moteur : rien d'évalué, pas de catalo
 
 ## Frontend à rendre
 
-Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/fr/support.md#contrôles-rendus)). Les écarts restants au player, tous en attente d'un relevé ou d'une décision :
-
-- **Galerie** : `TemplateSize`, `ShowScrollbar`, `ShowNavigation`, `NavigationStep`, `Transition`, `WrapCount` sont **illisibles en formule** (relevé Studio) mais lus par le moteur — publication et lecture partagent le même type, à découpler. `Transition` n'est pas rendu.
+Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/fr/support.md#contrôles-rendus)), écarts restants au player dans leurs limites.
 
 Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'abord), pas un verdict. Chacun reprend sa place dès qu'une app à faire tourner en a besoin, avec les mêmes règles de relevé et de fixture. Camera, scan de code-barres, micro, audio, vidéo, PowerBI, PDFViewer, FormsPro, export et import, charts (BarChart, LineChart, PieChart, Legend), formes (Triangle, Pentagon, Hexagon, Octagon, Star, PartialCircle), PenInput, RichTextEditor, SpeechControl, SalesNavigatorAccount, SalesNavigatorLead, EntityForm ; et les modernes de même nature, hors données (ModernAttachments, Geolocation, DataWedgeScanner, IoTDeviceManager, NativePdfViewer, NativePenInput, PowerVirtualAgentsChat, StreamVideo).
 
@@ -44,8 +42,8 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
 
 - **Export d'app hors solution** (écriture, côté pp-toolkit) : produire le dossier classique `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`.
-- **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés).
-- **Langue du player** : l'app tourne comme sur un player en français, quelle que soit la langue du navigateur — `Language()`, formats de `Text` et `Value`, dates converties en texte, messages relevés de Studio et de Dataverse que l'app lit, textes des contrôles classiques (« Aucun élément à afficher », « Annuler »…). Le player suit la locale du navigateur : la session la connaît déjà (`Accept-Language`) ; les textes anglais sont à relever sur un player en anglais.
+- **Langue du player** : le player suit la locale du navigateur ; l'app, elle, tourne dans une langue figée et incohérente — évaluation en en-US (`Language()`, `Text`, `Value`, `Calendar.*`), dates converties en texte et nombres en fr-FR, messages relevés de Studio et de Dataverse et textes des contrôles classiques (« Aucun élément à afficher », « Annuler »…) en français. À porter par la locale de la session (`Accept-Language`, déjà connue) ; les textes anglais sont à relever sur un player en anglais.
+- **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés) : fixture au type forcé dans le `.msapr`, à importer dans Studio.
 - **Catalogue `reference/controls.json`** : généré par pp-toolkit (`describe_controls`), dont les données sont incomplètes et parfois fausses ; il se corrige ici d'après les relevés du player, sans attendre pp-toolkit.
 
 ## Plus tard

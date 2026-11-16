@@ -60,6 +60,8 @@ sealed class AppTypes
     // Pannes du typage (exception inattendue de Power Fx ou du moteur) : la déclaration ou la formule est ignorée, la panne gardée
     public List<string> Faults { get; } = [];
     public SymbolTable Globals { get; }
+    // Propriétés de chaque élément, par nom : celles que le moteur évalue et publie, lisibles en formule ou non (Readable)
+    public IReadOnlyDictionary<string, RecordType> Properties { get; }
     // Thèmes modernes : PowerAppsTheme (le thème par défaut) et ceux de References/ModernThemes.json
     public IReadOnlyList<string> Themes => [.. new[] { "PowerAppsTheme" }.Concat(_app.Data.Themes.Select(t => t.Name)).Distinct()];
 
@@ -138,6 +140,7 @@ sealed class AppTypes
 
         _records.Clear(); // les records de l'inférence portent des propriétés différées : le type final les remplace
         Globals = Symbols(final: true);
+        Properties = _app.Elements.ToDictionary(e => e.Name, e => Record(e, final: true), StringComparer.Ordinal);
         Contexts = _contexts.ToDictionary(c => c.Key, c => ContextTable(c.Key, c.Value, final: true), StringComparer.Ordinal);
         // Fonctions propres à l'exécution (réécritures de Set, Calendar, Clock), hors du typage
         CanvasLibrary.AddRuntimeFunctions(Config);
@@ -228,7 +231,7 @@ sealed class AppTypes
             foreach (var name in _opaque) TryAdd(g, name, FormulaType.Deferred);
         }
         foreach (var theme in Themes) TryAdd(g, theme, Types.Theme());
-        foreach (var e in _app.Elements) TryAdd(g, e.Symbol, Record(e, final));
+        foreach (var e in _app.Elements) TryAdd(g, e.Symbol, Readable(e, final));
         // Médias de l'app : un nom par image (un élément du même nom l'emporte). Le moteur refuse DType.Image comme type de
         // variable globale (UnsupportedType) : le nom est un texte, et c'est le type de la propriété qui dit si une valeur
         // désigne un média (Runtime.Controls.Media)
@@ -262,6 +265,19 @@ sealed class AppTypes
 
     // Lignes d'une galerie ou d'un formulaire (type de ThisItem), d'après ses Items ou son DataSource
     public TableType? ItemsOf(string name) => Items(name);
+
+    // Propriétés de galerie illisibles en formule (relevé Studio, trois variantes : le label qui les lit est en erreur) ;
+    // le moteur les évalue et les publie quand même (Properties)
+    static readonly HashSet<string> GalleryHidden = ["TemplateSize", "ShowScrollbar", "ShowNavigation", "NavigationStep", "Transition", "WrapCount"];
+
+    // Record d'un élément vu des formules : ses propriétés, moins celles illisibles
+    RecordType Readable(Element e, bool final)
+    {
+        var record = Record(e, final);
+        if (e.Control != "Gallery") return record;
+        return record.FieldNames.Where(f => !GalleryHidden.Contains(f))
+            .Aggregate(RecordType.Empty(), (r, f) => r.Add(f, record.GetFieldType(f)));
+    }
 
     // Record d'un élément : ses propriétés typées ; Selected, AllItems… d'après les lignes de ses Items
     RecordType Record(Element e, bool final)
@@ -357,8 +373,8 @@ sealed class AppTypes
             var e = source.Owner;
             var symbols = Scope(source, globals);
             _engine.Current = symbols;
-            _engine.SelfType = e == null || e.Kind == ElementKind.App ? null : Record(e, final: false);
-            _engine.ParentType = e?.Parent != null && _elements.TryGetValue(e.Parent, out var parent) ? Record(parent, final: false) : null;
+            _engine.SelfType = e == null || e.Kind == ElementKind.App ? null : Readable(e, final: false);
+            _engine.ParentType = e?.Parent != null && _elements.TryGetValue(e.Parent, out var parent) ? Readable(parent, final: false) : null;
             var check = new CheckResult(_engine).SetText(text, new ParserOptions { AllowsSideEffects = behavior, NumberIsFloat = true, Culture = EnUs })
                 .SetBindingInfo(symbols);
             check.ApplyErrors();

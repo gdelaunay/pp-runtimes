@@ -274,7 +274,7 @@ sealed partial class Runtime
     // Propriétés de l'élément qui se rendent ; d'une galerie, celles hors de ses lignes, ou celles propres à chaque ligne (inRows)
     async Task DiscoverElementAsync(Element e, bool inRows, Dictionary<(Part, string), Spot> into, Publication? batch)
     {
-        if (!_types.Globals.TryLookupSlot(e.Symbol, out var slot) || _types.Globals.GetTypeFromSlot(slot) is not RecordType type) return;
+        if (!_types.Properties.TryGetValue(e.Name, out var type)) return;
         foreach (var property in e.Props.Keys.Where(type.FieldNames.Contains))
         {
             if (inRows == (!IsGallery(e) || OutsideRows(e, property))) continue;
