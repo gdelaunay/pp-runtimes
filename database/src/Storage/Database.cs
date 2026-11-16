@@ -20,6 +20,8 @@ sealed class Database : IDisposable
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly Dictionary<string, Table> _tables = new(StringComparer.Ordinal);
     readonly Dictionary<string, JsonObject> _metadata = new(StringComparer.Ordinal);
+    // Dernier versionnumber attribué, par table (NextVersion)
+    readonly Dictionary<string, long> _versions = new(StringComparer.Ordinal);
     // Tables importées depuis l'ouverture (Import)
     readonly HashSet<string> _imported = new(StringComparer.Ordinal);
 
@@ -156,6 +158,18 @@ sealed class Database : IDisposable
             Execute("ROLLBACK");
             throw;
         }
+    }
+
+    // Numéro de version suivant d'une table : compteur en mémoire, lu de la table à sa première écriture (une écriture
+    // annulée laisse un trou, sans conséquence)
+    public long NextVersion(Table table)
+    {
+        if (!_versions.TryGetValue(table.LogicalName, out var version))
+        {
+            using var command = Command($"SELECT coalesce(max(versionnumber), 0) FROM {Quote(table.LogicalName)}");
+            version = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        return _versions[table.LogicalName] = version + 1;
     }
 
     // Aucune ligne dans aucune table

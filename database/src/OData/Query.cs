@@ -71,7 +71,8 @@ static class Query
         using (var command = db.Command(sql, [.. parameters.List]))
         using (var reader = command.ExecuteReader())
             while (reader.Read()) rows.Add(Row(table, columns, reader));
-        foreach (var row in rows) Complete(db, table, row, columns, expands, read.Formatted);
+        var names = new Names();
+        foreach (var row in rows) Complete(db, table, row, columns, expands, read.Formatted, names);
         if (read.Top != null || rows.Count <= pageSize) return (rows, null);
         rows.RemoveAt(rows.Count - 1);
         return (rows, skip + pageSize);
@@ -87,7 +88,7 @@ static class Query
             ("$id", Values.Guid(id))))
         using (var reader = command.ExecuteReader())
             row = reader.Read() ? Row(table, columns, reader) : null;
-        if (row != null) Complete(db, table, row, columns, expands, read.Formatted);
+        if (row != null) Complete(db, table, row, columns, expands, read.Formatted, new());
         return row;
     }
 
@@ -149,7 +150,7 @@ static class Query
     // Lignes visées par les lookups développés ; valeurs mises en forme : libellés des choix et booléens, nom principal de la
     // ligne visée par un lookup
     static void Complete(Database db, Table table, JsonObject row, List<Schema.Attribute> columns,
-        List<(Relationship Lookup, Table Target, string? Select)> expands, bool formatted)
+        List<(Relationship Lookup, Table Target, string? Select)> expands, bool formatted, Names names)
     {
         foreach (var (lookup, target, select) in expands)
             row[lookup.Navigation] = Guid.TryParse((string?)row[$"_{lookup.Attribute}_value"], out var id) ? Row(db, target, id, new Read(select)) : null;
@@ -164,23 +165,32 @@ static class Query
                 Kind.Choice => Label((int)value),
                 Kind.Boolean => Label((bool)value ? 1 : 0),
                 Kind.Choices => string.Join("; ", ((string)value!).Split(',').Select(v => Label(int.Parse(v, CultureInfo.InvariantCulture)) ?? v)),
-                Kind.Lookup => Name(db, table, column, (string)value!),
+                Kind.Lookup => Name(db, table, column, (string)value!, names),
                 _ => null,
             };
             if (text != null) row[column.ODataName + FormattedValue] = text;
         }
     }
 
+    // Noms déjà lus pendant une requête, par lookup et ligne visée
+    sealed class Names : Dictionary<(string Lookup, string Id), string?>;
+
     // Nom principal de la ligne visée par un lookup, d'après sa table (lookup polymorphe : première table qui a la ligne)
-    static string? Name(Database db, Table table, Schema.Attribute lookup, string id)
+    static string? Name(Database db, Table table, Schema.Attribute lookup, string id, Names names)
     {
+        if (names.TryGetValue((lookup.LogicalName, id), out var known)) return known;
+        string? found = null;
         foreach (var relationship in table.Lookups.Where(l => l.Attribute == lookup.LogicalName))
             if (db.Table(relationship.Target) is { PrimaryName: { } name } target)
             {
                 using var command = db.Command($"SELECT {Quote(name)} FROM {Quote(target.LogicalName)} WHERE {Quote(target.PrimaryId)} = $id", ("$id", Values.Guid(Guid.Parse(id))));
-                if (command.ExecuteScalar() is string text) return text;
+                if (command.ExecuteScalar() is string text)
+                {
+                    found = text;
+                    break;
+                }
             }
-        return null;
+        return names[(lookup.LogicalName, id)] = found;
     }
 
     static string Where(Table table, string? filter, Parameters parameters) =>

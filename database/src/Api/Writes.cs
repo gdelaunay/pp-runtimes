@@ -230,8 +230,6 @@ sealed partial class Writes(Database db, Guid user)
 
     void Version(Table table, Dictionary<string, object?> changes)
     {
-        if (table.Attribute("versionnumber") == null) return;
-        using var command = db.Command($"SELECT coalesce(max(versionnumber), 0) + 1 FROM {Quote(table.LogicalName)}");
-        changes["versionnumber"] = command.ExecuteScalar();
+        if (table.Attribute("versionnumber") != null) changes["versionnumber"] = db.NextVersion(table);
     }
 }
