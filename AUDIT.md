@@ -34,15 +34,13 @@ Items traités. Le premier lancement du binaire Windows non signé attend l'anal
 
 ## 5. Build et release
 
-- **[Bloquant] B1 — Pas de `LICENSE`.** À trancher dans l'audit juridique ; ajouter aussi la mention de non-affiliation à Microsoft prévue dans `canvas/ROADMAP.md`.
+- **[Bloquant] B1 — Pas de `LICENSE`.** Comme pp-toolkit, qui n'en a pas non plus. Posés sur son modèle : `THIRD-PARTY-NOTICES.md` (paquets .NET du binaire, port Fluent UI, licences du bundle front générées par Vite), non-affiliation et interopérabilité dans les trois README, API non documentées signalées.
   - Décision : pas de licence pour l'instant ; à trancher plus tard, avec l'audit juridique (L2).
-- **B4 — CI écrite, à jouer sur les forges** : `.github/workflows/` (tests sur Windows et Linux) et `.forgejo/workflows/` (Linux, étiquette de runner `docker` supposée). Tâches : tests du front, du runtime canvas et de Dataworld ; runtime canvas contre Dataworld (`ci/dataworld-tests.sh`, joué en local) ; sur étiquette `v*`, `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64` depuis Linux. Jamais exécutés sur une forge : versions des actions, image du runner Forgejo et publication croisée à vérifier au premier passage.
+- **B4 — CI écrite, à jouer sur les forges** : `.github/workflows/` (tests sur Windows et Linux) et `.forgejo/workflows/` (Linux, étiquette de runner `docker` supposée). Tâches : tests du front, du runtime canvas et de Dataworld ; runtime canvas contre Dataworld (`ci/dataworld-tests.sh`, joué en local) ; sur étiquette `v*`, `publish.mjs` pour `win-x64`, `linux-x64`, `osx-arm64` depuis Linux ; chaque lundi, `powerfx.yml` (dernière version de Power Fx, `ci/powerfx-latest.sh`, joué en local). Jamais exécutés sur une forge : versions des actions, image du runner Forgejo et publication croisée à vérifier au premier passage.
 
 ## 6. Dépendances
 
-- **L1 — Internes de Power Fx 1.8.1** (`canvas/engine/src/PpCanvas.csproj:32-41`) : 26 types ouverts par `Krafs.Publicizer`, `CS0618` désactivé pour tout le projet. 1.8.1 est la dernière version stable. Risque accepté ; une tâche de CI qui essaie chaque nouvelle version mesurerait l'écart au fil de l'eau.
-  - Décision : accepté, à faire plus tard.
-- **L2 — Contenus tiers à soumettre à l'audit juridique** : `canvas/reference/controls.json` (extrait de Studio), `canvas/reference/icons-rendered.json` et `canvas/frontend/react/src/classic-icons.json` (tracés des 180 icônes relevés au player), fixtures `.msapr` et `.msapp`.
+- **L2 — Contenus tiers à soumettre à l'audit juridique** : `canvas/reference/controls.json` (extrait de Studio), `canvas/reference/icons-rendered.json` et `canvas/frontend/react/src/classic-icons.json` (tracés des 180 icônes relevés au player), fixtures `.msapr` et `.msapp`. Les descriptions Microsoft de `controls.json` (2 435) et `app-screen.json` (26), non lues par le moteur, sont gardées pour l'instant (pp-toolkit les a retirées, `49ce05a`).
   - Décision : audit juridique à faire plus tard. Référence : l'audit d'anonymisation et de conformité légale de pp-toolkit, commits `3e36cc0` à `49ce05a` (14 novembre 2026) — `3e36cc0` licences tierces et non-affiliation, `378a951` fiches de connecteurs non versionnées, `49ce05a` environnement de test anonymisé et descriptions Microsoft retirées du catalogue.
 
 ## 8. Documentation
@@ -55,7 +53,7 @@ Items traités ; la licence du README racine attend B1.
 
 1. **Le moteur ne s'appuie pas sur le recalcul de Power Fx.** La réactivité est écrite à la main (`Runtime.Recalc.cs`) : cellules, atomes, invalidation. Une dépendance oubliée donne une valeur périmée à l'écran, sans erreur. Le filet est `Verify`, qui recalcule tout sans cache et liste les écarts : à garder dans les tests.
 2. **Le typage est une inférence globale.** Studio ne déclare aucun type ; `AppTypes` les déduit de toutes les formules, tests compris. Une formule de test peut donc changer le type d'une variable de l'app.
-3. **Les internes de Power Fx sont le socle.** Sans `Krafs.Publicizer`, 264 erreurs de compilation (chiffre de la doc, non remesuré). La version 1.8.1 est figée par nécessité.
+3. **Les internes de Power Fx sont le socle.** Sans `Krafs.Publicizer`, 264 erreurs de compilation (chiffre de la doc, non remesuré). La version 1.8.1 est figée par nécessité (`PowerFxVersion`) ; `powerfx.yml` essaie chaque lundi la dernière publiée.
 4. **Ouvrir une app, c'est exécuter son code.** En mémoire, c'est sans risque. Avec `--env`, l'app agit comme l'utilisateur (S3). Le moteur télécharge aussi toute image dont une formule donne l'URL (`Hosting/ImageDownload.cs`).
 5. **La sécurité du runtime de dev tient en sept lignes** (`DevServer.Allowed`). Une requête sans `Origin` est acceptée : c'est voulu pour `curl`, et sans danger tant qu'aucun `GET` ne modifie rien. Toute nouvelle route `GET` à effet de bord ouvrirait une faille.
 6. **Une session vit le temps d'un WebSocket.** Reconnexion ou rechargement : nouvel état, `OnStart` rejoué. En direct, cela rejoue aussi ses écritures.
@@ -71,9 +69,8 @@ Items traités ; la licence du README racine attend B1.
 
 **Plus tard**
 
-1. B1 et L2 : licence et non-affiliation, après l'audit juridique. (S)
-2. B4 : jouer la CI sur les forges et corriger ce qui casse. (S)
-3. L1 : tâche de CI sur les versions de Power Fx. (S)
+1. B1 et L2 : licence et contenus relevés, après l'audit juridique (dont les descriptions Microsoft du catalogue). (S)
+2. B4 : jouer la CI sur les forges et corriger ce qui casse (noté dans `canvas/ROADMAP.md`). (S)
 
 **À vérifier à la fin**
 

@@ -35,6 +35,15 @@ public class WebAssetsTests
         Assert.NotEmpty(asset.Content);
     }
 
+    // licences des dépendances du bundle (THIRD-PARTY-NOTICES.md), générées au build du front
+    [WebFact]
+    public void LicensesServed()
+    {
+        var licenses = WebAssets.Find("licenses.md")!;
+        Assert.Equal("text/plain; charset=utf-8", licenses.ContentType);
+        Assert.Contains("## react - ", Encoding.UTF8.GetString(licenses.Content));
+    }
+
     // table fermée : un chemin inconnu, une traversée, ou l'index (servi par /, pas dans la table des ressources) n'ont rien → 404
     [WebFact]
     public void UnknownAndTraversalPathsAreNotInTable()

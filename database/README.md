@@ -2,7 +2,7 @@
 
 Service local qui répond comme la **Web API Dataverse** (`/api/data/v9.2/`), sur **SQLite**. On lui donne le `.msapr` d'une canvas app : il en déduit les tables (colonnes, choix, relations) et les sert, sans aucun service Microsoft. Pour le dev, la preview, la CI ou le hors ligne.
 
-Nom de travail.
+Nom de travail. Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft ; comportements relevés par observation, pour l'interopérabilité ([README racine](../README.md)).
 
 ## Démarrage rapide
 

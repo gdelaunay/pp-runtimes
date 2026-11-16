@@ -1,0 +1,111 @@
+# Third-party notices
+
+Components redistributed with pp-runtimes. Dependencies used only to build or test the projects are not listed.
+
+## Front end bundle
+
+The canvas runtime front end (`canvas/frontend/react/dist/`, embedded in the `pp-canvas` binary) bundles npm packages under MIT, 0BSD, Apache-2.0 and MPL-2.0 OR Apache-2.0 licenses. Their notices are generated at build time in `dist/licenses.md` and served by the dev runtime at `/licenses.md`.
+
+## microsoft/fluentui
+
+https://github.com/microsoft/fluentui — `canvas/reference/hue-snapping.json` (from `packages/react-components/theme-designer/src/colors/hueMap.ts`) and `canvas/engine/src/Typing/BrandPalette.cs` (port of `packages/react-components/theme-designer/src/{colors,utils}`), both in the `pp-canvas` binary. MIT License, Copyright (c) Microsoft Corporation (text below).
+
+## .NET packages in the `pp-canvas` binary
+
+The self-contained `pp-canvas` binary includes the following NuGet packages, all under the MIT License.
+
+### microsoft/Power-Fx
+
+https://github.com/microsoft/Power-Fx — Microsoft.PowerFx.Core, Microsoft.PowerFx.Interpreter, Microsoft.PowerFx.Json, Microsoft.PowerFx.Transport.Attributes.
+
+### Azure/azure-sdk-for-net
+
+https://github.com/Azure/azure-sdk-for-net — Azure.Identity, Azure.Core, System.ClientModel.
+
+### AzureAD/microsoft-authentication-library-for-dotnet
+
+https://github.com/AzureAD/microsoft-authentication-library-for-dotnet — Microsoft.Identity.Client, Microsoft.Identity.Client.Extensions.Msal.
+
+### AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet
+
+https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet — Microsoft.IdentityModel.Abstractions.
+
+```
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### dotnet/runtime, dotnet/aspnetcore
+
+https://github.com/dotnet/runtime, https://github.com/dotnet/aspnetcore — the .NET runtime and ASP.NET Core (self-contained binary), Microsoft.Bcl.AsyncInterfaces, System.Memory.Data, System.Security.Cryptography.ProtectedData. Their own third-party notices: https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT, https://github.com/dotnet/aspnetcore/blob/main/THIRD-PARTY-NOTICES.txt
+
+```
+MIT License
+
+Copyright (c) .NET Foundation and Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### aaubry/YamlDotNet
+
+https://github.com/aaubry/YamlDotNet — YamlDotNet.
+
+```
+MIT License
+
+Copyright (c) Antoine Aubry and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

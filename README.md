@@ -9,6 +9,8 @@ Runtimes locaux pour Power Platform : faire tourner et tester une canvas app Pow
 
 Les deux briques sont indépendantes : le runtime canvas parle à Dataworld comme à un environnement Dataverse, par HTTP.
 
+Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft. Les formats et comportements de Power Apps et de Dataverse qu'il prend en charge ont été relevés par observation (fichiers exportés, résultats dans Studio et le player), pour l'interopérabilité. Microsoft, Power Platform, Power Apps, Power Fx et Dataverse sont des marques du groupe Microsoft.
+
 ## Démarrage
 
 Prérequis : SDK .NET 10 ; Node.js pour le front du runtime canvas.
@@ -31,7 +33,7 @@ Tests : `dotnet test canvas/engine`, `dotnet test database`, `npm test` dans `ca
 
 ## Licence
 
-À définir.
+À définir. Composants tiers redistribués : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Développement
 

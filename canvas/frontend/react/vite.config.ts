@@ -9,6 +9,8 @@ export default defineConfig({
   // Noms de sortie stables (pas de hash) : servis en « no-cache » (Hosting/DevServer), le navigateur revalide à
   // chaque page.
   build: {
+    // Licences des dépendances embarquées dans le bundle (THIRD-PARTY-NOTICES.md à la racine), servies sur /licenses.md
+    license: { fileName: 'licenses.md' },
     rollupOptions: {
       output: { entryFileNames: 'assets/app.js', chunkFileNames: 'assets/app.js', assetFileNames: 'assets/app[extname]' },
     },
