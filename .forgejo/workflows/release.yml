@@ -1,0 +1,28 @@
+name: Release
+
+# Sur étiquette v* : binaires autonomes pp-canvas, front embarqué, publiés depuis Linux pour les trois cibles
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: https://github.com/actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Publication
+        run: |
+          for rid in win-x64 linux-x64 osx-arm64; do
+            node canvas/publish.mjs -r "$rid"
+          done
+      - uses: https://data.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: pp-canvas-${{ github.ref_name }}
+          path: canvas/engine/src/bin/Release/net10.0/*/publish/pp-canvas*
+          if-no-files-found: error

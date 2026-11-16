@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: canvas/frontend/react/package-lock.json
+      # Avant le moteur : le front construit y est embarqué, et ses tests (WebAssetsTests) ne sont plus sautés
+      - name: Front
+        working-directory: canvas/frontend/react
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Runtime canvas
+        run: dotnet test canvas/engine
+      - name: Dataworld
+        run: dotnet test database
+
+  dataworld:
+    name: Runtime canvas contre Dataworld
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: bash ci/dataworld-tests.sh

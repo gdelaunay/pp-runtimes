@@ -35,4 +35,6 @@ Tests : `dotnet test canvas/engine`, `dotnet test database`, `npm test` dans `ca
 
 ## Développement
 
+CI : `.github/workflows/` et `.forgejo/workflows/` (tests des deux briques et du front ; binaires sur étiquette `v*`). `ci/dataworld-tests.sh` joue les tests en direct du runtime canvas contre Dataworld, en local comme en CI.
+
 `_upstream/` (ignoré de Git) : clones de référence, à faire à la main : pp-toolkit (fiches de relevé Studio, dont `reference/app-settings.md`), [winjs](https://github.com/winjs/winjs) (comportement des contrôles classiques), [fluentui](https://github.com/microsoft/fluentui) (`@fluentui/react-components` v9), [canvas-app-visualizer](https://github.com/ECas95/canvas-app-visualizer) (analyseur statique Blazor WASM + Power Fx).
