@@ -150,7 +150,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` | [tables](tables.md#erreurs-décriture) |
 | `User`, `Param` | d'après `RunContext` |
 | `Launch` | URL construite (`LaunchUrl` : paramètres encodés en requête), notée dans `Launches` et publiée en effet `launch` |
-| `SaveData`, `LoadData`, `ClearData` | stockage en mémoire, propre au cas |
+| `SaveData`, `LoadData`, `ClearData` | stockage en mémoire, propre au cas ; effets `save` / `clear` pour l'UI, `Restore` avant le démarrage (données gardées par le navigateur, relues par `LoadData` au type de la collection) |
 | `Choices` | valeurs de l'option set |
 | `HashTags` | `#` + lettres, chiffres, `_`, symboles monétaires (au moins une lettre ou un chiffre) |
 

@@ -188,7 +188,7 @@ Implemented by the runtime (the other Power Fx functions: [Power Fx engine](#pow
 | `Trace`, `Assert` | the case's traces and assertions |
 | `Launch` | address and parameters, encoded as a query (`Launch(address, name, value…)` or `Launch(address, {name: value}, target)`): opened in a new tab, or in place of the page (`LaunchTarget.Replace`); recorded in the case's report (`Launches`) |
 | `Copy`, `Download`, `Print` | clipboard, download through a `download` link (an address of another origin opens in a tab), printing of the page (the whole dev page, not only the app's screen); without a front end, no effect |
-| `SaveData`, `LoadData`, `ClearData` | in-memory storage, emptied for each case; `LoadData` adds the rows to the collection, error if nothing is saved under this name (unless 3rd argument true) |
+| `SaveData`, `LoadData`, `ClearData` | with the front end, data kept by the browser (`localStorage`, one entry per app), like the web player: they survive a page reload and can be read from `App.OnStart`; under `pp-canvas test`, in-memory storage, emptied for each case. `LoadData` adds the rows to the collection, error if nothing is saved under this name (unless 3rd argument true) |
 | `GroupBy(T, c1…, g)` | one row per distinct value of `c1…`, order of first appearance; `g`: table of the other columns. Columns as identifiers, display names included. A column of `g` already in `T` keeps `T`'s value |
 | `Ungroup(T, g)` | one row per row of `g` (empty group: no row) |
 | `Remove`, `RemoveIf` | `Remove(T, row…)`, `Remove(T, table)`, `RemoveFlags.All` (all copies, collections); `RemoveIf(T, conditions…)` |

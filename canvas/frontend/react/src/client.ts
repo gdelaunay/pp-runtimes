@@ -1,9 +1,21 @@
 import { playEffect } from './effects';
 import { tr } from './i18n';
 import type { Batch, ConfirmAnswer, Confirmation, Effect, Event, EventFields, FileItem, Value } from './protocol';
+import { memorySavedData, type SavedData } from './savedata';
 import type { Store } from './store';
 
 const OPEN = 1; // WebSocket.OPEN, sans dépendre du global (les environnements de test le patchent)
+
+export interface ClientOptions {
+  /** Délai de reconnexion après une coupure, en ms. */
+  retryMs?: number;
+  /** Fabrique de socket, injectée par les tests. */
+  open?: (url: string) => WebSocket;
+  /** Joueur des effets sur le navigateur (`Launch`, `Copy`…), injecté par les tests. */
+  play?: (effect: Effect) => void;
+  /** Données de `SaveData` de l'app (par défaut : en mémoire, le temps du client). */
+  saved?: SavedData;
+}
 
 /**
  * Client WebSocket du protocole : un aller simple par événement utilisateur, numéroté (`seq`), et
@@ -16,16 +28,22 @@ export class Client {
   /** Hauteurs rendues en attente d'envoi (`height`). */
   private heights: Record<string, number> | null = null;
 
+  private retryMs: number;
+  private open: (url: string) => WebSocket;
+  private play: (effect: Effect) => void;
+  private saved: SavedData;
+
   constructor(
     private store: Store,
     /** `null` : aucune app branchée, le client est inerte (rien à connecter, les événements sont perdus). */
     private url: string | null,
-    private retryMs = 1000,
-    /** Fabrique de socket, injectée par les tests. */
-    private open: (url: string) => WebSocket = (url) => new WebSocket(url),
-    /** Joueur des effets sur le navigateur (`Launch`, `Copy`…), injecté par les tests. */
-    private play: (effect: Effect) => void = playEffect,
-  ) {}
+    options: ClientOptions = {},
+  ) {
+    this.retryMs = options.retryMs ?? 1000;
+    this.open = options.open ?? ((url) => new WebSocket(url));
+    this.play = options.play ?? playEffect;
+    this.saved = options.saved ?? memorySavedData();
+  }
 
   start(): void {
     if (!this.url) return;
@@ -38,6 +56,8 @@ export class Client {
     this.socket = socket;
     socket.onopen = () => {
       console.info(tr`runtime : connecté`, url);
+      // Premier message : les données de SaveData gardées, que le runtime attend pour démarrer
+      socket.send(JSON.stringify({ storage: this.saved.all() }));
       this.store.setConnected(true);
     };
     socket.onclose = () => {
@@ -58,7 +78,11 @@ export class Client {
         }
         if (message.app) console.info(tr`runtime : app reçue`, message.app.name ?? '');
         this.store.apply(message);
-        for (const effect of message.effects ?? []) this.play(effect);
+        for (const effect of message.effects ?? []) {
+          if (effect.kind === 'save') this.saved.save(effect.value ?? '', effect.data);
+          else if (effect.kind === 'clear') this.saved.clear(effect.value);
+          else this.play(effect);
+        }
       } catch (err) {
         console.error(tr`message du runtime illisible`, e.data, err);
       }

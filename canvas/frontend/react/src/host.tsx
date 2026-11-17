@@ -10,6 +10,7 @@ import { Client } from './client';
 import { Explorer } from './explorer';
 import { tr } from './i18n';
 import { RuntimeProvider, type Runtime } from './runtime';
+import { browserSavedData } from './savedata';
 import { Store } from './store';
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -34,7 +35,7 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
   const branch = useCallback(
     (opened: AppInfo) => {
       const store = new Store();
-      setRuntime({ store, client: new Client(store, `${wsBase}/${opened.id}`) });
+      setRuntime({ store, client: new Client(store, `${wsBase}/${opened.id}`, { saved: browserSavedData(opened.path) }) });
       setApp(opened);
       setBrowse(false);
       setNotice(null);

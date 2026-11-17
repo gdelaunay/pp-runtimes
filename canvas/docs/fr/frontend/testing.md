@@ -8,7 +8,7 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 |---|---|
 | `keys.test.ts` | clés de cellule et cibles : lecture, formatage, aller-retour |
 | `store.test.ts` | application d'un lot, nouvel écran, `ack` d'un timer, numéros par cible, layout, thème et focus de l'app, notifications |
-| `client.test.ts` | reconnexion et `close()`, forme de chaque message montant, effets d'un lot (`Launch`, `Copy`, `Download`, `Print`) |
+| `client.test.ts` | reconnexion et `close()`, forme de chaque message montant, effets d'un lot (`Launch`, `Copy`, `Download`, `Print`), données de `SaveData` (envoi à la connexion, `save` et `clear`, une entrée de `localStorage` par app) |
 | `style.test.ts` | couleurs, styles de texte, bordure et fond selon `DisplayMode` |
 | `input.test.ts` | rythme d'envoi de la saisie : immédiat, après pause (une seule valeur), flush avant le `change`, stop, délai changé en cours de frappe ; `triggerDelay` d'après `TriggerOutput` |
 | `catalog.test.ts` | `REGISTRY` face à `reference/controls.json` : chaque clé est un type réel du catalogue (un typo part en emprise pointillée sans rien dire), une vue par clé, chaque vue dans le fichier de sa famille |

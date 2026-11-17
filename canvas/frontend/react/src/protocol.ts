@@ -74,12 +74,14 @@ export interface Batch {
 
 /**
  * Effet sur le navigateur : `launch` ouvre `value` dans un nouvel onglet (`replace` : à la place de la page), `copy` copie
- * `value` dans le presse-papiers, `download` télécharge `value`, `print` imprime la page.
+ * `value` dans le presse-papiers, `download` télécharge `value`, `print` imprime la page ; `save` garde les lignes `data` de
+ * `SaveData` sous le nom `value`, `clear` efface celles du nom `value` (absent : toutes celles de l'app).
  */
 export interface Effect {
-  kind: 'launch' | 'copy' | 'download' | 'print';
+  kind: 'launch' | 'copy' | 'download' | 'print' | 'save' | 'clear';
   value?: string;
   replace?: boolean;
+  data?: unknown;
 }
 
 /**

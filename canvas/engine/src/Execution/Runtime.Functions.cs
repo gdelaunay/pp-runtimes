@@ -1,6 +1,6 @@
 // Fonctions canvas hors navigation, saisie et formulaires : Remove, RemoveIf, UpdateIf, Update, GroupBy, Ungroup
 // (Runtime.Tables), User() et Param() (RunContext), Launch (noté dans le rapport et joué par l'UI), SaveData / LoadData / ClearData (stockage en
-// mémoire, propre au cas), Errors et Revert (erreurs du dernier SubmitForm, Patch ou Collect en échec par table), Choices
+// mémoire, propre au cas ; avec une UI, gardé par le navigateur : effets save / clear, Restore au démarrage), Errors et Revert (erreurs du dernier SubmitForm, Patch ou Collect en échec par table), Choices
 // (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), RecordInfo, HashTags, Validate, Defaults et Relate / Unrelate
 // (Runtime.Data).
 using System.Text.RegularExpressions;
@@ -13,6 +13,21 @@ namespace PpCanvas.Execution;
 sealed partial class Runtime
 {
     readonly Dictionary<string, List<RecordValue>> _saved = new(StringComparer.Ordinal);
+    // Données de SaveData gardées par l'hôte d'une session précédente (le navigateur), typées à la lecture d'après la collection
+    readonly Dictionary<string, Func<RecordType, List<RecordValue>>> _restored = new(StringComparer.Ordinal);
+
+    // Données de SaveData rendues par l'hôte avant le démarrage : nom → lecteur des lignes au type de la collection
+    public void Restore(IReadOnlyDictionary<string, Func<RecordType, List<RecordValue>>> saved)
+    {
+        foreach (var (key, rows) in saved) _restored[key] = rows;
+    }
+
+    List<RecordValue>? Saved(string key, RecordType type)
+    {
+        if (_saved.TryGetValue(key, out var saved)) return saved;
+        if (!_restored.Remove(key, out var restore)) return null;
+        return _saved[key] = restore(type);
+    }
     // Erreurs du dernier enregistrement en échec, par table
     readonly Dictionary<string, List<(string Message, string Kind, RecordValue? Record, string? Column)>> _sourceErrors = new(StringComparer.Ordinal);
 
@@ -72,9 +87,11 @@ sealed partial class Runtime
                 return ok;
             case "SaveData" when args is [TableValue table, var key]:
                 _saved[Text(key)] = Rows(table);
+                _restored.Remove(Text(key));
+                _effects.Add(new Effect("save", Text(key), Data: table));
                 return ok;
             case "LoadData" when args is [TableValue table, var key, ..]:
-                if (!_saved.TryGetValue(Text(key), out var saved))
+                if (Saved(Text(key), table.Type.ToRecord()) is not { } saved)
                     return args.Count > 2 && args[2] is BooleanValue { Value: true } ? ok : Error(T($"LoadData : aucune donnée enregistrée sous « {Text(key)} »"), returnType);
                 // Lignes ajoutées à la collection (doc Microsoft)
                 foreach (var row in saved)
@@ -82,8 +99,17 @@ sealed partial class Runtime
                         return failed.Error;
                 return ok;
             case "ClearData":
-                if (args.Count == 0) _saved.Clear();
-                else _saved.Remove(Text(args[0]));
+                if (args.Count == 0)
+                {
+                    _saved.Clear();
+                    _restored.Clear();
+                }
+                else
+                {
+                    _saved.Remove(Text(args[0]));
+                    _restored.Remove(Text(args[0]));
+                }
+                _effects.Add(new Effect("clear", args.Count == 0 ? null : Text(args[0])));
                 return ok;
             case "Errors" when args.Count > 0 && returnType is TableType errors:
                 var errorRecord = errors.ToRecord();

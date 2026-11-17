@@ -24,8 +24,9 @@ sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dic
         && Effects == null;
 }
 
-// Effet sur le navigateur : launch (URL ; Replace : la page même), copy (texte), download (URL), print
-sealed record Effect(string Kind, string? Value = null, bool Replace = false);
+// Effet sur le navigateur : launch (URL ; Replace : la page même), copy (texte), download (URL), print, save (SaveData : nom
+// et lignes, Data), clear (ClearData : nom, null pour tout)
+sealed record Effect(string Kind, string? Value = null, bool Replace = false, TableValue? Data = null);
 
 sealed partial class Runtime
 {

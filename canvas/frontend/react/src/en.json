@@ -1,5 +1,5 @@
 {
-  "Copy : presse-papiers refusé": "Copy: clipboard refused",
+  "SaveData : stockage du navigateur refusé": "SaveData: browser storage refused",
   "État du runtime": "Runtime status",
   "Changer d'app": "Change app",
   "Explorer les dossiers pour ouvrir une app": "Browse folders to open an app",
@@ -22,6 +22,7 @@
   "WebSocket fermé, événement ignoré": "WebSocket closed, event ignored",
   "Confirmer": "Confirm",
   "Annuler": "Cancel",
+  "Copy : presse-papiers refusé": "Copy: clipboard refused",
   "Fermer le message": "Close the message",
   "Chemin exploré": "Browsed path",
   "Reprendre aux racines": "Start again from the roots",

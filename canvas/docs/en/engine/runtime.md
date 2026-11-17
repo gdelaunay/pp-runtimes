@@ -150,7 +150,7 @@ The result goes through `Coerce`: simple value → text, record and table brough
 | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` | [tables](tables.md#write-errors) |
 | `User`, `Param` | from `RunContext` |
 | `Launch` | URL built (`LaunchUrl`: parameters encoded as a query), recorded in `Launches` and published as a `launch` effect |
-| `SaveData`, `LoadData`, `ClearData` | in-memory storage, specific to the case |
+| `SaveData`, `LoadData`, `ClearData` | in-memory storage, specific to the case; `save` / `clear` effects for the UI, `Restore` before startup (data kept by the browser, read by `LoadData` at the collection's type) |
 | `Choices` | values of the option set |
 | `HashTags` | `#` + letters, digits, `_`, currency symbols (at least one letter or digit) |
 

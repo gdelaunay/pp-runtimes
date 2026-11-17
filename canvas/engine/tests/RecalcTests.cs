@@ -1,6 +1,8 @@
 // Réactivité (Execution/Runtime.Recalc) : valeurs envoyées à l'UI à l'écoute après chaque action, coût d'une action
+using System.Text.Json.Nodes;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
+using PpCanvas.Hosting;
 
 namespace PpCanvas.Tests;
 
@@ -561,6 +563,27 @@ public class RecalcTests
         Assert.Equal("https://a.fr/?x=1&y=%C3%A9", runtime.Launches[^1]);
         // Effets propres à leur action : le lot suivant n'en porte pas
         Assert.All(await Batches(runtime, () => Step(runtime, "Navigate(Galeries)")), b => Assert.Null(b.Effects));
+    }
+
+    // SaveData, ClearData : effets save (nom et lignes) et clear (nom, null pour tout) que l'UI garde dans le navigateur ; Restore :
+    // ce qu'elle a gardé, relu par LoadData au type de la collection (texte, booléen)
+    [Fact]
+    public async Task SavedDataKeptByTheBrowser()
+    {
+        var runtime = await Started();
+        var batch = Assert.Single(await Batches(runtime, () => Step(runtime, """SaveData(Taches, "cache"); ClearData("x"); ClearData()""")));
+        Assert.Equal(["save", "clear", "clear"], batch.Effects!.Select(e => e.Kind));
+        Assert.Equal(2, batch.Effects![0].Data!.Rows.Count());
+        Assert.Equal(["cache", "x", null], batch.Effects.Select(e => e.Value));
+        var saved = (JsonArray)JsonValues.ToJson(batch.Effects[0].Data!, 8)!;
+
+        var next = await Started();
+        next.Restore(new Dictionary<string, Func<RecordType, List<RecordValue>>>
+        {
+            ["cache"] = type => [.. ((TableValue)JsonValues.FromJson(saved, type.ToTable())).Rows.Select(r => r.Value)],
+        });
+        await Step(next, """Clear(Taches); LoadData(Taches, "cache")""");
+        Assert.Equal("Écrire|false;Relire|true", (await next.EvalAsync(null, """Concat(Taches, Nom & "|" & Fait, ";")""", false, null)).ToObject());
     }
 
     // Coût en évaluations de formules : un écran affiché la première fois, puis revisité (valeurs en cache), une saisie (seulement

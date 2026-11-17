@@ -92,7 +92,7 @@ Message language: `PP_LANG` (`fr`, `en`), otherwise the system's; English if it 
 | Test file | Covers |
 |---|---|
 | `TestStudioTests` | expected status of each case of the apps; cached values checked throughout (`CacheMatchesFullEvaluation`) |
-| `RecalcTests` | values sent to the listening UI, cost of an action in evaluations, target chosen by `SetFocus` (reachable classic control, last call wins, gallery and `-1` and other screen: no batch), effects on the browser (`Launch` URL, order, batch of the action) |
+| `RecalcTests` | values sent to the listening UI, cost of an action in evaluations, target chosen by `SetFocus` (reachable classic control, last call wins, gallery and `-1` and other screen: no batch), effects on the browser (`Launch` URL, order, batch of the action), `SaveData` data kept by the browser and reread at the collection's type |
 | `DevSessionTests` | dev runtime messages: startup screen (with `focus`), input, click, unknown target, media; sessions sharing an app's types, not its state |
 | `WebAssetsTests` | embedded front end served by the dev runtime (`Hosting/WebAssets`): `index.html` (HTML carrying `id="root"`), content type of a resource, `licenses.md`, unknown path and traversal outside the table — skipped if `dist` is not embedded (`WebFact` cases) |
 | `LoaderTests` | elements, tables, choices, loading errors |

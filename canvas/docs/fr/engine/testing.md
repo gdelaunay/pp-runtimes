@@ -92,7 +92,7 @@ Langue des messages : `PP_LANG` (`fr`, `en`), sinon celle du système ; anglais 
 | Fichier de tests | Couvre |
 |---|---|
 | `TestStudioTests` | statut attendu de chaque cas des apps ; cache des valeurs vérifié tout au long (`CacheMatchesFullEvaluation`) |
-| `RecalcTests` | valeurs envoyées à l'UI à l'écoute, coût d'une action en évaluations, cible choisie par `SetFocus` (classique atteignable, dernier appel gagne, galerie et `-1` et autre écran : sans lot), effets sur le navigateur (URL de `Launch`, ordre, lot de l'action) |
+| `RecalcTests` | valeurs envoyées à l'UI à l'écoute, coût d'une action en évaluations, cible choisie par `SetFocus` (classique atteignable, dernier appel gagne, galerie et `-1` et autre écran : sans lot), effets sur le navigateur (URL de `Launch`, ordre, lot de l'action), données de `SaveData` gardées par le navigateur et relues au type de la collection |
 | `DevSessionTests` | messages du runtime de dev : écran de démarrage (avec `focus`), saisie, clic, cible inconnue, médias ; sessions qui partagent les types d'une app, pas son état |
 | `WebAssetsTests` | front embarqué servi par le runtime de dev (`Hosting/WebAssets`) : `index.html` (HTML portant `id="root"`), type de contenu d'une ressource, `licenses.md`, chemin inconnu et traversée hors table — sauté si `dist` non embarqué (cas `WebFact`) |
 | `LoaderTests` | éléments, tables, choix, erreurs de chargement |

@@ -1,6 +1,7 @@
 // Une UI branchée sur le runtime de dev : son propre Runtime (état de l'app), une file d'événements traités un à un (le moteur
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/fr/protocol.md.
-// Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
+// Montant : {storage: {nom: lignes}} (données de SaveData gardées par le navigateur, premier message : la session démarre à sa
+// réception), {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
 // {seq, pick, ids}, {seq, sort, column, descending}, {seq, search, text}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
 // {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées), {confirmed, value} (réponse à Confirm, hors file).
 // Descendant : {ack, busy, error?, app?, theme?, focus?, effects?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
@@ -11,6 +12,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 using PpCanvas.Model;
 using PpCanvas.Typing;
@@ -83,6 +85,12 @@ sealed class DevSession
             Log.Warn($"message illisible ignoré : {e.Message}");
             return;
         }
+        // Données de SaveData gardées par le navigateur, premier message de l'UI : la session les attend pour démarrer
+        if (message["storage"] is JsonObject storage)
+        {
+            _storage.TrySetResult(storage);
+            return;
+        }
         // Réponse à Confirm : l'action qui l'attend tient la file, elle ne peut pas y passer
         if (message["confirmed"] is { } confirmed)
         {
@@ -134,8 +142,14 @@ sealed class DevSession
         }
     }
 
+    readonly TaskCompletionSource<JsonObject> _storage = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     async Task LoopAsync(CancellationToken cancel)
     {
+        // LoadData dans App.OnStart lit ce que le navigateur a gardé : rien ne démarre sans lui
+        var storage = await _storage.Task.WaitAsync(cancel);
+        _runtime.Restore(storage.ToDictionary(s => s.Key, s => (Func<RecordType, List<RecordValue>>)(type =>
+            JsonValues.FromJson(s.Value, type.ToTable()) is TableValue rows ? [.. rows.Rows.Where(r => r.IsValue).Select(r => r.Value)] : [])));
         var start = _clock.ElapsedMilliseconds;
         var error = await _runtime.StartAsync();
         await _runtime.AdvanceTimersAsync();
@@ -252,12 +266,13 @@ sealed class DevSession
         await SendAsync(message);
     }
 
-    // {kind, value?, replace?} : ce que l'UI joue sur le navigateur
+    // {kind, value?, replace?, data?} : ce que l'UI joue sur le navigateur ; data : lignes de SaveData, relues par Restore
     static JsonNode Effect(Effect effect)
     {
         var node = new JsonObject { ["kind"] = effect.Kind };
         if (effect.Value != null) node["value"] = effect.Value;
         if (effect.Replace) node["replace"] = true;
+        if (effect.Data != null) node["data"] = JsonValues.ToJson(effect.Data, 8);
         return node;
     }
 

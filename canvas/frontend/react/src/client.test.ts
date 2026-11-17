@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Client } from './client';
 import { playEffect } from './effects';
 import type { Effect } from './protocol';
+import { browserSavedData, memorySavedData } from './savedata';
 import { Store } from './store';
 
 class FakeSocket {
@@ -27,10 +28,12 @@ describe('client', () => {
     vi.useFakeTimers();
     const sockets: FakeSocket[] = [];
     const store = new Store();
-    const client = new Client(store, 'ws://test', 1000, () => {
-      const s = new FakeSocket();
-      sockets.push(s);
-      return s as unknown as WebSocket;
+    const client = new Client(store, 'ws://test', {
+      open: () => {
+        const s = new FakeSocket();
+        sockets.push(s);
+        return s as unknown as WebSocket;
+      },
     });
 
     client.start();
@@ -51,7 +54,7 @@ describe('client', () => {
   // Le protocole est le contrat : une forme par message, numérotée à chaque envoi
   it('envoie les formes du protocole', () => {
     const socket = new FakeSocket();
-    const client = new Client(new Store(), 'ws://test', 1000, () => socket as unknown as WebSocket);
+    const client = new Client(new Store(), 'ws://test', { open: () => socket as unknown as WebSocket });
     client.start();
     socket.onopen?.();
     client.select('btnOk#@3');
@@ -61,6 +64,7 @@ describe('client', () => {
     client.viewport('galItems', 0, 60);
     client.resize(800, 600);
     expect(socket.sent.map((data) => JSON.parse(data))).toEqual([
+      { storage: {} },
       { seq: 1, select: 'btnOk#@3' },
       { seq: 2, input: 'txtNom.Text', value: 'Alph' },
       { seq: 3, change: 'txtNom' },
@@ -74,9 +78,10 @@ describe('client', () => {
   it('Confirm : question reçue, réponse hors suite', () => {
     const socket = new FakeSocket();
     const store = new Store();
-    const client = new Client(store, 'ws://test', 1000, () => socket as unknown as WebSocket);
+    const client = new Client(store, 'ws://test', { open: () => socket as unknown as WebSocket });
     client.start();
     socket.onopen?.();
+    socket.sent = [];
     socket.onmessage?.({ data: JSON.stringify({ confirm: { id: 4, message: 'Sûr ?', title: 'Suppression' } }) });
     expect(store.getStatus().confirm).toEqual({ id: 4, message: 'Sûr ?', title: 'Suppression' });
     expect(store.getStatus().ack).toBe(0);
@@ -89,12 +94,41 @@ describe('client', () => {
   it('effets du lot joués dans l ordre', () => {
     const socket = new FakeSocket();
     const played: Effect[] = [];
-    const client = new Client(new Store(), 'ws://test', 1000, () => socket as unknown as WebSocket, (e) => played.push(e));
+    const client = new Client(new Store(), 'ws://test', { open: () => socket as unknown as WebSocket, play: (e) => played.push(e) });
     client.start();
     socket.onopen?.();
     const effects: Effect[] = [{ kind: 'launch', value: 'https://a.fr/?q=1' }, { kind: 'copy', value: 'texte' }, { kind: 'print' }];
     socket.onmessage?.({ data: JSON.stringify({ ack: 1, busy: false, effects }) });
     expect(played).toEqual(effects);
+  });
+
+  // SaveData : les données gardées partent en premier message ; save et clear les tiennent à jour
+  it('SaveData : données envoyées à la connexion, gardées par save et clear', () => {
+    const socket = new FakeSocket();
+    const saved = memorySavedData();
+    saved.save('cache', [{ Nom: 'a' }]);
+    const client = new Client(new Store(), 'ws://test', { open: () => socket as unknown as WebSocket, saved });
+    client.start();
+    socket.onopen?.();
+    expect(JSON.parse(socket.sent[0] ?? '')).toEqual({ storage: { cache: [{ Nom: 'a' }] } });
+    const effects: Effect[] = [{ kind: 'save', value: 'autre', data: [{ n: 1 }] }, { kind: 'clear', value: 'cache' }];
+    socket.onmessage?.({ data: JSON.stringify({ ack: 1, busy: false, effects }) });
+    expect(saved.all()).toEqual({ autre: [{ n: 1 }] });
+    socket.onmessage?.({ data: JSON.stringify({ ack: 2, busy: false, effects: [{ kind: 'clear' }] }) });
+    expect(saved.all()).toEqual({});
+  });
+
+  it('SaveData : une entrée de localStorage par app', () => {
+    const items = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => items.set(k, v), removeItem: (k: string) => items.delete(k),
+    } as unknown as Storage;
+    const a = browserSavedData('C:/apps/A', storage);
+    a.save('cache', [1]);
+    expect(browserSavedData('C:/apps/B', storage).all()).toEqual({});
+    expect(browserSavedData('C:/apps/A', storage).all()).toEqual({ cache: [1] });
+    a.clear();
+    expect(items.size).toBe(0);
   });
 
   it('effets : onglet, page remplacée, presse-papiers, téléchargement, impression', async () => {

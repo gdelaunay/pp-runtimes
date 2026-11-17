@@ -16,7 +16,7 @@ describe('ConfirmDialog', () => {
     const sent: string[] = [];
     const store = new Store();
     const socket = { readyState: 1, send: (d: string) => sent.push(d), close() {} } as unknown as WebSocket;
-    const client = new Client(store, 'ws://test', 1000, () => socket);
+    const client = new Client(store, 'ws://test', { open: () => socket });
     client.start();
     const host = document.createElement('div');
     document.body.append(host);

@@ -8,7 +8,7 @@ Vitest, `node` environment by default, `jsdom` for DOM mounting. `npm test` in `
 |---|---|
 | `keys.test.ts` | cell keys and targets: parsing, formatting, round trip |
 | `store.test.ts` | applying a batch, new screen, a timer's `ack`, numbers per target, the app's layout, theme and focus, notifications |
-| `client.test.ts` | reconnection and `close()`, shape of each outgoing message, a batch's effects (`Launch`, `Copy`, `Download`, `Print`) |
+| `client.test.ts` | reconnection and `close()`, shape of each outgoing message, a batch's effects (`Launch`, `Copy`, `Download`, `Print`), `SaveData` data (sent on connection, `save` and `clear`, one `localStorage` entry per app) |
 | `style.test.ts` | colors, text styles, border and background according to `DisplayMode` |
 | `input.test.ts` | pace of sending the input: immediate, after a pause (a single value), flush before the `change`, stop, delay changed while typing; `triggerDelay` from `TriggerOutput` |
 | `catalog.test.ts` | `REGISTRY` against `reference/controls.json`: each key is a real catalog type (a typo ends as a dashed footprint without saying anything), one view per key, each view in its family's file |

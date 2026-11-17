@@ -25,7 +25,7 @@ One message per processed event, with what changed during the action; one messag
 | `app` | startup | the app's display settings: mode (`Fixed`: the design canvas is scaled; `Responsive`: it follows the viewport), design dimensions, locked ratio, status bar, display name (`name`: `AppName` of `Resources/PublishInfo.json`, otherwise `Name` of `Properties.json`, which the archive encodes in base64) |
 | `theme` | startup, then theme changed | the app's modern theme: the `App.Theme` record as is — `Name`, `Font` (CSS list) and `Colors` (the 16 shades `Darker70`…`Lighter80` and `PrimaryForeground`) |
 | `focus` | action that ran `SetFocus` | focus target: control key (`txtNom`, `btnOk#@3`, `cmpA/txtSaisie`) — the front end finds it and puts the focus on it |
-| `effects` | action that ran `Launch`, `Copy`, `Download` or `Print` | effects on the browser, in order: `{kind, value?, replace?}` — `launch` (URL, parameters included; `replace`: in place of the page), `copy` (text), `download` (URL), `print` |
+| `effects` | action that ran `Launch`, `Copy`, `Download`, `Print`, `SaveData` or `ClearData` | effects on the browser, in order: `{kind, value?, replace?, data?}` — `launch` (URL, parameters included; `replace`: in place of the page), `copy` (text), `download` (URL), `print`, `save` (name, rows in `data`), `clear` (name; absent: all the app's data) |
 | `error` | on error | the event's error: unknown target, vanished row, failing formula |
 | `screen` | new screen | screen tree; the message then carries the whole screen, the previous screen's values no longer count |
 | `rows` | rows changed | gallery or list key → identities of **all** its loaded rows, in `Items` order ([batches of 100](#what-the-ui-must-do) for a gallery on a table) |
@@ -131,6 +131,8 @@ The front end uses the published values for focus and accessible names: `TabInde
 
 `value`: text, number, boolean or `null`; a date as ISO text, converted to the property's type.
 
+First message of the connection, without `seq`: `{"storage": {"cache": [{"Nom": "a"}]}}`, the `SaveData` data that the browser keeps for the app (name → rows, in the form of the protocol's values; `{}` without data). The session waits for this message to start, so that `LoadData` in `App.OnStart` reads them; `LoadData` rereads them at the collection's type.
+
 Answer to `Confirm`, without `seq` (it is not an event, the action awaiting it is in progress): `{"confirmed": 1, "value": true}` — `true`: Confirm; `false`: Cancel, Escape or a click outside the box. A session closed during the question answers it `false`.
 
 ## What the UI must do
@@ -157,7 +159,7 @@ Answer to `Confirm`, without `seq` (it is not an event, the action awaiting it i
 - **Auto height**: a control with `AutoHeight` true renders at the height of its content, which the engine cannot measure (text, font, line breaks). The UI sends it its rendered height (layout size, without scaling) when it differs, rounded, from the published `Height`; the heights of one frame go in one message. A gallery row not rendered has no reported height: `Height` there is the declared one.
 - **Focused field**: it keeps its local value while its events are in flight, and ignores the values of a message whose `ack` is older than its last `seq` (otherwise the text jumps while typing).
 - **Requested focus**: a batch carrying `focus` puts the focus on the named target (both identifiers are the same: `[instance/]name[#row…]`). The engine only designates what can receive it — the player puts no focus on a gallery, a control out of the tab order (negative `TabIndex`), an invisible control or one of another screen, nor on any modern control ([support](support.md#interaction)). `Navigate` does not move it; at app startup, no control has it unless there is a `SetFocus`.
-- **Effects**: a batch's `effects` are played in order, after it is applied: `launch` opens a new tab (or replaces the page), `copy` writes the clipboard, `download` goes through a `download` link, `print` opens printing.
+- **Effects**: a batch's `effects` are played in order, after it is applied: `launch` opens a new tab (or replaces the page), `copy` writes the clipboard, `download` goes through a `download` link, `print` opens printing; `save` and `clear` keep the app's `SaveData` data up to date, kept by the browser and sent back as `storage` at the next connection.
 - **No anticipated display**: a click only has an effect at the response; the engine is the only source of the state.
 - `busy`: loading indicator; `error`: to log (console).
 

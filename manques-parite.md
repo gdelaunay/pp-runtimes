@@ -11,7 +11,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - Sans équivalent local, à trancher : `PDF`, `ReadNFC`, `ShowHostInfo`, `AI*`, `Dataverse.Unmask`.
 - `Notify` non affiché dans le front (bandeau du player à relever).
 - `Print` imprime toute la page de dev, pas seulement l'écran de l'app.
-- `SaveData`/`LoadData` : en mémoire, perdus au rechargement (le player web les garde dans le navigateur).
+- `SaveData` : plafond de 1 Mo du player web non appliqué (comportement au-delà non relevé).
 - `Validate` (forme record) : changements en variable ou en formule vérifiés dans l'ordre des noms (ordre de Studio dans ce cas non relevé).
 - `Validate` sur une ligne existante : pas le « Le champ « Id » est obligatoire. » de Studio.
 

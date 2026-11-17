@@ -25,7 +25,7 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 | `app` | démarrage | réglages d'affichage de l'app : mode (`Fixed` : le canvas de conception est mis à l'échelle ; `Responsive` : il suit la sous-fenêtre), dimensions de conception, ratio verrouillé, barre de statut, nom d'affichage (`name` : `AppName` de `Resources/PublishInfo.json`, à défaut `Name` de `Properties.json`, que l'archive encode en base64) |
 | `theme` | démarrage, puis thème changé | thème moderne de l'app : le record `App.Theme` tel quel — `Name`, `Font` (liste CSS) et `Colors` (les 16 teintes `Darker70`…`Lighter80` et `PrimaryForeground`) |
 | `focus` | action ayant joué `SetFocus` | cible du focus : clé de contrôle (`txtNom`, `btnOk#@3`, `cmpA/txtSaisie`) — le front la designe et y pose le focus |
-| `effects` | action ayant joué `Launch`, `Copy`, `Download` ou `Print` | effets sur le navigateur, dans l'ordre : `{kind, value?, replace?}` — `launch` (URL, paramètres compris ; `replace` : à la place de la page), `copy` (texte), `download` (URL), `print` |
+| `effects` | action ayant joué `Launch`, `Copy`, `Download`, `Print`, `SaveData` ou `ClearData` | effets sur le navigateur, dans l'ordre : `{kind, value?, replace?, data?}` — `launch` (URL, paramètres compris ; `replace` : à la place de la page), `copy` (texte), `download` (URL), `print`, `save` (nom, lignes en `data`), `clear` (nom ; absent : toutes les données de l'app) |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
 | `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
 | `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes chargées, dans l'ordre de `Items` ([paquets de 100](#ce-que-lui-doit-faire) pour une galerie sur une table) |
@@ -131,6 +131,8 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 
 `value` : texte, nombre, booléen ou `null` ; une date en texte ISO, convertie au type de la propriété.
 
+Premier message de la connexion, sans `seq` : `{"storage": {"cache": [{"Nom": "a"}]}}`, les données de `SaveData` que le navigateur garde pour l'app (nom → lignes, sous la forme des valeurs du protocole ; `{}` sans données). La session attend ce message pour démarrer, de sorte que `LoadData` dans `App.OnStart` les lise ; `LoadData` les relit au type de la collection.
+
 Réponse à `Confirm`, sans `seq` (ce n'est pas un événement, l'action qui l'attend est en cours) : `{"confirmed": 1, "value": true}` — `true` : Confirmer ; `false` : Annuler, Échap ou un clic hors de la boîte. Une session fermée pendant la question y répond `false`.
 
 ## Ce que l'UI doit faire
@@ -157,7 +159,7 @@ Réponse à `Confirm`, sans `seq` (ce n'est pas un événement, l'action qui l'a
 - **Hauteur automatique** : un contrôle à `AutoHeight` vrai se rend à la hauteur de son contenu, que le moteur ne sait pas mesurer (texte, police, retours à la ligne). L'UI lui envoie sa hauteur rendue (taille de mise en page, hors mise à l'échelle) quand elle diffère, arrondie, de `Height` publiée ; les hauteurs d'une même image partent en un message. Une ligne de galerie non rendue n'a pas de hauteur rapportée : `Height` y vaut la déclarée.
 - **Champ qui a le focus** : il garde sa valeur locale tant que ses événements sont en vol, et ignore les valeurs d'un message dont l'`ack` est antérieur à son dernier `seq` (sinon le texte saute pendant la frappe).
 - **Focus demandé** : un lot qui porte `focus` pose le focus sur la cible nommée (les deux identifiants sont les mêmes : `[instance/]nom[#ligne…]`). Le moteur ne désigne que ce qui peut le recevoir — le player ne pose le focus sur une galerie, un contrôle hors tabulation (`TabIndex` négatif), un contrôle invisible ou d'un autre écran, et n'y met aucun modernes ([support](support.md#interaction)). `Navigate` ne le déplace pas ; au démarrage de l'app, aucun contrôle n'en est doté s'il n'y a pas de `SetFocus`.
-- **Effets** : les `effects` d'un lot sont joués dans l'ordre, après son application : `launch` ouvre un nouvel onglet (ou remplace la page), `copy` écrit le presse-papiers, `download` passe par un lien `download`, `print` ouvre l'impression.
+- **Effets** : les `effects` d'un lot sont joués dans l'ordre, après son application : `launch` ouvre un nouvel onglet (ou remplace la page), `copy` écrit le presse-papiers, `download` passe par un lien `download`, `print` ouvre l'impression ; `save` et `clear` tiennent à jour les données de `SaveData` de l'app, gardées par le navigateur et renvoyées en `storage` à la connexion suivante.
 - **Pas d'affichage anticipé** : un clic n'a d'effet qu'à la réponse ; le moteur est la seule source de l'état.
 - `busy` : indicateur de chargement ; `error` : à journaliser (console).
 

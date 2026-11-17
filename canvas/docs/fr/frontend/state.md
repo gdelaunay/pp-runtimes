@@ -13,7 +13,8 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 | `src/keys.ts` | clés de cellule et cibles d'événement : formatage, lecture, et construction d'une clé depuis sa cible (`cellOfTarget`) |
 | `src/store.ts` | `Store` : miroir de l'état, `Status` |
 | `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget` |
-| `src/client.ts` | `Client` : WebSocket, `seq`, reconnexion ; joue les `effects` d'un lot après l'avoir appliqué |
+| `src/client.ts` | `Client` : WebSocket, `seq`, reconnexion ; envoie les données de `SaveData` gardées à la connexion, joue les `effects` d'un lot après l'avoir appliqué ; options (`ClientOptions`) : délai de reconnexion, fabrique de socket, joueur d'effets, données gardées |
+| `src/savedata.ts` | `SavedData` : données de `SaveData` d'une app, dans le `localStorage` (`browserSavedData`, une entrée par chemin d'app) ou en mémoire |
 | `src/effects.ts` | `playEffect` : `Launch`, `Copy`, `Download`, `Print` sur le navigateur ([protocole](../protocol.md#ce-que-lui-doit-faire)) |
 
 ## Hôte, choisir une app

@@ -27,7 +27,12 @@ public class DevSessionTests
             return Task.CompletedTask;
         });
 
-        public void Start() => _running = Session.RunAsync(_stop.Token);
+        // Démarrage : la session attend les données de SaveData gardées par le navigateur, premier message de l'UI
+        public void Start(string storage = "{}")
+        {
+            _running = Session.RunAsync(_stop.Token);
+            Session.Receive($$"""{"storage": {{storage}}}""");
+        }
 
         // Prochain message, hors {busy: true}
         public async Task<JsonObject> NextAsync()

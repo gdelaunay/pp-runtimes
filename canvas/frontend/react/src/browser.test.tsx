@@ -20,7 +20,9 @@ class FakeSocket {
   onmessage: ((e: { data: string }) => void) | null = null;
 
   send(data: string): void {
-    this.sent.push(JSON.parse(data));
+    // Le premier message (données de SaveData, `client.test.ts`) n'est pas un événement de l'UI
+    const message = JSON.parse(data) as Record<string, unknown>;
+    if (!('storage' in message)) this.sent.push(message);
   }
 
   close(): void {
@@ -88,7 +90,7 @@ afterEach(() => {
 async function mount(batch: Batch) {
   const socket = new FakeSocket();
   const store = new Store();
-  const client = new Client(store, 'ws://test', 1000, () => socket as unknown as WebSocket);
+  const client = new Client(store, 'ws://test', { open: () => socket as unknown as WebSocket });
   const root = document.createElement('div');
   document.body.append(root);
   const tree = createRoot(root);

@@ -188,7 +188,7 @@ Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx]
 | `Trace`, `Assert` | traces, assertions du cas |
 | `Launch` | adresse et paramètres, encodés en requête (`Launch(adresse, nom, valeur…)` ou `Launch(adresse, {nom: valeur}, cible)`) : ouverte dans un nouvel onglet, ou à la place de la page (`LaunchTarget.Replace`) ; notée dans le rapport du cas (`Launches`) |
 | `Copy`, `Download`, `Print` | presse-papiers, téléchargement par un lien `download` (une adresse d'une autre origine s'ouvre dans un onglet), impression de la page (toute la page de dev, pas seulement l'écran de l'app) ; sans front, sans effet |
-| `SaveData`, `LoadData`, `ClearData` | stockage en mémoire, vidé à chaque cas ; `LoadData` ajoute les lignes à la collection, erreur si rien n'est enregistré sous ce nom (sauf 3e argument vrai) |
+| `SaveData`, `LoadData`, `ClearData` | avec le front, données gardées par le navigateur (`localStorage`, une entrée par app), comme le player web : elles survivent au rechargement de la page et sont lisibles dès `App.OnStart` ; sous `pp-canvas test`, stockage en mémoire, vidé à chaque cas. `LoadData` ajoute les lignes à la collection, erreur si rien n'est enregistré sous ce nom (sauf 3e argument vrai) |
 | `GroupBy(T, c1…, g)` | une ligne par valeur distincte de `c1…`, ordre de première apparition ; `g` : table des autres colonnes. Colonnes en identifiants, noms d'affichage compris. Une colonne de `g` déjà dans `T` garde la valeur de `T` |
 | `Ungroup(T, g)` | une ligne par ligne de `g` (groupe vide : aucune ligne) |
 | `Remove`, `RemoveIf` | `Remove(T, ligne…)`, `Remove(T, table)`, `RemoveFlags.All` (toutes les copies, collections) ; `RemoveIf(T, conditions…)` |
