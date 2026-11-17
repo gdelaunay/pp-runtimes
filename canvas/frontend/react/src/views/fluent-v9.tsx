@@ -4,6 +4,7 @@
 import type { CSSProperties } from 'react';
 import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, SpinButton } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
+import { useAutoHeight } from '../measure';
 import { useRuntime } from '../runtime';
 import { itemText, textOf, type ViewProps } from './view';
 import { bool, cssColor, modernFieldCursor, num, word } from '../style';
@@ -41,8 +42,12 @@ export function InteractiveTextView({ id, read, box }: ViewProps) {
   const { inert } = interaction(read);
   const text = textOf(read('Text'));
   const underline = bool(read('FontUnderline')) ?? true;
+  // `AutoHeight` : hauteur du contenu, rapportée au moteur comme pour `ModernText`
+  const auto = bool(read('AutoHeight')) === true && text !== '';
+  const ref = useAutoHeight<HTMLDivElement>(id, read, auto);
   const style: CSSProperties = {
     ...box,
+    height: auto ? undefined : box.height,
     color: cssColor(read('FontColor')) ?? '#0078d4',
     textDecoration: underline ? 'underline' : undefined,
     cursor: inert ? 'default' : 'pointer',
@@ -51,7 +56,7 @@ export function InteractiveTextView({ id, read, box }: ViewProps) {
     whiteSpace: bool(read('Wrap')) ?? false ? 'normal' : 'nowrap',
     overflow: 'hidden',
   };
-  return <div id={id} {...nameProps(read)} style={style} onClick={() => !inert && client.select(id)}>{text}</div>;
+  return <div ref={ref} id={id} {...nameProps(read)} style={style} onClick={() => !inert && client.select(id)}>{text}</div>;
 }
 
 // ─── Breadcrumb (FluentV9) ───────────────────────────────────────────────────────

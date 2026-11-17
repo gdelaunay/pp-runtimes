@@ -150,15 +150,15 @@ sealed partial class Runtime
     }
 
     // Validate(T, "colonne", valeur) : message de la première contrainte de la colonne que la valeur enfreint, vide sinon ; colonne
-    // désignée par son nom logique. Validate(T, ligne, changements) : de même pour chaque colonne des changements, dans l'ordre de
-    // leurs noms (Studio : ordre écrit, que le moteur ne garde pas), les autres ne sont pas vérifiées (vérifié dans Power Apps).
-    // Toujours vide sur une collection (doc Microsoft : Validate)
+    // désignée par son nom logique. Validate(T, ligne, changements) : de même pour chaque colonne des changements, dans l'ordre
+    // écrit (record littéral, FormulaRewriter ; sinon l'ordre des noms), les autres ne sont pas vérifiées (vérifié dans Power
+    // Apps). Toujours vide sur une collection (doc Microsoft : Validate)
     FormulaValue Validate(FormulaValue table, string column, FormulaValue value) =>
         Message(Source(SourceName(table))?.Columns!.FirstOrDefault(c => c.Name == column || c.Logical == column) is { } c ? Violation(c, value) : null);
 
-    FormulaValue Validate(FormulaValue table, RecordValue changes) =>
+    FormulaValue Validate(FormulaValue table, RecordValue changes, IReadOnlyList<string> order) =>
         Message(Source(SourceName(table)) is { } source
-            ? changes.Fields.Select(f => source.Columns!.FirstOrDefault(c => c.Name == f.Name) is { } c ? Violation(c, f.Value) : null)
+            ? order.Select(name => source.Columns!.FirstOrDefault(c => c.Name == name) is { } c ? Violation(c, changes.GetField(name)) : null)
                 .FirstOrDefault(m => m != null)
             : null);
 

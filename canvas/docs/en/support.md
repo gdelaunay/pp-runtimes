@@ -145,7 +145,7 @@ Like Power Apps: what translates is run by the source on all its rows; the rest 
 - `IsBlank`, `CountRows`, `CountIf` evaluated on the first 500 rows; the comparison with `Blank()` is delegated (`eq null`).
 - **SharePoint, SQL Server, Excel semantics**: texts compared ignoring case but **with** accents (`cr96f_marque = "Elan"` does not find "Élan"), sorted ignoring both; blank columns like Dataverse; aggregate without value: 0.
 
-**Limits**: `CountRows` of a whole table of more than 50,000 rows in error (Power Apps reads an approximate count cached by Dataverse); aggregate of a computation (`Sum(T, Prix * Quantité)`) or of a date, `ShowColumns` / `AddColumns` on a delegated query, sort on a choice or a lookup, `in` on a multiple choice, condition on an N-N column (`CountRows(row.'Contacts') > 0`): evaluated on the 500 cached rows. An N-N column is not comparable to a value (the server translates neither the lambda filter `any` / `all`, nor `$expand` of an N-N navigation — [Dataworld](../../../database/docs/en/api.md)): nothing is delegated on this type of condition, it falls on the rows read.
+**Limits**: `CountRows` of a whole table of more than 50,000 rows in error (Power Apps reads an approximate count cached by Dataverse); `ShowColumns` / `AddColumns` on a delegated query, sort on a choice (delegated by Power Apps according to the Microsoft docs; order by value or by label not observed), `in` on a multiple choice, condition on an N-N column (`CountRows(row.'Contacts') > 0`): evaluated on the 500 cached rows. Aggregate of a computation (`Sum(T, Prix * Quantité)`) or of a date: evaluated on the cached rows, like Power Apps (not delegable according to the Microsoft docs). An N-N column is not comparable to a value (the server translates neither the lambda filter `any` / `all`, nor `$expand` of an N-N navigation — [Dataworld](../../../database/docs/en/api.md)): nothing is delegated on this type of condition, it falls on the rows read.
 
 ## Tabular connectors
 
@@ -206,7 +206,7 @@ Implemented by the runtime (the other Power Fx functions: [Power Fx engine](#pow
 | `SetFocus(target)` | the target goes in the batch's `focus`, the front end puts the focus on it. No effect, and no error: gallery, control out of the tab order (negative `TabIndex`), control of a gallery template targeted outside its row, invisible control or one of another screen, modern control (no `TabIndex`, and Studio already refuses the formula). Two calls in the same action: the last wins. `Navigate` does not move the focus, and the startup sets none without `SetFocus` |
 | `Concurrent` | arguments evaluated in order |
 
-**Limits**: `Validate` in record form: constraints checked in the order of the changes' logical names (Studio: written order, which the engine does not keep); on an existing row, Studio always answers "Le champ « Id » est obligatoire." (inner column `{Attachments}`), not the runtime.
+**Limits**: `Validate` in record form: constraints checked in the written order of the changes when they are a record literal, otherwise (variable, formula) in the order of their logical names; on an existing row, Studio always answers "Le champ « Id » est obligatoire." (inner column `{Attachments}`), not the runtime.
 
 ## Test Studio
 
@@ -258,7 +258,7 @@ Common: position and size (`X`, `Y`, `Width`, `Height`, absolute in the parent),
 | `DataTable` / `DataTableColumn` | header (`Heading*`), text (`Font`, `Size`, `FontWeight`, `Color`), `SelectedFill`/`SelectedColor`, `HoverFill`/`HoverColor`, `NoDataText`, border; column: `FieldDisplayName`, `Text` per row, `Width`, `Visible` ([data tables](#data-tables)) | see [data tables](#data-tables) |
 | `DataGrid` (classic, deprecated) | rendering of the `DataTable` ([data tables](#data-tables)), columns read from the archive; header of 41.63 + bottom line of 1 px in `SelectedFill`, header text with margin 8 4 truncated (`title`); messages at 24 px centered (`Color`, `Font`): without `Items` "Cette table n’est connectée à aucune donnée", without column "Aucun élément à afficher", without row `NoDataText` | see [data tables](#data-tables) |
 | `ModernDataGrid` / `ModernDataGridColumn` | `Color`, `Size`, `Font`, `ShowHeaders`, `ShowSelector`, `SelectMultiple`, `Sortable`; column: `FieldDisplayName`, `Text` or `Value` per row (with `Icon`), `Width`, `Visible` ([modern grid](#modern-grid)) | see [modern grid](#modern-grid) |
-| `DataCard` / `TypedDataCard` | `Fill`, border; children placed by the engine (relative X/Y), height to the content ([forms](#forms)) | the card's controls render according to their own view (`Classic/ComboBox` not yet rendered) |
+| `DataCard` / `TypedDataCard` | `Fill`, border; children placed by the engine (relative X/Y), height to the content ([forms](#forms)) | the card's controls render according to their own view |
 | `ModernButton` | `Text`, `Appearance` (Primary/Secondary/Outline/Subtle/Transparent), `Tooltip`, `DisplayMode`; click → `select` | `Icon`/`Layout` not rendered |
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
 | `ModernCheckbox` | `Checked`, `Label`, `DisplayMode`; toggle → `input` + `change` | |
@@ -336,7 +336,7 @@ Observed on the published player on 09/11/2026 (app "Releve clavier", `0bff9c7a-
 - **`Order`**: the columns render by increasing `Order`, −1 (default) first, ties in YAML order; read as the literal value in the YAML, when the app is opened.
 - **`IsHyperlink`**: text in the theme's link color (`colorBrandForegroundLink`), truncated with "…"; a click runs the column's `OnSelect` and selects the row, without a new tab.
 - A date as text (cell `Text: =ThisItem.d`, and any text property) is written in the locale's short format: "01/01/2026", "1/1/2026"; date and time: "01/01/2026 08:30", "1/1/2026 8:30 AM" (observed on the player in fr-FR and en-US).
-- **Limits**: `DataGrid`: `AutoWidth` distribution at run time not reproduced (player source `_distributeTableWidth`: `Width_i = defaultWidth_i + floor(M × weight_i / Σweight)`, weight per edit type — the `textualViewCard` columns all have the same): the widths stay those published by Studio, even if the grid changes size; column resize handle not rendered. `DataTable`: header and row heights (40), cell margins and `NoDataText` without row not observed; `AutoWidth` and `Order` without effect (columns at `Width`, source order; in the observation the last column was rendered at 204 instead of 198); `IsHyperlink` and the column's `OnSelect` not rendered; text of the selected row in `SelectedColor` (the player rendered it in `rgb(36,36,36)` for a black `SelectedColor`); all rows are in the DOM (no virtualization).
+- **Limits**: `DataGrid`: `AutoWidth` distribution at run time not reproduced (player source `_distributeTableWidth`: `Width_i = defaultWidth_i + floor(M × weight_i / Σweight)`, weight per edit type — the `textualViewCard` columns all have the same): the widths stay those published by Studio, even if the grid changes size; column resize handle not rendered. `DataTable`: `AutoWidth` without effect (columns at `Width`); text of the selected row in `SelectedColor` (the player rendered it in `rgb(36,36,36)` for a black `SelectedColor`).
 
 ### Modern grid
 
@@ -352,7 +352,8 @@ Observed on the published player on 09/11/2026 (app "Releve clavier", `0bff9c7a-
 ### Auto height
 
 - `AutoHeight` true: the control renders at the height of its content, and `Height` read in formulas is this rendered height, rounded to the integer, like the player (observation `galF`: label of 2 lines of 20.8 px, `Size` 13 points × `LineHeight` 1.2, plus 10 of `Padding*` → 52). The engine does not measure the text: the front end reports the rendered height to it ([protocol](protocol.md#what-the-ui-must-do)), one per row in a gallery.
-- **Limits**: rendered on `Label` and `HtmlViewer` only (`ModernText`, `ModernLink`, `InteractiveText` have the property, not rendered); `Height` is the declared one as long as nothing is reported (first render, gallery row outside the window, control of another screen), then the last reported height, one round trip after rendering; a child of an auto or grid container keeps the position computed by the container, the rendered height only enters as declared size (not observed).
+- Rendered on `Label`, `HtmlViewer`, `ModernText`, `ModernLink` and `InteractiveText`.
+- **Limits**: `Height` is the declared one as long as nothing is reported (first render, gallery row outside the window, control of another screen), then the last reported height, one round trip after rendering; a child of an auto or grid container keeps the position computed by the container, the rendered height only enters as declared size (not observed).
 
 ### Component instances
 
@@ -373,7 +374,7 @@ Observed on the published player on 09/11/2026 (app "Releve clavier", `0bff9c7a-
 
 ### Not rendered
 
-`Timer` (its properties do arrive, though), other classic controls, app images: annotated footprint `name · type`, like an unknown type (`null`). Order of support: [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
+The catalog's other controls: annotated footprint `name · type`, like an unknown type (`null`). Order of support: [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
 
 ## Power Fx engine
 

@@ -145,7 +145,7 @@ Comme Power Apps : ce qui se traduit est exécuté par la source sur toutes ses 
 - `IsBlank`, `CountRows`, `CountIf` évalués sur les 500 premières lignes ; la comparaison à `Blank()` est déléguée (`eq null`).
 - **Sémantique de SharePoint, SQL Server, Excel** : textes comparés sans tenir compte de la casse mais **avec** les accents (`cr96f_marque = "Elan"` ne trouve pas « Élan »), triés sans tenir compte ni de l'une ni des autres ; colonnes vides comme Dataverse ; agrégat sans valeur : 0.
 
-**Limites** : `CountRows` d'une table entière de plus de 50 000 lignes en erreur (Power Apps lit un nombre approché mis en cache par Dataverse) ; agrégat d'un calcul (`Sum(T, Prix * Quantité)`) ou d'une date, `ShowColumns` / `AddColumns` sur une requête déléguée, tri sur un choix ou un lookup, `in` sur un choix multiple, condition sur une colonne N-N (`CountRows(ligne.'Contacts') > 0`) : évalués sur les 500 lignes en cache. Une colonne N-N n'est pas comparable à une valeur (le serveur ne traduit ni filtre lambda `any` / `all`, ni `$expand` d'une navigation N-N — [Dataworld](../../../database/docs/fr/api.md)) : rien n'est délégué sur ce type de condition, elle tombe sur les lignes lues.
+**Limites** : `CountRows` d'une table entière de plus de 50 000 lignes en erreur (Power Apps lit un nombre approché mis en cache par Dataverse) ; `ShowColumns` / `AddColumns` sur une requête déléguée, tri sur un choix (délégué par Power Apps d'après la doc Microsoft ; ordre par valeur ou par libellé non relevé), `in` sur un choix multiple, condition sur une colonne N-N (`CountRows(ligne.'Contacts') > 0`) : évalués sur les 500 lignes en cache. Agrégat d'un calcul (`Sum(T, Prix * Quantité)`) ou d'une date : évalué sur les lignes en cache, comme Power Apps (non délégable d'après la doc Microsoft). Une colonne N-N n'est pas comparable à une valeur (le serveur ne traduit ni filtre lambda `any` / `all`, ni `$expand` d'une navigation N-N — [Dataworld](../../../database/docs/fr/api.md)) : rien n'est délégué sur ce type de condition, elle tombe sur les lignes lues.
 
 ## Connecteurs tabulaires
 
@@ -206,7 +206,7 @@ Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx]
 | `SetFocus(cible)` | la cible part dans le lot `focus`, le front y pose le focus. Sans effet, et sans erreur : galerie, contrôle hors tabulation (`TabIndex` négatif), contrôle d'un modèle de galerie visé hors de sa ligne, contrôle invisible ou d'un autre écran, contrôle moderne (pas de `TabIndex`, et Studio refuse déjà la formule). Deux appels dans la même action : le dernier gagne. `Navigate` ne déplace pas le focus, et le démarrage n'en pose aucun sans `SetFocus` |
 | `Concurrent` | arguments évalués dans l'ordre |
 
-**Limites** : `Validate` en forme record : contraintes vérifiées dans l'ordre des noms logiques des changements (Studio : ordre écrit, que le moteur ne garde pas) ; sur une ligne existante, Studio répond toujours « Le champ « Id » est obligatoire. » (colonne interne `{Attachments}`), pas le runtime.
+**Limites** : `Validate` en forme record : contraintes vérifiées dans l'ordre écrit des changements quand ils sont un record littéral, sinon (variable, formule) dans l'ordre de leurs noms logiques ; sur une ligne existante, Studio répond toujours « Le champ « Id » est obligatoire. » (colonne interne `{Attachments}`), pas le runtime.
 
 ## Test Studio
 
@@ -258,7 +258,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `DataTable` / `DataTableColumn` | en-tête (`Heading*`), texte (`Font`, `Size`, `FontWeight`, `Color`), `SelectedFill`/`SelectedColor`, `HoverFill`/`HoverColor`, `NoDataText`, bordure ; colonne : `FieldDisplayName`, `Text` par ligne, `Width`, `Visible` ([tables de données](#tables-de-données)) | voir [tables de données](#tables-de-données) |
 | `DataGrid` (classique, déprécié) | rendu de la `DataTable` ([tables de données](#tables-de-données)), colonnes lues dans l'archive ; en-tête de 41,63 + filet bas de 1 px en `SelectedFill`, texte d'en-tête en marge 8 4 tronqué (`title`) ; messages à 24 px centrés (`Color`, `Font`) : sans `Items` « Cette table n’est connectée à aucune donnée », sans colonne « Aucun élément à afficher », sans ligne `NoDataText` | voir [tables de données](#tables-de-données) |
 | `ModernDataGrid` / `ModernDataGridColumn` | `Color`, `Size`, `Font`, `ShowHeaders`, `ShowSelector`, `SelectMultiple`, `Sortable` ; colonne : `FieldDisplayName`, `Text` ou `Value` par ligne (avec `Icon`), `Width`, `Visible` ([grille moderne](#grille-moderne)) | voir [grille moderne](#grille-moderne) |
-| `DataCard` / `TypedDataCard` | `Fill`, bordure ; enfants placés par le moteur (X/Y relatifs), hauteur au contenu ([formulaires](#formulaires)) | les contrôles de la carte se rendent selon leur propre vue (`Classic/ComboBox` pas encore rendu) |
+| `DataCard` / `TypedDataCard` | `Fill`, bordure ; enfants placés par le moteur (X/Y relatifs), hauteur au contenu ([formulaires](#formulaires)) | les contrôles de la carte se rendent selon leur propre vue |
 | `ModernButton` | `Text`, `Appearance` (Primary/Secondary/Outline/Subtle/Transparent), `Tooltip`, `DisplayMode` ; clic → `select` | `Icon`/`Layout` non rendus |
 | `ModernTextInput` | `Text`, `Placeholder`, `Type` (SingleLine/Multiline/Password/Search), `MaxLength`, `TriggerOutput`, `DisplayMode` | |
 | `ModernCheckbox` | `Checked`, `Label`, `DisplayMode` ; toggle → `input` + `change` | |
@@ -336,7 +336,7 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 - **`Order`** : les colonnes se rendent par `Order` croissant, −1 (défaut) en tête, égalités dans l'ordre du YAML ; lu à la valeur littérale dans le YAML, à l'ouverture de l'app.
 - **`IsHyperlink`** : texte en couleur de lien du thème (`colorBrandForegroundLink`), tronqué par « … » ; un clic joue l'`OnSelect` de la colonne et sélectionne la ligne, sans nouvel onglet.
 - Une date en texte (cellule `Text: =ThisItem.d`, et toute propriété texte) s'écrit au format court de la locale : « 01/01/2026 », « 1/1/2026 » ; date-heure : « 01/01/2026 08:30 », « 1/1/2026 8:30 AM » (relevés au player en fr-FR et en-US).
-- **Limites** : `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite (source du player `_distributeTableWidth` : `Width_i = defaultWidth_i + floor(M × poids_i / Σpoids)`, poids par type d'édition — les colonnes `textualViewCard` ont toutes le même) : les largeurs restent celles publiées par Studio, même si la grille change de taille ; poignée de redimensionnement des colonnes non rendue. `DataTable` : hauteurs d'en-tête et de ligne (40), marges des cellules et `NoDataText` sans ligne non relevés ; `AutoWidth` et `Order` sans effet (colonnes à `Width`, ordre des sources ; au relevé la dernière colonne était rendue à 204 au lieu de 198) ; `IsHyperlink` et l'`OnSelect` de colonne non rendus ; texte de la ligne sélectionnée en `SelectedColor` (le player l'a rendu en `rgb(36,36,36)` pour un `SelectedColor` noir) ; toutes les lignes sont dans le DOM (pas de virtualisation).
+- **Limites** : `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite (source du player `_distributeTableWidth` : `Width_i = defaultWidth_i + floor(M × poids_i / Σpoids)`, poids par type d'édition — les colonnes `textualViewCard` ont toutes le même) : les largeurs restent celles publiées par Studio, même si la grille change de taille ; poignée de redimensionnement des colonnes non rendue. `DataTable` : `AutoWidth` sans effet (colonnes à `Width`) ; texte de la ligne sélectionnée en `SelectedColor` (le player l'a rendu en `rgb(36,36,36)` pour un `SelectedColor` noir).
 
 ### Grille moderne
 
@@ -352,7 +352,8 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 ### Hauteur automatique
 
 - `AutoHeight` vrai : le contrôle se rend à la hauteur de son contenu, et `Height` lue en formule vaut cette hauteur rendue, arrondie à l'entier, comme au player (relevé `galF` : libellé de 2 lignes de 20,8 px, `Size` 13 en points × `LineHeight` 1,2, plus 10 de `Padding*` → 52). Le moteur ne mesure pas le texte : le front lui rapporte la hauteur rendue ([protocole](protocol.md#ce-que-lui-doit-faire)), une par ligne dans une galerie.
-- **Limites** : rendu sur `Label` et `HtmlViewer` seulement (`ModernText`, `ModernLink`, `InteractiveText` ont la propriété, non rendue) ; `Height` vaut la déclarée tant que rien n'est rapporté (premier rendu, ligne de galerie hors de la fenêtre, contrôle d'un autre écran), puis la dernière hauteur rapportée, un aller-retour après le rendu ; un enfant de conteneur auto ou grille garde la position calculée par le conteneur, la hauteur rendue n'y entre que comme taille déclarée (non relevé).
+- Rendu sur `Label`, `HtmlViewer`, `ModernText`, `ModernLink` et `InteractiveText`.
+- **Limites** : `Height` vaut la déclarée tant que rien n'est rapporté (premier rendu, ligne de galerie hors de la fenêtre, contrôle d'un autre écran), puis la dernière hauteur rapportée, un aller-retour après le rendu ; un enfant de conteneur auto ou grille garde la position calculée par le conteneur, la hauteur rendue n'y entre que comme taille déclarée (non relevé).
 
 ### Instances de composants
 
@@ -373,7 +374,7 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 
 ### Non rendu
 
-`Timer` (ses propriétés arrivent pourtant), autres classiques, images de l’app : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
+Les autres contrôles du catalogue : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
 
 ## Moteur Power Fx
 

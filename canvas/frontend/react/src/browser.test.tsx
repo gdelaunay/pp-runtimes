@@ -283,17 +283,19 @@ describe('montage dans le DOM', () => {
     (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
     FakeResizeObserver.instances = [];
     try {
-      const { socket } = await mount({ ...START, props: { ...START.props, 'lblTitre.AutoHeight': true, 'lblCache.AutoHeight': true, 'lblCache.Visible': true } });
-      const label = () => document.getElementById('lblTitre') as HTMLElement;
-      expect(label().style.height).toBe('');
+      const auto = ['lblTitre', 'lblCache', 'lnkInteractif', 'lnkModerne'];
+      const { socket } = await mount({ ...START, props: { ...START.props, ...Object.fromEntries(auto.map((id) => [`${id}.AutoHeight`, true])), 'lblCache.Visible': true } });
+      for (const id of auto) expect((document.getElementById(id) as HTMLElement).style.height).toBe('');
       const observed = (id: string) => FakeResizeObserver.instances.findLast((o) => o.target === document.getElementById(id));
       const report = (id: string, blockSize: number) => (observed(id)?.callback as (entries: unknown[]) => void)([{ borderBoxSize: [{ blockSize }] }]);
-      await until('observateurs posés', () => observed('lblTitre') !== undefined && observed('lblCache') !== undefined);
+      await until('observateurs posés', () => auto.every((id) => observed(id) !== undefined));
       report('lblTitre', 51.6);
       report('lblCache', 93.2);
+      report('lnkInteractif', 40.2);
+      report('lnkModerne', 44.8);
       const heights = () => socket.sent.filter((message) => 'heights' in message);
       await until('hauteurs envoyées', () => heights().length === 1);
-      expect(heights()[0]?.heights).toEqual({ lblTitre: 51.6, lblCache: 93.2 });
+      expect(heights()[0]?.heights).toEqual({ lblTitre: 51.6, lblCache: 93.2, lnkInteractif: 40.2, lnkModerne: 44.8 });
 
       const before = FakeResizeObserver.instances.length;
       socket.emit({ ack: heights()[0]?.seq as number, busy: false, props: { 'lblTitre.Height': 52 } });

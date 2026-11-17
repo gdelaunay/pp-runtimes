@@ -43,7 +43,7 @@ A collection (`Collect` variable) is a `Collection`: in-memory `TableValue`, eac
 | required column blank | insertion in a tabular connector table (even with a SQL Server default value) | `MissingRequired` |
 | required column blank, key | `Update` of a Dataverse table | `MissingRequired`; key set: `GeneratedValue` |
 
-`Validate(T, "column", value)` and `Validate(T, row, changes)`: `Violation` checks in order `Required` (blank; `""` is set), `MaxLength`, `MinValue`, `MaxValue`, with Studio's messages. Record form: each column of the changes, in the order of the logical names. Collection: always blank.
+`Validate(T, "column", value)` and `Validate(T, row, changes)`: `Violation` checks in order `Required` (blank; `""` is set), `MaxLength`, `MinValue`, `MaxValue`, with Studio's messages. Record form: each column of the changes, in the written order for a record literal (`__Validate` rewrite), otherwise in the order of the logical names. Collection: always blank.
 
 `Defaults(T)`: record of the shape of `T`, default values from the `.msapr`, blank otherwise.
 

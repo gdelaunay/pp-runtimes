@@ -43,7 +43,7 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 | colonne requise vide | ajout dans une table de connecteur tabulaire (même avec valeur par défaut SQL Server) | `MissingRequired` |
 | colonne requise vide, clé | `Update` d'une table Dataverse | `MissingRequired` ; clé renseignée : `GeneratedValue` |
 
-`Validate(T, "colonne", valeur)` et `Validate(T, ligne, changements)` : `Violation` vérifie dans l'ordre `Required` (vide ; `""` est renseigné), `MaxLength`, `MinValue`, `MaxValue`, avec les messages de Studio. Forme record : chaque colonne des changements, dans l'ordre des noms logiques. Collection : toujours vide.
+`Validate(T, "colonne", valeur)` et `Validate(T, ligne, changements)` : `Violation` vérifie dans l'ordre `Required` (vide ; `""` est renseigné), `MaxLength`, `MinValue`, `MaxValue`, avec les messages de Studio. Forme record : chaque colonne des changements, dans l'ordre écrit pour un record littéral (réécriture `__Validate`), sinon dans l'ordre des noms logiques. Collection : toujours vide.
 
 `Defaults(T)` : record de la forme de `T`, valeurs par défaut du `.msapr`, vide sinon.
 

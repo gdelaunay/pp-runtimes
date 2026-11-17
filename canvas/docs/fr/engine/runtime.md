@@ -145,7 +145,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 |---|---|
 | `__Track` | note les erreurs d'écriture ([tables](tables.md#erreurs-décriture)) |
 | `Remove`, `RemoveIf`, `UpdateIf`, `Update`, `GroupBy`, `Ungroup` | [tables](tables.md#modifications) |
-| `Relate`, `Unrelate`, `Validate`, `Defaults` | [tables](tables.md) |
+| `Relate`, `Unrelate`, `Validate`, `__Validate`, `Defaults` | [tables](tables.md) |
 | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` | [tables](tables.md#erreurs-décriture) |
 | `User`, `Param` | d'après `RunContext` |
 | `Launch` | noté dans `Launches` |
@@ -168,6 +168,7 @@ Réécrit le texte avant la liaison, par éditions sur les spans de l'arbre :
 | `Choices(T.Col)` | `Choices(ShowColumns(T, Col))` |
 | `Patch`, `Collect`, `Update`, `UpdateIf` sur une table | `__Track("T", "Patch", …)` (`UpdateIf` → `Patch`) |
 | `Patch(T, Galerie.Selected, …)`, `Collect(T, Galerie.Selected…)` | `Galerie.__Row` (ligne sans les contrôles du modèle) ; `Collect` dans une collection qui a les colonnes des contrôles : `Galerie.__Copy` (valeurs des contrôles copiées) |
+| `Validate(T, ligne, {c2: …, c1: …})` (record littéral) | `__Validate(T, ligne, {…}, "c2", "c1")` : ordre écrit des changements |
 | comparaison de contrôles, d'écrans, `App.ActiveScreen` | comparaison de leurs noms |
 
 `RewriteNames` : prédicats (élément, table, variable globale, galerie, collection qui a les colonnes des contrôles d'une galerie) fournis par `Runtime`.

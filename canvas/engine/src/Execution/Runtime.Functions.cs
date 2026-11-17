@@ -99,7 +99,9 @@ sealed partial class Runtime
             case "Validate" when args is [var table, StringValue column, var checkedValue]:
                 return Validate(table, column.Value, checkedValue);
             case "Validate" when args is [var table, RecordValue or BlankValue, RecordValue changes]:
-                return Validate(table, changes);
+                return Validate(table, changes, [.. changes.Fields.Select(f => f.Name)]);
+            case "__Validate" when args is [var table, RecordValue or BlankValue, RecordValue changes, ..]:
+                return Validate(table, changes, [.. args.Skip(3).OfType<StringValue>().Select(s => s.Value)]);
             case "DataSourceInfo" when args is [var table, OptionSetValue info, ..]:
                 return DataSourceInfo(SourceName(table), info.Option, args.Count > 2 ? Text(args[2]) : null, returnType);
         }

@@ -242,6 +242,8 @@ Cases:
       - |-
         Assert(Validate('Projets pp', Defaults('Projets pp'), {pptst_nom: Blank(), pptst_priorite: 99}) = "Le champ « pptst_nom » est obligatoire.", "première colonne des changements")
       - |-
+        Assert(Validate('Projets pp', Defaults('Projets pp'), {pptst_priorite: 99, pptst_nom: Blank()}) = "La valeur doit être de 0 à 20", "ordre écrit des changements, pas celui des noms")
+      - |-
         Assert(IsBlank(Validate('Projets pp', Defaults('Projets pp'), {pptst_code: "P9"})), "colonne absente des changements : non vérifiée")
       - |-
         Assert(IsBlank(Validate('Projets pp', Defaults('Projets pp'), {pptst_nom: "Delta"})), "clé et propriétaire absents des changements")

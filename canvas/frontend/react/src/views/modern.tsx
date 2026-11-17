@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ChangeEvent, type CSSProperties } from 'react';
+import { useCallback, useMemo, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { Avatar, Badge, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
@@ -674,14 +674,18 @@ export function ModernLinkView({ id, read, box }: ViewProps) {
   const text = textOf(read('Text'));
   const url = textOf(read('URL'));
   const { disabled, view, inert } = interaction(read);
-  const style: CSSProperties = { ...box, ...fontOverride(read), lineHeight: 1.4 };
+  // `AutoHeight` : hauteur du contenu, rapportée au moteur comme pour `ModernText`
+  const auto = bool(read('AutoHeight')) === true && text !== '';
+  const ref = useAutoHeight<HTMLElement>(id, read, auto);
+  const style: CSSProperties = { ...box, height: auto ? undefined : box.height, ...fontOverride(read), lineHeight: 1.4 };
   if (!url || disabled) {
-    return <span id={id} {...nameProps(read)} style={style}>{text}</span>;
+    return <span ref={ref as RefObject<HTMLSpanElement>} id={id} {...nameProps(read)} style={style}>{text}</span>;
   }
   // `View` : le lien reste posé et atteignable, la navigation est refusée (relevé : `View` garde couleurs
   // et curseur d'`Edit`, seul le geste est inerte).
   return (
     <Link
+      ref={ref as RefObject<HTMLAnchorElement>}
       id={id}
       {...nameProps(read)}
       href={url}

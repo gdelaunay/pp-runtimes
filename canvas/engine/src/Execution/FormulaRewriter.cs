@@ -9,6 +9,8 @@
 // - Patch(T, Galerie.Selected, …), Collect(T, Galerie.Selected…) → Galerie.__Row (Selected porte aussi les contrôles du
 //   modèle : Studio retrouve ou ajoute la ligne, le moteur refuse ces colonnes ; vérifié dans Power Apps) ; Collect dans une
 //   collection qui a les colonnes des contrôles → Galerie.__Copy (valeurs des contrôles copiées) ;
+// - Validate(T, ligne, {c2: …, c1: …}) → __Validate(T, ligne, {…}, "c2", "c1") (Studio vérifie les changements dans l'ordre
+//   écrit, que le record ne garde pas) ;
 // - comparaison de contrôles ou d'écrans (App.ActiveScreen = Ecran1, acceptée par Studio) → comparaison de leurs noms.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Syntax;
@@ -72,6 +74,12 @@ static class FormulaRewriter
             edits.Add((head.Token.Span, "__Set"));
             edits.Add((variable.GetCompleteSpan(), Quote(variable.Ident.Name.Value)));
         }
+        foreach (var (head, changes) in visitor.ValidateChanges)
+        {
+            edits.Add((head.Token.Span, "__Validate"));
+            var end = changes.GetCompleteSpan().Lim;
+            edits.Add((new Span(end, end), string.Concat(changes.Ids.Select(id => $", {Quote(id.Name.Value)}"))));
+        }
         foreach (var conditions in visitor.FilterConditions)
         {
             var spans = conditions.Select(c => c.GetCompleteSpan()).ToList();
@@ -104,6 +112,7 @@ static class FormulaRewriter
         public readonly List<(CallNode Call, string Source)> Writes = [];
         public readonly List<BinaryOpNode> Comparisons = [];
         public readonly List<(DottedNameNode Selected, string? CollectTarget)> SelectedRows = [];
+        public readonly List<(Identifier Head, RecordNode Changes)> ValidateChanges = [];
         public override void Visit(SelfNode node) => Self.Add(node);
         public override void Visit(ParentNode node) => Parent.Add(node);
 
@@ -131,6 +140,8 @@ static class FormulaRewriter
                 ChoicesColumns.Add(choiceColumn);
             if (name == "Set" && root && args is [FirstNameNode variable, _])
                 SetTargets.Add((node.Head, variable));
+            if (name == "Validate" && root && args is [_, _, RecordNode { Count: > 1 } changes])
+                ValidateChanges.Add((node.Head, changes));
             if (name == "Filter" && args.Count > 2)
                 FilterConditions.Add([.. args.Skip(1)]);
             return true;
