@@ -44,7 +44,7 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 
 Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
 
-- **Textes du player hors français** : l'évaluation suit la locale du navigateur, mais les messages relevés de Studio et de Dataverse et les textes des contrôles classiques (« Aucun élément à afficher », « Annuler »…) restent en français, et la date-heure convertie en texte hors français est supposée. À relever sur un player en anglais, puis à porter par la locale de la session (à ajouter au protocole pour les textes du front).
+- **Textes du player en anglais** : relevés en français et en anglais ([rapport-langue-anglais.md](../rapport-langue-anglais.md) ; noms accessibles à relever, [fiche-langue-dom.md](../fiche-langue-dom.md)). Restent à porter par la locale de la session (à ajouter au protocole pour les textes du front) : les messages de Studio et de Dataverse et les textes des contrôles classiques, aujourd'hui en français. Deux locales seulement : français si la langue est le français, anglais pour toute autre ; le runtime de dev accepte encore toute locale du navigateur (`de-DE` telle quelle, [hosting](docs/fr/engine/hosting.md#session)).
 - **Tailles d'écran** : le `DocumentAppType` `Web` prend les défauts de la tablette (relevé, [rapport-tailles-ecran.md](../rapport-tailles-ecran.md)) ; le moteur lui donne encore ceux du téléphone, et `support.md` le dit non relevé.
 
 
