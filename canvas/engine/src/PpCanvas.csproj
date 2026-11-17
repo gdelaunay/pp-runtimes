@@ -21,16 +21,25 @@
   </PropertyGroup>
 
   <!-- Distribution (voir ROADMAP) : en Release, binaire autonome sans SDK. Pas de RID fixé : celui de la machine
-       hôte est repris, passer -r <rid> au publish pour une autre cible. Pas de trimming : Power Fx,
-       YamlDotNet et Publicizer passent par la réflexion. -->
+       hôte est repris, passer -r <rid> au publish pour une autre cible. Trimming partiel : seul le framework est élagué ;
+       le moteur, Power Fx, YamlDotNet et Azure, qui passent par la réflexion (Publicizer compris), sont gardés entiers,
+       comme la sérialisation JSON par réflexion (catalogue, messages) -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <PublishTrimmed>false</PublishTrimmed>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- Avertissements d'analyse sur le code gardé entier : sans objet, la suite de tests jouée sur le binaire en fait foi -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <TrimmerRootAssembly Include="pp-canvas;Microsoft.PowerFx.Core;Microsoft.PowerFx.Interpreter;Microsoft.PowerFx.Json;YamlDotNet;Azure.Identity;Azure.Core" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Runtime de dev (Hosting) : Kestrel, WebSocket -->

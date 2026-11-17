@@ -138,9 +138,9 @@ The front end's own dependencies (React 19, Fluent UI v9, Vite, Vitest) are desc
 | Node.js + npm | building the front end | yes: the engine build never runs npm; without `dist`, `dev` starts and says what to build ([hosting](engine/hosting.md#served-front-end)) |
 | `npm install` / `npm run build` | front end | by hand in `frontend/react`, or `node publish.mjs` (release) |
 
-**Publishing**: `node publish.mjs` builds the front end then publishes the binary that embeds it (`--no-front`: without front end, without npm); `dotnet publish engine/src -c Release` publishes as is (the existing `dist` is embedded, `-p:IncludeFrontend=false` to exclude it). Standalone single-file binary, self-contained, compressed, embedded symbols, ~52 MB on win-x64. The machine's RID by default, `-r <rid>` for another target.
+**Publishing**: `node publish.mjs` builds the front end then publishes the binary that embeds it (`--no-front`: without front end, without npm); `dotnet publish engine/src -c Release` publishes as is (the existing `dist` is embedded, `-p:IncludeFrontend=false` to exclude it). Standalone single-file binary, self-contained, compressed, embedded symbols, ~20 MB on win-x64. The machine's RID by default, `-r <rid>` for another target.
 
-**Trimming disabled**: Power Fx, YamlDotNet and Publicizer use reflection. Its targeted reopening remains to be tried ([ROADMAP](../../ROADMAP.md#distribution)).
+**Partial trimming** (`TrimMode=partial`): only the framework is trimmed. The engine, Power Fx, YamlDotNet and Azure, which use reflection (Publicizer included), are kept whole (`TrimmerRootAssembly`), as is reflection-based JSON serialization; the fixture suite run on the published binary is the proof.
 
 ## Engine tests
 

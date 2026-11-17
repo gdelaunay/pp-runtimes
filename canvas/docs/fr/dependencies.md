@@ -138,9 +138,9 @@ Les dépendances propres au front (React 19, Fluent UI v9, Vite, Vitest) sont d�
 | Node.js + npm | construire le front | oui : le build du moteur ne lance jamais npm ; sans `dist`, `dev` démarre et dit quoi construire ([hosting](engine/hosting.md#front-servi)) |
 | `npm install` / `npm run build` | front | à la main dans `frontend/react`, ou `node publish.mjs` (release) |
 
-**Publication** : `node publish.mjs` construit le front puis publie le binaire qui l'embarque (`--no-front` : sans front, sans npm) ; `dotnet publish engine/src -c Release` publie tel quel (le `dist` existant est embarqué, `-p:IncludeFrontend=false` pour l'exclure). Binaire autonome single file, self-contained, compressé, symboles embarqués, ~52 Mo sur win-x64. RID de la machine par défaut, `-r <rid>` pour une autre cible.
+**Publication** : `node publish.mjs` construit le front puis publie le binaire qui l'embarque (`--no-front` : sans front, sans npm) ; `dotnet publish engine/src -c Release` publie tel quel (le `dist` existant est embarqué, `-p:IncludeFrontend=false` pour l'exclure). Binaire autonome single file, self-contained, compressé, symboles embarqués, ~20 Mo sur win-x64. RID de la machine par défaut, `-r <rid>` pour une autre cible.
 
-**Trimming désactivé** : Power Fx, YamlDotNet et Publicizer passent par la réflexion. Sa réouverture ciblée reste à tenter ([ROADMAP](../../ROADMAP.md#distribution)).
+**Trimming partiel** (`TrimMode=partial`) : seul le framework est élagué. Le moteur, Power Fx, YamlDotNet et Azure, qui passent par la réflexion (Publicizer compris), sont gardés entiers (`TrimmerRootAssembly`), comme la sérialisation JSON par réflexion ; la suite des fixtures jouée sur le binaire publié en fait foi.
 
 ## Tests du moteur
 
