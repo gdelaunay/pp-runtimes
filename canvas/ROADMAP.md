@@ -32,7 +32,7 @@ Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même
 - **Série de remisés** : rendre une série de contrôles parmi les remisés ci-dessous.
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 
-Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'abord), pas un verdict. Chacun reprend sa place dès qu'une app à faire tourner en a besoin, avec les mêmes règles de relevé et de fixture. Camera, scan de code-barres, micro, audio, vidéo, PowerBI, PDFViewer, FormsPro, export et import, charts (BarChart, LineChart, PieChart, Legend), formes (Triangle, Pentagon, Hexagon, Octagon, Star, PartialCircle), PenInput, RichTextEditor, SpeechControl, SalesNavigatorAccount, SalesNavigatorLead, EntityForm ; et les modernes de même nature, hors données (ModernAttachments, Geolocation, DataWedgeScanner, IoTDeviceManager, NativePdfViewer, NativePenInput, PowerVirtualAgentsChat, StreamVideo).
+Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'abord), pas un verdict. Chacun reprend sa place dès qu'une app à faire tourner en a besoin, avec les mêmes règles de relevé et de fixture. Camera, scan de code-barres, micro, audio, vidéo, PowerBI, PDFViewer, FormsPro, export et import, charts (BarChart, LineChart, PieChart, Legend), formes (Triangle, Pentagon, Hexagon, Octagon, Star, PartialCircle), PenInput, RichTextEditor, SpeechControl, SalesNavigatorAccount, SalesNavigatorLead, EntityForm ; et les modernes de même nature, hors données (ModernAttachments, Geolocation, DataWedgeScanner, IoTDeviceManager, NativePdfViewer, NativePenInput, PowerVirtualAgentsChat, StreamVideo). Fonctions sans équivalent local, remisées de même : `PDF` (expérimentale, rendu d'un écran ou d'un conteneur), `ReadNFC` (capteur), `ShowHostInfo`, fonctions `AI*` (modèles d'IA de Power Platform), `Dataverse.Unmask` (colonnes masquées).
 
 ## Distribution
 
@@ -86,7 +86,7 @@ Variante moins coûteuse, à tenter avant : upstreamer la famille `IExternal*` e
 
 L'`id` est la cible du contrôle (`Label1`, dans une galerie `lblNom#@3`, à échapper par `CSS.escape`), comme en v1. Risque : _hyperscript est peu répandu et se lit mal au-delà de quelques lignes. À vérifier avant de la promettre : les Web Components Fluent couvrent-ils tous les contrôles modernes que couvre React v9 ?
 
-Fonctions canvas sans équivalent local, à trancher (certaines avec le front) : `PDF` (expérimentale, rendu d'un écran ou d'un conteneur), `ReadNFC` (capteur), `ShowHostInfo`, fonctions `AI*` (modèles d'IA de Power Platform), `Dataverse.Unmask` (colonnes masquées).
+**Autres sources de données** : hors Dataverse, SharePoint, SQL Server, Excel et connecteurs WADL, une source n'est connue que par son nom, non typée ([support](docs/fr/support.md#tables)). Chaque type de source se type et se branche à part, au besoin d'une app.
 
 ## Pièges
 

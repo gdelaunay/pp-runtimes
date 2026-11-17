@@ -8,9 +8,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Fonctions
 
-- Sans équivalent local, à trancher : `PDF`, `ReadNFC`, `ShowHostInfo`, `AI*`, `Dataverse.Unmask`.
 - `Notify` non affiché dans le front (bandeau du player à relever).
-- `SaveData` : plafond de 1 Mo du player web non appliqué (comportement au-delà non relevé).
 - `Validate` (forme record) : changements en variable ou en formule vérifiés dans l'ordre des noms (ordre de Studio dans ce cas non relevé).
 
 ## Formulaires
@@ -20,14 +18,11 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Galeries
 
-- Player : après rechargement, le compteur d'une galerie non triée retombe à 200 (cause inconnue) ; runtime : 100.
-- Défilement après rechargement (retour en haut, saut vers ~200) non reproduit.
 - `Transition` non rendu.
 
 ## Tables et données
 
 - Tables en mémoire : seules la longueur maximale, les colonnes requises et la clé d'`Update` sont vérifiées (pas `MinValue`/`MaxValue`).
-- Sources hors Dataverse, SharePoint, SQL Server, Excel, connecteurs WADL : noms connus, non typés.
 - `Patch` upsert : propriétaire d'une ligne d'origine appartenant à un autre utilisateur non relevé.
 - SharePoint : pièces jointes non typées ; `Choices` d'une colonne de liste vide ; personne et image écrites sans vérification.
 - Excel : date illisible lue vide (erreur dans Studio).
@@ -87,4 +82,4 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `AutoHeight` dans un conteneur auto ou grille.
 - `AutoHeight` de `ModernLink` et `InteractiveText` : marges autour du texte.
 - Image externe en cours de téléchargement : mesures au player.
-- Focus : noms calculés des modernes, `SetFocus` sur un conteneur, zoom `Ctrl`+`+`/`-`, tout l'aperçu de Studio.
+- Focus : noms calculés des modernes, `SetFocus` sur un conteneur.
