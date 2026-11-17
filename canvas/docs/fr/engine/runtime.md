@@ -137,7 +137,8 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 | `UpdateContext` | contexte de l'écran en cours |
 | `Notify`, `Assert` | `Notifications`, `AssertFailures` |
 | `SetFocus` | cible publiée dans le lot (`focus`) quand le contrôle peut recevoir le focus : `TabIndex` publié à 0 ou plus, écran courant, pas une galerie ni un contrôle de modèle hors de sa ligne ; sinon sans effet, sans erreur ([support](../support.md#focus-et-noms-accessibles)) |
-| `Concurrent`, `Copy`, `Download`, `Print`, `Exit`, `RequestHide`, `Enable`, `Disable` | sans effet |
+| `Copy`, `Download`, `Print` | effet publié dans le lot (`Publication.Effects`, champ `effects`), joué par l'UI |
+| `Concurrent`, `Exit`, `RequestHide`, `Enable`, `Disable` | sans effet |
 
 `InvokeMoreAsync` (`Runtime.Functions.cs`) :
 
@@ -148,7 +149,7 @@ Le résultat passe par `Coerce` : valeur simple → texte, record et table ramen
 | `Relate`, `Unrelate`, `Validate`, `__Validate`, `Defaults` | [tables](tables.md) |
 | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` | [tables](tables.md#erreurs-décriture) |
 | `User`, `Param` | d'après `RunContext` |
-| `Launch` | noté dans `Launches` |
+| `Launch` | URL construite (`LaunchUrl` : paramètres encodés en requête), notée dans `Launches` et publiée en effet `launch` |
 | `SaveData`, `LoadData`, `ClearData` | stockage en mémoire, propre au cas |
 | `Choices` | valeurs de l'option set |
 | `HashTags` | `#` + lettres, chiffres, `_`, symboles monétaires (au moins une lettre ou un chiffre) |

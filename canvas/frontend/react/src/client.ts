@@ -1,5 +1,6 @@
+import { playEffect } from './effects';
 import { tr } from './i18n';
-import type { Batch, ConfirmAnswer, Confirmation, Event, EventFields, FileItem, Value } from './protocol';
+import type { Batch, ConfirmAnswer, Confirmation, Effect, Event, EventFields, FileItem, Value } from './protocol';
 import type { Store } from './store';
 
 const OPEN = 1; // WebSocket.OPEN, sans dépendre du global (les environnements de test le patchent)
@@ -22,6 +23,8 @@ export class Client {
     private retryMs = 1000,
     /** Fabrique de socket, injectée par les tests. */
     private open: (url: string) => WebSocket = (url) => new WebSocket(url),
+    /** Joueur des effets sur le navigateur (`Launch`, `Copy`…), injecté par les tests. */
+    private play: (effect: Effect) => void = playEffect,
   ) {}
 
   start(): void {
@@ -55,6 +58,7 @@ export class Client {
         }
         if (message.app) console.info(tr`runtime : app reçue`, message.app.name ?? '');
         this.store.apply(message);
+        for (const effect of message.effects ?? []) this.play(effect);
       } catch (err) {
         console.error(tr`message du runtime illisible`, e.data, err);
       }

@@ -62,12 +62,24 @@ export interface Batch {
   theme?: AppTheme;
   /** Cible de `SetFocus` jouée pendant l'action (clé de contrôle, `txtNom`, `btnOk#@3`) ; le front y pose le focus. */
   focus?: string;
+  /** Effets sur le navigateur joués pendant les actions, dans l'ordre (`Launch`, `Copy`, `Download`, `Print`). */
+  effects?: Effect[];
   screen?: ScreenTree;
   rows?: Record<string, string[]>;
   selected?: Record<string, string[]>;
   /** Texte d'affichage par ligne des listes modernes (ItemDisplayText), aligné sur rows. */
   texts?: Record<string, string[]>;
   props?: Record<string, Value>;
+}
+
+/**
+ * Effet sur le navigateur : `launch` ouvre `value` dans un nouvel onglet (`replace` : à la place de la page), `copy` copie
+ * `value` dans le presse-papiers, `download` télécharge `value`, `print` imprime la page.
+ */
+export interface Effect {
+  kind: 'launch' | 'copy' | 'download' | 'print';
+  value?: string;
+  replace?: boolean;
 }
 
 /**

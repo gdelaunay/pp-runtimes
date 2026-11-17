@@ -546,6 +546,23 @@ public class RecalcTests
         Assert.Equal("txtDefaut", Assert.Single(await Batches(runtime, () => Step(runtime, "SetFocus(txtDefaut)"))).Focus);
     }
 
+    // Launch, Copy, Download, Print : effets sur le navigateur, dans le lot de l'action et dans l'ordre. Launch ajoute ses
+    // paramètres à la requête de l'adresse, encodés (doc Microsoft) ; LaunchTarget.Replace : la page même
+    [Fact]
+    public async Task BrowserEffects()
+    {
+        var runtime = await Started();
+        var batch = Assert.Single(await Batches(runtime, () => Step(runtime,
+            """Launch("https://a.fr/p", "q", "a b", "n", 2); Copy("texte"); Download("https://a.fr/f.pdf"); Print()""")));
+        Assert.Equal([new Effect("launch", "https://a.fr/p?q=a%20b&n=2"), new Effect("copy", "texte"), new Effect("download", "https://a.fr/f.pdf"), new Effect("print")],
+            batch.Effects!);
+        batch = Assert.Single(await Batches(runtime, () => Step(runtime, """Launch("https://a.fr/?x=1", {y: "é"}, LaunchTarget.Replace)""")));
+        Assert.Equal(new Effect("launch", "https://a.fr/?x=1&y=%C3%A9", true), Assert.Single(batch.Effects!));
+        Assert.Equal("https://a.fr/?x=1&y=%C3%A9", runtime.Launches[^1]);
+        // Effets propres à leur action : le lot suivant n'en porte pas
+        Assert.All(await Batches(runtime, () => Step(runtime, "Navigate(Galeries)")), b => Assert.Null(b.Effects));
+    }
+
     // Coût en évaluations de formules : un écran affiché la première fois, puis revisité (valeurs en cache), une saisie (seulement
     // ce qui en dépend). Liste : galeries imbriquées, dont chaque ligne publie aussi le modèle et VisibleIndex de la sienne
     [Fact]

@@ -14,12 +14,18 @@ namespace PpCanvas.Execution;
 // galSous#@1). Selected : identités des lignes sélectionnées (une pour une galerie, plusieurs pour une liste à choix
 // multiple). Props : valeurs des propriétés qui se rendent, par clé de cellule (lblNom.Text#@3). Theme : thème moderne de
 // l'app, quand il vient de changer — son record complet a son propre champ, les records n'entrant pas dans Props. Focus : cible
-// de SetFocus jouée pendant l'action, en clé de contrôle (txtNom, btnOk#@3) ; le front y pose le focus, sans rien évaluer
+// de SetFocus jouée pendant l'action, en clé de contrôle (txtNom, btnOk#@3) ; le front y pose le focus, sans rien évaluer.
+// Effects : effets sur le navigateur joués pendant l'action, dans l'ordre (Launch, Copy, Download, Print)
 sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string[]> Selected,
-    Dictionary<string, FormulaValue> Props, Dictionary<string, string[]> Texts, FormulaValue? Theme = null, string? Focus = null)
+    Dictionary<string, FormulaValue> Props, Dictionary<string, string[]> Texts, FormulaValue? Theme = null, string? Focus = null,
+    IReadOnlyList<Effect>? Effects = null)
 {
-    public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0 && Texts.Count == 0 && Theme == null && Focus == null;
+    public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0 && Texts.Count == 0 && Theme == null && Focus == null
+        && Effects == null;
 }
+
+// Effet sur le navigateur : launch (URL ; Replace : la page même), copy (texte), download (URL), print
+sealed record Effect(string Kind, string? Value = null, bool Replace = false);
 
 sealed partial class Runtime
 {
@@ -58,6 +64,8 @@ sealed partial class Runtime
     string? _publishedTheme;
     // Cible de `SetFocus` de l'action en cours : un focus par lot, la dernière cible demandée (relevé au player)
     string? _focus;
+    // Effets de l'action en cours
+    readonly List<Effect> _effects = [];
     // Fenêtre de chaque galerie (clé : celle de Rows) : première ligne (0 = la première) et nombre de lignes
     readonly Dictionary<string, (int From, int Count)> _windows = new(StringComparer.Ordinal);
     // Lignes des galeries englobantes pendant un parcours
@@ -69,6 +77,7 @@ sealed partial class Runtime
         _publishedScreen = null;
         _publishedTheme = null;
         _focus = null;
+        _effects.Clear();
         _windows.Clear();
     }
 
@@ -150,8 +159,10 @@ sealed partial class Runtime
             }
         }
         if (_focus != null) batch = batch with { Focus = _focus };
+        if (_effects.Count > 0) batch = batch with { Effects = [.. _effects] };
         if (!batch.IsEmpty) OnUpdate?.Invoke(batch);
         _focus = null;
+        _effects.Clear();
     }
 
     // Cellule de la valeur toujours en cache : rien n'a changé. Sans cellule (sélection, valeur non gardée) : toujours relue

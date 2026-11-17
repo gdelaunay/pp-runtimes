@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Client } from './client';
+import { playEffect } from './effects';
+import type { Effect } from './protocol';
 import { Store } from './store';
 
 class FakeSocket {
@@ -81,6 +83,39 @@ describe('client', () => {
     client.answer(4, true);
     expect(store.getStatus().confirm).toBeNull();
     expect(socket.sent.map((data) => JSON.parse(data))).toEqual([{ confirmed: 4, value: true }]);
+  });
+
+  // Launch, Copy… : effets du lot joués dans l'ordre, après son application
+  it('effets du lot joués dans l ordre', () => {
+    const socket = new FakeSocket();
+    const played: Effect[] = [];
+    const client = new Client(new Store(), 'ws://test', 1000, () => socket as unknown as WebSocket, (e) => played.push(e));
+    client.start();
+    socket.onopen?.();
+    const effects: Effect[] = [{ kind: 'launch', value: 'https://a.fr/?q=1' }, { kind: 'copy', value: 'texte' }, { kind: 'print' }];
+    socket.onmessage?.({ data: JSON.stringify({ ack: 1, busy: false, effects }) });
+    expect(played).toEqual(effects);
+  });
+
+  it('effets : onglet, page remplacée, presse-papiers, téléchargement, impression', async () => {
+    const link = { click: vi.fn() } as unknown as HTMLAnchorElement;
+    const writeText = vi.fn(() => Promise.resolve());
+    const win = {
+      open: vi.fn(), print: vi.fn(), location: { assign: vi.fn() },
+      navigator: { clipboard: { writeText } }, document: { createElement: vi.fn(() => link) },
+    };
+    const play = (effect: Effect) => playEffect(effect, win as unknown as Window);
+    play({ kind: 'launch', value: 'https://a.fr' });
+    expect(win.open).toHaveBeenCalledWith('https://a.fr', '_blank', 'noopener');
+    play({ kind: 'launch', value: 'https://b.fr', replace: true });
+    expect(win.location.assign).toHaveBeenCalledWith('https://b.fr');
+    play({ kind: 'copy', value: 'texte' });
+    expect(writeText).toHaveBeenCalledWith('texte');
+    play({ kind: 'download', value: 'https://a.fr/f.pdf' });
+    expect(link.href).toBe('https://a.fr/f.pdf');
+    expect(link.click).toHaveBeenCalled();
+    play({ kind: 'print' });
+    expect(win.print).toHaveBeenCalled();
   });
 
   it('fichiers déposés : URL d après l URI, avec ou sans id d app', () => {

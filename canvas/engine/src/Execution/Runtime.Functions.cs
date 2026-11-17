@@ -1,5 +1,5 @@
 // Fonctions canvas hors navigation, saisie et formulaires : Remove, RemoveIf, UpdateIf, Update, GroupBy, Ungroup
-// (Runtime.Tables), User() et Param() (RunContext), Launch (noté dans le rapport), SaveData / LoadData / ClearData (stockage en
+// (Runtime.Tables), User() et Param() (RunContext), Launch (noté dans le rapport et joué par l'UI), SaveData / LoadData / ClearData (stockage en
 // mémoire, propre au cas), Errors et Revert (erreurs du dernier SubmitForm, Patch ou Collect en échec par table), Choices
 // (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), RecordInfo, HashTags, Validate, Defaults et Relate / Unrelate
 // (Runtime.Data).
@@ -15,6 +15,19 @@ sealed partial class Runtime
     readonly Dictionary<string, List<RecordValue>> _saved = new(StringComparer.Ordinal);
     // Erreurs du dernier enregistrement en échec, par table
     readonly Dictionary<string, List<(string Message, string Kind, RecordValue? Record, string? Column)>> _sourceErrors = new(StringComparer.Ordinal);
+
+    // Launch(adresse, nom1, valeur1…) ou Launch(adresse, {nom: valeur…}, cible?) : paramètres ajoutés à la requête de l'adresse,
+    // encodés ; LaunchTarget.Replace : la page même, sinon un nouvel onglet (doc Microsoft : Launch)
+    (string Url, bool Replace) LaunchUrl(IReadOnlyList<FormulaValue> args)
+    {
+        var parameters = args is [_, RecordValue record, ..]
+            ? record.Fields.Select(f => (f.Name, Text(f.Value)))
+            : args.Skip(1).Chunk(2).Where(p => p.Length == 2).Select(p => (Text(p[0]), Text(p[1])));
+        var query = string.Join("&", parameters.Select(p => $"{Uri.EscapeDataString(p.Item1)}={Uri.EscapeDataString(p.Item2)}"));
+        var address = Text(args[0]);
+        var url = query.Length == 0 ? address : address + (address.Contains('?') ? "&" : "?") + query;
+        return (url, args is [_, RecordValue, OptionSetValue { Option: "Replace" }, ..]);
+    }
 
     // Null : fonction non prise en charge
     async Task<FormulaValue?> InvokeMoreAsync(string name, IReadOnlyList<FormulaValue> args, FormulaType returnType)
@@ -53,7 +66,9 @@ sealed partial class Runtime
             case "Param" when args is [var p]:
                 return _context.Params.TryGetValue(Text(p), out var value) ? FormulaValue.New(value) : FormulaValue.NewBlank(returnType);
             case "Launch" when args.Count > 0:
-                Launches.Add(string.Join(" ", args.Select(Text)));
+                var (url, replace) = LaunchUrl(args);
+                Launches.Add(url);
+                _effects.Add(new Effect("launch", url, replace));
                 return ok;
             case "SaveData" when args is [TableValue table, var key]:
                 _saved[Text(key)] = Rows(table);

@@ -137,7 +137,8 @@ The result goes through `Coerce`: simple value → text, record and table brough
 | `UpdateContext` | context of the current screen |
 | `Notify`, `Assert` | `Notifications`, `AssertFailures` |
 | `SetFocus` | target published in the batch (`focus`) when the control can receive the focus: `TabIndex` published at 0 or more, current screen, not a gallery nor a template control outside its row; otherwise no effect, no error ([support](../support.md#focus-and-accessible-names)) |
-| `Concurrent`, `Copy`, `Download`, `Print`, `Exit`, `RequestHide`, `Enable`, `Disable` | no effect |
+| `Copy`, `Download`, `Print` | effect published in the batch (`Publication.Effects`, `effects` field), played by the UI |
+| `Concurrent`, `Exit`, `RequestHide`, `Enable`, `Disable` | no effect |
 
 `InvokeMoreAsync` (`Runtime.Functions.cs`):
 
@@ -148,7 +149,7 @@ The result goes through `Coerce`: simple value → text, record and table brough
 | `Relate`, `Unrelate`, `Validate`, `__Validate`, `Defaults` | [tables](tables.md) |
 | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` | [tables](tables.md#write-errors) |
 | `User`, `Param` | from `RunContext` |
-| `Launch` | recorded in `Launches` |
+| `Launch` | URL built (`LaunchUrl`: parameters encoded as a query), recorded in `Launches` and published as a `launch` effect |
 | `SaveData`, `LoadData`, `ClearData` | in-memory storage, specific to the case |
 | `Choices` | values of the option set |
 | `HashTags` | `#` + letters, digits, `_`, currency symbols (at least one letter or digit) |

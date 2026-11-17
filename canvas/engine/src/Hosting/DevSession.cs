@@ -3,7 +3,7 @@
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
 // {seq, pick, ids}, {seq, sort, column, descending}, {seq, search, text}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
 // {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées), {confirmed, value} (réponse à Confirm, hors file).
-// Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// Descendant : {ack, busy, error?, app?, theme?, focus?, effects?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente ; {confirm: {id, message, title, subtitle, confirmButton, cancelButton}}, l'action suspendue jusqu'à la réponse.
 // Timers sur l'horloge réelle : réveil à leur prochaine échéance
 using System.Collections.Concurrent;
@@ -220,6 +220,8 @@ sealed class DevSession
         for (; _faults < _runtime.Faults.Count; _faults++) Log.Error($"panne du moteur : {_runtime.Faults[_faults]}");
         var batches = _batches.ToList();
         _batches.Clear();
+        // Effets de toutes les actions, dans l'ordre, même avant un nouvel écran : ils ont eu lieu
+        var effects = new JsonArray([.. batches.SelectMany(b => b.Effects ?? []).Select(Effect)]);
         // Nouvel écran : ce qui le précède ne compte plus
         if (batches.FindLastIndex(b => b.Screen != null) is var last and > 0) batches = batches[last..];
         if (ack == null && batches.Count == 0) return;
@@ -229,6 +231,7 @@ sealed class DevSession
         if (batches.FindLastIndex(b => b.Theme != null) is var themeAt and >= 0) message["theme"] = JsonValues.ToJson(batches[themeAt].Theme!);
         // Focus demandé par SetFocus : la dernière cible de la file (une action à la fois)
         if (batches.FindLastIndex(b => b.Focus != null) is var focusAt and >= 0) message["focus"] = batches[focusAt].Focus!;
+        if (effects.Count > 0) message["effects"] = effects;
         if (error != null) message["error"] = error;
         if (batches.FirstOrDefault()?.Screen is { } screen) message["screen"] = Screen(screen);
         JsonObject Merge(Func<Publication, IEnumerable<(string Key, JsonNode? Value)>> part)
@@ -247,6 +250,15 @@ sealed class DevSession
         if (texts.Count > 0) message["texts"] = texts;
         if (props.Count > 0) message["props"] = props;
         await SendAsync(message);
+    }
+
+    // {kind, value?, replace?} : ce que l'UI joue sur le navigateur
+    static JsonNode Effect(Effect effect)
+    {
+        var node = new JsonObject { ["kind"] = effect.Kind };
+        if (effect.Value != null) node["value"] = effect.Value;
+        if (effect.Replace) node["replace"] = true;
+        return node;
     }
 
     // Réglages d'affichage de l'app, au démarrage : mode (Fixed : le canvas de conception est mis à l'échelle ; Responsive : ses

@@ -1,34 +1,19 @@
 # Manques de parité du runtime canvas
 
-Relevé des limites de [support.md](canvas/docs/fr/support.md) et de la [ROADMAP](canvas/ROADMAP.md), au 17/11/2026. Un item = un écart avec Power Apps, ou une absence. Les points seulement supposés (non relevés) sont à part, en fin de fichier.
+Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. Un item = un écart avec Power Apps à combler. Hors de ce fichier : les écarts assumés (décrits dans `support.md`) et les contrôles absents ([ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)). Les points seulement supposés (non relevés) sont à part, en fin de fichier.
 
 ## Moteur et app
 
 - `ScreenTransition` ignoré (ni moteur, ni protocole, ni front).
-- `ShowStatusBar` reçu, sans rendu (effet propre à l'app mobile native, non mesurable).
-- `DocumentAppType` inconnu → défauts téléphone (seuls `Phone`, `DesktopOrTablet`, `Web` vus).
-- `App.SizeBreakpoints` absent du fil : le protocole ne transporte pas de table.
-- Thèmes classiques (`References/Themes.json`) non lus (déjà matérialisés dans le YAML).
-- `Font` classique sans règle : le runtime rend la police du thème, Studio affiche une case vide.
-- Opération de connecteur sans réponse : `true`, là où Studio a un booléen « vide » (`false` en texte).
-- Médias : un texte égal au nom d'un média est pris pour ce média (Studio : URL relative).
-- Images externes : le runtime attend la fin du téléchargement, le player publie d'abord des mesures à 0.
 
 ## Fonctions
 
 - Sans équivalent local, à trancher : `PDF`, `ReadNFC`, `ShowHostInfo`, `AI*`, `Dataverse.Unmask`.
-- Signaux sans effet : `Copy`, `Download`, `Print`, `Exit`, `RequestHide`, `Enable`, `Disable`.
-- `Launch` noté dans le rapport, n'ouvre rien.
-- `SaveData`/`LoadData` : en mémoire, vidé à chaque cas.
-- `Confirm` sans front : toujours faux.
-- `Concurrent` : arguments évalués en séquence.
+- `Notify` non affiché dans le front (bandeau du player à relever).
+- `Print` imprime toute la page de dev, pas seulement l'écran de l'app.
+- `SaveData`/`LoadData` : en mémoire, perdus au rechargement (le player web les garde dans le navigateur).
 - `Validate` (forme record) : changements en variable ou en formule vérifiés dans l'ordre des noms (ordre de Studio dans ce cas non relevé).
 - `Validate` sur une ligne existante : pas le « Le champ « Id » est obligatoire. » de Studio.
-
-## Composants
-
-- Bibliothèque introuvable : instance opaque, sans erreur de chargement.
-- La copie publiée du composant dans le `.msapr` n'est pas lue : le runtime exécute les sources de la bibliothèque, modifications non publiées comprises.
 
 ## Formulaires
 
@@ -42,13 +27,10 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md) et de la [ROADMAP
 - Player : après rechargement, le compteur d'une galerie non triée retombe à 200 (cause inconnue) ; runtime : 100.
 - Défilement après rechargement (retour en haut, saut vers ~200) non reproduit.
 - `Transition` non rendu.
-- Lignes hors champ : une de chaque côté (le player en rend parfois plus).
 
 ## Tables et données
 
 - Tables en mémoire : seules la longueur maximale, les colonnes requises et la clé d'`Update` sont vérifiées (pas `MinValue`/`MaxValue`).
-- Propriétaire des lignes simulées : toujours l'utilisateur courant.
-- Colonnes que Studio ne lit pas (non utilisées par l'app) : remplies par le runtime, vides dans Studio.
 - Sources hors Dataverse, SharePoint, SQL Server, Excel, connecteurs WADL : noms connus, non typés.
 - `Patch` upsert : propriétaire d'une ligne d'origine appartenant à un autre utilisateur non relevé.
 - SharePoint : pièces jointes non typées ; `Choices` d'une colonne de liste vide ; personne et image écrites sans vérification.
@@ -58,30 +40,22 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md) et de la [ROADMAP
 
 - `CountRows` d'une table > 50 000 lignes : erreur (Power Apps lit un nombre approché en cache).
 - Évalués sur les 500 lignes en cache au lieu d'être délégués : `ShowColumns`/`AddColumns` sur une requête déléguée, tri sur un choix, `in` sur un choix multiple, condition sur une colonne N-N.
-- Connecteurs tabulaires : `IsBlank`, `CountRows`, `CountIf` sur les 500 premières lignes.
 
 ## Connecteurs
 
 - Opérations à corps binaire (envoi de photo…) absentes.
-- En direct : connexion = la première active de l'environnement ; pas de connexion OAuth en CI.
 
-## Rendu : contrôles absents
-
-- Remisés de la ROADMAP : `Camera`, `BarcodeScanner`/`BarcodeReader`/`Barcode`, `Microphone`, `Audio`, `Video`, `PowerBI`, `PDFViewer`, `FormsPro`, `Export`, `Import`, `BarChart`, `LineChart`, `PieChart`, `Legend`, `Triangle`, `Pentagon`, `Hexagon`, `Octagon`, `Star`, `PartialCircle`, `PenInput`, `RichTextEditor`, `SpeechControl`, `SalesNavigatorAccount`, `SalesNavigatorLead`, `EntityForm`, `ModernAttachments`, `Geolocation`, `DataWedgeScanner`, `IoTDeviceManager`, `NativePdfViewer`, `NativePenInput`, `PowerVirtualAgentsChat`, `StreamVideo`.
-- Au catalogue mais absents de la liste des remisés : `AddressInput`, `Map`, `Classic/StreamVideo`, `Chatbot`, `Copilot`, `CopilotAnswer`, AI Builder (`BusinessCardReader`, `FormProcessor`, `ObjectDetector`, `ReceiptProcessor`, `TextRecognizer`), réalité mixte (`AnnotateInMR`, `MeasureInMR`, `ViewIn3D`, `ViewInMR`, `ViewShapeInMR`).
-- Composants PCF : hors périmètre.
-
-## Rendu : contrôles partiels
+## Rendu des contrôles
 
 - `Classic/Toggle` : `Default` appliqué même en `Disabled` ; pas de `PressedFill` propre.
-- `Rating` : `ShowValue` non rendu ; étoiles en SVG (police « Symbols » au player).
+- `Rating` : `ShowValue` non rendu.
 - `ListBox` : clavier (flèches, Espace) non rendu.
 - `Classic/DropDown` : `aria-activedescendant` et clavier non rendus.
-- `Classic/DatePicker` : `IsEditable`, `Format` autre que `ShortDate`, `DateTimeZone`, jour courant, clavier dans la grille ; calendrier maison (pas Pikaday).
+- `Classic/DatePicker` : `IsEditable`, `Format` autre que `ShortDate`, `DateTimeZone`, jour courant, clavier dans la grille.
 - `Classic/ComboBox` : `SelectMultiple` faux, liste vide, clavier, survol et appui non rendus ; un seul `DisplayFields` affiché.
-- `Lookup` : n'ouvre rien (comme au relevé, mais `Items` jamais lu).
 - `Attachments` : `Items` non lu, pièces limitées à la session ; une seule icône (image).
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
+- `Lookup`, `Attachments`, `AddMedia`, `Slider` : pas d'état de survol ni d'appui.
 - `Timer` : région live « Dernier état du minuteur » absente.
 - `ModernButton` : `Icon`, `Layout` non rendus.
 - `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
@@ -96,19 +70,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md) et de la [ROADMAP
 - `GroupContainer` : ombres autres que `None` et `Light` non rendues.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite ; pas de poignée de redimensionnement.
 - `DataTable` : `AutoWidth` sans effet ; texte de la ligne sélectionnée en `SelectedColor` (player : `rgb(36,36,36)`).
-- `ModernDataGrid` : `ShowAIRowSummary` sans rendu (comme au player).
-
-## Rendu : comportements
-
-- Survol et appui : en CSS (`:hover`, `:active`), pas en JS ; appui tenu pointeur sorti rendu seulement sur les formes et le bouton.
-- `Lookup`, `Attachments`, `AddMedia`, `Slider` : pas d'état de survol ni d'appui.
-- Anneau de focus classique : dans la boîte, suit l'échelle (player : surcouche hors échelle).
-- Sous-fenêtre de dev pas en iframe : la tabulation sort vers la page hôte.
-- Modernes : pas les arrêts inertes `data-tabster-dummy` du player.
-- Mode Fixe : l'échelle est recalculée au redimensionnement (le player ne la recalcule pas).
-- Réactif : `App.Width` en pixels CSS (le player compte en pixels physiques).
-- `AutoHeight` : `Height` vaut la déclarée jusqu'au premier rapport du front.
-- Positions des enfants de conteneur mises à jour aussitôt (Studio : avec un temps de retard).
 
 ## Supposé, non relevé
 
@@ -124,7 +85,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md) et de la [ROADMAP
 - `Circle`/`Arrow` : `BackArrow`, tirets et pointillés de `BorderStyle`.
 - `Classic/Slider` : `Layout` vertical.
 - `ShowNavigation` des galeries : géométrie et look des boutons.
-- `DataTable` : hauteurs d'en-tête et de ligne, marges, `NoDataText`.
 - `ModernDatePicker` : `Short`, `YearMonth`.
 - `ModernDataGrid` : variantes de colonnes hors `Text`/`Value`.
 - `AutoHeight` dans un conteneur auto ou grille.

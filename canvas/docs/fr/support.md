@@ -186,7 +186,8 @@ Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx]
 | `Confirm` | boîte de dialogue : `Title`, `Subtitle`, message, `ConfirmButton` (primaire) et `CancelButton`, par défaut « Confirmer » et « Annuler » dans la langue du navigateur ; vrai si confirmé, faux sinon (Annuler, Échap, clic hors de la boîte). Sans front (`pp-canvas test`) : faux |
 | `Notify` | notification. Une écriture en échec non gérée dans une action est aussi notifiée, avec sa première erreur (« Erreur réseau lors de l’utilisation de la fonction Patch : [Projets pp] … ») ; les autres erreurs ne le sont pas |
 | `Trace`, `Assert` | traces, assertions du cas |
-| `Launch` | noté dans le rapport du cas (`Launches`) |
+| `Launch` | adresse et paramètres, encodés en requête (`Launch(adresse, nom, valeur…)` ou `Launch(adresse, {nom: valeur}, cible)`) : ouverte dans un nouvel onglet, ou à la place de la page (`LaunchTarget.Replace`) ; notée dans le rapport du cas (`Launches`) |
+| `Copy`, `Download`, `Print` | presse-papiers, téléchargement par un lien `download` (une adresse d'une autre origine s'ouvre dans un onglet), impression de la page (toute la page de dev, pas seulement l'écran de l'app) ; sans front, sans effet |
 | `SaveData`, `LoadData`, `ClearData` | stockage en mémoire, vidé à chaque cas ; `LoadData` ajoute les lignes à la collection, erreur si rien n'est enregistré sous ce nom (sauf 3e argument vrai) |
 | `GroupBy(T, c1…, g)` | une ligne par valeur distincte de `c1…`, ordre de première apparition ; `g` : table des autres colonnes. Colonnes en identifiants, noms d'affichage compris. Une colonne de `g` déjà dans `T` garde la valeur de `T` |
 | `Ungroup(T, g)` | une ligne par ligne de `g` (groupe vide : aucune ligne) |
@@ -202,7 +203,7 @@ Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx]
 | `RecordInfo(ligne, info)` | toujours vrai sur une ligne Dataverse (aussi copiée dans une collection), faux sur un record vide, erreur hors Dataverse |
 | `HashTags` | `#` suivi de lettres, chiffres, `_` ou symboles monétaires, dont au moins une lettre ou un chiffre |
 | `Calendar.*`, `Clock.*` | dans la locale de l'app, celle de `Text` et `Language`. `Clock.AmPm` et `AmPmShort` vides avec une horloge sur 24 heures |
-| `Copy`, `Download`, `Print`, `Exit`, `RequestHide`, `Enable`, `Disable` | sans effet (signaux aux valeurs fixes) |
+| `Exit`, `RequestHide`, `Enable`, `Disable` | sans effet (signaux aux valeurs fixes) |
 | `SetFocus(cible)` | la cible part dans le lot `focus`, le front y pose le focus. Sans effet, et sans erreur : galerie, contrôle hors tabulation (`TabIndex` négatif), contrôle d'un modèle de galerie visé hors de sa ligne, contrôle invisible ou d'un autre écran, contrôle moderne (pas de `TabIndex`, et Studio refuse déjà la formule). Deux appels dans la même action : le dernier gagne. `Navigate` ne déplace pas le focus, et le démarrage n'en pose aucun sans `SetFocus` |
 | `Concurrent` | arguments évalués dans l'ordre |
 

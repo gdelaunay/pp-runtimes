@@ -13,7 +13,8 @@ Holds the mirror of the state published by the runtime, and sends the UI's event
 | `src/keys.ts` | cell keys and event targets: formatting, parsing, and building a key from its target (`cellOfTarget`) |
 | `src/store.ts` | `Store`: mirror of the state, `Status` |
 | `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget` |
-| `src/client.ts` | `Client`: WebSocket, `seq`, reconnection |
+| `src/client.ts` | `Client`: WebSocket, `seq`, reconnection; plays a batch's `effects` after applying it |
+| `src/effects.ts` | `playEffect`: `Launch`, `Copy`, `Download`, `Print` on the browser ([protocol](../protocol.md#what-the-ui-must-do)) |
 
 ## Host, choosing an app
 

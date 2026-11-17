@@ -186,7 +186,8 @@ Implemented by the runtime (the other Power Fx functions: [Power Fx engine](#pow
 | `Confirm` | dialog box: `Title`, `Subtitle`, message, `ConfirmButton` (primary) and `CancelButton`, by default "Confirm" and "Cancel" in the browser language; true if confirmed, false otherwise (Cancel, Escape, click outside the box). Without a front end (`pp-canvas test`): false |
 | `Notify` | notification. An unhandled failed write in an action is also notified, with its first error ("Erreur réseau lors de l’utilisation de la fonction Patch : [Projets pp] …"); the other errors are not |
 | `Trace`, `Assert` | the case's traces and assertions |
-| `Launch` | recorded in the case's report (`Launches`) |
+| `Launch` | address and parameters, encoded as a query (`Launch(address, name, value…)` or `Launch(address, {name: value}, target)`): opened in a new tab, or in place of the page (`LaunchTarget.Replace`); recorded in the case's report (`Launches`) |
+| `Copy`, `Download`, `Print` | clipboard, download through a `download` link (an address of another origin opens in a tab), printing of the page (the whole dev page, not only the app's screen); without a front end, no effect |
 | `SaveData`, `LoadData`, `ClearData` | in-memory storage, emptied for each case; `LoadData` adds the rows to the collection, error if nothing is saved under this name (unless 3rd argument true) |
 | `GroupBy(T, c1…, g)` | one row per distinct value of `c1…`, order of first appearance; `g`: table of the other columns. Columns as identifiers, display names included. A column of `g` already in `T` keeps `T`'s value |
 | `Ungroup(T, g)` | one row per row of `g` (empty group: no row) |
@@ -202,7 +203,7 @@ Implemented by the runtime (the other Power Fx functions: [Power Fx engine](#pow
 | `RecordInfo(row, info)` | always true on a Dataverse row (also copied in a collection), false on an empty record, error outside Dataverse |
 | `HashTags` | `#` followed by letters, digits, `_` or currency symbols, at least one of which a letter or a digit |
 | `Calendar.*`, `Clock.*` | in the app locale, that of `Text` and `Language`. `Clock.AmPm` and `AmPmShort` blank with a 24-hour clock |
-| `Copy`, `Download`, `Print`, `Exit`, `RequestHide`, `Enable`, `Disable` | no effect (signals with fixed values) |
+| `Exit`, `RequestHide`, `Enable`, `Disable` | no effect (signals with fixed values) |
 | `SetFocus(target)` | the target goes in the batch's `focus`, the front end puts the focus on it. No effect, and no error: gallery, control out of the tab order (negative `TabIndex`), control of a gallery template targeted outside its row, invisible control or one of another screen, modern control (no `TabIndex`, and Studio already refuses the formula). Two calls in the same action: the last wins. `Navigate` does not move the focus, and the startup sets none without `SetFocus` |
 | `Concurrent` | arguments evaluated in order |
 

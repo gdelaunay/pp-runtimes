@@ -415,7 +415,17 @@ sealed partial class Runtime : ICanvasHost, ITracer
                     AssertFailures.Add(args.Count > 1 ? Text(args[1]) : args[0] is ErrorValue err ? Errors(err) : "Assert");
                 return ok;
             // Enable, Disable : signaux aux valeurs fixes, sans capteur
-            case "Concurrent" or "Copy" or "Download" or "Print" or "Exit" or "RequestHide" or "Enable" or "Disable":
+            case "Concurrent" or "Exit" or "RequestHide" or "Enable" or "Disable":
+                return ok;
+            // Effets sur le navigateur, joués par l'UI (Publication.Effects)
+            case "Copy" when args is [var copied]:
+                _effects.Add(new Effect("copy", Text(copied)));
+                return ok;
+            case "Download" when args is [var address]:
+                _effects.Add(new Effect("download", Text(address)));
+                return ok;
+            case "Print":
+                _effects.Add(new Effect("print"));
                 return ok;
             case "SetFocus" when args is [ControlRecord { Element: { } target }]:
                 await RequestFocusAsync(target);
