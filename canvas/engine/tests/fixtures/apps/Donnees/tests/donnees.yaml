@@ -236,9 +236,11 @@ Cases:
         Assert(Validate('Projets pp', "pptst_priorite", 21) = "La valeur doit être de 0 à 20" && Validate('Projets pp', "pptst_priorite", -1) = "La valeur doit être de 0 à 20")
       - Set(gLigne, First('Projets pp'))
       - |-
-        Assert(IsBlank(Validate('Projets pp', gLigne, {pptst_priorite: 5})), "ligne en variable : forme record")
+        Assert(Validate('Projets pp', gLigne, {pptst_priorite: 5}) = "Le champ « Id » est obligatoire.", "ligne existante : toujours Id, comme Studio")
       - |-
-        Assert(Validate('Projets pp', gLigne, {pptst_priorite: 30}) = "La valeur doit être de 0 à 20")
+        Assert(Validate('Projets pp', gLigne, {pptst_priorite: 30}) = "Le champ « Id » est obligatoire.", "avant les contraintes des changements")
+      - |-
+        Assert(IsBlank(Validate('Projets pp', Blank(), {pptst_priorite: 5})) && Validate('Projets pp', Blank(), {pptst_priorite: 30}) = "La valeur doit être de 0 à 20", "sans ligne : contraintes des changements")
       - |-
         Assert(Validate('Projets pp', Defaults('Projets pp'), {pptst_nom: Blank(), pptst_priorite: 99}) = "Le champ « pptst_nom » est obligatoire.", "première colonne des changements")
       - |-

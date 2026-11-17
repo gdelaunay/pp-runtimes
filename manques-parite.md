@@ -10,10 +10,8 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 - Sans équivalent local, à trancher : `PDF`, `ReadNFC`, `ShowHostInfo`, `AI*`, `Dataverse.Unmask`.
 - `Notify` non affiché dans le front (bandeau du player à relever).
-- `Print` imprime toute la page de dev, pas seulement l'écran de l'app.
 - `SaveData` : plafond de 1 Mo du player web non appliqué (comportement au-delà non relevé).
 - `Validate` (forme record) : changements en variable ou en formule vérifiés dans l'ordre des noms (ordre de Studio dans ce cas non relevé).
-- `Validate` sur une ligne existante : pas le « Le champ « Id » est obligatoire. » de Studio.
 
 ## Formulaires
 
@@ -22,7 +20,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Galeries
 
-- Sélection après deux suppressions sans lecture entre elles : calculée sur la position d'avant la première.
 - Player : après rechargement, le compteur d'une galerie non triée retombe à 200 (cause inconnue) ; runtime : 100.
 - Défilement après rechargement (retour en haut, saut vers ~200) non reproduit.
 - `Transition` non rendu.
@@ -38,7 +35,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Délégation
 
 - `CountRows` d'une table > 50 000 lignes : erreur (Power Apps lit un nombre approché en cache).
-- Évalués sur les lignes en cache au lieu d'être délégués : `ShowColumns`/`AddColumns` sur une requête déléguée, tri sur un choix, `in` sur un choix multiple.
+- Évalués sur les lignes en cache au lieu d'être délégués : tri sur un choix, `in` sur un choix multiple.
 
 ## Connecteurs
 

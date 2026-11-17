@@ -181,6 +181,16 @@ sealed partial class Runtime
         Invalidate("s:" + g.Name);
     }
 
+    // Fin d'une action : la sélection d'une galerie dont la source a été écrite est relue, pour que le sort de la sélection
+    // compte les opérations de cette action seule (deux Remove dans deux actions ≠ deux dans la même). Galeries du premier
+    // niveau : une galerie imbriquée se relit dans la ligne de sa galerie englobante.
+    async Task SettleSelectionsAsync()
+    {
+        foreach (var (key, selected) in _selected.ToList())
+            if (_elements.TryGetValue(key, out var g) && OuterGallery(g) == null && OpsFor(g) != selected.Ops)
+                await SelectedRowAsync(g);
+    }
+
     // Ligne de la galerie : celle en cours d'évaluation, sinon la ligne sélectionnée
     async Task<int> RowAsync(Element g) => _rows.TryGetValue(g.Name, out var row) ? row : await SelectedRowAsync(g);
 

@@ -308,6 +308,36 @@ button.pp-hover:focus {
   background-color: var(--colorSubtleBackgroundHover) !important;
 }
 
+/* `Print` : seul l'écran de l'app s'imprime, sans le chrome de la page (bandeaux, panneaux, cadre de la sous-fenêtre). */
+@media print {
+  .host {
+    height: auto;
+  }
+
+  .host > :not(.stage),
+  .frame > :not(.boxwrap) {
+    display: none !important;
+  }
+
+  .stage,
+  .box {
+    background: none;
+  }
+
+  .boxwrap {
+    padding: 0;
+  }
+
+  .boxwrap > * {
+    margin: 0;
+  }
+
+  .box {
+    outline: none;
+    border-radius: 0;
+  }
+}
+
 /* Un chemin est long : il se tronque au lieu de casser la mise en page (le complet est en title). */
 .ellipsis {
   overflow: hidden;

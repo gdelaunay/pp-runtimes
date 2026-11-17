@@ -474,6 +474,12 @@ public class RecalcTests
         Assert.Equal("C", await Selected(runtime, "galItems"));
         await Step(runtime, "Remove(colItems, LookUp(colItems, Id = 3))");
         Assert.Equal("D", await Selected(runtime, "galItems"));
+        // Deux Remove seuls dans deux actions, sans lecture entre elles : chacun garde la position → C, puis D, disparus → E
+        await Seed();
+        await Step(runtime, "Select(galItems, 3)");
+        await Step(runtime, "Remove(colItems, LookUp(colItems, Id = 3))");
+        await Step(runtime, "Remove(colItems, LookUp(colItems, Id = 4))");
+        Assert.Equal("E", await Selected(runtime, "galItems"));
         // C disparaît et B est renommé Z dans la même action (deux opérations) : première ligne → A
         await Seed();
         await Step(runtime, "Select(galItems, 3)");

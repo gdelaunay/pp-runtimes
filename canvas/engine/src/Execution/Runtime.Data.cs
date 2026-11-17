@@ -152,15 +152,16 @@ sealed partial class Runtime
     // Validate(T, "colonne", valeur) : message de la première contrainte de la colonne que la valeur enfreint, vide sinon ; colonne
     // désignée par son nom logique. Validate(T, ligne, changements) : de même pour chaque colonne des changements, dans l'ordre
     // écrit (record littéral, FormulaRewriter ; sinon l'ordre des noms), les autres ne sont pas vérifiées (vérifié dans Power
-    // Apps). Toujours vide sur une collection (doc Microsoft : Validate)
+    // Apps). Ligne Dataverse existante : Studio répond toujours « Le champ « Id » est obligatoire. » (colonne interne
+    // {Attachments}, relevé). Toujours vide sur une collection (doc Microsoft : Validate)
     FormulaValue Validate(FormulaValue table, string column, FormulaValue value) =>
         Message(Source(SourceName(table))?.Columns!.FirstOrDefault(c => c.Name == column || c.Logical == column) is { } c ? Violation(c, value) : null);
 
-    FormulaValue Validate(FormulaValue table, RecordValue changes, IReadOnlyList<string> order) =>
-        Message(Source(SourceName(table)) is { } source
-            ? order.Select(name => source.Columns!.FirstOrDefault(c => c.Name == name) is { } c ? Violation(c, changes.GetField(name)) : null)
-                .FirstOrDefault(m => m != null)
-            : null);
+    FormulaValue Validate(FormulaValue table, FormulaValue row, RecordValue changes, IReadOnlyList<string> order) =>
+        Message(Source(SourceName(table)) is not { } source ? null
+            : source.Tabular == null && row is RecordValue existing && KeyOf(existing, source.PrimaryKey) != null ? T($"Le champ « {"Id"} » est obligatoire.")
+            : order.Select(name => source.Columns!.FirstOrDefault(c => c.Name == name) is { } c ? Violation(c, changes.GetField(name)) : null)
+                .FirstOrDefault(m => m != null));
 
     // Champ de la colonne sous l'un de ses noms (record écrit avec les noms d'affichage : {Nom: …}) ; null s'il est absent
     static FormulaValue? Value(RecordValue? record, Column column) =>
