@@ -25,7 +25,7 @@ L'app à brancher se choisit avant, par HTTP ([hôte](frontend/state.md#hôte-ch
 | Hôte (choisir une app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Rendu des contrôles | `render.tsx`, `views/view.ts`, `views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `classic-icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
-| Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
+| Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `confirm.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
 | Langue du chrome | `i18n.ts`, `en.json` | [conventions](#conventions) |
 | Tests | `*.test.ts(x)`, `testdata.ts`, `test-setup.ts` | [testing](frontend/testing.md) |
 

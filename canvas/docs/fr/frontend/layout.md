@@ -8,6 +8,7 @@ La page hôte (chrome) et l'app qu'elle affiche dans une sous-fenêtre, à l'éc
 |---|---|
 | `src/App.tsx` | `FluentProvider` du chrome puis celui de l'app (thème publié par le moteur), bandeau (nom de l'app, connexion, écran, `busy`, `error`), scène, titre de page `<nom> — Preview`, `AppFrame` monté une fois `app` reçu |
 | `src/frame.tsx` | `AppFrame` : sous-fenêtre et sa taille virtuelle, réglages (presets, champs, ratio d'affichage), plafond à la scène, échelle, `resize` |
+| `src/confirm.tsx` | `ConfirmDialog` : la boîte de `Confirm` (`Dialog` Fluent au thème de l'app), ouverte par la question du moteur, fermée par la réponse (`client.answer`) |
 | `src/errorbar.tsx` | `ErrorBar` : le bandeau d'erreur du chrome, partout le même — le refus de l'hôte sous le bandeau, l'erreur du runtime dans celui de l'app ; `MessageBar` dismissible à l'icône cercle rouge (celle de Power Apps, pas le losange de Fluent), mono-ligne à ellipse quand le conteneur est étroit |
 | `src/theme.ts` | thème du chrome : palette Power Apps, mode clair/sombre/auto ; `appTheme`, `useAppTheme` : le thème Fluent de l'app, monté depuis le champ `theme` |
 | `src/index.css` | mise en page du chrome et tokens ; les styles de l'app viennent du moteur. `.phys` (empreinte à l'écran), `.box` (boîte virtuelle et ses `max-*`), `.canvas` (position et échelle dessinées) |

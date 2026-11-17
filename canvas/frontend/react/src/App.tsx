@@ -8,6 +8,7 @@ import {
   Window20Regular,
 } from '@fluentui/react-icons';
 import { useEffect, type ReactNode } from 'react';
+import { ConfirmDialog } from './confirm';
 import { ErrorBar } from './errorbar';
 import { AppFrame } from './frame';
 import { CurrentScreen } from './render';
@@ -124,6 +125,7 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
               /* Les tokens de l'app (survol, anneau de focus, fonds) suivent son thème, pas celui du chrome */
               <FluentProvider theme={appTheme}>
                 <CurrentScreen />
+                <ConfirmDialog />
               </FluentProvider>
             ) : (
               <Text>{host && !host.path ? tr`Aucune app ouverte` : tr`En attente du runtime…`}</Text>

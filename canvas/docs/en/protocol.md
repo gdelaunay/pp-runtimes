@@ -31,6 +31,8 @@ One message per processed event, with what changed during the action; one messag
 | `selected` | selection changed | gallery or list key → identities of the selected rows: one for a gallery (none: empty gallery), several for a multiple-choice list (`ComboBox`) |
 | `props` | values changed | cell key → value |
 
+Outside a batch, during an action: `{"confirm": {"id": 1, "message": "…", "title": "…", "subtitle": "…", "confirmButton": "…", "cancelButton": "…"}}`, the question of `Confirm` (missing options: `null`, the front end uses its default texts, Confirm and Cancel). The action is suspended until the `confirmed` answer; its batch arrives afterwards, with its `ack`.
+
 Startup (`Runtime` test app, excerpt):
 
 ```json
@@ -127,6 +129,8 @@ The front end uses the published values for focus and accessible names: `TabInde
 | `heights` | rendered heights of the controls with `AutoHeight` true, in app px: `Height` is set to them, rounded to the integer | control targets (`AutoHeight` set by the app) |
 
 `value`: text, number, boolean or `null`; a date as ISO text, converted to the property's type.
+
+Answer to `Confirm`, without `seq` (it is not an event, the action awaiting it is in progress): `{"confirmed": 1, "value": true}` — `true`: Confirm; `false`: Cancel, Escape or a click outside the box. A session closed during the question answers it `false`.
 
 ## What the UI must do
 

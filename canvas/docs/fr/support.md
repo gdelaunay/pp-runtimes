@@ -184,6 +184,7 @@ Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx]
 | `Set`, `UpdateContext`, `Collect`, `ClearCollect`, `Patch`, `Filter` (plusieurs conditions) | état de l'app |
 | `Select`, `Reset`, `SetProperty`, `SubmitForm`, `NewForm`, `EditForm`, `ViewForm`, `ResetForm` | contrôles |
 | `Navigate`, `Back` | navigation |
+| `Confirm` | boîte de dialogue : `Title`, `Subtitle`, message, `ConfirmButton` (primaire) et `CancelButton`, par défaut « Confirmer » et « Annuler » dans la langue du navigateur ; vrai si confirmé, faux sinon (Annuler, Échap, clic hors de la boîte). Sans front (`pp-canvas test`) : faux |
 | `Notify` | notification. Une écriture en échec non gérée dans une action est aussi notifiée, avec sa première erreur (« Erreur réseau lors de l'utilisation de la fonction Patch : [Projets pp] … ») ; les autres erreurs ne le sont pas |
 | `Trace`, `Assert` | traces, assertions du cas |
 | `Launch` | noté dans le rapport du cas (`Launches`) |

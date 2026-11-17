@@ -36,6 +36,7 @@ static class CanvasLibrary
         ("Back", 0, 2, Ret.Bool, true, "S"),
         ("Navigate", 1, 3, Ret.Bool, true, "CSR"),
         ("Notify", 1, 3, Ret.Bool, true, "S"),
+        ("Confirm", 1, 2, Ret.Bool, true, "SR"),
         ("Launch", 1, -1, Ret.Bool, true, "S*"),
         ("Reset", 1, 1, Ret.Bool, true, "C"),
         ("Select", 1, 3, Ret.Bool, true, "C*"),

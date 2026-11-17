@@ -1,5 +1,5 @@
 import { targetOfCellKey } from './keys';
-import type { AppTheme, Batch, Layout, ScreenTree, Value } from './protocol';
+import type { AppTheme, Batch, Confirmation, Layout, ScreenTree, Value } from './protocol';
 
 /** Cible de `SetFocus` d'un lot : la cible et le numéro du lot qui l'apporte (deux lots sur la même cible : deux focus). */
 export interface Focus {
@@ -21,6 +21,8 @@ export interface Status {
   theme: AppTheme | null;
   /** Focus demandé par le moteur pendant l'action traitée (null : rien à poser). */
   focus: Focus | null;
+  /** Question de `Confirm` en attente de réponse (null : aucune). */
+  confirm: Confirmation | null;
 }
 
 /**
@@ -29,7 +31,9 @@ export interface Status {
  * touchée : un contrôle ne se re-rend que si ce numéro change.
  */
 export class Store {
-  private status: Status = { connected: false, busy: false, ack: 0, error: null, screen: null, layout: null, theme: null, focus: null };
+  private status: Status = {
+    connected: false, busy: false, ack: 0, error: null, screen: null, layout: null, theme: null, focus: null, confirm: null,
+  };
   private props = new Map<string, Value>();
   private rows = new Map<string, string[]>();
   private selected = new Map<string, string[]>();
@@ -51,7 +55,14 @@ export class Store {
   version = (target: string): number => this.versions.get(target) ?? 0;
 
   setConnected(connected: boolean): void {
-    this.status = { ...this.status, connected };
+    // Déconnecté : la question en cours est perdue (le runtime reprend l'action par un refus)
+    this.status = { ...this.status, connected, confirm: connected ? this.status.confirm : null };
+    this.notify();
+  }
+
+  /** Question de `Confirm` à afficher ; `null` : répondue. */
+  setConfirm(confirm: Confirmation | null): void {
+    this.status = { ...this.status, confirm };
     this.notify();
   }
 
@@ -92,6 +103,7 @@ export class Store {
       theme: batch.theme ?? this.status.theme,
       // Un focus par lot reçu ; un lot qui n'en porte pas n'en pose plus (le moteur n'envoie `focus` que sur l'action qui le joue)
       focus: batch.focus === undefined ? null : { batch: n, target: batch.focus },
+      confirm: this.status.confirm,
     };
     this.notify();
   }

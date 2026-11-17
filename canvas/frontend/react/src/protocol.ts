@@ -70,6 +70,25 @@ export interface Batch {
   props?: Record<string, Value>;
 }
 
+/**
+ * Question de `Confirm`, envoyée pendant l'action, qui attend la réponse (`confirmed`). Options absentes : textes par défaut
+ * du front.
+ */
+export interface Confirmation {
+  id: number;
+  message: string;
+  title?: string | null;
+  subtitle?: string | null;
+  confirmButton?: string | null;
+  cancelButton?: string | null;
+}
+
+/** Réponse à `Confirm`, hors de la suite des événements (sans `seq`). */
+export interface ConfirmAnswer {
+  confirmed: number;
+  value: boolean;
+}
+
 /** Ce que l'UI envoie au runtime, avant numérotation. */
 /** Fichier déposé dans un `AddMedia` ou un `Attachments` : son nom et l'URI `appres://blobmanager/…` rendue par l'hôte. */
 export interface FileItem {

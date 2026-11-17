@@ -68,6 +68,21 @@ describe('client', () => {
     ]);
   });
 
+  // Confirm : la question arrive hors lot, la réponse part sans seq et efface la question
+  it('Confirm : question reçue, réponse hors suite', () => {
+    const socket = new FakeSocket();
+    const store = new Store();
+    const client = new Client(store, 'ws://test', 1000, () => socket as unknown as WebSocket);
+    client.start();
+    socket.onopen?.();
+    socket.onmessage?.({ data: JSON.stringify({ confirm: { id: 4, message: 'Sûr ?', title: 'Suppression' } }) });
+    expect(store.getStatus().confirm).toEqual({ id: 4, message: 'Sûr ?', title: 'Suppression' });
+    expect(store.getStatus().ack).toBe(0);
+    client.answer(4, true);
+    expect(store.getStatus().confirm).toBeNull();
+    expect(socket.sent.map((data) => JSON.parse(data))).toEqual([{ confirmed: 4, value: true }]);
+  });
+
   it('fichiers déposés : URL d après l URI, avec ou sans id d app', () => {
     const uri = `appres://blobmanager/${'0f'.repeat(16)}/2`;
     expect(new Client(new Store(), 'ws://localhost:5180/ws/abc').blobUrl(uri)).toBe('http://localhost:5180/blob/abc/2');

@@ -25,7 +25,7 @@ The app to plug in is chosen beforehand, over HTTP ([host](frontend/state.md#hos
 | Host (choosing an app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#host-choosing-an-app) |
 | State and transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Control rendering | `render.tsx`, `views/view.ts`, `views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `classic-icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
-| App viewport | `frame.tsx`, `scale.ts`, `App.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
+| App viewport | `frame.tsx`, `scale.ts`, `App.tsx`, `confirm.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
 | Chrome language | `i18n.ts`, `en.json` | [conventions](#conventions) |
 | Tests | `*.test.ts(x)`, `testdata.ts`, `test-setup.ts` | [testing](frontend/testing.md) |
 

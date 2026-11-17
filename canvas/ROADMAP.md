@@ -33,7 +33,7 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 
 ## Distribution
 
-- Validation du binaire sur une machine sans .NET, lancé sans argument : le panneau d'exploration de la page ouvre une app par son chemin ([hosting](docs/fr/engine/hosting.md#http-de-lhôte)). `linux-x64` (52 Mo) joue `pp-canvas test` sous Debian sans .NET (WSL) ; restent `dev` sous Linux, un poste Windows sans SDK et `osx-arm64` (49 Mo, publié depuis Windows, jamais lancé : non signé, Gatekeeper à prévoir). Retenter le trimming de façon ciblée (commande de publication : [README](README.md)).
+- Validation du binaire sur une machine sans .NET, y compris lancé seul (`pp-canvas` sans argument : la page s'ouvre sans app et son panneau d'exploration en ouvre une, [hosting](docs/fr/engine/hosting.md#http-de-lhôte)). `linux-x64` joue `pp-canvas test` et sert `pp-canvas dev` (page, `/app`, WebSocket) sous Debian sans .NET (WSL) ; restent un poste Windows sans SDK et `osx-arm64` (publié depuis Windows, jamais lancé : non signé, Gatekeeper à prévoir).
 - **Intégration continue à jouer sur les forges** : `.github/workflows/` et `.forgejo/workflows/` (tests, release sur étiquette `v*`, et chaque lundi les tests avec la dernière version de Power Fx, `scripts/powerfx-latest.sh`) n'ont jamais tourné sur une forge. Au premier passage : versions des actions, image du runner Forgejo (étiquette `docker`), publication croisée, et `powerfx.yml` lancé à la main avec une version imposée. Reste hors CI le mode direct (`--env`, tests `Live` sur des environnements réels), le seul à demander des secrets.
 - **Cadre juridique** : licence du projet, contenus relevés sur Studio et le player (catalogue, icônes, fixtures), marques et conditions d'utilisation de Studio, à trancher en lisant les conditions ([Et autour](#et-autour-prospectif)). La non-affiliation et les notices tierces sont posées ([README racine](../README.md)).
 
@@ -42,7 +42,9 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
 
 - **Textes du player hors français** : l'évaluation suit la locale du navigateur, mais les messages relevés de Studio et de Dataverse et les textes des contrôles classiques (« Aucun élément à afficher », « Annuler »…) restent en français, et la date-heure convertie en texte hors français est supposée. À relever sur un player en anglais, puis à porter par la locale de la session (à ajouter au protocole pour les textes du front).
-- **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, défauts non relevés) : fixture au type forcé dans le `.msapr`, à importer dans Studio.
+- **Tailles d'écran** : le `DocumentAppType` web (non créable par le portail, valeur et défauts non relevés) : relevé préparé, [fiche-tailles-ecran.md](../fiche-tailles-ecran.md).
+
+
 ## Plus tard
 
 **Runtime de prod en WebAssembly** : comme le player de Power Apps, le runtime tourne dans le client (navigateur), l'état de l'app y vit, l'UI reçoit `onUpdate` dans le même processus. Le runtime de dev et celui de prod partagent le même moteur ; seul l'hôte change (transport, authentification). D'où, dès maintenant : un moteur sans hypothèse d'hôte (ni réseau vers l'UI, ni fichiers, ni processus), entrées et sorties par interfaces. À vérifier le moment venu : Power Fx 1.8.1 sous WASM (taille, interpréteur ou AOT), authentification par MSAL.js à la place d'`Azure.Identity`, CORS de Dataverse et des connecteurs.
@@ -59,7 +61,7 @@ Déclencheur d'une séparation en dépôts : un consommateur du `/ws` hors de ce
 
 **Fork de Power Fx, internes rendus publics** : le moteur compile contre les internes de Power Fx, ouverts au build par Krafs.Publicizer — surface mesurée dans [dépendances](docs/fr/dependencies.md#power-fx-et-ses-internes). C'est l'épine typage + évaluation, pas une périphérie qu'un adaptateur isolerait — d'où le fork plutôt qu'un shim.
 
-Forker `microsoft/Power-Fx`, passer ces membres en `public` et publier un paquet propre remplace une réécriture de métadonnées au build par un diff explicite, ancré sur un commit connu. Le risque de casse n'est pas le moteur : la rétrocompatibilité de Power Fx est excellente, et c'est bien ce qui fera encore tourner des apps dans dix ans. Il s'agit de **posséder** le couplage au lieu de le subir, et de rendre visible ce qui est aujourd'hui magique. À vérifier au passage : le trimming, désactivé notamment à cause de Publicizer ([README](README.md)), devrait mieux se comporter sur une métadonnée réellement publique.
+Forker `microsoft/Power-Fx`, passer ces membres en `public` et publier un paquet propre remplace une réécriture de métadonnées au build par un diff explicite, ancré sur un commit connu. Le risque de casse n'est pas le moteur : la rétrocompatibilité de Power Fx est excellente, et c'est bien ce qui fera encore tourner des apps dans dix ans. Il s'agit de **posséder** le couplage au lieu de le subir, et de rendre visible ce qui est aujourd'hui magique. Au passage : Power Fx, gardé entier au trimming à cause de Publicizer ([dépendances](docs/fr/dependencies.md)), pourrait être élagué sur une métadonnée réellement publique.
 
 Variante moins coûteuse, à tenter avant : upstreamer la famille `IExternal*` et le hook `IRTransform`. Ce sont les points d'extension que Power Fx prévoit pour ses hôtes ; leur accessibilité `internal` ressemble à un oubli en amont. Ce qui ne remonterait pas resterait dans le fork.
 
@@ -85,7 +87,7 @@ Variante moins coûteuse, à tenter avant : upstreamer la famille `IExternal*` e
 
 L'`id` est la cible du contrôle (`Label1`, dans une galerie `lblNom#@3`, à échapper par `CSS.escape`), comme en v1. Risque : _hyperscript est peu répandu et se lit mal au-delà de quelques lignes. À vérifier avant de la promettre : les Web Components Fluent couvrent-ils tous les contrôles modernes que couvre React v9 ?
 
-Fonctions canvas sans équivalent local, à trancher (certaines avec le front) : `Confirm` (boîte de dialogue), `PDF` (expérimentale, rendu d'un écran ou d'un conteneur), `ReadNFC` (capteur), `ShowHostInfo`, fonctions `AI*` (modèles d'IA de Power Platform), `Dataverse.Unmask` (colonnes masquées).
+Fonctions canvas sans équivalent local, à trancher (certaines avec le front) : `PDF` (expérimentale, rendu d'un écran ou d'un conteneur), `ReadNFC` (capteur), `ShowHostInfo`, fonctions `AI*` (modèles d'IA de Power Platform), `Dataverse.Unmask` (colonnes masquées).
 
 ## Pièges
 

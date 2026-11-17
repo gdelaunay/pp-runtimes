@@ -31,6 +31,8 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 | `selected` | sélection changée | clé de galerie ou de liste → identités des lignes sélectionnées : une pour une galerie (aucune : galerie vide), plusieurs pour une liste à choix multiple (`ComboBox`) |
 | `props` | valeurs changées | clé de cellule → valeur |
 
+Hors lot, pendant une action : `{"confirm": {"id": 1, "message": "…", "title": "…", "subtitle": "…", "confirmButton": "…", "cancelButton": "…"}}`, la question de `Confirm` (options absentes : `null`, le front met ses textes par défaut, Confirmer et Annuler). L'action est suspendue jusqu'à la réponse `confirmed` ; son lot arrive ensuite, avec son `ack`.
+
 Démarrage (app de test `Runtime`, extrait) :
 
 ```json
@@ -127,6 +129,8 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 | `heights` | hauteurs rendues des contrôles à `AutoHeight` vrai, en px de l'app : `Height` les vaut, arrondies à l'entier | cibles de contrôles (`AutoHeight` posé par l'app) |
 
 `value` : texte, nombre, booléen ou `null` ; une date en texte ISO, convertie au type de la propriété.
+
+Réponse à `Confirm`, sans `seq` (ce n'est pas un événement, l'action qui l'attend est en cours) : `{"confirmed": 1, "value": true}` — `true` : Confirmer ; `false` : Annuler, Échap ou un clic hors de la boîte. Une session fermée pendant la question y répond `false`.
 
 ## Ce que l'UI doit faire
 

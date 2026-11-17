@@ -184,6 +184,7 @@ Implemented by the runtime (the other Power Fx functions: [Power Fx engine](#pow
 | `Set`, `UpdateContext`, `Collect`, `ClearCollect`, `Patch`, `Filter` (several conditions) | app state |
 | `Select`, `Reset`, `SetProperty`, `SubmitForm`, `NewForm`, `EditForm`, `ViewForm`, `ResetForm` | controls |
 | `Navigate`, `Back` | navigation |
+| `Confirm` | dialog box: `Title`, `Subtitle`, message, `ConfirmButton` (primary) and `CancelButton`, by default "Confirm" and "Cancel" in the browser language; true if confirmed, false otherwise (Cancel, Escape, click outside the box). Without a front end (`pp-canvas test`): false |
 | `Notify` | notification. An unhandled failed write in an action is also notified, with its first error ("Erreur réseau lors de l'utilisation de la fonction Patch : [Projets pp] …"); the other errors are not |
 | `Trace`, `Assert` | the case's traces and assertions |
 | `Launch` | recorded in the case's report (`Launches`) |

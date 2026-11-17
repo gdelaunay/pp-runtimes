@@ -2,8 +2,11 @@
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/fr/protocol.md.
 // Montant : {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
 // {seq, pick, ids}, {seq, sort, column, descending}, {seq, search, text}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
-// {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées). Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
-// action lente. Timers sur l'horloge réelle : réveil à leur prochaine échéance
+// {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées), {confirmed, value} (réponse à Confirm, hors file).
+// Descendant : {ack, busy, error?, app?, theme?, focus?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
+// action lente ; {confirm: {id, message, title, subtitle, confirmButton, cancelButton}}, l'action suspendue jusqu'à la réponse.
+// Timers sur l'horloge réelle : réveil à leur prochaine échéance
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
@@ -40,7 +43,28 @@ sealed class DevSession
         _runtime = new Runtime(types, context)
         {
             Culture = culture ?? Runtime.DefaultCulture, Clock = () => _clock.Elapsed.TotalMilliseconds, OnUpdate = _batches.Add,
+            Confirm = AskAsync,
         };
+    }
+
+    // Confirm : la question part tout de suite (l'action est suspendue), la réponse arrive hors de la file (Receive)
+    readonly ConcurrentDictionary<int, TaskCompletionSource<bool>> _questions = new();
+    int _lastQuestion;
+
+    async Task<bool> AskAsync(Confirmation question)
+    {
+        var id = Interlocked.Increment(ref _lastQuestion);
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _questions[id] = answer;
+        await SendAsync(new JsonObject
+        {
+            ["confirm"] = new JsonObject
+            {
+                ["id"] = id, ["message"] = question.Message, ["title"] = question.Title, ["subtitle"] = question.Subtitle,
+                ["confirmButton"] = question.ConfirmButton, ["cancelButton"] = question.CancelButton,
+            },
+        });
+        return await answer.Task;
     }
 
     // Message de l'UI, mis en file ; une saisie qui suit une saisie en attente de la même cible la remplace.
@@ -57,6 +81,13 @@ sealed class DevSession
         catch (JsonException e)
         {
             Log.Warn($"message illisible ignoré : {e.Message}");
+            return;
+        }
+        // Réponse à Confirm : l'action qui l'attend tient la file, elle ne peut pas y passer
+        if (message["confirmed"] is { } confirmed)
+        {
+            if (confirmed.GetValueKind() == JsonValueKind.Number && _questions.TryRemove(confirmed.GetValue<int>(), out var answer))
+                answer.TrySetResult(message["value"]?.GetValueKind() == JsonValueKind.True);
             return;
         }
         lock (_pending)
@@ -90,6 +121,8 @@ sealed class DevSession
 
     public async Task RunAsync(CancellationToken cancel)
     {
+        // Session fermée pendant une question : l'action reprend avec une réponse négative
+        using var closing = cancel.Register(() => { foreach (var q in _questions.Values) q.TrySetResult(false); });
         try { await LoopAsync(cancel); }
         catch (OperationCanceledException) { }
         catch (Exception e)

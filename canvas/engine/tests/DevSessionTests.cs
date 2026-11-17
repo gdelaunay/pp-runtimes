@@ -40,12 +40,41 @@ public class DevSessionTests
             }
         }
 
+        // Prochaine question de Confirm
+        public async Task<JsonObject> QuestionAsync()
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (true)
+                if ((await _sent.Reader.ReadAsync(timeout.Token))["confirm"] is JsonObject question) return question;
+        }
+
         public async ValueTask DisposeAsync()
         {
             _stop.Cancel();
             try { await (_running ?? Task.CompletedTask); }
             catch (OperationCanceledException) { }
         }
+    }
+
+    // Confirm : la question part pendant l'action, qui attend la réponse (hors file) ; la réponse est la valeur de Confirm
+    [Theory]
+    [InlineData(true, "confirmé")]
+    [InlineData(false, "non confirmé")]
+    public async Task Confirm(bool value, string text)
+    {
+        await using var ui = new Ui();
+        ui.Start();
+        await ui.NextAsync();
+        ui.Session.Receive("""{"seq": 1, "select": "btnConfirmer"}""");
+        var question = await ui.QuestionAsync();
+        Assert.Equal("Supprimer la tâche ?", question["message"]!.GetValue<string>());
+        Assert.Equal("Suppression", question["title"]!.GetValue<string>());
+        Assert.Equal("Supprimer", question["confirmButton"]!.GetValue<string>());
+        Assert.Null(question["cancelButton"]);
+        ui.Session.Receive($$"""{"confirmed": {{question["id"]}}, "value": {{(value ? "true" : "false")}}}""");
+        var done = await ui.NextAsync();
+        Assert.Equal(1, done["ack"]!.GetValue<long>());
+        Assert.Equal(text, done["props"]!["btnConfirmer.Text"]!.GetValue<string>());
     }
 
     // Démarrage : tout l'écran ; puis saisie, clic : ack et ce qui a changé ; cible inconnue : erreur

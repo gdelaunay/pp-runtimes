@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import type { Batch, Event, EventFields, FileItem, Value } from './protocol';
+import type { Batch, ConfirmAnswer, Confirmation, Event, EventFields, FileItem, Value } from './protocol';
 import type { Store } from './store';
 
 const OPEN = 1; // WebSocket.OPEN, sans dépendre du global (les environnements de test le patchent)
@@ -48,13 +48,24 @@ export class Client {
     socket.onerror = () => socket.close();
     socket.onmessage = (e: MessageEvent<string>) => {
       try {
-        const batch = JSON.parse(e.data) as Batch;
-        if (batch.app) console.info(tr`runtime : app reçue`, batch.app.name ?? '');
-        this.store.apply(batch);
+        const message = JSON.parse(e.data) as Batch | { confirm: Confirmation };
+        if ('confirm' in message) {
+          this.store.setConfirm(message.confirm);
+          return;
+        }
+        if (message.app) console.info(tr`runtime : app reçue`, message.app.name ?? '');
+        this.store.apply(message);
       } catch (err) {
         console.error(tr`message du runtime illisible`, e.data, err);
       }
     };
+  }
+
+  /** Réponse à la question de `Confirm` en cours (`true` : confirmé) ; hors de la suite numérotée. */
+  answer(id: number, value: boolean): void {
+    this.store.setConfirm(null);
+    const answer: ConfirmAnswer = { confirmed: id, value };
+    if (this.socket && this.socket.readyState === OPEN) this.socket.send(JSON.stringify(answer));
   }
 
   select(target: string): number {

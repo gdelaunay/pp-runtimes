@@ -250,3 +250,13 @@ Screens:
             Y: =1220
             Width: =100
             Height: =60
+      - btnConfirmer:
+          Control: Classic/Button@2.2.0
+          Properties:
+            OnSelect: |-
+              =Set(confirme, Confirm("Supprimer la tâche ?", {Title: "Suppression", ConfirmButton: "Supprimer"}))
+            Text: =If(IsBlank(confirme), "?", confirme, "confirmé", "non confirmé")
+            X: =500
+            Y: =1220
+            Width: =100
+            Height: =60

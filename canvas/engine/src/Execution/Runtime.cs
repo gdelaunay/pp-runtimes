@@ -44,6 +44,9 @@ sealed record RunContext(
         new Dictionary<string, string>(), new Dictionary<string, string>());
 }
 
+// Question de Confirm : message, puis les options de son record (null : le texte par défaut de l'hôte)
+sealed record Confirmation(string Message, string? Title, string? Subtitle, string? ConfirmButton, string? CancelButton);
+
 sealed partial class Runtime : ICanvasHost, ITracer
 {
     // Syntaxe des formules : en-US (séparateur virgule), comme les sources pa.yaml, quelle que soit la locale ; messages dans
@@ -92,6 +95,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
     // Notification d'une erreur d'écriture (Studio : « Erreur réseau lors de l'utilisation de la fonction Patch : [T] … »)
     readonly ConditionalWeakTable<ExpressionError, string> _notices = new();
     public List<string> Launches { get; } = [];
+    // Confirm : la question posée à l'utilisateur, la réponse de l'hôte (true : confirmé) ; sans hôte (tests), faux
+    public Func<Confirmation, Task<bool>>? Confirm { get; init; }
     public List<string> AssertFailures { get; } = [];
     // Pannes du moteur (exception inattendue au typage ou pendant une évaluation), une fois chacune : l'hôte les signale
     // (cas de test en échec, journal du runtime de dev)
@@ -401,6 +406,13 @@ sealed partial class Runtime : ICanvasHost, ITracer
             case "Notify" when args.Count > 0:
                 Notifications.Add(Text(args[0]));
                 return ok;
+            case "Confirm" when args.Count > 0:
+            {
+                string? Option(string field) => args.Count > 1 && args[1] is RecordValue options && options.Type.FieldNames.Contains(field)
+                    && options.GetField(field) is var v and not BlankValue ? Text(v) : null;
+                var question = new Confirmation(Text(args[0]), Option("Title"), Option("Subtitle"), Option("ConfirmButton"), Option("CancelButton"));
+                return FormulaValue.New(Confirm != null && await Confirm(question));
+            }
             case "Assert" when args.Count > 0:
                 if (args[0] is not BooleanValue { Value: true })
                     AssertFailures.Add(args.Count > 1 ? Text(args[1]) : args[0] is ErrorValue err ? Errors(err) : "Assert");
