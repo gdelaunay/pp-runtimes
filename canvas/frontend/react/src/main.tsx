@@ -3,10 +3,9 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { createApi } from './api';
 import { Host } from './host';
-import { french } from './i18n';
+import { locale } from './i18n';
 
-// Langue de la page : celle du navigateur, comme ses textes (i18n)
-document.documentElement.lang = french() ? 'fr' : 'en';
+document.documentElement.lang = locale();
 
 // Le runtime de dev tient l'état des apps ; la page en ouvre une depuis l'accueil, ou reprend celle qu'on lui donne
 // (`pp-canvas dev <app>`). Tout passe par sa propre origine : servie par `pp-canvas dev`, la page, son HTTP (/app, /fs,

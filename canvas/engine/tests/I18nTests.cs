@@ -55,7 +55,6 @@ public class I18nTests
     [Theory]
     [InlineData("fr-FR", "fr-FR|1234,5|15/03/2026|janvier")]
     [InlineData("en-US", "en-US|1234.5|3/15/2026|January")]
-    [InlineData("de-DE", "de-DE|1234,5|15.03.2026|Januar")]
     public async Task AppLocale(string culture, string expected)
     {
         var runtime = new Runtime(Fixtures.Load("Carre")) { Culture = new(culture) };
@@ -64,30 +63,21 @@ public class I18nTests
         Assert.Equal(expected, Assert.IsType<StringValue>(value).Value);
     }
 
+    // Une locale par session, décidée par le navigateur : fr-FR si sa première langue est le français, en-US sinon
     [Theory]
     [InlineData("en-US,en;q=0.9,fr;q=0.8", "en-US")]
+    [InlineData("en", "en-US")]
     [InlineData("fr", "fr-FR")]
-    [InlineData("de-DE", "de-DE")]
-    [InlineData("xx-invalid", "fr-FR")]
+    [InlineData("fr-CA,fr;q=0.9", "fr-FR")]
+    [InlineData("de-DE", "en-US")]
+    [InlineData("xx-invalid", "en-US")]
+    [InlineData("en;q=0.5,fr", "fr-FR")]
+    [InlineData("*", "fr-FR")]
     [InlineData(null, "fr-FR")]
-    public void BrowserLocale(string? header, string expected)
-    {
-        var http = new DefaultHttpContext();
-        if (header != null) http.Request.Headers.AcceptLanguage = header;
-        Assert.Equal(expected, DevServer.Locale(http).Name);
-    }
-
-    [Theory]
-    [InlineData("en-US,en;q=0.9,fr;q=0.8", "en")]
-    [InlineData("fr-CA,fr;q=0.9", "fr")]
-    [InlineData("de-DE", "en")]
-    [InlineData("en;q=0.5,fr", "fr")]
-    [InlineData("*", "fr")]
-    [InlineData(null, "fr")]
     public void BrowserLanguage(string? header, string expected)
     {
         var http = new DefaultHttpContext();
         if (header != null) http.Request.Headers.AcceptLanguage = header;
-        Assert.Equal(expected, DevServer.Language(http).TwoLetterISOLanguageName);
+        Assert.Equal(expected, DevServer.Language(http).Name);
     }
 }

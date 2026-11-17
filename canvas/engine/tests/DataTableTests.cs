@@ -31,12 +31,12 @@ public class DataTableTests
         Assert.Equal(["dtCt", "dtCd", "dtCe", "dtCn"], app.Elements.Where(e => e.Parent == "dtA").Select(e => e.Name));
     }
 
-    // Date-heure en texte : « 1 janvier 2026 8:30 » (jour et heure sans zéro, sans secondes)
+    // Date-heure en texte : format court de la locale, « 01/01/2026 08:30 » en fr-FR
     [Fact]
     public async Task DateTimeText()
     {
         var (_, props, _) = await Started();
-        Assert.Equal("1 janvier 2026 8:30", props["dtCe.Text"]); // formule sans ThisItem : valeur commune à toutes les lignes
+        Assert.Equal("01/01/2026 08:30", props["dtCe.Text"]); // formule sans ThisItem : valeur commune à toutes les lignes
     }
 
     // Selected : la première ligne au chargement, puis la ligne cliquée

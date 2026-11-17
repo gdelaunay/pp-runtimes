@@ -14,6 +14,7 @@ import {
   TableSelectionCell,
 } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
+import { locale } from '../i18n';
 import { CLASSIC_ICONS } from '../icons';
 import { useRuntime } from '../runtime';
 import { bool, cssColor, num, word } from '../style';
@@ -277,7 +278,7 @@ function CellContent({ id, read, variant, sorted }: { id: string; read: ViewProp
       return <span style={{ color: 'var(--colorNeutralForeground1)' }}>{textOf(value)}</span>;
     case 'currencyColumn':
       // Triée, la colonne devient du texte (tri textuel) : « 12,5 » s'écrit « 12.5 » (relevé)
-      return <>{typeof value === 'number' && !sorted ? value.toLocaleString(word(read('ContentLanguage')) || undefined) : textOf(value)}</>;
+      return <>{typeof value === 'number' && !sorted ? value.toLocaleString(word(read('ContentLanguage')) || locale()) : textOf(value)}</>;
     case 'numberColumn':
       return <span style={{ display: 'block', textAlign: 'right' }}>{textOf(value)}</span>;
     default:

@@ -53,7 +53,7 @@ Choisir une app est une préoccupation d'hôte, pas de l'app : cela passe par HT
 
 ## Session
 
-- Langue : chaque requête, et la session ouverte par `/ws`, prend la première langue de son `Accept-Language` (français, sinon anglais), à défaut celle du terminal ; les refus de l'HTTP et les messages du moteur arrivent dans cette langue. Le journal reste dans celle du terminal (`Log`). La session prend aussi la locale de l'app de cette première langue (`DevServer.Locale` : `fr` → fr-FR, `de-DE` telle quelle) ; sans en-tête ou locale inconnue : fr-FR.
+- Locale : chaque requête, et la session ouverte par `/ws`, prend la première langue de son `Accept-Language`, à défaut celle du terminal : fr-FR si c'est le français, en-US sinon (`DevServer.Language`). Elle vaut pour les refus de l'HTTP, les messages du moteur et la locale de l'app. Le front applique la même règle à `navigator.language`. Le journal reste dans la langue du terminal (`Log`).
 - Un `Runtime` par UI (chaque onglet a l'état de son app) ; l'app est typée une fois à l'ouverture (`AppTypes`, gardé par `AppRegistry`) et ses sessions partagent ces types, données de `RunContext` comme pour `test` : données de test et réponses simulées, ou en direct. Deux onglets peuvent porter deux apps différentes.
 - Démarrage : `StartAsync`, puis un message avec le layout de l'app (`app`), son thème moderne (`theme`) et tout l'écran (`ack` 0).
 - File : événements traités un à un (le moteur n'est pas thread-safe). Une saisie qui suit une saisie en attente de la même cible la remplace ; un resize qui suit un resize en attente le remplace — une taille est un état, seule la dernière compte ; des hauteurs qui suivent des hauteurs en attente s'y ajoutent, la dernière par cible.

@@ -1,5 +1,7 @@
+import { locale as pageLocale } from './i18n';
+
 /**
- * Dates du `ModernDatePicker`, à la locale du navigateur (`locale` indéfinie), comme le player.
+ * Dates des sélecteurs de date, à la locale de la page (i18n) par défaut.
  * Relevé fr-FR (docs/fr/support.md) : saisie jj/mm/aaaa ou aaaa-mm-jj, séparateurs `/ . -` ou espace, mois en
  * toutes lettres, année sur 2 chiffres en 20xx ; jours et mois qui débordent reportés (`31/02` → 3 mars),
  * comme un `Date` JS.
@@ -8,7 +10,7 @@
 type Part = 'day' | 'month' | 'year';
 
 /** Ordre jour/mois/année de la locale. */
-function order(locale?: string): Part[] {
+function order(locale: string): Part[] {
   return new Intl.DateTimeFormat(locale)
     .formatToParts(new Date(2001, 11, 31))
     .map((p) => p.type)
@@ -17,7 +19,7 @@ function order(locale?: string): Part[] {
 
 const fold = (s: string) => s.toLocaleLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\.$/, '');
 
-function names(locale: string | undefined, options: Intl.DateTimeFormatOptions, count: number, at: (i: number) => Date): string[] {
+function names(locale: string, options: Intl.DateTimeFormatOptions, count: number, at: (i: number) => Date): string[] {
   const format = new Intl.DateTimeFormat(locale, options);
   return Array.from({ length: count }, (_, i) => format.format(at(i)));
 }
@@ -26,7 +28,7 @@ const monthAt = (i: number) => new Date(2001, i, 1);
 const dayAt = (i: number) => new Date(2001, 0, 7 + i); // 7 janvier 2001 : un dimanche
 
 /** Noms des mois et des jours de la locale, pour le calendrier et l'analyse. */
-export function calendarNames(locale?: string) {
+export function calendarNames(locale = pageLocale()) {
   return {
     months: names(locale, { month: 'long' }, 12, monthAt),
     shortMonths: names(locale, { month: 'short' }, 12, monthAt),
@@ -42,7 +44,7 @@ function build(year: number, month: number, day: number): Date {
 }
 
 /** Texte tapé → date, ou `null` si refusé. */
-export function parseDate(text: string, locale?: string): Date | null {
+export function parseDate(text: string, locale = pageLocale()): Date | null {
   const iso = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(text);
   if (iso) return build(Number(iso[1]), Number(iso[2]), Number(iso[3]));
 
@@ -81,7 +83,7 @@ const FORMATS: Record<string, Intl.DateTimeFormatOptions> = {
 };
 
 /** Date → texte du champ d'après `Format` (enum `DatePickerFormat`). */
-export function formatDate(date: Date, format: string | undefined, locale?: string): string {
+export function formatDate(date: Date, format: string | undefined, locale = pageLocale()): string {
   return new Intl.DateTimeFormat(locale, FORMATS[format ?? ''] ?? FORMATS.LongAbbreviated).format(date);
 }
 

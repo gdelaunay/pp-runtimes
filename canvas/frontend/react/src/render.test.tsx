@@ -821,7 +821,7 @@ describe('listes de choix classiques', () => {
     expect(out).toContain('aria-label="12/11/2026. Ouvrir le calendrier pour sélectionner une date"');
     expect(out).toContain('aria-expanded="false"');
     const inner = html().split('id="dpClassique"')[1]!.split('id="')[0]!;
-    expect(inner).toMatch(/<input[^>]*readOnly=""[^>]*value="12 novembre 2026"/);
+    expect(inner).toMatch(/<input[^>]*readOnly=""[^>]*value="12\/11\/2026"/);
     expect(inner).not.toContain('role="dialog"');
   });
 

@@ -71,16 +71,10 @@ static class DevServer
         await web.RunAsync();
     }
 
-    // Première langue de Accept-Language (par qualité décroissante) ; sans en-tête, ou « * » : celle du terminal
-    internal static CultureInfo Language(HttpContext http) => Preferred(http) is { } lang ? I18n.Of(lang) : Terminal;
-
-    // Locale de l'app, comme au player : la première de Accept-Language (« fr » → fr-FR) ; sans en-tête ou inconnue : celle
-    // par défaut du Runtime
-    internal static CultureInfo Locale(HttpContext http)
-    {
-        try { return Preferred(http) is { } lang && CultureInfo.CreateSpecificCulture(lang) is { Name.Length: > 0 } c ? c : Runtime.DefaultCulture; }
-        catch (CultureNotFoundException) { return Runtime.DefaultCulture; }
-    }
+    // Locale de la requête et de la session (messages, Language(), Text(), Calendar) : la première langue de Accept-Language
+    // (par qualité décroissante), fr-FR ou en-US (I18n.Of) ; sans en-tête, ou « * » : celle du terminal. Le front applique la
+    // même règle à navigator.language.
+    internal static CultureInfo Language(HttpContext http) => I18n.Of(Preferred(http) ?? Terminal.Name);
 
     static string? Preferred(HttpContext http) =>
         http.Request.GetTypedHeaders().AcceptLanguage.OrderByDescending(l => l.Quality ?? 1)
@@ -277,7 +271,7 @@ static class DevServer
         }
         using var socket = await http.WebSockets.AcceptWebSocketAsync();
         Log.Info($"session ouverte : {entry.Name} ({entry.Id})");
-        await ServeAsync(socket, entry, Locale(http), http.RequestAborted);
+        await ServeAsync(socket, entry, Language(http), http.RequestAborted);
         Log.Info($"session fermée : {entry.Name} ({entry.Id})");
     }
 

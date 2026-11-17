@@ -336,12 +336,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
         // Nombre en texte : à la locale, comme Text (« 1,5 » en français)
         if (type == FormulaType.String && value is PrimitiveValue<double> or PrimitiveValue<decimal>)
             return FormulaValue.New(Convert.ToString(value.ToObject(), Culture) ?? "");
-        // Date en texte : format court de la locale (relevé au player en français : « 01/01/2026 ») ; date-heure en français :
-        // jour sans zéro, mois en lettres, heure sans zéro, sans secondes (relevé : « 1 janvier 2026 8:30 »), autre locale :
-        // date et heure courtes (supposé)
+        // Date et date-heure en texte : formats courts de la locale (relevé fr-FR « 01/01/2026 08:30 », en-US « 1/1/2026 8:30 AM »)
         if (type == FormulaType.String && value is DateValue date) return FormulaValue.New(date.GetConvertedValue(null).ToString("d", Culture));
-        if (type == FormulaType.String && value is DateTimeValue dateTime)
-            return FormulaValue.New(dateTime.GetConvertedValue(null).ToString(Culture.TwoLetterISOLanguageName == "fr" ? "d MMMM yyyy H:mm" : "g", Culture));
+        if (type == FormulaType.String && value is DateTimeValue dateTime) return FormulaValue.New(dateTime.GetConvertedValue(null).ToString("g", Culture));
         if (type is RecordType rt && value is RecordValue record) return Conform(record, rt);
         if (type is TableType tt && value is TableValue table)
             return FormulaValue.NewTable(tt.ToRecord(), Rows(table).Select(r => Conform(r, tt.ToRecord())));

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, tabIndex } from '../../a11y';
 import { formatDate, fromIso, parseDate, toIso } from '../../date';
+import { locale } from '../../i18n';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
 import { useDismiss } from './popup';
 
 const WEEK_START: Record<string, number> = { Sunday: 0, Monday: 1, MondayZero: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
-const nameOf = (options: Intl.DateTimeFormatOptions, date: Date) => new Intl.DateTimeFormat(undefined, options).format(date);
-// Format du champ (relevé) : `ShortDate`, le défaut, s'affiche « 12 novembre 2026 » ; `LongDate` « jeudi 12 novembre 2026 » ;
-// un motif (« dd/mm/yyyy » → « 12/11/2026 ») s'applique jeton par jeton
-const FIELD: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+const nameOf = (options: Intl.DateTimeFormatOptions, date: Date) => new Intl.DateTimeFormat(locale(), options).format(date);
+// Format du champ (relevé fr-FR et en-US) : `ShortDate`, le défaut, s'affiche « 12/11/2026 » (« 11/12/2026 ») ; `LongDate`
+// « jeudi 12 novembre 2026 » ; un motif (« dd/mm/yyyy » → « 12/11/2026 ») s'applique jeton par jeton
+const FIELD: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric' };
 const PATTERN = /yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d/gi;
 const NAMED = /^(?:DateTimeFormat\.)?(ShortDate|LongDate)$/;
 
@@ -125,7 +126,7 @@ const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.g
 /**
  * Sélecteur de date classique (relevé du player « Classiques restants ») : un `role="button"` nommé « jj/mm/aaaa. Ouvrir le
  * calendrier… » avec un champ en lecture seule (`IsEditable` faux) et une icône sur `IconBackground`. Le champ s'écrit selon
- * `Format` ; sans date, l'invite grise « 31 décembre 2001 ». `IsEditable` : la saisie qui suit le `Format` est acceptée (`OnChange`),
+ * `Format` ; sans date, l'invite grise « 31/12/2001 ». `IsEditable` : la saisie qui suit le `Format` est acceptée (`OnChange`),
  * sinon le texte reste et `SelectedDate` devient blank. Le calendrier (`role="dialog"`) montre en en-tête la date retenue sur fond
  * `IconBackground`, un mois à flèches (grisées aux bornes `StartYear`/`EndYear`), les jours (semaine commençant par
  * `StartOfWeek`, dimanche par défaut, pas de jours des mois voisins, aria-labels en anglais) sur six lignes fixes, et les boutons OK
