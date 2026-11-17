@@ -1,4 +1,5 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { tr } from '../../i18n';
 import { useRuntime, useStatus, useTarget } from '../../runtime';
 import { bool, boxStyle, cssColor, num, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
@@ -123,7 +124,7 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
 
   const along = horizontal ? 'width' : 'height';
   const crossAxis = horizontal ? 'height' : 'width';
-  const label = textOf(read('AccessibleLabel')) || 'Galerie';
+  const label = textOf(read('AccessibleLabel')) || tr`Galerie`;
   // Une ligne de la grille de plus de chaque côté, comme le player (3 lignes dans le DOM pour 2 visibles, relevé)
   const from = Math.max(0, first - 1) * wrap;
   const visible = rows.slice(from, (last + 2) * wrap);
@@ -199,7 +200,7 @@ function NavigationButton({ horizontal, end, onClick }: { horizontal: boolean; e
   return (
     <button
       type="button"
-      aria-label={end ? 'Afficher les éléments suivants' : 'Afficher les éléments précédents'}
+      aria-label={end ? tr`Afficher les éléments suivants` : tr`Afficher les éléments précédents`}
       onClick={onClick}
       style={{ position: 'absolute', ...edge, width: 32, height: 32, border: 0, padding: 0, cursor: 'pointer', background: 'rgba(0,0,0,.5)', color: '#fff', fontSize: 20, lineHeight: 1 }}
     >
@@ -306,7 +307,7 @@ const GalleryRow = memo(function GalleryRow({ gallery, row, index, count, select
       role="listitem"
       aria-posinset={index + 1}
       aria-setsize={count}
-      aria-label={`Élément ${index + 1}${selected ? '. Sélectionné.' : ''}`}
+      aria-label={selected ? tr`Élément ${index + 1}. Sélectionné.` : tr`Élément ${index + 1}`}
       onClick={onClick}
       onKeyDown={onKeyDown}
       style={{ ...style, position: 'absolute', overflow: 'hidden', background: cssColor(read('TemplateFill')) }}

@@ -46,7 +46,7 @@ Cases:
       - |-
         IfError(Remove(Taches, gTache), Set(gErreur, FirstError))
       - |-
-        Assert(gErreur.Kind = ErrorKind.NotFound && gErreur.Message = "L'enregistrement spécifié est introuvable.", gErreur.Message)
+        Assert(gErreur.Kind = ErrorKind.NotFound && gErreur.Message = "L’enregistrement spécifié est introuvable.", gErreur.Message)
   - Name: État neuf à chaque cas
     Steps:
       - Assert(CountRows(Taches) = 2)

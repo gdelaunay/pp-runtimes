@@ -169,7 +169,7 @@ sealed partial class Runtime
             {
                 if (IndexOf(record) < 0)
                     return Task.FromResult(DValue<BooleanValue>.Of(FormulaValue.NewError(new ExpressionError
-                        { Kind = ErrorKind.NotFound, Message = "L'enregistrement spécifié est introuvable." })));
+                        { Kind = ErrorKind.NotFound, Message = RecordNotFound() })));
                 do { _sourceMutableIndex.RemoveAt(IndexOf(record)); removed = true; }
                 while (all && IndexOf(record) >= 0);
             }

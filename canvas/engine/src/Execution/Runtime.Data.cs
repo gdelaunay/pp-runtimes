@@ -169,25 +169,28 @@ sealed partial class Runtime
     static FormulaValue Message(string? message) => message == null ? FormulaValue.NewBlank(FormulaType.String) : FormulaValue.New(message);
 
     // Contraintes du .msapr, dans l'ordre : Required (valeur vide ; "" n'est pas vide), MaxLength, MinValue et MaxValue. Messages
-    // de Studio (vérifiés dans Power Apps)
+    // de Power Apps dans la langue de la session (relevés en français et en anglais)
     static string? Violation(Column column, FormulaValue value)
     {
         if (value is BlankValue) return column.Required ? Required(column) : null;
         if (TooLong(column, value) is { } tooLong) return tooLong;
         var number = value switch { NumberValue n => n.Value, DecimalValue d => (double)d.Value, _ => (double?)null };
         return number < column.MinValue || number > column.MaxValue
-            ? $"La valeur doit être de {Number(column.MinValue)} à {Number(column.MaxValue)}"
+            ? T($"La valeur doit être de {Number(column.MinValue)} à {Number(column.MaxValue)}")
             : null;
     }
 
-    static string Required(Column column) => $"Le champ « {ApiName(column)} » est obligatoire.";
+    static string Required(Column column) => T($"Le champ « {ApiName(column)} » est obligatoire.");
 
     static string? TooLong(Column column, FormulaValue value) =>
         column.MaxLength is { } max && value is StringValue text && text.Value.Length > max
-            ? $"La longueur doit être comprise entre 0 et {Number(max)}"
+            ? T($"La longueur doit être comprise entre 0 et {Number(max)}")
             : null;
 
-    static string? Number(double? n) => n?.ToString(CultureInfo.GetCultureInfo("fr-FR"));
+    static string? Number(double? n) => n?.ToString(CultureInfo.CurrentUICulture);
+
+    // Échec d'une fonction d'écriture, préfixe de Power Apps : « Erreur réseau lors de l’utilisation de la fonction Patch : … »
+    static string NetworkError(string function, string message) => T($"Erreur réseau lors de l’utilisation de la fonction {function} : {message}");
 
     // Nom de la colonne dans la Web API, celui des messages de Dataverse et d'Errors : _ownerid_value pour un lookup
     static string ApiName(Column column) => column.Type == ColumnType.Lookup ? $"_{column.Logical ?? column.Name}_value" : column.Name;
@@ -738,11 +741,13 @@ sealed partial class Runtime
     static FormulaValue NotFound(string message, FormulaType type) =>
         FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.NotFound, Message = message }, type);
 
-    // Message du Remove d'une ligne introuvable, relevé dans Studio : réponse du serveur Dataverse (nom logique de l'entité, le
-    // nom de schéma n'étant pas dans le .msapr), première phrase seule sans table Dataverse ni clé
+    // Message du Remove d'une ligne introuvable, relevé au player : la réponse du serveur Dataverse, à la ligne, reste en anglais
+    // (nom logique de l'entité, le nom de schéma n'étant pas dans le .msapr) ; première phrase seule sans table Dataverse ni clé
     static string RemoveNotFound(DataSource? source = null, object? key = null) =>
-        "Erreur réseau lors de l'utilisation de la fonction Remove : L'enregistrement spécifié est introuvable."
+        NetworkError("Remove", RecordNotFound())
         + (source is { Tabular: null, LogicalName: { } entity } && key is Guid id
-            ? $" Réponse du serveur : [{source.Name}] Entity '{entity}' With Id = {id} Does not Exist"
+            ? "\n" + T($"Réponse du serveur : [{source.Name}] Entity '{entity}' With Id = {id} Does Not Exist")
             : "");
+
+    static string RecordNotFound() => T($"L’enregistrement spécifié est introuvable.");
 }

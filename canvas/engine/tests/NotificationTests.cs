@@ -14,7 +14,7 @@ public class NotificationTests
         var runtime = new Runtime(Fixtures.Load("Donnees"));
         await runtime.EvalAsync(null, "Collect('Projets pp', {Nom: \"Alpha\"})", true, null);
         Assert.IsType<ErrorValue>(await runtime.EvalAsync(null, formula, true, null));
-        Assert.Equal($"Erreur réseau lors de l'utilisation de la fonction {function} : [Projets pp] La longueur doit être comprise entre 0 et 200",
+        Assert.Equal($"Erreur réseau lors de l’utilisation de la fonction {function} : [Projets pp] La longueur doit être comprise entre 0 et 200",
             Assert.Single(runtime.Notifications));
     }
 

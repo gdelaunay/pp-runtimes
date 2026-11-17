@@ -46,7 +46,7 @@ Entry: `main.tsx` mounts `Host`, which chooses the app (the one in `?app=<id>`, 
 - A component reads the state through `useStatus(selector)` (global status) or `useTarget(target)` (a control's values), never by subscribing to everything; `useTarget` only gives access to its target ([state](frontend/state.md#hooks-and-reading-rules)).
 - Properties read by a `Read` and converted by `num`, `bool`, `word`, `cssColor`: a value of another type is `undefined`.
 - Power Apps names kept as is (types, properties, enums); comments in French.
-- Chrome texts in French or English depending on the browser language (`i18n.ts`): ``tr`…` ``, whose key is the French text, the English coming from `en.json`; the engine follows the same language, its messages arrive translated. The control texts observed on the player ("Aucun élément à afficher", "Annuler"…) stay in French: their English version remains to be observed. Tests: French enforced (`test-setup.ts`).
+- Chrome texts in French or English depending on the browser language (`i18n.ts`): ``tr`…` ``, whose key is the French text, the English coming from `en.json`; the engine follows the same language, its messages arrive translated. The texts the controls show ("Aucun élément à afficher", accessible names…) also go through ``tr`…` `` ([support](support.md)). Tests: French enforced (`test-setup.ts`).
 - The chrome (bar, viewport) is made of Fluent v9 components with the theme tokens, without its own style apart from layout (`index.css`); the rendered app keeps the styles computed by the engine, in its own `FluentProvider` mounted from the `theme` field.
 
 ## Where to change…

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, tabIndex } from '../../a11y';
 import { formatDate, fromIso, parseDate, toIso } from '../../date';
-import { locale } from '../../i18n';
+import { locale, tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
@@ -90,7 +90,7 @@ function YearList({ first, last, cursor, current, onMove, onPick }: YearListProp
     <div
       ref={list}
       role="listbox"
-      aria-label="Année"
+      aria-label={tr`Année`}
       aria-activedescendant={`year-${cursor}`}
       tabIndex={0}
       style={{ height: YEAR_ROW * 20, overflowY: 'auto', outline: 'none' }}
@@ -120,7 +120,7 @@ function YearList({ first, last, cursor, current, onMove, onPick }: YearListProp
   );
 }
 
-const english = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const DAY: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 /**
@@ -129,7 +129,7 @@ const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.g
  * `Format` ; sans date, l'invite grise « 31/12/2001 ». `IsEditable` : la saisie qui suit le `Format` est acceptée (`OnChange`),
  * sinon le texte reste et `SelectedDate` devient blank. Le calendrier (`role="dialog"`) montre en en-tête la date retenue sur fond
  * `IconBackground`, un mois à flèches (grisées aux bornes `StartYear`/`EndYear`), les jours (semaine commençant par
- * `StartOfWeek`, dimanche par défaut, pas de jours des mois voisins, aria-labels en anglais) sur six lignes fixes, et les boutons OK
+ * `StartOfWeek`, dimanche par défaut, pas de jours des mois voisins, nommés par leur date complète) sur six lignes fixes, et les boutons OK
  * et Annuler. Cliquer un jour ne change que la date retenue : `SelectedDate` ne bouge, avec `OnChange` s'il a changé, qu'à OK
  * (relevé). Annuler, Échap ou un clic ailleurs ferment sans rien changer.
  */
@@ -201,7 +201,8 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
   const onAccent = cssColor(read('IconFill'));
   const height = typeof box.height === 'number' ? box.height : 0;
   const text = draft ?? (selected ? fieldText(selected, format) : '');
-  const label = `${selected ? formatDate(selected, 'Short') : ''}. Ouvrir le calendrier pour sélectionner une date`;
+  const hint = tr`Ouvrir le calendrier pour sélectionner une date`;
+  const label = selected ? `${formatDate(selected, 'Short')}. ${hint}` : hint;
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -265,7 +266,7 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
       {visible && (
         <div
           role="dialog"
-          aria-label="Calendrier"
+          aria-label={tr`Calendrier`}
           style={{ position: 'absolute', top: '100%', left: 0, zIndex: 1000, width: 350, boxSizing: 'border-box', background: '#ffffff', color: '#000000', border: `2px solid ${cssColor(read('BorderColor'))}`, cursor: 'default' }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -276,7 +277,7 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
             <div>{pending.getFullYear()}</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 8 }}>
-            <button type="button" style={{ ...flat, opacity: neighbour(-1) ? 1 : 0.3 }} aria-label="Mois précédent" disabled={!neighbour(-1)} onClick={() => move(-1)}>‹</button>
+            <button type="button" style={{ ...flat, opacity: neighbour(-1) ? 1 : 0.3 }} aria-label={tr`Mois précédent`} disabled={!neighbour(-1)} onClick={() => move(-1)}>‹</button>
             <span>
               {nameOf({ month: 'long' }, month)}{' '}
               <button
@@ -297,7 +298,7 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
                 {month.getFullYear()}
               </button>
             </span>
-            <button type="button" style={{ ...flat, opacity: neighbour(1) ? 1 : 0.3 }} aria-label="Mois suivant" disabled={!neighbour(1)} onClick={() => move(1)}>›</button>
+            <button type="button" style={{ ...flat, opacity: neighbour(1) ? 1 : 0.3 }} aria-label={tr`Mois suivant`} disabled={!neighbour(1)} onClick={() => move(1)}>›</button>
           </div>
           {years !== null && (
             <YearList
@@ -325,7 +326,7 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
                     return (
                       <td key={d} style={{ padding: 0 }}>
                         {day && (
-                          <button type="button" aria-pressed={on} aria-label={english.format(day)} style={{ ...flat, width: '100%', background: on ? accent : 'transparent', color: on ? onAccent : 'inherit' }} onClick={() => setPending(day)}>
+                          <button type="button" aria-pressed={on} aria-label={nameOf(DAY, day)} style={{ ...flat, width: '100%', background: on ? accent : 'transparent', color: on ? onAccent : 'inherit' }} onClick={() => setPending(day)}>
                             {day.getDate()}
                           </button>
                         )}
@@ -338,7 +339,7 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
           </table>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: 8 }}>
             <button type="button" style={{ ...flat, background: accent, color: onAccent, padding: '4px 16px' }} onClick={commit}>OK</button>
-            <button type="button" style={{ ...flat, padding: '4px 16px' }} onClick={() => setOpen(false)}>Annuler</button>
+            <button type="button" style={{ ...flat, padding: '4px 16px' }} onClick={() => setOpen(false)}>{tr`Annuler`}</button>
           </div>
         </div>
       )}

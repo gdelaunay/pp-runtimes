@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { classicFocus, focusRing, tabIndex } from '../../a11y';
+import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
 import { boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
@@ -115,12 +116,12 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
                   <path d="M2 2h12v12H2z M4 12l3-4 2 2.5 1.5-1.5L12 12z" fill="none" stroke="currentColor" strokeWidth="1" />
                 </svg>
                 <span title={a.Name} style={{ paddingLeft: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.Name}</span>
-                <span style={{ paddingLeft: 12, fontSize: 13, fontStyle: 'italic', whiteSpace: 'nowrap' }}>Non enregistré</span>
+                <span style={{ paddingLeft: 12, fontSize: 13, fontStyle: 'italic', whiteSpace: 'nowrap' }}>{tr`Non enregistré`}</span>
               </button>
               <button
                 type="button"
-                aria-label={`Supprimer ${a.Name}`}
-                title={`Supprimer ${a.Name}`}
+                aria-label={tr`Supprimer ${a.Name}`}
+                title={tr`Supprimer ${a.Name}`}
                 disabled={inert}
                 style={{ ...plain, flex: 'none', width: ROW, height: ROW, padding: '0 12px', cursor: inert ? 'default' : 'pointer' }}
                 onClick={() => {

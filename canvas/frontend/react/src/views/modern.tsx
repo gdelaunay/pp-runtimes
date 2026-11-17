@@ -5,6 +5,7 @@ import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
 import { CLASSIC_ICONS } from '../icons';
 import { useField } from '../field';
+import { tr } from '../i18n';
 import { triggerDelay } from '../input';
 import { useAutoHeight } from '../measure';
 import { type Value } from '../protocol';
@@ -557,7 +558,26 @@ export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
 // d'où un composant à part plutôt que `useField`. Le DatePicker de Fluent valide déjà ainsi : texte refusé
 // restauré, champ vidé → blank, Entrée rouvre le calendrier.
 const WEEK_START: Record<string, number> = { Sunday: 0, Monday: 1, MondayZero: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
-const CALENDAR = { ...defaultDatePickerStrings, ...calendarNames() };
+// Libellés de Fluent dans la langue de la page (ses défauts sont en anglais) ; le « {0} » que Fluent remplit passe en valeur
+const SLOT = '{0}';
+const CALENDAR = {
+  ...defaultDatePickerStrings,
+  ...calendarNames(),
+  goToToday: tr`Aller à aujourd’hui`,
+  weekNumberFormatString: tr`Semaine ${SLOT}`,
+  prevMonthAriaLabel: tr`Mois précédent`,
+  nextMonthAriaLabel: tr`Mois suivant`,
+  prevYearAriaLabel: tr`Année précédente`,
+  nextYearAriaLabel: tr`Année suivante`,
+  prevYearRangeAriaLabel: tr`Années précédentes`,
+  nextYearRangeAriaLabel: tr`Années suivantes`,
+  closeButtonAriaLabel: tr`Fermer le calendrier`,
+  selectedDateFormatString: tr`Date sélectionnée ${SLOT}`,
+  todayDateFormatString: tr`Aujourd’hui, ${SLOT}`,
+  monthPickerHeaderAriaLabel: tr`${SLOT}, changer d’année`,
+  yearPickerHeaderAriaLabel: tr`${SLOT}, changer de mois`,
+  dayMarkedAriaLabel: tr`marqué`,
+};
 
 export function ModernDatePickerView({ id, cell, read, box }: ViewProps) {
   const { client } = useRuntime();

@@ -1,4 +1,5 @@
 import { createContext, useContext, type CSSProperties } from 'react';
+import { tr } from '../../i18n';
 import { boxStyle, word } from '../../style';
 import type { ViewProps } from '../view';
 
@@ -13,8 +14,7 @@ export const useFormMode = () => useContext(FormModeContext);
 /**
  * Formulaire classique (relevé du player « Form / DataCard ») : conteneur `display: block`, cartes en position absolue
  * (pas de grille CSS), sans rôle ni nom accessible. Sans `Item` hors mode New, les cartes ne sont pas rendues (leur géométrie
- * publiée est blank) : « Aucun élément à afficher » quand le formulaire n'a pas de formule `Item` (publié en texte vide),
- * « Obtention de vos données… » quand elle est blank (chargement).
+ * publiée est blank) : « Obtention de vos données… », avec ou sans formule `Item` (relevé).
  */
 export function FormView({ id, read, box, children }: ViewProps) {
   const mode = word(read('DisplayMode')) ?? 'Edit';
@@ -26,7 +26,7 @@ export function FormView({ id, read, box, children }: ViewProps) {
       {empty ? (
         // Placeholder relevé : centré, 24 px, gris, Segoe UI léger
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'rgb(115, 115, 115)', fontFamily: '"Segoe UI", sans-serif', fontSize: 24, fontWeight: 100 }}>
-          {item === '' ? 'Aucun élément à afficher' : 'Obtention de vos données…'}
+          {tr`Obtention de vos données…`}
         </div>
       ) : (
         <FormModeContext.Provider value={mode}>{children}</FormModeContext.Provider>

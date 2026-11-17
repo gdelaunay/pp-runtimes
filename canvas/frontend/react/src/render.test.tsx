@@ -664,7 +664,7 @@ describe('table de données', () => {
     expect(table()).toContain('Aucun élément à afficher');
     store.apply({ ...START, screen: asGrid(false), ack: 0, rows: { ...START.rows, dtTaches: undefined as unknown as string[] } });
     store.apply(visible);
-    expect(table()).toContain('Cette table n’est connectée à aucunes données');
+    expect(table()).toContain('Cette table n’est connectée à aucune donnée');
     store.apply({ ...START, screen: asGrid(true), ack: 0, rows: { ...START.rows, dtTaches: [] } });
     store.apply(visible);
     expect(table()).toMatch(/font-size:24px[^>]*>Nous n’avons trouvé aucune donnée/);
@@ -976,10 +976,10 @@ describe('formulaire', () => {
     expect(out).toContain('left:532px'); // X de la carte, en pixels
   });
 
-  it('sans Item hors mode New : « Aucun élément à afficher », pas de cartes', () => {
+  it('sans Item hors mode New : « Obtention de vos données… », pas de cartes', () => {
     store.apply(lot({ 'Form1.Item': '' }));
     const out = html();
-    expect(out).toContain('Aucun élément à afficher');
+    expect(out).toContain('Obtention de vos données…');
     expect(out).not.toContain('id="crdTitre"');
     store.apply(lot({ 'Form1.Item': null }));
     expect(html()).toContain('Obtention de vos données…');

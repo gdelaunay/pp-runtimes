@@ -25,7 +25,7 @@ sealed partial class Runtime
             case "__Track" when args is [StringValue tracked, StringValue function, var result]:
                 if (result is ErrorValue rejected)
                     foreach (var e in rejected.Errors)
-                        _notices.AddOrUpdate(e, $"Erreur réseau lors de l'utilisation de la fonction {function.Value} : [{tracked.Value}] {e.Message}");
+                        _notices.AddOrUpdate(e, NetworkError(function.Value, $"[{tracked.Value}] {e.Message}"));
                 if (result is ErrorValue error)
                     SetSourceErrors(tracked.Value, [.. error.Errors.Select(e => _rejections.TryGetValue(e, out var r)
                         ? (e.Message, e.Kind.ToString(), r.Record, r.Column)

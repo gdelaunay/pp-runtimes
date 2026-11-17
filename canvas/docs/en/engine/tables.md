@@ -65,7 +65,7 @@ A collection (`Collect` variable) is a `Collection`: in-memory `TableValue`, eac
 - `UpdateIf(T, c, changes, …)`: changes of the first true condition, evaluated in the row; each row written even after a failure; errors of all rows.
 - `Update(T, old, new, RemoveFlags.All?)`: row replaced entirely, absent columns blank.
 - `GroupBy(T, c…, g)`: one row per distinct value (compared by `Same`), order of first appearance; `Ungroup(T, g)`: one row per row of `g`, columns of `T` take priority.
-- `Collection`: target row found by `Same` (table columns ignored: the engine fails on them); `Remove` removes the first copy, all with `All`; row not found: `NotFound` ("L'enregistrement spécifié est introuvable.", Studio's banner). `Patch` of a row not found: the engine adds only the changes (like Studio).
+- `Collection`: target row found by `Same` (table columns ignored: the engine fails on them); `Remove` removes the first copy, all with `All`; row not found: `NotFound` ("L’enregistrement spécifié est introuvable.", Studio's banner). `Patch` of a row not found: the engine adds only the changes (like Studio).
 - `InRow(argument, row)`: evaluates an `L` argument ([typing](typing.md#canvaslibrary)) in the row.
 
 ## Write errors

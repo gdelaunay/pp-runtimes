@@ -65,7 +65,7 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 - `UpdateIf(T, c, changements, …)` : changements de la première condition vraie, évalués dans la ligne ; chaque ligne écrite même après un échec ; erreurs de toutes les lignes.
 - `Update(T, ancienne, nouvelle, RemoveFlags.All?)` : ligne remplacée en entier, colonnes absentes vides.
 - `GroupBy(T, c…, g)` : une ligne par valeur distincte (comparées par `Same`), ordre de première apparition ; `Ungroup(T, g)` : une ligne par ligne de `g`, colonnes de `T` prioritaires.
-- `Collection` : ligne visée retrouvée par `Same` (colonnes table ignorées : le moteur échoue dessus) ; `Remove` retire la première copie, toutes avec `All` ; ligne introuvable : `NotFound` (« L'enregistrement spécifié est introuvable. », la bannière de Studio). `Patch` d'une ligne introuvable : le moteur ajoute les seuls changements (comme Studio).
+- `Collection` : ligne visée retrouvée par `Same` (colonnes table ignorées : le moteur échoue dessus) ; `Remove` retire la première copie, toutes avec `All` ; ligne introuvable : `NotFound` (« L’enregistrement spécifié est introuvable. », la bannière de Studio). `Patch` d'une ligne introuvable : le moteur ajoute les seuls changements (comme Studio).
 - `InRow(argument, ligne)` : évalue un argument `L` ([typing](typing.md#canvaslibrary)) dans la ligne.
 
 ## Erreurs d'écriture

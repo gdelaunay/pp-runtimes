@@ -46,7 +46,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 - Un composant lit l'état par `useStatus(sélecteur)` (statut global) ou `useTarget(cible)` (valeurs d'un contrôle), jamais en s'abonnant à tout ; `useTarget` ne donne accès qu'à sa cible ([state](frontend/state.md#hooks-et-règles-de-lecture)).
 - Propriétés lues par un `Read` et converties par `num`, `bool`, `word`, `cssColor` : une valeur d'un autre type vaut `undefined`.
 - Noms Power Apps conservés tels quels (types, propriétés, enums) ; commentaires en français.
-- Textes du chrome en français ou en anglais selon la langue du navigateur (`i18n.ts`) : ``tr`…` ``, dont la clé est le texte français, l'anglais venant de `en.json` ; le moteur suit la même langue, ses messages arrivent traduits. Les textes des contrôles relevés sur le player (« Aucun élément à afficher », « Annuler »…) restent en français : leur version anglaise est à relever. Tests : français imposé (`test-setup.ts`).
+- Textes du chrome en français ou en anglais selon la langue du navigateur (`i18n.ts`) : ``tr`…` ``, dont la clé est le texte français, l'anglais venant de `en.json` ; le moteur suit la même langue, ses messages arrivent traduits. Les textes que les contrôles affichent (« Aucun élément à afficher », noms accessibles…) passent aussi par ``tr`…` `` ([support](support.md)). Tests : français imposé (`test-setup.ts`).
 - Le chrome (bandeau, sous-fenêtre) est en composants Fluent v9 avec les tokens du thème, sans style propre hors mise en page (`index.css`) ; l'app rendue garde les styles calculés par le moteur, dans son propre `FluentProvider` monté depuis le champ `theme`.
 
 ## Où toucher pour…

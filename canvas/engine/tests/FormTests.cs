@@ -81,7 +81,7 @@ public class FormTests
         await runtime.SelectAsync("bSubmit");
         Assert.Equal("1", await Eval(runtime, "Text(CountRows(Taches))"));
         Assert.Equal("Validation", await Eval(runtime, "Text(Form1.ErrorKind)"));
-        Assert.Equal("Une entrée est obligatoire ou la valeur d'une entrée n'est pas valide. Champ(s) présentant des problèmes : « Titre ». Veuillez la corriger et réessayer.",
+        Assert.Equal("Une entrée est obligatoire ou la valeur d’une entrée n’est pas valide. Champ(s) présentant des problèmes : « Titre ». Veuillez la corriger et réessayer.",
             await Eval(runtime, "Form1.Error"));
         Assert.Equal("Titre est obligatoire.", await Eval(runtime, "Titre_DataCard1.Error"));
         Assert.Equal("failure", await Eval(runtime, "Last(colFs).e"));

@@ -1,5 +1,6 @@
 import { createContext, memo, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { nameProps } from '../../a11y';
+import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, num, word, WEIGHTS } from '../../style';
 import { textOf, type ViewProps } from '../view';
@@ -47,12 +48,12 @@ export function DataTableView(props: ViewProps) {
  * Table de données classique dépréciée (`DataGrid`, relevé DOM du player) : le rendu de la `DataTable`, ses colonnes venant
  * de l'archive (moteur) ; en-tête de 42,63 fermé par un filet bas de 1 px en `SelectedFill`, texte d'en-tête en marge
  * 8 4 tronqué. Messages à 24 px, centrés (`Color`, `Font`) : sans `Items` (aucune ligne publiée) « Cette table n’est connectée
- * à aucunes données », sans colonne « Aucun élément à afficher », sans ligne `NoDataText`.
+ * à aucune donnée », sans colonne « Aucun élément à afficher », sans ligne `NoDataText`.
  */
 export function DataGridView(props: ViewProps) {
   const { read, rowsOf, box, children } = props;
-  const message = rowsOf() === undefined ? 'Cette table n’est connectée à aucunes données'
-    : (Array.isArray(children) ? children.length : children ? 1 : 0) === 0 ? 'Aucun élément à afficher' : null;
+  const message = rowsOf() === undefined ? tr`Cette table n’est connectée à aucune donnée`
+    : (Array.isArray(children) ? children.length : children ? 1 : 0) === 0 ? tr`Aucun élément à afficher` : null;
   if (message === null) return <Table {...props} grid />;
   return (
     <div id={props.id} style={{ ...box, ...boxStyle(read), overflow: 'hidden' }} {...nameProps(read)}>

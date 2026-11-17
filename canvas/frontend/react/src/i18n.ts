@@ -2,7 +2,6 @@
 // Le moteur applique la même règle à la même liste (Accept-Language) : textes, dates et nombres des deux côtés concordent.
 // Textes du front en français (langue de référence, écrits dans le code) ou en anglais (en.json).
 // tr`texte ${a}` : la clé est le texte français, valeurs remplacées par {0}, {1}… ; texte absent de en.json : français.
-// Les textes des contrôles relevés sur le player (« Aucun élément à afficher »…) n'en font pas partie : ils suivent l'app.
 import en from './en.json';
 
 const catalog: Record<string, string> = en;

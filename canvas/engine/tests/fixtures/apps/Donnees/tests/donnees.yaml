@@ -162,7 +162,7 @@ Cases:
       - |-
         IfError(Remove('Projets pp', gLigne), Set(gErreur, FirstError))
       - |-
-        Assert(gErreur.Kind = ErrorKind.NotFound && StartsWith(gErreur.Message, "Erreur réseau lors de l'utilisation de la fonction Remove : L'enregistrement spécifié est introuvable. Réponse du serveur : [Projets pp] Entity 'pptst_ppprojet' With Id = "), gErreur.Message)
+        Assert(gErreur.Kind = ErrorKind.NotFound && StartsWith(gErreur.Message, "Erreur réseau lors de l’utilisation de la fonction Remove : L’enregistrement spécifié est introuvable." & Char(10) & "Réponse du serveur : [Projets pp] Entity 'pptst_ppprojet' With Id = "), gErreur.Message)
   - Name: Contraintes de colonne sans rejet
     Steps:
       - SetProperty(txtCode.Text, Concat(Sequence(61), "x"))

@@ -106,7 +106,7 @@ sealed partial class Runtime
     async Task<string> CardErrorAsync(Element card)
     {
         if (!await CardValidAsync(card))
-            return $"{Text(await PropertyAsync(card, "DisplayName", FormulaType.String))} est obligatoire.";
+            return T($"{Text(await PropertyAsync(card, "DisplayName", FormulaType.String))} est obligatoire.");
         if (card.Formulas.GetValueOrDefault("Update") is not { } update || Formula(card, "DataField") is not { } dataField
             || Formula(_elements[card.Parent!], "DataSource") is not { } source || Source(FormSourceName(source)) is not { } table) return "";
         var name = Text(await EvalAsync(card, dataField, false, null));
@@ -220,8 +220,10 @@ sealed partial class Runtime
             if (!await CardValidAsync(card)) invalid.Add(Text(await PropertyAsync(card, "DisplayName", FormulaType.String)));
         if (invalid.Count > 0)
         {
-            // Message relevé ; plusieurs champs : noms joints par « , » sous une seule paire de guillemets
-            (state.Error, state.ErrorKind) = ($"Une entrée est obligatoire ou la valeur d'une entrée n'est pas valide. Champ(s) présentant des problèmes : « {string.Join(", ", invalid)} ». Veuillez la corriger et réessayer.", "Validation");
+            // Message relevé (espaces insécables dans les guillemets) ; plusieurs champs : noms joints par « , » sous une seule
+            // paire de guillemets
+            var fields = string.Join(", ", invalid);
+            (state.Error, state.ErrorKind) = (T($"Une entrée est obligatoire ou la valeur d’une entrée n’est pas valide. Champ(s) présentant des problèmes : « {fields} ». Veuillez la corriger et réessayer."), "Validation");
             Invalidate("f:" + f.Name);
             return await RunAsync(f, "OnFailure");
         }
