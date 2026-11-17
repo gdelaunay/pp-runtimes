@@ -36,6 +36,9 @@ export function interaction(read: Read): Interaction {
 }
 
 /** Classe des contrôles classiques, pour l'anneau de focus (`index.css`). */
+/** Hors de la vue, lu par les lecteurs d'écran : régions live, descriptions. */
+export const visuallyHidden: CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' };
+
 export const classicFocus = 'pp-classic';
 
 /** Classe des classiques qui changent de couleurs au survol et à l'appui (`hoverStyle`, `index.css`), en plus du focus. */

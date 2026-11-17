@@ -123,9 +123,12 @@ export function Host({ api, wsBase }: { api: Api; wsBase: string }) {
     const onDrop = (event: Event) => {
       const transfer = (event as DragEvent).dataTransfer;
       if (!Array.from(transfer?.types ?? []).includes('Files')) return;
+      // Déjà pris par un contrôle de l'app (pièces jointes) : le geste est fini, rien à ouvrir
+      const taken = event.defaultPrevented;
       event.preventDefault();
       depth = 0;
       setDropping(false);
+      if (taken) return;
       const file = Array.from(transfer?.files ?? []).find((each) => /\.(msapp|zip)$/i.test(each.name));
       if (!file) {
         setNotice(tr`Déposer un .msapp ou un .zip d’export`);

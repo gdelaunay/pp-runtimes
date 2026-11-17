@@ -1,4 +1,5 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { visuallyHidden } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime, useStatus, useTarget } from '../../runtime';
 import { bool, boxStyle, cssColor, num, word } from '../../style';
@@ -125,6 +126,13 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
   const along = horizontal ? 'width' : 'height';
   const crossAxis = horizontal ? 'height' : 'width';
   const label = textOf(read('AccessibleLabel')) || tr`Galerie`;
+  // Annonce du nombre de lignes et de celles affichées (relevé) : une fois mesurée, puis à chaque nouveau nombre de lignes,
+  // pas au défilement
+  const [announced, setAnnounced] = useState({ count: -1, text: '' });
+  if (scroll.length > 0 && rows.length > 0 && announced.count !== rows.length) {
+    const shown = Math.min(rows.length, (last + 1) * wrap);
+    setAnnounced({ count: rows.length, text: tr`Nombre d’éléments dans ${label} : ${rows.length}. Éléments ${first * wrap + 1} à ${shown} affichés` });
+  }
   // Une ligne de la grille de plus de chaque côté, comme le player (3 lignes dans le DOM pour 2 visibles, relevé)
   const from = Math.max(0, first - 1) * wrap;
   const visible = rows.slice(from, (last + 2) * wrap);
@@ -185,6 +193,7 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
           })}
         </div>
       </div>
+      <span aria-live="polite" aria-atomic="true" style={visuallyHidden}>{announced.text}</span>
       {hasPrevious && <NavigationButton horizontal={horizontal} end={false} onClick={() => turn(-1)} />}
       {hasNext && <NavigationButton horizontal={horizontal} end onClick={() => turn(1)} />}
     </div>

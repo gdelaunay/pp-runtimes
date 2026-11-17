@@ -771,6 +771,8 @@ describe('listes de choix classiques', () => {
     expect(out).toContain('role="button"');
     expect(out).toContain('aria-haspopup="dialog"');
     expect(out).toContain('aria-expanded="false"');
+    expect(out).toContain('aria-describedby="cbClassique-hint"');
+    expect(html()).toContain('id="cbClassique-hint" hidden="">Ouvrez la fenêtre contextuelle pour sélectionner des éléments.</span>');
     const inner = html().split('id="cbClassique"')[1]!.split('id="')[0]!;
     expect(inner).toMatch(/>p<span[^>]*>×<\/span><\/span>/);
     expect(inner).toMatch(/>r<span[^>]*>×/);
@@ -893,7 +895,7 @@ describe('grille moderne', () => {
   it('colonnes à l’envers du YAML, en-têtes triables, cellules par ligne', () => {
     store.apply({ ack: 0, busy: false, props: visible });
     const out = grid();
-    expect(out).toContain('role="grid"');
+    expect(out).toMatch(/role="grid" aria-label="Recherche de table"/);
     expect(out.indexOf('id="mdgcNum"')).toBeLessThan(out.indexOf('id="mdgcNom"'));
     expect(out).toMatch(/aria-sort="none" id="mdgcNom"[^>]*>[\s\S]*?>Nom</);
     expect(out).toMatch(/id="mdgcNom#@1"[^>]*>[\s\S]*?Ana/);

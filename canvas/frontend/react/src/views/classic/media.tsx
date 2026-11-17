@@ -1,5 +1,5 @@
-import { useRef, useState, type CSSProperties } from 'react';
-import { classicFocus, focusRing, tabIndex } from '../../a11y';
+import { useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { classicFocus, focusRing, tabIndex, visuallyHidden } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
 import { boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word } from '../../style';
@@ -81,6 +81,9 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
   const [refused, setRefused] = useState<string[]>([]);
   // Focus sur « Joindre un fichier » (relevé : fond bleu, contour pointillé blanc ; bordure du contrôle épaissie)
   const [focused, setFocused] = useState(false);
+  // Fichiers glissés au-dessus du contrôle : « Déposez vos fichiers ici » ; annonce des fichiers joints (relevé)
+  const [dragging, setDragging] = useState(false);
+  const [announced, setAnnounced] = useState('');
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -99,12 +102,25 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
     if (chosen.length === 0) return;
     const added = await Promise.all(chosen.map(async (f) => ({ Name: f.name, Value: await client.upload(f) })));
     send([...items, ...added]);
+    setAnnounced(added.map((a) => tr`${a.Name} attaché`).join('. '));
+  };
+  const drop = inert || items.length >= max ? {} : {
+    onDragEnter: (e: DragEvent) => { e.preventDefault(); setDragging(true); },
+    onDragOver: (e: DragEvent) => e.preventDefault(),
+    onDragLeave: (e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); },
+    onDrop: (e: DragEvent) => { e.preventDefault(); setDragging(false); void attach(e.dataTransfer.files); },
   };
   const plain: CSSProperties = { border: 0, background: 'transparent', color: 'inherit', font: 'inherit', padding: 0, margin: 0 };
   const full = items.length >= max;
   return (
     // L'anneau de focus du contrôle suit aussi le focus de ses boutons (bordure épaissie, relevé)
-    <div id={id} className="pp-classic-within" style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
+    <div id={id} className="pp-classic-within" style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined} {...drop}>
+      <span aria-live="assertive" aria-atomic="true" style={visuallyHidden}>{announced}</span>
+      {dragging && (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255, 255, 255, 0.9)', pointerEvents: 'none' }}>
+          <p>{tr`Déposez vos fichiers ici`}</p>
+        </div>
+      )}
       {items.length === 0 ? (
         <div style={{ color: cssColor(read('NoAttachmentsColor')) }}>{textOf(read('NoAttachmentsText'))}</div>
       ) : (
@@ -139,7 +155,7 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
       )}
       {refused.map((name) => (
         <div key={name} title={name} style={{ height: ROW, display: 'flex', alignItems: 'center', paddingLeft: 12, color: REFUSED }}>
-          Fichier trop volumineux. {num(read('MaxAttachmentSize'))} Mo maximum
+          {tr`Fichier trop volumineux. ${num(read('MaxAttachmentSize'))} Mo maximum`}
         </div>
       ))}
       {full ? (

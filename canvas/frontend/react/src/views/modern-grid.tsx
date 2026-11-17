@@ -13,8 +13,8 @@ import {
   TableRow,
   TableSelectionCell,
 } from '@fluentui/react-components';
-import { interaction, nameProps } from '../a11y';
-import { locale } from '../i18n';
+import { interaction, nameProps, visuallyHidden } from '../a11y';
+import { locale, tr } from '../i18n';
 import { CLASSIC_ICONS } from '../icons';
 import { useRuntime } from '../runtime';
 import { bool, cssColor, num, word } from '../style';
@@ -27,9 +27,8 @@ const HEADER = 33;
 const ROW = 45;
 // Lignes gardées dans le DOM de part et d'autre des lignes visibles
 const BUFFER = 5;
-// Hauteur de la barre de recherche (`Searchable`), et texte lu seulement par les lecteurs d'écran
+// Hauteur de la barre de recherche (`Searchable`)
 const SEARCH = 32;
-const VISUALLY_HIDDEN: CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' };
 
 interface Sort {
   column: string;
@@ -124,24 +123,24 @@ export function ModernDataGridView({ id, read, box, rowsOf, selectedOf, children
         <div style={{ position: 'absolute', inset: '0 0 auto 0', height: SEARCH, display: 'flex' }}>
           <SearchBox
             style={{ flex: 1 }}
-            placeholder="Rechercher"
+            placeholder={tr`Rechercher`}
             disabled={disabled}
             onChange={(_, data) => client.search(id, data.value)}
           />
-          <span role="status" aria-live="polite" style={VISUALLY_HIDDEN}>
-            {`Found ${rows.length} item(s)`}
-            {hidden > 0 && ` ${hidden} élément(s) sélectionné(s) non affiché(s)`}
+          <span role="status" aria-live="polite" style={visuallyHidden}>
+            {tr`${rows.length} élément(s) trouvé(s)`}
+            {hidden > 0 && ' ' + tr`${hidden} élément(s) sélectionné(s) non affiché(s)`}
           </span>
         </div>
       )}
       <div ref={scroller} onScroll={measure} style={{ position: 'absolute', inset: 0, top: searchable ? SEARCH : 0, overflow: 'auto' }}>
-        <Table role="grid" aria-rowcount={rows.length + (showHeaders ? 1 : 0)} aria-multiselectable={multiple || undefined} style={{ minWidth: 'min-content' }}>
+        <Table role="grid" aria-label={tr`Recherche de table`} aria-rowcount={rows.length + (showHeaders ? 1 : 0)} aria-multiselectable={multiple || undefined} style={{ minWidth: 'min-content' }}>
           {showHeaders && (
             <TableHeader style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--colorNeutralBackground1)' }}>
               <TableRow role="row" style={{ height: HEADER }}>
                 {showSelector &&
                   (multiple ? (
-                    <TableSelectionCell role="gridcell" type="checkbox" checked={state} onClick={toggleAll} checkboxIndicator={{ 'aria-label': 'Sélectionner toutes les lignes' }} />
+                    <TableSelectionCell role="gridcell" type="checkbox" checked={state} onClick={toggleAll} checkboxIndicator={{ 'aria-label': tr`Sélectionner toutes les lignes` }} />
                   ) : (
                     <TableSelectionCell role="gridcell" type="radio" invisible />
                   ))}

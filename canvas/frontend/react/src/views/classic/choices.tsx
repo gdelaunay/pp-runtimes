@@ -1,6 +1,7 @@
 import { useCallback, useState, type CSSProperties } from 'react';
-import { classicHover, focusRing, nameProps, tabIndex } from '../../a11y';
+import { classicHover, focusRing, nameProps, tabIndex, visuallyHidden } from '../../a11y';
 import { useField } from '../../field';
+import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, displayMode, hoverStyle, isDisabled, num, paddingStyle, textStyle, tone, word } from '../../style';
 import { itemText, textOf, type ViewProps } from '../view';
@@ -382,6 +383,7 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
       aria-expanded={shown}
       aria-disabled={disabled || undefined}
       aria-label={label || undefined}
+      aria-describedby={`${id}-hint`}
       title={textOf(read('Tooltip')) || undefined}
       tabIndex={disabled ? undefined : tabIndex(read)}
       lang={word(read('ContentLanguage')) || undefined}
@@ -417,6 +419,10 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
           <polygon points="1,3 11,3 6,9" fill={tone(read, 'ChevronFill', 'ChevronDisabledFill')} />
         </svg>
       </span>
+      {/* Masquée (hors du nom du bouton), lue quand même comme description */}
+      <span id={`${id}-hint`} hidden>{tr`Ouvrez la fenêtre contextuelle pour sélectionner des éléments.`}</span>
+      {/* Nombre d'éléments annoncé à l'ouverture (relevé) */}
+      <span aria-live="assertive" style={visuallyHidden}>{shown ? tr`Nombre d’éléments : ${visibleRows.length}` : ''}</span>
       {shown && (
         <div
           role="dialog"
