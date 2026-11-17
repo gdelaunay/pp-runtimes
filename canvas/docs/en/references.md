@@ -24,6 +24,7 @@ The JS served by the player of a published app:
 - **DOM**: DevTools → Elements targeting the app's **iframe** (right-click on the control → Inspect). Note `tabindex`, `role`, `aria-*`, `lang`, the rendered tag, and the **computed** styles on focus (`border`, `outline`, `box-shadow`).
 - **Accessible name**: DevTools **Accessibility** panel, read the computed name and its source; otherwise give `aria-label`, `aria-labelledby`, the node's text and `title`.
 - **Tab sequence**: in the iframe's console, a listener gives it without noting anything by hand — `document.addEventListener('focusin', e => console.log(e.target.id || e.target.tagName, e.target.getAttribute('tabindex')), true)`.
+- **What we reproduce**: identically, what a formula can read (converted values, error messages, property defaults); the interface (displayed texts, accessible names) follows the observation but is freely corrected: texts left in English translated, typos and oddities dropped. Two locales only, fr-FR and en-US ([support](support.md)): a language observation is made in those two, without untangling Power Apps' settings (account, browser, exact tag).
 - **One answer = one measurement**: DOM excerpt copied rather than described, tab sequence noted, screenshot when the visual matters, date and ground. No extrapolation from one control to another, and the Microsoft docs are not proof. The verdicts of an observation are recorded in the behavior's doc ([support](support.md)), not in a separate sheet.
 
 ## Fluent UI

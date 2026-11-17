@@ -44,7 +44,9 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 
 Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
 
-- **Textes du player en anglais** : relevés en français et en anglais ([rapport-langue-anglais.md](../rapport-langue-anglais.md), [rapport-langue-dom.md](../rapport-langue-dom.md)). Une locale par session, fr-FR ou en-US, décidée par le navigateur pour le moteur et le front ([hosting](docs/fr/engine/hosting.md#session)) ; messages de Power Apps lus par l'app et textes des contrôles dans cette locale ([support](docs/fr/support.md)). Restent les défauts des propriétés, en français quelle que soit la locale.
+- **Textes du player en anglais** : une locale par session, fr-FR ou en-US ([hosting](docs/fr/engine/hosting.md#session)) ; messages de Power Apps lus par l'app et textes des contrôles dans cette locale ([support](docs/fr/support.md)). Restent :
+  - les défauts des propriétés, en français quelle que soit la locale ;
+  - des textes relevés sur des comportements non rendus : `Classic/ComboBox` (`aria-describedby` « Ouvrez la fenêtre contextuelle pour sélectionner des éléments. » / « Open popup to select items. », région live à l'ouverture « Nombre d’éléments : 15 » / « Number of items: 15 ») ; galerie (région live au chargement « Number of items in Gallery: 30 Showing items 1 to 3 », français non relevé) ; `ModernDataGrid` (`role="grid"` nommé « Recherche de table » / « Search table ») ; `Attachments` (glisser : « Déposez vos fichiers ici » / « Drop your files here » ; région live « essai.txt attaché » / « essai.txt attached »).
 - **Tailles d'écran** : le `DocumentAppType` `Web` prend les défauts de la tablette (relevé, [rapport-tailles-ecran.md](../rapport-tailles-ecran.md)) ; le moteur lui donne encore ceux du téléphone, et `support.md` le dit non relevé.
 
 

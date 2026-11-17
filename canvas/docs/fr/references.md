@@ -24,6 +24,7 @@ Le JS servi par le player d'une app publiée :
 - **DOM** : DevTools → Éléments en ciblant l'**iframe** de l'app (clic droit sur le contrôle → Inspecter). Relever `tabindex`, `role`, `aria-*`, `lang`, la balise rendue, et les styles **calculés** au focus (`border`, `outline`, `box-shadow`).
 - **Nom accessible** : panneau **Accessibilité** de DevTools, lire le nom calculé et sa source ; à défaut donner `aria-label`, `aria-labelledby`, le texte du nœud et `title`.
 - **Suite de tabulation** : dans la console de l'iframe, un écouteur la donne sans rien noter à la main — `document.addEventListener('focusin', e => console.log(e.target.id || e.target.tagName, e.target.getAttribute('tabindex')), true)`.
+- **Ce qu'on reproduit** : à l'identique, ce qu'une formule peut lire (valeurs converties, messages d'erreur, défauts des propriétés) ; l'interface (textes affichés, noms accessibles) suit le relevé mais se corrige librement : textes laissés en anglais traduits, coquilles et bizarreries écartées. Deux locales seulement, fr-FR et en-US ([support](support.md)) : un relevé de langue se fait dans ces deux-là, sans démêler les réglages de Power Apps (compte, navigateur, balise exacte).
 - **Une réponse = une mesure** : extrait DOM copié plutôt que décrit, suite de tabulation relevée, capture quand le visuel compte, date et terrain. Pas d'extrapolation d'un contrôle à l'autre, et la doc Microsoft ne vaut pas preuve. Les verdicts d'un relevé se consignent dans la doc du comportement ([support](support.md)), pas dans une fiche à part.
 
 ## Fluent UI
