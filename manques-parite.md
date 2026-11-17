@@ -38,7 +38,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Délégation
 
 - `CountRows` d'une table > 50 000 lignes : erreur (Power Apps lit un nombre approché en cache).
-- Évalués sur les lignes en cache au lieu d'être délégués : `ShowColumns`/`AddColumns` sur une requête déléguée, tri sur un choix, `in` sur un choix multiple, condition sur une colonne N-N.
+- Évalués sur les lignes en cache au lieu d'être délégués : `ShowColumns`/`AddColumns` sur une requête déléguée, tri sur un choix, `in` sur un choix multiple.
 
 ## Connecteurs
 

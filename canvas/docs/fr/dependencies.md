@@ -98,7 +98,7 @@ Service local séparé sur SQLite qui répond comme la Web API Dataverse. **Zér
 - Contrat partagé : protocole OData v4 sur `/api/data/v9.2/` et sémantique d'erreur Dataverse. Aucune authentification côté Dataworld (adresse locale : aucun jeton).
 - Format partagé : le `.msapr`. Dataworld en tire le schéma des tables, le runtime en tire le typage ([loading](engine/loading.md)).
 - Dataworld sert aussi de **référence de relevé** pour la sémantique des relations N-N, mesurée contre lui ([stores](engine/stores.md#relations-n-n)).
-- **Une limite du runtime vient de Dataworld** : ni `$expand` d'une navigation N-N, ni filtre lambda (`any` / `all`) — d'où un filtre sur une colonne N-N non délégable ici (Power Apps le délègue-t-il ? à relever) ([délégation](engine/delegation.md)).
+- Dataworld ne traduit ni `$expand` d'une navigation N-N, ni filtre lambda (`any` / `all`) : sans conséquence, Studio refuse une colonne N-N dans une condition ([délégation](engine/delegation.md)).
 - Port par défaut 5555. Dataworld se pilote aussi par pp-toolkit (`pp data`), les deux dépendances se recoupent.
 
 ## Services Microsoft

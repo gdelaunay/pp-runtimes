@@ -79,7 +79,7 @@ Langue des messages : `PP_LANG` (`fr`, `en`), sinon celle du système ; anglais 
 | `Donnees` | tables Dataverse et données de test, écritures, `Errors`, `Defaults`, `DataSourceInfo`, `Validate` |
 | `TestStudio` | suites multiples, `_app.yaml` |
 | `Dataverse` | tables et choix, composant d'une bibliothèque absente des fixtures (instance opaque) |
-| `N2N` | relation N-N réelle Essais pp ↔ Contacts : chargement des deux côtés, données de test avec `ManyToMany`, suite mémoire (lecture liée, `Relate` / `Unrelate`, filtre non délégable) |
+| `N2N` | relation N-N réelle Essais pp ↔ Contacts : chargement des deux côtés, données de test avec `ManyToMany`, suite mémoire (lecture liée, `Relate` / `Unrelate`, ligne introuvable, association déjà présente ou absente) |
 | `Connecteurs` | Office 365 Users, réponses simulées |
 | `ConnecteurPerso` | connecteur personnalisé, réponses simulées |
 | `SharePoint` | liste SharePoint, données de test |
