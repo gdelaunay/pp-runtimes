@@ -109,7 +109,7 @@ public class SharePointTests
             var app = Fixtures.Load("SharePoint");
             var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>
             {
-                [List] = await store.QueryAsync(new TableQuery(new StartsWith("Title", code), [], null)),
+                [List] = (await store.QueryAsync(new TableQuery(new StartsWith("Title", code), [], 500), 500)).Rows,
             };
             var memory = new Runtime(app, formulas.Select(f => new Script(f)), RunContext.Empty with { Data = data });
             var differences = new List<string>();
@@ -130,7 +130,7 @@ public class SharePointTests
         {
             await live.EvalAsync(null, cleanup, true, null);
         }
-        Assert.Empty(await store.QueryAsync(new TableQuery(new StartsWith("Title", code), [], null)));
+        Assert.Empty((await store.QueryAsync(new TableQuery(new StartsWith("Title", code), [], 1), 1)).Rows);
     }
 
     // Ligne supprimée entre-temps (record gardé en variable) : pas d'upsert sur un connecteur tabulaire, Patch et Remove

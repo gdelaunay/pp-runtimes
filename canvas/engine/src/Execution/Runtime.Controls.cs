@@ -279,19 +279,36 @@ sealed partial class Runtime
             _items[key] = table;
         }
         var loaded = paged ? LoadedRows(key, e) : int.MaxValue;
-        if (_fresh || !_cells.TryGetValue(key, out var cell) || !ReferenceEquals(cell.Value, table))
-            return new Lines(this, [.. Rows(table).Take(loaded)]);
-        var all = cell.Lines ??= new Lines(this, Rows(table));
+        var cached = !_fresh && _cells.TryGetValue(key, out var cell) && ReferenceEquals(cell.Value, table) ? cell : null;
+        // Requête déléguée : pages lues dans la source jusqu'aux lignes chargées
+        if (paged && Query(table) is { } query)
+        {
+            await query.LoadAsync(loaded);
+            var count = Math.Min(loaded, query.Loaded.Count);
+            if (cached?.Page is { } known && known.Count == count) return known;
+            var lines = new Lines(this, [.. query.Loaded.Take(count)]);
+            return cached == null ? lines : cached.Page = lines;
+        }
+        if (cached == null) return new Lines(this, [.. Rows(table).Take(loaded)]);
+        var all = cached.Lines ??= new Lines(this, Rows(table));
         if (loaded >= all.Count) return all;
-        return cell.Page is { } page && page.Count == loaded ? page : cell.Page = new Lines(this, [.. all.Records.Take(loaded)]);
+        return cached.Page is { } page && page.Count == loaded ? page : cached.Page = new Lines(this, [.. all.Records.Take(loaded)]);
     }
+
+    // Lignes de Items lues par pages dans la source : requête déléguée, ou table de l'app elle-même
+    static QueryTable? Query(TableValue? items) => items switch
+    {
+        QueryTable query => query,
+        SourceTable table => table.All,
+        _ => null,
+    };
 
     // ---- Pagination ----
 
     // Galerie sur une table de l'app (Dataverse, liste SharePoint, table SQL, tableau Excel) : 100 lignes chargées, puis 100 de
     // plus quand la fenêtre approche de la fin (relevé dans Studio). Une collection locale donne
-    // toutes ses lignes d'un coup (cas 10 et 11). Les lignes sont tronquées en mémoire : la source est lue une fois (500 lignes
-    // au plus, comme sans pagination), pas par paquets
+    // toutes ses lignes d'un coup (cas 10 et 11). Items délégué (requête, ou la table elle-même) : chaque paquet est une page
+    // lue dans la source, sans plafond ; sinon (AddColumns sur une requête…), les lignes lues sont tronquées en mémoire
     const int PageSize = 100, PageMargin = 20;
     // Lignes chargées, par cellule de Items (une galerie imbriquée pagine par ligne de la galerie qui l'englobe)
     readonly Dictionary<string, int> _loaded = new(StringComparer.Ordinal);

@@ -98,7 +98,7 @@ Messages in French or English: `PP_LANG` (`fr`, `en`), otherwise the system lang
 
 > **Opening an app means running its code with your rights.** In live mode (`--env`, `--dataverse`), any app opened by the process — including a `.msapp` dropped on the `dev` page — reads and writes in the environment from its `OnStart`, without the consent Power Apps asks for. Only open trusted apps there; the command announces it at startup ("live mode: real writes to …").
 
-- The app's Dataverse tables read in the environment (Web API); tabular connector tables through the connector service, with the app's connection (reference in the `.msapr`) if it is active, otherwise the API's first active one. Instead of the test data, for each case (500 rows at most without delegation).
+- The app's Dataverse tables read in the environment (Web API); tabular connector tables through the connector service, with the app's connection (reference in the `.msapr`) if it is active, otherwise the API's first active one. Instead of the test data, for each case (the app's data row limit at most without delegation).
 - Writes made in the source (`Patch`, `Collect`, `Remove`, `Relate`…). The data is **not** reset between cases: the tests create their own rows and delete them.
 - Refused write: `ErrorKind.Sync` error with the server message, in `Errors`.
 - Connectors called instead of the mocked responses, with an active connection of the environment, like Power Apps.

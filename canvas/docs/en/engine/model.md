@@ -35,7 +35,7 @@ Representation of a loaded app. No logic: `Loading` produces it, all read it. [B
 
 **`Media`** (an app media): `Name` (in the formulas, from `References/Resources.json`), `ContentType`, `Content` (bytes; null for a resource without a file, like `SampleImage`). The engine produces no URL: the host serves the bytes and gives the name a URL (`Hosting/DevServer`, `RunContext.MediaUrl`).
 
-**`AppData`**: `Sources`, `Connectors`, `OptionSets` (name → labels), `OptionValues` (name → value → label), `BooleanOptionSets` (Yes/No choices), `Themes` (modern themes: `Name`, `Key`, `HueTorsion`, `Vibrancy`, `PrimaryLocked`, `Font`, `Overrides` — shades adjusted by hand: 16 slots aligned on the ramp indices, as `rrggbb`, null for an empty or malformed slot).
+**`AppData`**: `Sources`, `Connectors`, `OptionSets` (name → labels), `OptionValues` (name → value → label), `BooleanOptionSets` (Yes/No choices), `Themes` (modern themes: `Name`, `Key`, `HueTorsion`, `Vibrancy`, `PrimaryLocked`, `Font`, `Overrides` — shades adjusted by hand: 16 slots aligned on the ramp indices, as `rrggbb`, null for an empty or malformed slot), `RowLimit` (the app's data row limit, 1 to 10,000: rows of a non-delegated read).
 
 **`DataSource`**: `Name`, `LogicalName`, `Columns` (`null`: opaque source: Excel without metadata), `PrimaryKey`, `PrimaryName`, `EntitySet` (Dataverse), `Tabular` (tabular connector).
 

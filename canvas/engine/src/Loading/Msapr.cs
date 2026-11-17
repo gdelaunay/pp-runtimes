@@ -224,7 +224,8 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         try { return JsonNode.Parse(stream); } catch (JsonException) { return null; }
     }
 
-    // Sources de données (References/DataSources.json, au format écrit par Studio) et thèmes modernes
+    // Sources de données (References/DataSources.json, au format écrit par Studio), thèmes modernes et limite de lignes de
+    // données (Properties.json)
     public AppData Data()
     {
         var sources = new List<DataSource>();
@@ -368,7 +369,8 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             AddRelation(e1, nav1, e2, nav2, intersect, true);
             AddRelation(e2, nav2, e1, nav1, intersect, false);
         }
-        return new AppData(sources, connectors, optionSets, optionValues, booleanSets, themes, sample);
+        return new AppData(sources, connectors, optionSets, optionValues, booleanSets, themes, sample,
+            RowLimit: Number(Read("Properties.json")?["DefaultConnectedDataSourceMaxGetRowsCount"]) is { } limit and >= 1 ? (int)limit : 500);
     }
 
     // Teintes retouchées d'un thème, alignées sur les indices de la rampe (10…160) ; null si l'entrée n'en porte pas.

@@ -1,8 +1,8 @@
 // Délégation, comme dans Power Apps : sur une table Dataverse, Filter, LookUp, Search, Sort, SortByColumns, FirstN, First,
 // CountRows, CountIf, et Sum, Average, Min, Max d'une colonne nombre, composés de l'intérieur vers l'extérieur
 // (FirstN(Sort(Filter(T, …), …), n) : une requête ; Sum(Filter(T, …), Colonne) : un agrégat), sont exécutés par sa source
-// (Data/TableQuery) ; ce qui ne se traduit pas est évalué par le moteur sur les lignes en cache (ITableStore.MaxRows au
-// plus), et rien ne se compose après un nombre de lignes fixé (FirstN, LookUp, First). Conditions traduisibles : comparaison
+// (Data/TableQuery) ; ce qui ne se traduit pas est évalué par le moteur sur les lignes en cache (la limite de lignes de
+// données de l'app au plus), et rien ne se compose après un nombre de lignes fixé (FirstN, LookUp, First). Conditions traduisibles : comparaison
 // d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un lookup) à une valeur qui ne dépend pas de la ligne,
 // IsBlank, StartsWith, in (texte contenu, liste de valeurs), And, Or, Not. Tri : colonnes texte, nombre, booléen, date, guid.
 // Sur la table d'un connecteur tabulaire (liste SharePoint, table SQL Server, tableau Excel) : Filter, LookUp, Search, Sort,
@@ -11,6 +11,7 @@
 // (vérifié dans Power Apps).
 // Réécriture de l'IR : l'appel délégué devient __Query(T, valeurs…) (LookUp(__Query(…), true, résultat?), First(__Query(…)))
 // ou __Aggregate(T, valeurs…) ; les valeurs (sous-expressions indépendantes de la ligne) restent évaluées par le moteur.
+// __Query rend une QueryTable, lue par pages.
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Core.Functions;
 using Microsoft.PowerFx.Core.IR;
@@ -310,6 +311,44 @@ sealed partial class Runtime
             if (info.Args[0] is not SourceTable table) return Error(T($"{Name} : table Dataverse attendue"), info.ReturnType);
             var query = plan.Query([.. plan.Converters.Select((convert, i) => convert(info.Args[i + 1]))]);
             return aggregate is { } a ? await table.AggregateAsync(query, a, column, info.ReturnType) : await table.QueryAsync(query);
+        }
+    }
+
+    // Lignes d'une requête déléguée, lues dans la source par pages de PageSize, à la demande, comme le player : une galerie en
+    // charge autant qu'elle en affiche (LoadAsync, sans plafond), toute autre lecture (Rows) les premières jusqu'à la limite
+    // de lignes de données de l'app ; nombre de lignes fixé (FirstN) : toutes. Refus de la source : plus de lignes, et
+    // l'erreur à la suite de Rows
+    sealed class QueryTable(Runtime runtime, SourceTable table, TableQuery query) : TableValue(table.Type.ToRecord())
+    {
+        readonly List<RecordValue> _rows = [];
+        string? _next;
+        bool _done;
+        ErrorValue? _error;
+
+        public IReadOnlyList<RecordValue> Loaded => _rows;
+
+        // Lignes restant à lire dans la source
+        public bool More => !_done;
+
+        public async Task<ErrorValue?> LoadAsync(int count)
+        {
+            while (!_done && _rows.Count < count)
+            {
+                var (rows, next, error) = await table.PageAsync(query, PageSize, _next);
+                _rows.AddRange(rows);
+                (_next, _done, _error) = (next, next == null, error);
+            }
+            return _error;
+        }
+
+        public override IEnumerable<DValue<RecordValue>> Rows
+        {
+            get
+            {
+                var limit = query.Top == null ? runtime._app.Data.RowLimit : int.MaxValue;
+                var error = LoadAsync(limit).GetAwaiter().GetResult();
+                return [.. _rows.Take(limit).Select(DValue<RecordValue>.Of), .. error == null ? [] : new[] { DValue<RecordValue>.Of(error) }];
+            }
         }
     }
 }

@@ -2,6 +2,7 @@
   "--dataverse : URL attendue ({0})": "--dataverse: URL expected ({0})",
   "--env : URL attendue ({0})": "--env: URL expected ({0})",
   "aucune connexion {0} active dans l'environnement": "no active {0} connection in the environment",
+  "{0} : page suivante hors de l'environnement ({1})": "{0}: next page outside the environment ({1})",
   "{0} : valeur non enregistrable ({1})": "{0}: value cannot be saved ({1})",
   "{0} : choix inconnu ({1})": "{0}: unknown choice ({1})",
   "{0} : table visée absente de l'app": "{0}: target table not in the app",

@@ -1,10 +1,10 @@
 # Delegation
 
-Runs filters, sorts, searches, counts and aggregates in the source (all its rows) instead of the 500 cached rows, like Power Apps. Part of `Runtime` (`partial`): `Execution/Runtime.Delegation.cs`. [Back](../engine.md)
+Runs filters, sorts, searches, counts and aggregates in the source (all its rows) instead of the cached rows, like Power Apps. Part of `Runtime` (`partial`): `Execution/Runtime.Delegation.cs`. [Back](../engine.md)
 
 ## Principle
 
-Transformation of the Power Fx IR (`IRTransform` "délégation", registered in `RecalcEngine.IRTransformList`): a delegable call becomes `__Query(T, values…)` (rows) or `__Aggregate(T, values…)` (number). What does not translate stays evaluated by the engine on the cached rows (`ITableStore.MaxRows` = 500).
+Transformation of the Power Fx IR (`IRTransform` "délégation", registered in `RecalcEngine.IRTransformList`): a delegable call becomes `__Query(T, values…)` (rows) or `__Aggregate(T, values…)` (number). What does not translate stays evaluated by the engine on the cached rows (the app's data row limit at most, `AppData.RowLimit`).
 
 - The calls compose from the inside out: `FirstN(Sort(Filter(T, …), …), n)` = one query.
 - Nothing composes after a fixed number of rows (`FirstN`, `LookUp`, `First`).
@@ -24,6 +24,7 @@ Dataverse tables and connectors are read and called by the runtime itself, witho
 | `Builder` | composes a step: `Where`, `Search`, `Sort`, `SortByColumns`, `Top`, `Aggregable` |
 | `ScopeUse` | does the subexpression read the scope's row? |
 | `QueryFunction` | `__Query` / `__Aggregate`: runs the plan on the `SourceTable` ([tables](tables.md)) |
+| `QueryTable` | rows of `__Query`, read from the source by pages of 100 on demand: `LoadAsync(n)` for a gallery (no cap), `Rows` for any other read (up to the app's row limit; fixed number of rows: all); first page read at the call, a refusal of the source makes the formula's error |
 
 `PlanOf`: table with a primary key (`runtime.Source(name)`), or delegated query already built.
 
@@ -44,7 +45,7 @@ Comparison of a column (text, number, boolean, date, choice, guid, key of a look
 
 ## Query
 
-`TableQuery(Where, OrderBy, Top)` ([stores](stores.md)): `Where` is a tree of `Condition` (`Comparison`, `StartsWith`, `Contains`, `All`, `Any`, `Not`). Null `Top`: `MaxRows` for a read, all rows for a count. Empty `Any`: no row.
+`TableQuery(Where, OrderBy, Top)` ([stores](stores.md)): `Where` is a tree of `Condition` (`Comparison`, `StartsWith`, `Contains`, `All`, `Any`, `Not`). Null `Top`: all rows. Empty `Any`: no row.
 
 ## Technical limits
 

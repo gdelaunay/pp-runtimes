@@ -43,7 +43,7 @@ sealed partial class Runtime
                 source?.Columns == null ? [] : Values(name).Select(row => Row(source, row, record)), null);
         var store = _context.Store?.Invoke(source)
             ?? new MemoryStore(source, Values(name), ((GuidValue)User().GetField("EntraObjectId")).Value, _associations);
-        return new SourceTable(this, "v:" + name, source, record, store.Read().Select(row => Row(source, row, record)), store);
+        return new SourceTable(this, "v:" + name, source, record, store.Read(_app.Data.RowLimit).Select(row => Row(source, row, record)), store);
     }
 
     // Lignes de départ d'une table de l'app : celles du contexte, sinon celles de l'app, sinon aucune
@@ -426,7 +426,7 @@ sealed partial class Runtime
             get
             {
                 if (runtime.StoreOf(source) is not { } store) return [];
-                var linked = store.RelatedKeys(navigation, id);
+                var linked = store.RelatedKeys(navigation, id, runtime._app.Data.RowLimit);
                 if (linked.Count == 0) return [];
                 return runtime.CurrentRows(target)
                     .Where(r => Runtime.KeyOf(r, target.PrimaryKey) is { } k && linked.Contains(k))
@@ -451,25 +451,38 @@ sealed partial class Runtime
         // Source des lignes (relations N-N : suivi des associations en mémoire, ou serveur en direct)
         public ITableStore? Store => store;
 
-        // Refresh : lignes relues dans la source
+        // Refresh : lignes relues dans la source, requête de toutes ses lignes (All) à relire
         public void Refresh()
         {
             if (store == null) return;
             runtime.Logged(atom);
             var record = Type.ToRecord();
             _sourceMutableIndex.Clear();
-            foreach (var row in store.Read()) _sourceMutableIndex.Add(DValue<RecordValue>.Of(runtime.Row(source!, row, record)));
+            foreach (var row in store.Read(runtime._app.Data.RowLimit)) _sourceMutableIndex.Add(DValue<RecordValue>.Of(runtime.Row(source!, row, record)));
+            _all = null;
         }
 
         public SourceTable Detach(string variable) => new(runtime, variable, source, Type.ToRecord(), Current, null);
 
-        // Requête déléguée (Runtime.Delegation) : lignes lues dans la source, hors du cache
+        // Toutes les lignes de la source en requête déléguée, hors du cache : celles d'une galerie dont Items est la table
+        QueryTable? _all;
+        public QueryTable? All => store == null ? null : _all ??= new QueryTable(runtime, this, new TableQuery(null, [], null));
+
+        // Requête déléguée (Runtime.Delegation) : première page lue (un refus de la source fait l'erreur de la formule), les
+        // suivantes à la demande
         public async Task<FormulaValue> QueryAsync(TableQuery query)
         {
-            IReadOnlyList<IReadOnlyDictionary<string, object>> rows = [];
-            if (await Write(async () => rows = await store!.QueryAsync(query)) is { } error) return error;
+            var table = new QueryTable(runtime, this, query);
+            return await table.LoadAsync(1) ?? (FormulaValue)table;
+        }
+
+        // Page d'une requête déléguée : lignes lues dans la source, hors du cache
+        public async Task<(IReadOnlyList<RecordValue> Rows, string? Next, ErrorValue? Error)> PageAsync(TableQuery query, int size, string? next)
+        {
+            var page = new Page([], null);
+            if (await Write(async () => page = await store!.QueryAsync(query, size, next)) is { } error) return ([], null, error);
             var record = Type.ToRecord();
-            return FormulaValue.NewTable(record, rows.Select(row => runtime.Row(source!, row, record)));
+            return ([.. page.Rows.Select(row => runtime.Row(source!, row, record))], page.Next, null);
         }
 
         // Aucune valeur : comme le moteur, vide, ou division par zéro pour une moyenne
@@ -570,7 +583,7 @@ sealed partial class Runtime
                 if (store == null || key == null) return await AppendAsync(row, cancel);
                 // Ligne hors du cache (requête déléguée) : modifiée par sa clé, le cache reste tel quel
                 IReadOnlyList<IReadOnlyDictionary<string, object>> found = [];
-                if (await Write(async () => found = await store.QueryAsync(new TableQuery(new Comparison(k, Op.Eq, key), [], 1)), baseRecord) is { } failed)
+                if (await Write(async () => found = (await store.QueryAsync(new TableQuery(new Comparison(k, Op.Eq, key), [], 1), 1)).Rows, baseRecord) is { } failed)
                     return DValue<RecordValue>.Of(failed);
                 if (found.Count > 0)
                 {

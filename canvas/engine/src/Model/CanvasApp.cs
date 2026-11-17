@@ -103,7 +103,10 @@ sealed record AppData(
     IReadOnlyList<ModernTheme> Themes,
     // Données d'exemple de l'app (StaticDataSourceInfo de References/DataSources.json) : lignes par nom de source, que le
     // runtime ranges dans la table quand le contexte n'en porte pas (les données de test passent d'abord)
-    IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>? Sample = null)
+    IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>? Sample = null,
+    // Limite de lignes de données (réglage de l'app, Properties.json : DefaultConnectedDataSourceMaxGetRowsCount, 1 à 10 000) :
+    // lignes d'une lecture non déléguée
+    int RowLimit = 500)
 {
     public static readonly AppData Empty = new([], [], new Dictionary<string, IReadOnlyList<string>>(),
         new Dictionary<string, IReadOnlyDictionary<string, string>>(), new HashSet<string>(), [],

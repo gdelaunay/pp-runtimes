@@ -140,7 +140,7 @@ public class DataverseTests
                 using var response = await http.PatchAsync($"{url.GetLeftPart(UriPartial.Authority)}/api/data/v9.2/{source.EntitySet}({key})", body);
                 response.EnsureSuccessStatusCode();
             }
-            var row = (await store.QueryAsync(new TableQuery(new Comparison(source.PrimaryKey!, Op.Eq, key), [], null))).Single();
+            var row = (await store.QueryAsync(new TableQuery(new Comparison(source.PrimaryKey!, Op.Eq, key), [], null), 1)).Rows.Single();
             Assert.IsType<SourceImage>(row["pptst_photo"]);
             Assert.Equal(new ImageInfo(4, 4, 1), ImageInfo.Decode(await store.ImageAsync(key, "pptst_photo", false)));
             Assert.Equal(new ImageInfo(4, 4, 1), ImageInfo.Decode(await store.ImageAsync(key, "pptst_photo", true)));
@@ -205,7 +205,7 @@ public class DataverseTests
             var store = new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Tables)!), app.Data).Store(app.Data.Sources.First(s => s.Name == "Projets pp"));
             var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>
             {
-                ["Projets pp"] = await store.QueryAsync(new TableQuery(new StartsWith("pptst_code", code), [], null)),
+                ["Projets pp"] = (await store.QueryAsync(new TableQuery(new StartsWith("pptst_code", code), [], 500), 500)).Rows,
             };
             var memory = new Runtime(app, formulas.Select(f => new Script(f)), RunContext.Empty with { Data = data });
             var differences = new List<string>();

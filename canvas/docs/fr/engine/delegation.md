@@ -1,10 +1,10 @@
 # Délégation
 
-Exécute filtres, tris, recherches, comptages et agrégats dans la source (toutes ses lignes) au lieu des 500 lignes en cache, comme Power Apps. Partie de `Runtime` (`partial`) : `Execution/Runtime.Delegation.cs`. [Retour](../engine.md)
+Exécute filtres, tris, recherches, comptages et agrégats dans la source (toutes ses lignes) au lieu des lignes en cache, comme Power Apps. Partie de `Runtime` (`partial`) : `Execution/Runtime.Delegation.cs`. [Retour](../engine.md)
 
 ## Principe
 
-Transformation de l'IR de Power Fx (`IRTransform` « délégation », enregistrée dans `RecalcEngine.IRTransformList`) : un appel délégable devient `__Query(T, valeurs…)` (lignes) ou `__Aggregate(T, valeurs…)` (nombre). Ce qui ne se traduit pas reste évalué par le moteur sur les lignes en cache (`ITableStore.MaxRows` = 500).
+Transformation de l'IR de Power Fx (`IRTransform` « délégation », enregistrée dans `RecalcEngine.IRTransformList`) : un appel délégable devient `__Query(T, valeurs…)` (lignes) ou `__Aggregate(T, valeurs…)` (nombre). Ce qui ne se traduit pas reste évalué par le moteur sur les lignes en cache (la limite de lignes de données de l'app au plus, `AppData.RowLimit`).
 
 - Les appels se composent de l'intérieur vers l'extérieur : `FirstN(Sort(Filter(T, …), …), n)` = une requête.
 - Rien ne se compose après un nombre de lignes fixé (`FirstN`, `LookUp`, `First`).
@@ -24,6 +24,7 @@ Les tables Dataverse et les connecteurs sont lus et appelés par le runtime lui-
 | `Builder` | compose une étape : `Where`, `Search`, `Sort`, `SortByColumns`, `Top`, `Aggregable` |
 | `ScopeUse` | la sous-expression lit-elle la ligne de la portée ? |
 | `QueryFunction` | `__Query` / `__Aggregate` : exécute le plan sur le `SourceTable` ([tables](tables.md)) |
+| `QueryTable` | lignes de `__Query`, lues dans la source par pages de 100 à la demande : `LoadAsync(n)` pour une galerie (sans plafond), `Rows` pour toute autre lecture (jusqu'à la limite de lignes de l'app ; nombre de lignes fixé : toutes) ; première page lue à l'appel, un refus de la source fait l'erreur de la formule |
 
 `PlanOf` : table avec clé primaire (`runtime.Source(nom)`), ou requête déléguée déjà construite.
 
@@ -44,7 +45,7 @@ Comparaison d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un
 
 ## Requête
 
-`TableQuery(Where, OrderBy, Top)` ([stores](stores.md)) : `Where` est un arbre de `Condition` (`Comparison`, `StartsWith`, `Contains`, `All`, `Any`, `Not`). `Top` nul : `MaxRows` pour une lecture, toutes les lignes pour un comptage. `Any` vide : aucune ligne.
+`TableQuery(Where, OrderBy, Top)` ([stores](stores.md)) : `Where` est un arbre de `Condition` (`Comparison`, `StartsWith`, `Contains`, `All`, `Any`, `Not`). `Top` nul : toutes les lignes. `Any` vide : aucune ligne.
 
 ## Limites techniques
 

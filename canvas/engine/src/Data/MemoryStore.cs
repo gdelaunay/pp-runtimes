@@ -19,13 +19,18 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     readonly List<Dictionary<string, object>> _rows = [.. rows.Select(r => Owned(Copy(r), OwnerOf(source, owner)))];
     readonly CompareOptions _text = source.Tabular == null ? CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace : CompareOptions.IgnoreCase;
 
-    public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => [.. _rows.Take(ITableStore.MaxRows).Select(Copy)];
+    public IReadOnlyList<IReadOnlyDictionary<string, object>> Read(int limit) => [.. _rows.Take(limit).Select(Copy)];
 
-    public Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)
+    // Jeton : position de la page suivante
+    public Task<Page> QueryAsync(TableQuery query, int size, string? next = null)
     {
         IEnumerable<Dictionary<string, object>> rows = _rows.Where(r => query.Where == null || Matches(query.Where, r));
         if (query.OrderBy.Count > 0) rows = rows.Order(Comparer<Dictionary<string, object>>.Create((a, b) => Compare(query.OrderBy, a, b)));
-        return Task.FromResult<IReadOnlyList<IReadOnlyDictionary<string, object>>>([.. rows.Take(query.Top ?? ITableStore.MaxRows).Select(Copy)]);
+        if (query.Top is { } top) return Task.FromResult(new Page([.. rows.Take(top).Select(Copy)], null));
+        var skip = next == null ? 0 : int.Parse(next, CultureInfo.InvariantCulture);
+        var page = rows.Skip(skip).Take(size + 1).ToList();
+        return Task.FromResult(new Page([.. page.Take(size).Select(Copy)],
+            page.Count > size ? (skip + size).ToString(CultureInfo.InvariantCulture) : null));
     }
 
     public Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
@@ -101,9 +106,9 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         source.Columns!.FirstOrDefault(c => c.Type == ColumnType.ManyToMany &&c.Name == navigation)?.NtoN
         ?? throw new NotSupportedException(T($"{source.Name} : {navigation} : relation N-N inconnue"));
 
-    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) =>
+    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key, int limit) =>
         associations == null ? []
-            : [.. associations.Linked(Relation(navigation), (Guid)key).Select(id => (object)id)];
+            : [.. associations.Linked(Relation(navigation), (Guid)key).Take(limit).Select(id => (object)id)];
 
     // Déjà associée : sans effet (comme au player)
     public Task RelateAsync(string navigation, object key, object relatedKey)

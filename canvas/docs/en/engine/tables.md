@@ -12,7 +12,7 @@ Typed tables (Dataverse, tabular connectors) and collections: values, cache, wri
 
 ## Creation
 
-`DataTable(name, type)` (at `Reset`): source with primary key → `store = RunContext.Store(source)` or `MemoryStore` on the test data (owner: `EntraObjectId` of `User()`), then `SourceTable` on `store.Read()`. Without key: `SourceTable` without store (cache only).
+`DataTable(name, type)` (at `Reset`): source with primary key → `store = RunContext.Store(source)` or `MemoryStore` on the test data (owner: `EntraObjectId` of `User()`), then `SourceTable` on `store.Read(AppData.RowLimit)`. Without key: `SourceTable` without store (cache only).
 
 A collection (`Collect` variable) is a `Collection`: in-memory `TableValue`, each write of which invalidates its variable; `Copy(variable)` for `Set` / `UpdateContext` (`Stored`).
 
@@ -25,7 +25,7 @@ A collection (`Collect` variable) is a `Collection`: in-memory `TableValue`, eac
 - **Row found** (`IndexOf`): by primary key, otherwise by its simple-value fields (the engine's comparison fails on image, file and relationship columns).
 - **Patch**: key never changed. Base record without key (`Patch(T, Defaults(T), …)`): the row is created with its default values and `AppendAsync` (re)enters the cache. Row with a key not found (deleted meanwhile, invented key): recreated with **only the changes and the key** — the other fields of the base are not taken (observed on the player: a choice column and a currency one without default stay blank, a column with a default takes its default, the owner becomes the writing user — set by the platform, not by the `PATCH`) — as Dataverse does (upsert). With a key, the source is first queried by the key: row present (outside the cache, delegated query): updated, the cache stays as is; absent: `UpdateAsync` receives the changes (`Merged`, read-only and blank columns excluded), the source and the cache have the same row. `Merged`: the changes first; the base lends its fields except in the recreation of a row with key, where it only lends the key. Tabular connector table: no upsert, the service's error is returned.
 - **`Refresh`**: rereads the store. **`Clear`, `ClearCollect`**: refused.
-- **Delegated read**: `QueryAsync(TableQuery)`, `AggregateAsync(...)`: rows read in the store outside the cache. No value: blank, or division by zero for an average.
+- **Delegated read**: `QueryAsync(TableQuery)` (a `QueryTable`, [delegation](delegation.md)), `PageAsync` (one page), `AggregateAsync(...)`: rows read in the store outside the cache. `All`: all rows as a delegated query, those of a gallery whose `Items` is the table (read again after a `Refresh`). No value: blank, or division by zero for an average.
 - Write refused by the store (`RejectedException`): `ErrorValue` `ErrorKind.Sync` (`Write`).
 
 ## Conversions

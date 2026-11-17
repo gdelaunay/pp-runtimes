@@ -19,13 +19,13 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 
 | Membre | Rôle |
 |---|---|
-| `Read()` | `MaxRows` (500) premières lignes, lecture non déléguée |
-| `QueryAsync(TableQuery)` | lignes de la requête, triées |
+| `Read(limite)` | premières lignes, jusqu'à la limite de lignes de données de l'app (`AppData.RowLimit`) : lecture non déléguée |
+| `QueryAsync(TableQuery, taille, jeton?)` | `Page` de la requête, triée : `taille` lignes au plus, la première (jeton nul) ou la suivante (`Page.Next` de la précédente ; nul : dernière page) ; nombre de lignes fixé (`Top`) : toutes d'une page |
 | `AggregateAsync(query, aggregate, colonne?)` | `Count`, `Sum`, `Average`, `Min`, `Max` ; aucune valeur : 0 ; colonne vide ignorée ; moyenne d'une colonne entière tronquée ; `MaxAggregateRows` (50 000) |
 | `InsertAsync(valeurs)` | ligne telle que la source l'a enregistrée (clé générée) |
 | `UpdateAsync(clé, changements)` | `null` vide la colonne ; ligne absente : créée avec sa clé (upsert) |
 | `DeleteAsync(clé)` | `false` : la ligne est absente de la source |
-| `RelatedKeys(navigation, clé)` | relations N-N : clés des lignes de l'autre table associées (navigation = `Column.Name` d'une colonne `ManyToMany`) |
+| `RelatedKeys(navigation, clé, limite)` | relations N-N : clés des lignes de l'autre table associées (navigation = `Column.Name` d'une colonne `ManyToMany`), jusqu'à la limite de lignes |
 | `RelateAsync(navigation, clé, cléLiée)` | associer deux lignes ; déjà associée : `RejectedException` (Dataverse 412) |
 | `UnrelateAsync(navigation, clé, cléLiée)` | dissocier ; non associée : sans effet |
 | `ImageAsync(clé, colonne, full)` | octets de l'image d'une ligne dont la colonne vaut `SourceImage` (miniature, ou format réel) ; `null` : pas d'image. Dataverse seulement |
@@ -40,7 +40,7 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 
 Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 
-- lecture plafonnée à `MaxRows`, agrégat refusé au-delà de `MaxAggregateRows` (`AggregateQueryRecordLimit exceeded`) ;
+- lecture plafonnée à la limite, pages d'une requête repérées par leur position (jeton), agrégat refusé au-delà de `MaxAggregateRows` (`AggregateQueryRecordLimit exceeded`) ;
 - textes comparés sans tenir compte de la casse ; Dataverse : ni des accents (`IgnoreNonSpace`) ; connecteurs tabulaires : accents significatifs ;
 - colonne vide : différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs (après en décroissant) ;
 - clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; modification d'une ligne absente : créée avec sa clé (upsert, comme Dataverse), propriétaire compris, refusée pour un connecteur tabulaire (`RejectedException`, comme le service) ; suppression d'une ligne absente : `false` ;
@@ -56,8 +56,8 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 
 | Opération | Web API |
 |---|---|
-| lecture | `$select` + `$top` |
-| requête | `$filter`, `$orderby`, `$top` |
+| lecture | `$select`, pages de `Prefer: odata.maxpagesize` (5000 au plus) suivies jusqu'à la limite |
+| requête | `$filter`, `$orderby` ; page de `Prefer: odata.maxpagesize=<taille>`, suivante par `@odata.nextLink` (le jeton ; lien absolu de Dataverse ou relatif à la racine du service de Dataworld, suivi sur l'hôte de l'environnement seulement) ; nombre de lignes fixé : `$top`, sans pagination |
 | agrégat | `$apply=filter(…)/aggregate(… , $count as n)` ; moyenne = somme / nombre (tronquée si entière) ; colonne vide écartée par un filtre |
 | ajout | `POST`, `Prefer: return=representation` |
 | modification | `PATCH <entité>(<clé>)` sans `If-Match`, `Prefer: return=representation` (upsert : une ligne absente est créée avec sa clé — forme relevée sur le réseau du player, qui ajoute `odata.include-annotations=*`, sans usage ici) ; seules les colonnes qui diffèrent de la ligne connue ; lookup : `@odata.bind` ; lookup vidé : `"_<lookup>_value": null` dans le même `PATCH`, avec l'en-tête `AutoDisassociate: true` (relevé au player) |
@@ -70,7 +70,7 @@ Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur bo
 
 | Opération | Web API |
 |---|---|
-| lignes liées | `GET <set>(<clé>)/<navigation>?$select=<clé visée>` (paresse, borné à `MaxRows`) |
+| lignes liées | `GET <set>(<clé>)/<navigation>?$select=<clé visée>` (paresse, bornée à la limite de lignes) |
 | associer | `POST <set>(<clé>)/<navigation>/$ref`, corps `{ "@odata.id": "<autre>(<cléLiée>)" }` ; déjà présente : **412**, ignoré (le player n'en fait pas une erreur) ; ligne ou cible absente : 404 |
 | dissocier | `DELETE <set>(<clé>)/<navigation>(<cléLiée>)/$ref` ; absente : 204, sans effet |
 
@@ -80,7 +80,7 @@ Contrat relevé sur Dataworld (miroir de Dataverse, [database/docs/fr/api.md](..
 
 `TabularStore(connections, source)` : protocole des connecteurs tabulaires, `<connexion><BaseUrl>/datasets/<jeu>/tables/<table>/items[/<clé>]` (`Tabular.Encode` : jeu encodé deux fois ; `KeyQuery` : colonne clé d'Excel). Connexion : `Connections.UrlAsync(api, Tabular.Connection)`.
 
-- Lecture : `$top`, `$filter`, `$orderby`, pages suivantes par `@odata.nextLink`. Colonnes lues : typées, hors `{…}` (système) ; colonnes écrites : hors `ReadOnly`.
+- Lecture : `$top`, `$filter`, `$orderby` ; page de `$top=<taille>`, suivante par `@odata.nextLink` (le jeton ; SharePoint : `$skiptoken` sur l'`ID` de la dernière ligne), suivie sur l'origine de la page lue seulement ; nombre de lignes fixé et lecture non déléguée : pages suivies jusqu'à l'avoir. Colonnes lues : typées, hors `{…}` (système) ; colonnes écrites : hors `ReadOnly`.
 - Agrégat : `$apply=filter(…)/aggregate(col with fonction as v)` ; aucune valeur : 0.
 - OData v3 (SharePoint, `BaseUrl` = `/`) : `substringof`, `datetime'…'`. OData v4 (SQL Server, Excel, `/v2`) : `contains`, littéral ISO ; date-heure sans fuseau (`Unzoned`) : telle quelle.
 - Record (choix, personne) en objet, table en tableau (lecture et écriture) ; date illisible : vide.

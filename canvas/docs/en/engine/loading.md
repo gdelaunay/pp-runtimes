@@ -70,6 +70,7 @@ Content, origin and update of the catalog: [reference](reference.md). `Catalog.I
 |---|---|---|
 | `References/ModernThemes.json` | modern themes: name, ramp key (`BasePaletteColor`), torsion, vibrancy, primary color lock, font, adjusted shades (`ColorOverrides`, 16 slots) | `AppData.Themes` (`ModernTheme`) |
 | `Properties.json` → `LocalConnectionReferences` | connection per source | `Tabular.Connection` |
+| `Properties.json` → `DefaultConnectedDataSourceMaxGetRowsCount` | the app's data row limit (missing: 500) | `AppData.RowLimit` |
 | `Properties.json` → `DocumentLayout*`, `ShowStatusBar`, `DocumentAppType` | display settings | `AppLayout` (`Layout()`) |
 | `References/Resources.json` → images, and their files | app media | `Media` (`Media()`) |
 | `References/DataSources.json` | sources, according to `Type` | see below |

@@ -35,7 +35,7 @@ public class TabularTests
                 if (await live.EvalAsync(null, $"Collect({table}, {row})", true, null) is ErrorValue error) Assert.Fail($"{row} : {Runtime.Errors(error)}");
             var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>
             {
-                [table] = await store(table).QueryAsync(new TableQuery(prefix, [], null)),
+                [table] = (await store(table).QueryAsync(new TableQuery(prefix, [], 500), 500)).Rows,
             };
             var memory = new Runtime(Fixtures.Load("Tabulaire"), formulas.Select(f => new Script(f)), RunContext.Empty with { Data = data });
             var differences = new List<string>();
@@ -57,7 +57,7 @@ public class TabularTests
         {
             await live.EvalAsync(null, cleanup, true, null);
         }
-        Assert.True(await Eventually(async () => (await store(table).QueryAsync(new TableQuery(prefix, [], null))).Count == 0), "lignes du test restantes");
+        Assert.True(await Eventually(async () => (await store(table).QueryAsync(new TableQuery(prefix, [], 1), 1)).Rows.Count == 0), "lignes du test restantes");
     }
 
     // Relecture après écriture : le connecteur Excel sert ses lectures d'un cache quelques secondes (relevé en direct)

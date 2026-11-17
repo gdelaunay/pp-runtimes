@@ -1,6 +1,6 @@
 // Requête déléguée à une source (Execution/Runtime.Delegation) : condition sur les colonnes (null : toutes les lignes), valeurs
 // au format de ITableStore (choix en libellé, lookup en Guid de la ligne visée, null : vide), tri (premier critère d'abord),
-// nombre de lignes (null : ITableStore.MaxRows pour une lecture, toutes pour un comptage).
+// nombre de lignes (null : toutes).
 namespace PpCanvas.Data;
 
 sealed record TableQuery(Condition? Where, IReadOnlyList<Order> OrderBy, int? Top);

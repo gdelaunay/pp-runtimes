@@ -337,10 +337,12 @@ public class RecalcTests
         Assert.Empty(scrolled.Rows);
     }
 
-    // App Donnees, avec <count> lignes de la table 'Projets pp' (galerie galProjets, libellé lblProjet) ; non démarrée
-    static Runtime Tables(int count)
+    // App Donnees, avec <count> lignes de la table 'Projets pp' (galerie galProjets, libellé lblProjet) et sa limite de lignes
+    // de données ; non démarrée
+    static Runtime Tables(int count, int rowLimit = 500)
     {
         var app = Fixtures.Load("Donnees");
+        app = app with { Data = app.Data with { RowLimit = rowLimit } };
         var rows = Enumerable.Range(1, count).Select(i => (IReadOnlyDictionary<string, object>)new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["pptst_ppprojetid"] = Guid.NewGuid(),
@@ -408,6 +410,29 @@ public class RecalcTests
         Assert.Equal(150d, await Count("galRech"));
         await runtime.InputAsync("txtRech.Text", FormulaValue.New(""));
         Assert.Equal(100d, await Count("galRech"));
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
+    // Galerie sur une table ou une requête déléguée (Filter, Sort) : ses paquets de 100 sont des pages lues dans la source,
+    // au-delà de la limite de lignes de données de l'app (3 ici). Une lecture non déléguée s'arrête à la limite, de la table
+    // comme d'une requête ; un nombre de lignes fixé (FirstN) n'y est pas soumis
+    [Fact]
+    public async Task GalleryPagingBeyondRowLimit()
+    {
+        var runtime = Tables(250, rowLimit: 3);
+        await Batches(runtime, () => runtime.StartAsync());
+        async Task<double> Count(string formula) => (await runtime.EvalAsync(null, $"CountRows({formula})", false, null)).ToObject() is double n ? n : -1;
+
+        Assert.Equal(3d, await Count("ForAll('Projets pp', Nom)"));
+        Assert.Equal(3d, await Count("ForAll(Filter('Projets pp', StartsWith(Nom, \"PAG\")), Nom)"));
+        Assert.Equal(10d, await Count("ForAll(FirstN('Projets pp', 10), Nom)"));
+        foreach (var gallery in new[] { "galProjets", "galRech", "galTri" })
+        {
+            Assert.Equal(100d, await Count($"{gallery}.AllItems"));
+            await Batches(runtime, () => runtime.ViewportAsync(gallery, 230, 50));
+            Assert.Equal(250d, await Count($"{gallery}.AllItems"));
+        }
+        Assert.Equal("PAG 250", (await runtime.EvalAsync(null, "Last(galTri.AllItems).Nom", false, null)).ToObject());
         Assert.Empty(runtime.Inconsistencies);
     }
 

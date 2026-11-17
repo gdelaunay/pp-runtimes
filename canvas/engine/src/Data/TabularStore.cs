@@ -1,7 +1,7 @@
 // Table d'un connecteur tabulaire en direct (liste SharePoint, table SQL Server, tableau Excel), par le service de connecteurs
 // (Data/Connections), au protocole des connecteurs tabulaires : <BaseUrl>/datasets/<jeu>/tables/<table>/items, adresse lue
-// dans le .msapr (Model/Tabular). Lecture : au plus ITableStore.MaxRows lignes sans délégation ; requête déléguée en $filter,
-// $orderby et $top, pages suivantes lues par @odata.nextLink ; agrégat délégué ($apply : SQL Server) ; écritures : POST,
+// dans le .msapr (Model/Tabular). Lecture : la limite de lignes de l'app sans délégation ; requête déléguée en $filter,
+// $orderby et $top, par pages (@odata.nextLink) ; agrégat délégué ($apply : SQL Server) ; écritures : POST,
 // PATCH et DELETE de la ligne, colonnes en lecture seule jamais envoyées ; ligne absente de la source : refus du service, sauf
 // à la suppression (`false`). Réponse en erreur : RejectedException, avec le message du service.
 // Valeurs au format de ITableStore : colonne record en dictionnaire de ses champs, colonne table en liste.
@@ -36,7 +36,7 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
 
     // Relations N-N : non prises en charge par les connecteurs tabulaires (aucune relation, SharePoint/SQL/Excel). Une source
     // tabulaire ne porte pas de colonne N-N ; ce code n'est donc pas atteignable par une formule, erreur explicite s'il l'était.
-    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) => throw Unsupported();
+    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key, int limit) => throw Unsupported();
     public Task RelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
     public Task UnrelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
     static NotSupportedException Unsupported() => new(T($"relations N-N non prises en charge par un connecteur tabulaire"));
@@ -45,30 +45,41 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
     public Task<byte[]?> ImageAsync(object key, string column, bool full) =>
         throw new NotSupportedException(T($"image téléchargée à part non prise en charge par un connecteur tabulaire"));
 
-    public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => QueryAsync(new TableQuery(null, [], null)).GetAwaiter().GetResult();
+    public IReadOnlyList<IReadOnlyDictionary<string, object>> Read(int limit) =>
+        QueryAsync(new TableQuery(null, [], limit), limit).GetAwaiter().GetResult().Rows;
 
-    public async Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)
+    // Pages par $top, suivante par @odata.nextLink (jeton : le lien ; SharePoint : $skiptoken sur l'ID de la dernière ligne,
+    // relevé) ; nombre de lignes fixé : pages suivies jusqu'à l'avoir
+    public async Task<Page> QueryAsync(TableQuery query, int size, string? next = null)
     {
-        var top = query.Top ?? ITableStore.MaxRows;
-        var options = new List<string> { $"$top={top}" };
+        if (query.Top == null && next != null) return await PageAsync(next);
+        var options = new List<string> { $"$top={query.Top ?? size}" };
         if (query.Where != null) options.Add($"$filter={Uri.EscapeDataString(Filter(query.Where))}");
         if (query.OrderBy.Count > 0) options.Add($"$orderby={Uri.EscapeDataString(string.Join(",", query.OrderBy.Select(o => $"{o.Column}{(o.Descending ? " desc" : "")}")))}");
-        var rows = new List<IReadOnlyDictionary<string, object>>();
-        var first = await ItemsAsync(options: string.Join("&", options));
-        for (var url = first; url != null && rows.Count < top;)
+        var first = await PageAsync(await ItemsAsync(options: string.Join("&", options)));
+        if (query.Top is not { } top) return first;
+        var rows = first.Rows.ToList();
+        for (var url = first.Next; url != null && rows.Count < top;)
         {
-            using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
-            rows.AddRange(json!.RootElement.GetProperty("value").EnumerateArray().Select(Row));
-            url = json.RootElement.TryGetProperty("@odata.nextLink", out var next) ? NextPage(first, next.GetString()) : null;
+            var page = await PageAsync(url);
+            rows.AddRange(page.Rows);
+            url = page.Next;
         }
-        return rows.Take(top).ToList();
+        return new Page(rows.Take(top).ToList(), null);
     }
 
-    // Page suivante : suivie avec le jeton seulement sur l'origine de la première (le service ne doit pas l'envoyer ailleurs)
-    string? NextPage(string first, string? next)
+    async Task<Page> PageAsync(string url)
+    {
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
+        return new Page([.. json!.RootElement.GetProperty("value").EnumerateArray().Select(Row)],
+            json.RootElement.TryGetProperty("@odata.nextLink", out var next) ? NextPage(url, next.GetString()) : null);
+    }
+
+    // Page suivante : suivie avec le jeton seulement sur l'origine de la page lue (le service ne doit pas l'envoyer ailleurs)
+    string? NextPage(string current, string? next)
     {
         if (next == null) return null;
-        if (Uri.TryCreate(new Uri(first), next, out var uri) && Uri.Compare(uri, new Uri(first), UriComponents.SchemeAndServer,
+        if (Uri.TryCreate(new Uri(current), next, out var uri) && Uri.Compare(uri, new Uri(current), UriComponents.SchemeAndServer,
                 UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0)
             return uri.AbsoluteUri;
         throw new RejectedException(T($"{source.Name} : page suivante hors du service de connecteurs ({uri?.Host ?? next})"));

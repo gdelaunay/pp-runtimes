@@ -23,7 +23,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Galeries
 
 - Sélection après deux suppressions sans lecture entre elles : calculée sur la position d'avant la première.
-- Lignes lues une fois, 500 au plus, pas par paquets.
 - Player : après rechargement, le compteur d'une galerie non triée retombe à 200 (cause inconnue) ; runtime : 100.
 - Défilement après rechargement (retour en haut, saut vers ~200) non reproduit.
 - `Transition` non rendu.
@@ -39,7 +38,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Délégation
 
 - `CountRows` d'une table > 50 000 lignes : erreur (Power Apps lit un nombre approché en cache).
-- Évalués sur les 500 lignes en cache au lieu d'être délégués : `ShowColumns`/`AddColumns` sur une requête déléguée, tri sur un choix, `in` sur un choix multiple, condition sur une colonne N-N.
+- Évalués sur les lignes en cache au lieu d'être délégués : `ShowColumns`/`AddColumns` sur une requête déléguée, tri sur un choix, `in` sur un choix multiple, condition sur une colonne N-N.
 
 ## Connecteurs
 
@@ -85,6 +84,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Circle`/`Arrow` : `BackArrow`, tirets et pointillés de `BorderStyle`.
 - `Classic/Slider` : `Layout` vertical.
 - `ShowNavigation` des galeries : géométrie et look des boutons.
+- Pages d'une galerie sur SQL Server et Excel : même protocole que SharePoint (`$top`, `@odata.nextLink`).
 - `ModernDatePicker` : `Short`, `YearMonth`.
 - `ModernDataGrid` : variantes de colonnes hors `Text`/`Value`.
 - `AutoHeight` dans un conteneur auto ou grille.

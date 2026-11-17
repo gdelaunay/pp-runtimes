@@ -44,6 +44,26 @@ public class LoaderTests
         Assert.Equal(640d, ScreenRules.ByAppType("Autre").MinWidth);
     }
 
+    // Limite de lignes de données : DefaultConnectedDataSourceMaxGetRowsCount de msapp/Properties.json (relevé d'un export) ;
+    // clé absente : 500, le défaut de Power Apps
+    [Fact]
+    public void RowLimit()
+    {
+        Assert.Equal(500, Fixtures.Load("Carre").Data.RowLimit);
+        var path = Path.Combine(Path.GetTempPath(), $"pp-canvas-limite-{Guid.NewGuid():N}.msapr");
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using var writer = new StreamWriter(zip.CreateEntry("msapp/Properties.json").Open());
+            writer.Write("""{ "DefaultConnectedDataSourceMaxGetRowsCount": 2000 }""");
+        }
+        try
+        {
+            using var msapr = new Msapr(System.IO.Compression.ZipFile.OpenRead(path));
+            Assert.Equal(2000, msapr.Data().RowLimit);
+        }
+        finally { File.Delete(path); }
+    }
+
     // Les minima et seuils du type d'app arrivent dans le modèle comme défauts de l'App, lus par les formules par défaut du
     // catalogue ; une formule que l'app pose sur SizeBreakpoints les remplace à l'évaluation (RecalcTests.LayoutPublished)
     [Fact]

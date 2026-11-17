@@ -281,13 +281,13 @@ public class ImageTests
 
         sealed class Store(ImageStore images, MemoryStore inner) : ITableStore
         {
-            public IReadOnlyList<IReadOnlyDictionary<string, object>> Read() => inner.Read();
-            public Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query) => inner.QueryAsync(query);
+            public IReadOnlyList<IReadOnlyDictionary<string, object>> Read(int limit) => inner.Read(limit);
+            public Task<Page> QueryAsync(TableQuery query, int size, string? next = null) => inner.QueryAsync(query, size, next);
             public Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column) => inner.AggregateAsync(query, aggregate, column);
             public Task<IReadOnlyDictionary<string, object>> InsertAsync(IReadOnlyDictionary<string, object?> values) => inner.InsertAsync(values);
             public Task UpdateAsync(object key, IReadOnlyDictionary<string, object?> changes) => inner.UpdateAsync(key, changes);
             public Task<bool> DeleteAsync(object key) => inner.DeleteAsync(key);
-            public IReadOnlyCollection<object> RelatedKeys(string navigation, object key) => inner.RelatedKeys(navigation, key);
+            public IReadOnlyCollection<object> RelatedKeys(string navigation, object key, int limit) => inner.RelatedKeys(navigation, key, limit);
             public Task RelateAsync(string navigation, object key, object relatedKey) => inner.RelateAsync(navigation, key, relatedKey);
             public Task UnrelateAsync(string navigation, object key, object relatedKey) => inner.UnrelateAsync(navigation, key, relatedKey);
 

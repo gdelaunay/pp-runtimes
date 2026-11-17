@@ -35,7 +35,7 @@ Représentation d'une app chargée. Aucune logique : `Loading` le produit, tous 
 
 **`Media`** (un média de l'app) : `Name` (dans les formules, d'après `References/Resources.json`), `ContentType`, `Content` (octets ; null pour une ressource sans fichier, comme `SampleImage`). Le moteur ne produit aucune URL : l'hôte sert les octets et donne une URL au nom (`Hosting/DevServer`, `RunContext.MediaUrl`).
 
-**`AppData`** : `Sources`, `Connectors`, `OptionSets` (nom → libellés), `OptionValues` (nom → valeur → libellé), `BooleanOptionSets` (choix Oui/Non), `Themes` (thèmes modernes : `Name`, `Key`, `HueTorsion`, `Vibrancy`, `PrimaryLocked`, `Font`, `Overrides` — teintes retouchées à la main : 16 cases alignées sur les indices de la rampe, en `rrggbb`, null pour une case vide ou mal formée).
+**`AppData`** : `Sources`, `Connectors`, `OptionSets` (nom → libellés), `OptionValues` (nom → valeur → libellé), `BooleanOptionSets` (choix Oui/Non), `Themes` (thèmes modernes : `Name`, `Key`, `HueTorsion`, `Vibrancy`, `PrimaryLocked`, `Font`, `Overrides` — teintes retouchées à la main : 16 cases alignées sur les indices de la rampe, en `rrggbb`, null pour une case vide ou mal formée), `RowLimit` (limite de lignes de données de l'app, 1 à 10 000 : lignes d'une lecture non déléguée).
 
 **`DataSource`** : `Name`, `LogicalName`, `Columns` (`null` : source opaque : Excel sans métadonnées), `PrimaryKey`, `PrimaryName`, `EntitySet` (Dataverse), `Tabular` (connecteur tabulaire).
 

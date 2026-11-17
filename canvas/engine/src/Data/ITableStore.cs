@@ -11,16 +11,17 @@ sealed class RejectedException(string message) : Exception(message);
 // (ITableStore.ImageAsync). Version : change à chaque modification de l'image.
 sealed record SourceImage(string Version);
 
+// Page de lignes d'une requête ; Next : jeton de la page suivante, null après la dernière
+sealed record Page(IReadOnlyList<IReadOnlyDictionary<string, object>> Rows, string? Next);
+
 interface ITableStore
 {
-    // Plafond de lignes d'une lecture non déléguée : celui de Power Apps par défaut (paramètre de l'app, 2000 au maximum)
-    const int MaxRows = 500;
+    // Lecture non déléguée : les `limit` premières lignes (limite de lignes de données de l'app, AppData.RowLimit)
+    IReadOnlyList<IReadOnlyDictionary<string, object>> Read(int limit);
 
-    // Lecture non déléguée : les MaxRows premières lignes
-    IReadOnlyList<IReadOnlyDictionary<string, object>> Read();
-
-    // Lignes de la requête, comme les sélectionnerait et les trierait Dataverse
-    Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query);
+    // Lignes de la requête, comme les sélectionnerait et les trierait la source, par pages de `size` lignes au plus : la
+    // première (next null), puis la suivante d'après le jeton de la précédente. Nombre de lignes fixé (Top) : toutes d'une page
+    Task<Page> QueryAsync(TableQuery query, int size, string? next = null);
 
     // Plafond de lignes d'un agrégat : au-delà, Dataverse refuse la requête
     const int MaxAggregateRows = 50000;
@@ -47,7 +48,8 @@ interface ITableStore
 
     // Clés des lignes de l'autre table associées à cette ligne (lecture par navigation, ou suivi des associations en mémoire).
     // Le runtime n'en retient que celles présentes dans le cache de la table liée, comme pour une relation 1-N.
-    IReadOnlyCollection<object> RelatedKeys(string navigation, object key);
+    // Lecture non déléguée : `limit` clés au plus.
+    IReadOnlyCollection<object> RelatedKeys(string navigation, object key, int limit);
 
     // Associer deux lignes. Déjà associée : sans effet (comme au player).
     Task RelateAsync(string navigation, object key, object relatedKey);

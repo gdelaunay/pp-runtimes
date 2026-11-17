@@ -221,7 +221,8 @@ sealed partial class Runtime
             // Recharge d'une pagination : le record est encore dans la table complète mais hors des lignes chargées (une
             // galerie non triée revient en haut, sa première ligne est sélectionnée, relevé N10). Le distinguer d'une ligne
             // réellement supprimée (au-delà du compte total) : celle-là ne laisse rien à sélectionner, la table → vide.
-            var full = (await ItemsAsync(g)) is { } t ? Rows(t).Count : lines.Count;
+            var items = await ItemsAsync(g);
+            var full = Query(items) is { } query ? (query.More ? int.MaxValue : query.Loaded.Count) : items != null ? Rows(items).Count : lines.Count;
             var reloaded = Paged(g) && !Sorted(g) && selected.Row > lines.Count && selected.Row <= full;
             var position = written switch
             {

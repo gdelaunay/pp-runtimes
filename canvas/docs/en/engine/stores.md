@@ -19,13 +19,13 @@ Provide the rows of a typed table and receive its writes: memory, Dataverse, tab
 
 | Member | Role |
 |---|---|
-| `Read()` | first `MaxRows` (500) rows, non-delegated read |
-| `QueryAsync(TableQuery)` | rows of the query, sorted |
+| `Read(limit)` | first rows, up to the app's data row limit (`AppData.RowLimit`): non-delegated read |
+| `QueryAsync(TableQuery, size, token?)` | `Page` of the query, sorted: `size` rows at most, the first one (null token) or the next one (`Page.Next` of the previous one; null: last page); fixed number of rows (`Top`): all in one page |
 | `AggregateAsync(query, aggregate, column?)` | `Count`, `Sum`, `Average`, `Min`, `Max`; no value: 0; blank column ignored; average of an integer column truncated; `MaxAggregateRows` (50,000) |
 | `InsertAsync(values)` | row as the source saved it (generated key) |
 | `UpdateAsync(key, changes)` | `null` clears the column; absent row: created with its key (upsert) |
 | `DeleteAsync(key)` | `false`: the row is absent from the source |
-| `RelatedKeys(navigation, key)` | N-N relationships: keys of the associated rows of the other table (navigation = `Column.Name` of a `ManyToMany` column) |
+| `RelatedKeys(navigation, key, limit)` | N-N relationships: keys of the associated rows of the other table (navigation = `Column.Name` of a `ManyToMany` column), up to the row limit |
 | `RelateAsync(navigation, key, linkedKey)` | associate two rows; already associated: `RejectedException` (Dataverse 412) |
 | `UnrelateAsync(navigation, key, linkedKey)` | disassociate; not associated: no effect |
 | `ImageAsync(key, column, full)` | bytes of the image of a row whose column is `SourceImage` (thumbnail, or full size); `null`: no image. Dataverse only |
@@ -40,7 +40,7 @@ Provide the rows of a typed table and receive its writes: memory, Dataverse, tab
 
 Copy of the test rows. Reproduces the semantics measured live:
 
-- read capped at `MaxRows`, aggregate refused beyond `MaxAggregateRows` (`AggregateQueryRecordLimit exceeded`);
+- read capped at the limit, pages of a query marked by their position (token), aggregate refused beyond `MaxAggregateRows` (`AggregateQueryRecordLimit exceeded`);
 - texts compared ignoring case; Dataverse: also accents (`IgnoreNonSpace`); tabular connectors: accents significant;
 - blank column: different from any value, neither lower nor greater, sorted before the values (after when descending);
 - key generated on insertion (Dataverse: `Guid`; list: next number; Excel text: `Guid` as `N`), never changed; update of an absent row: created with its key (upsert, like Dataverse), owner included, refused for a tabular connector (`RejectedException`, like the service); deletion of an absent row: `false`;
@@ -56,8 +56,8 @@ Copy of the test rows. Reproduces the semantics measured live:
 
 | Operation | Web API |
 |---|---|
-| read | `$select` + `$top` |
-| query | `$filter`, `$orderby`, `$top` |
+| read | `$select`, pages of `Prefer: odata.maxpagesize` (5000 at most) followed up to the limit |
+| query | `$filter`, `$orderby`; page of `Prefer: odata.maxpagesize=<size>`, next one by `@odata.nextLink` (the token; absolute link from Dataverse or relative to the service root from Dataworld, followed on the environment's host only); fixed number of rows: `$top`, no paging |
 | aggregate | `$apply=filter(…)/aggregate(… , $count as n)`; average = sum / count (truncated if integer); blank column dropped by a filter |
 | insert | `POST`, `Prefer: return=representation` |
 | update | `PATCH <entity>(<key>)` without `If-Match`, `Prefer: return=representation` (upsert: an absent row is created with its key — shape observed on the player's network, which adds `odata.include-annotations=*`, not used here); only the columns that differ from the known row; lookup: `@odata.bind`; cleared lookup: `"_<lookup>_value": null` in the same `PATCH`, with the `AutoDisassociate: true` header (observed on the player) |
@@ -70,7 +70,7 @@ Choice: label ↔ value from `AppData.OptionValues` (Yes/No: boolean value). Dat
 
 | Operation | Web API |
 |---|---|
-| linked rows | `GET <set>(<key>)/<navigation>?$select=<target key>` (lazy, bounded to `MaxRows`) |
+| linked rows | `GET <set>(<key>)/<navigation>?$select=<target key>` (lazy, bounded to the row limit) |
 | associate | `POST <set>(<key>)/<navigation>/$ref`, body `{ "@odata.id": "<other>(<linkedKey>)" }`; already present: **412**, ignored (the player does not make it an error); row or target absent: 404 |
 | disassociate | `DELETE <set>(<key>)/<navigation>(<linkedKey>)/$ref`; absent: 204, no effect |
 
@@ -80,7 +80,7 @@ Contract observed on Dataworld (mirror of Dataverse, [database/docs/en/api.md](.
 
 `TabularStore(connections, source)`: tabular connector protocol, `<connection><BaseUrl>/datasets/<dataset>/tables/<table>/items[/<key>]` (`Tabular.Encode`: dataset encoded twice; `KeyQuery`: Excel's key column). Connection: `Connections.UrlAsync(api, Tabular.Connection)`.
 
-- Read: `$top`, `$filter`, `$orderby`, next pages by `@odata.nextLink`. Columns read: typed, excluding `{…}` (system); columns written: excluding `ReadOnly`.
+- Read: `$top`, `$filter`, `$orderby`; page of `$top=<size>`, next one by `@odata.nextLink` (the token; SharePoint: `$skiptoken` on the `ID` of the last row), followed on the origin of the page read only; fixed number of rows and non-delegated read: pages followed until reaching it. Columns read: typed, excluding `{…}` (system); columns written: excluding `ReadOnly`.
 - Aggregate: `$apply=filter(…)/aggregate(col with function as v)`; no value: 0.
 - OData v3 (SharePoint, `BaseUrl` = `/`): `substringof`, `datetime'…'`. OData v4 (SQL Server, Excel, `/v2`): `contains`, ISO literal; date and time without time zone (`Unzoned`): as is.
 - Record (choice, person) as object, table as array (read and write); unreadable date: blank.

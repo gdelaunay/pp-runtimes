@@ -1,5 +1,6 @@
-// Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), au plus ITableStore.MaxRows lignes sans délégation ;
-// requête déléguée en $filter, $orderby et $top, comptage et agrégats par $apply (ITableStore.MaxAggregateRows lignes au plus).
+// Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), la limite de lignes de l'app sans délégation ;
+// requête déléguée en $filter, $orderby et $top, par pages (odata.maxpagesize, @odata.nextLink), comptage et agrégats par
+// $apply (ITableStore.MaxAggregateRows lignes au plus).
 // Écritures : POST (ligne enregistrée renvoyée), PATCH sans If-Match (upsert : la ligne est créée avec sa clé si elle est
 // absente, comme Studio), DELETE ; lookup par @odata.bind, vidé par _x_value: null (AutoDisassociate). Réponse en erreur :
 // RejectedException, avec le message du serveur.
@@ -37,18 +38,43 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
 
     string Select => string.Join(",", _columns.Select(c => c.Attribute));
 
-    public IReadOnlyList<IReadOnlyDictionary<string, object>> Read()
+    // Pages de 5000 lignes au plus (celles de Dataverse), jusqu'à la limite
+    public IReadOnlyList<IReadOnlyDictionary<string, object>> Read(int limit)
     {
-        using var json = Get($"{source.EntitySet}?$select={Select}&$top={ITableStore.MaxRows}");
-        return [.. json.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
+        var rows = new List<IReadOnlyDictionary<string, object>>();
+        for (var path = $"{source.EntitySet}?$select={Select}"; path != null && rows.Count < limit;)
+        {
+            using var json = Get(path, Math.Min(limit - rows.Count, 5000));
+            rows.AddRange(json.RootElement.GetProperty("value").EnumerateArray().Select(Row));
+            path = NextPage(json);
+        }
+        return rows.Take(limit).ToList();
     }
 
-    public async Task<IReadOnlyList<IReadOnlyDictionary<string, object>>> QueryAsync(TableQuery query)
+    // Pages par Prefer: odata.maxpagesize, suivante par @odata.nextLink (jeton : le lien) ; nombre de lignes fixé : $top
+    public async Task<Page> QueryAsync(TableQuery query, int size, string? next = null)
     {
-        var options = $"$select={Select}{Where(query)}&$top={query.Top ?? ITableStore.MaxRows}";
-        if (query.OrderBy.Count > 0) options += $"&$orderby={string.Join(",", query.OrderBy.Select(o => $"{Attribute(o.Column)}{(o.Descending ? " desc" : "")}"))}";
-        using var json = await Json(new HttpRequestMessage(HttpMethod.Get, $"{source.EntitySet}?{options}"));
-        return [.. json!.RootElement.GetProperty("value").EnumerateArray().Select(Row)];
+        var path = next;
+        if (path == null)
+        {
+            path = $"{source.EntitySet}?$select={Select}{Where(query)}{(query.Top is { } top ? $"&$top={top}" : "")}";
+            if (query.OrderBy.Count > 0) path += $"&$orderby={string.Join(",", query.OrderBy.Select(o => $"{Attribute(o.Column)}{(o.Descending ? " desc" : "")}"))}";
+        }
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        if (query.Top == null) request.Headers.Add("Prefer", $"odata.maxpagesize={size}");
+        using var json = await Json(request);
+        return new Page([.. json!.RootElement.GetProperty("value").EnumerateArray().Select(Row)], query.Top == null ? NextPage(json) : null);
+    }
+
+    // Page suivante : lien absolu (Dataverse) ou relatif à la racine du service (Dataworld), suivi sur l'hôte du service
+    // seulement (le jeton d'accès ne doit pas partir ailleurs)
+    string? NextPage(JsonDocument json)
+    {
+        if (!json.RootElement.TryGetProperty("@odata.nextLink", out var next) || next.GetString() is not { } link) return null;
+        var uri = new Uri(http.BaseAddress!, link);
+        if (Uri.Compare(uri, http.BaseAddress, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) != 0)
+            throw new RejectedException(T($"{source.Name} : page suivante hors de l'environnement ({uri.Host})"));
+        return uri.AbsoluteUri;
     }
 
     // Colonne vide écartée par le filtre, moyenne d'après la somme et le nombre de lignes restantes, tronquée pour une colonne
@@ -140,10 +166,10 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         data.Sources.First(s => string.Equals(s.LogicalName, Many(navigation).Targets![0], StringComparison.OrdinalIgnoreCase));
 
     // Clés des lignes liées : GET <set>(<id>)/<navigation>?$select=<clé>, comme une lecture
-    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key)
+    public IReadOnlyCollection<object> RelatedKeys(string navigation, object key, int limit)
     {
         var pk = Other(navigation).PrimaryKey!;
-        using var json = Get($"{source.EntitySet}({key})/{navigation}?$select={pk}&$top={ITableStore.MaxRows}");
+        using var json = Get($"{source.EntitySet}({key})/{navigation}?$select={pk}", Math.Min(limit, 5000));
         return [.. json.RootElement.GetProperty("value").EnumerateArray()
             .Where(r => r.TryGetProperty(pk, out var id) && id.ValueKind != JsonValueKind.Null)
             .Select(r => (object)r.GetProperty(pk).GetGuid())];
@@ -180,10 +206,13 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     // Lecture et ajout : la réponse seule
     async Task<JsonDocument?> Json(HttpRequestMessage request) => (await SendAsync(request)).Json;
 
-    // Lecture synchrone (interfaces de Power Fx) : réponse JSON ; erreur du serveur : HttpRequestException
-    JsonDocument Get(string path)
+    // Lecture synchrone (interfaces de Power Fx) d'une page de `size` lignes au plus : réponse JSON ; erreur du serveur :
+    // HttpRequestException
+    JsonDocument Get(string path, int size)
     {
-        using var response = http.Send(new HttpRequestMessage(HttpMethod.Get, path));
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Prefer", $"odata.maxpagesize={size}");
+        using var response = http.Send(request);
         using var reader = new StreamReader(response.Content.ReadAsStream());
         var text = reader.ReadToEnd();
         if (!response.IsSuccessStatusCode) throw new HttpRequestException($"{source.Name} : {Message(text, response)}");

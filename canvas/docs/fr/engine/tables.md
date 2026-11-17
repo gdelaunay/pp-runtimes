@@ -12,7 +12,7 @@ Tables typées (Dataverse, connecteurs tabulaires) et collections : valeurs, cac
 
 ## Création
 
-`DataTable(nom, type)` (au `Reset`) : source avec clé primaire → `store = RunContext.Store(source)` ou `MemoryStore` sur les données de test (propriétaire : `EntraObjectId` de `User()`), puis `SourceTable` sur `store.Read()`. Sans clé : `SourceTable` sans store (cache seul).
+`DataTable(nom, type)` (au `Reset`) : source avec clé primaire → `store = RunContext.Store(source)` ou `MemoryStore` sur les données de test (propriétaire : `EntraObjectId` de `User()`), puis `SourceTable` sur `store.Read(AppData.RowLimit)`. Sans clé : `SourceTable` sans store (cache seul).
 
 Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoire, dont chaque écriture invalide sa variable ; `Copy(variable)` pour `Set` / `UpdateContext` (`Stored`).
 
@@ -25,7 +25,7 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 - **Ligne retrouvée** (`IndexOf`) : par clé primaire, sinon par ses champs de valeur simple (la comparaison du moteur échoue sur les colonnes image, fichier, relations).
 - **Patch** : clé jamais modifiée. Record de base sans clé (`Patch(T, Defaults(T), …)`) : la ligne est créée avec ses valeurs par défaut et `AppendAsync` (re)vient dans le cache. Ligne avec clé introuvable (supprimée entre-temps, clé inventée) : recréée avec les **seuls changements et la clé** — les autres champs de la base ne sont pas repris (relevé au player : une colonne de choix et une monétaire sans défaut restent vides, une colonne avec défaut prend son défaut, le propriétaire devient l'utilisateur qui écrit — posés par la plateforme, pas par le `PATCH`) — comme le fait Dataverse (upsert). Avec une clé, la source est d'abord interrogée par la clé : ligne présente (hors du cache, requête déléguée) : modifiée, le cache reste tel quel ; absente : `UpdateAsync` reçoit les changements (`Merged`, colonne en lecture seule et vides exclus), la source et le cache ont la même ligne. `Merged` : les changements d'abord ; la base prête ses champs sauf dans la recréation d'une ligne avec clé, où elle ne prête que la clé. Table d'un connecteur tabulaire : pas d'upsert, l'erreur du service est rendue.
 - **`Refresh`** : relit le store. **`Clear`, `ClearCollect`** : refusés.
-- **Lecture déléguée** : `QueryAsync(TableQuery)`, `AggregateAsync(...)` : lignes lues dans le store hors du cache. Aucune valeur : vide, ou division par zéro pour une moyenne.
+- **Lecture déléguée** : `QueryAsync(TableQuery)` (une `QueryTable`, [delegation](delegation.md)), `PageAsync` (une page), `AggregateAsync(...)` : lignes lues dans le store hors du cache. `All` : toutes les lignes en requête déléguée, celles d'une galerie dont `Items` est la table (relue après un `Refresh`). Aucune valeur : vide, ou division par zéro pour une moyenne.
 - Écriture refusée par le store (`RejectedException`) : `ErrorValue` `ErrorKind.Sync` (`Write`).
 
 ## Conversions
