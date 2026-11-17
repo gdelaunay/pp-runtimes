@@ -979,12 +979,10 @@ describe('formulaire', () => {
   });
 
   it('sans Item hors mode New : « Obtention de vos données… », pas de cartes', () => {
-    store.apply(lot({ 'Form1.Item': '' }));
+    store.apply(lot({ 'Form1.Item': null }));
     const out = html();
     expect(out).toContain('Obtention de vos données…');
     expect(out).not.toContain('id="crdTitre"');
-    store.apply(lot({ 'Form1.Item': null }));
-    expect(html()).toContain('Obtention de vos données…');
     store.apply(lot({ 'Form1.Item': null, 'Form1.Mode': 'New' }));
     expect(html()).toContain('id="crdTitre"');
   });

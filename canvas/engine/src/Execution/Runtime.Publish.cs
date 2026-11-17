@@ -305,8 +305,8 @@ sealed partial class Runtime
             var key = await KeyAsync(e, property);
             var value = await PropertyAsync(e, property, fieldType);
             // Item d'un formulaire : publié sans ses colonnes de navigation (tables paresseuses d'une ligne de source, leur
-            // contenu change sans invalider la cellule) ; le front n'en lit que la présence (« Aucun élément à afficher »)
-            if (IsForm(e) && property == "Item") value = FormItem(e, value);
+            // contenu change sans invalider la cellule) ; le front n'en lit que la présence (chargement)
+            if (IsForm(e) && property == "Item") value = WithoutNavigation(value);
             var spot = Add(into, new Spot(Part.Prop, e, property, fieldType, [.. _walk], [.. _instances], key, key));
             spot.Cell = _cells.GetValueOrDefault(key);
             spot.Text = Canonical(value);
@@ -394,15 +394,10 @@ sealed partial class Runtime
     }
 
     // Propriété affichée par l'UI : pas les records et tables (Items, Selected, AllItems d'une galerie, Selected, SelectedItems
-    // d'une liste : publiés par Rows et Selected), sauf Items d'une liste (textes de ses choix) et Item d'un formulaire (vide ou
-    // record : le front distingue l'état « Aucun élément à afficher »)
+    // d'une liste : publiés par Rows et Selected), sauf Items d'une liste (textes de ses choix) et Item d'un formulaire (blank
+    // ou record : le front affiche le chargement sans record)
     static bool Rendered(Element e, string property, FormulaType type) =>
         type is not (RecordType or TableType) || IsList(e) && property == "Items" || IsForm(e) && property == "Item";
-
-    // Item publié d'un formulaire : record sans navigation ; blank si la formule d'Item est blank (le front affiche le chargement),
-    // texte vide si elle est absente (« Aucun élément à afficher »)
-    FormulaValue FormItem(Element form, FormulaValue value) =>
-        value is BlankValue && Formula(form, "Item") == null ? FormulaValue.New("") : WithoutNavigation(value);
 
     // Record sans ses tables (récursif) : les colonnes de navigation d'une ligne se chargent à la demande et changent sans
     // que la cellule qui porte la ligne soit invalidée. Un contrôle (ControlRecord) reste tel quel : son nom canonique
@@ -452,7 +447,7 @@ sealed partial class Runtime
                 return;
             }
             var value = spot.Template ? await TemplateValueAsync(spot.Element, spot.Property, spot.Type!) : await PropertyAsync(spot.Element, spot.Property, spot.Type!);
-            if (IsForm(spot.Element) && spot.Property == "Item") value = FormItem(spot.Element, value);
+            if (IsForm(spot.Element) && spot.Property == "Item") value = WithoutNavigation(value);
             spot.Cell = _cells.GetValueOrDefault(spot.CellKey);
             var text = Canonical(value);
             if (text == spot.Text) return;

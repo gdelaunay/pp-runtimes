@@ -37,7 +37,7 @@ public class FormTests
         Assert.Equal("0,175,266,99", await Box(runtime, "TitreN"));
     }
 
-    // Sans Item (mode Edit) : géométrie des cartes blank, Item publié vide (« Aucun élément à afficher » côté front)
+    // Sans Item (mode Edit) : géométrie des cartes blank, Item publié blank (chargement côté front)
     [Fact]
     public async Task NoItem()
     {

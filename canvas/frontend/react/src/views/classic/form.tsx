@@ -18,8 +18,7 @@ export const useFormMode = () => useContext(FormModeContext);
  */
 export function FormView({ id, read, box, children }: ViewProps) {
   const mode = word(read('DisplayMode')) ?? 'Edit';
-  const item = read('Item');
-  const empty = (item == null || item === '') && word(read('Mode')) !== 'New';
+  const empty = read('Item') == null && word(read('Mode')) !== 'New';
   const style: CSSProperties = { ...box, ...boxStyle(read), overflow: 'hidden' };
   return (
     <div id={id} style={style}>
