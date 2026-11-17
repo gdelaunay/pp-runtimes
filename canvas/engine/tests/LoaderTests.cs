@@ -36,6 +36,12 @@ public class LoaderTests
         Assert.Equal(900d, reactive.Height);
         Assert.False(reactive.MaintainAspectRatio);
         Assert.Equal(320d, reactive.Screens.MinHeight);
+
+        // Type web : défauts de la tablette (relevé sur une app passée de DesktopOrTablet à Web) ; type inconnu : téléphone
+        var web = ScreenRules.ByAppType("Web");
+        Assert.Equal((320d, 320d), (web.MinWidth, web.MinHeight));
+        Assert.Equal([600d, 900d, 1200d], web.SizeBreakpoints);
+        Assert.Equal(640d, ScreenRules.ByAppType("Autre").MinWidth);
     }
 
     // Les minima et seuils du type d'app arrivent dans le modèle comme défauts de l'App, lus par les formules par défaut du

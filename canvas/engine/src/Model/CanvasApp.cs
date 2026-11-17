@@ -37,11 +37,11 @@ sealed record AppLayout(bool Responsive, double Width, double Height, bool Maint
 // lisent les formules par défaut des écrans.
 sealed record ScreenRules(double MinWidth, double MinHeight, IReadOnlyList<double> SizeBreakpoints)
 {
-    // Téléphone : valeurs doublées, comme ses coordonnées (doc Microsoft). Type absent ou inconnu : téléphone, le défaut d'une
-    // app neuve
+    // Téléphone : valeurs doublées, comme ses coordonnées (doc Microsoft). Web : celles de la tablette (relevé). Type absent ou
+    // inconnu : téléphone, le défaut d'une app neuve
     public static ScreenRules ByAppType(string? appType) => appType switch
     {
-        "DesktopOrTablet" => new(320, 320, [600, 900, 1200]),
+        "DesktopOrTablet" or "Web" => new(320, 320, [600, 900, 1200]),
         _ => new(640, 640, [1200, 1800, 2400]),
     };
 }

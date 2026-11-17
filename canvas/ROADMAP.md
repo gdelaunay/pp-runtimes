@@ -42,10 +42,7 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 
 ## À combler
 
-Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
-
-- **Tailles d'écran** : le `DocumentAppType` `Web` prend les défauts de la tablette (relevé, [rapport-tailles-ecran.md](../rapport-tailles-ecran.md)) ; le moteur lui donne encore ceux du téléphone, et `support.md` le dit non relevé.
-
+Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux : aucun pour l'instant.
 
 ## Plus tard
 
