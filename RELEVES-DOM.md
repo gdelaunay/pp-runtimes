@@ -2,7 +2,7 @@
 
 Suite de [RELEVES.md](RELEVES.md) et de [RAPPORT-RELEVES.md](RAPPORT-RELEVES.md) : mêmes sections, mêmes numéros. Méthode : [.releves/dom.md](.releves/dom.md). Résultats dans `RAPPORT-RELEVES-DOM.md`.
 
-App « Relevés » sur gd-dev, player `https://apps.powerapps.com/play/e/a6b6cf02-45d6-ebec-b3c6-24e59ed010fa/a/4721817e-487f-4ce2-9674-1384cf66edce`. L'écran de départ (`App.StartScreen`) est aujourd'hui `scrR5` : le changer dans Studio, ou naviguer par les boutons (`scrR1` « → R2 », `scrR2` « → R3 » / « ← R1 », `scrR3` « ← R2 », `scrR4` « ← R3 »). Tablette 1366×768, fr-FR.
+App « Relevés » sur gd-dev, player `https://apps.powerapps.com/play/e/a6b6cf02-45d6-ebec-b3c6-24e59ed010fa/a/4721817e-487f-4ce2-9674-1384cf66edce`. L'écran de départ (`App.StartScreen`) est aujourd'hui `scrR6`. Navigation par les boutons : `scrR6` → R7 / R4 ; `scrR7` → R6 ; `scrR4` → R3 ; `scrR3` → R2 ; `scrR2` → R3 / R1 ; `scrR1` → R2. Tablette 1366×768, fr-FR.
 
 Note : les bandeaux `Notify` sont dans la page hôte (pas dans l'iframe) et se lisent avec un simple JS sur `apps.powerapps.com` (déjà relevés, §1.1).
 
