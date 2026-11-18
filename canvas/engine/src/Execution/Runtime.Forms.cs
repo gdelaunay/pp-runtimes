@@ -91,9 +91,11 @@ sealed partial class Runtime
 
     IEnumerable<Element> Cards(Element f) => _elements.Values.Where(e => e.Parent == f.Name && Formula(e, "DataField") != null);
 
-    // Carte invalide : Required et valeur de son Update vide (doc Microsoft : Card control, Form control). Les contraintes de la
-    // colonne (longueur…) ne rejettent rien dans Studio : le champ de saisie tronque (vérifié dans Power Apps)
-    async Task<bool> CardValidAsync(Element card)
+    // Carte valide : sans erreur (requis vide ou valeur hors contrainte, relevé : Valid de la carte et du formulaire à faux)
+    async Task<bool> CardValidAsync(Element card) => await CardErrorAsync(card) == "";
+
+    // Requis renseigné : faux si Required et valeur de son Update vide (doc Microsoft : Card control, Form control)
+    async Task<bool> CardFilledAsync(Element card)
     {
         if (card.Formulas.GetValueOrDefault("Update") is not { } update) return true;
         if (await EvalAsync(card, update.Text, false, null) is not (BlankValue or StringValue { Value: "" })) return true;
@@ -105,7 +107,7 @@ sealed partial class Runtime
     // numérique ne produit pas d'erreur de carte
     async Task<string> CardErrorAsync(Element card)
     {
-        if (!await CardValidAsync(card))
+        if (!await CardFilledAsync(card))
             return T($"{Text(await PropertyAsync(card, "DisplayName", FormulaType.String))} est obligatoire.");
         if (card.Formulas.GetValueOrDefault("Update") is not { } update || Formula(card, "DataField") is not { } dataField
             || Formula(_elements[card.Parent!], "DataSource") is not { } source || Source(FormSourceName(source)) is not { } table) return "";

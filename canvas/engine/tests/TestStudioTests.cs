@@ -79,7 +79,7 @@ public class TestStudioTests
         { "Donnees", "Remove en échec sans Errors", "Passed" },
         { "Donnees", "Patch d'une ligne introuvable", "Passed" },
         { "Donnees", "Remove d'une ligne introuvable", "Passed" },
-        { "Donnees", "Contraintes de colonne sans rejet", "Passed" },
+        { "Donnees", "Valeur hors contrainte dans un formulaire", "Passed" },
         { "Donnees", "Relate et Unrelate", "Passed" },
         { "Donnees", "RemoveIf, UpdateIf et Update sur une table Dataverse", "Passed" },
         { "Donnees", "GroupBy, Ungroup et RecordInfo sur une table Dataverse", "Passed" },

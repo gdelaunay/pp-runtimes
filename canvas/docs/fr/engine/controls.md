@@ -55,7 +55,7 @@ Une table de données (`DataTable`) et une grille moderne (`ModernDataGrid`) son
 - Enregistrement affiché (`FormRecordAsync`) : vide en mode New, sinon le dernier soumis, sinon `Item`.
 - Mode initial : `FormViewer` : View ; sinon `DefaultMode`, à défaut Edit.
 - `FormPropertyAsync` : `Mode`, `DisplayMode` (sans formule : View en mode View, sinon Edit), `Updates`, `Unsaved` (une saisie dans le formulaire), `LastSubmit`, `Error`, `ErrorKind`, `Valid`. `ThisItem` des cartes : `FormRecordAsync`.
-- `CardValidAsync` : invalide si `Required` et `Update` vide. Les contraintes de la colonne ne rejettent rien (le champ de saisie tronque). `Valid` du formulaire : toutes les cartes.
+- `CardValidAsync` : valide si `CardErrorAsync` est vide (`CardFilledAsync` : requis renseigné ; sinon contrainte de la colonne). `Valid` du formulaire : toutes les cartes.
 - `UpdatesAsync` : `DataField` de chaque carte → valeur de son `Update` ; `null` si une carte est en erreur.
 - `SubmitAsync` : mode View : sans effet. Formulaire invalide : rien d'écrit, `Error`, `ErrorKind.Validation`, `OnFailure`. Sinon `Patch` (Edit) ou `Collect` (New) dans `DataSource`, puis `OnSuccess` (le formulaire passe en Edit sur l'enregistrement soumis) ou `OnFailure` (`ErrorKind.Sync`, erreur notée pour `Errors`).
 - `FormActionAsync` : `NewForm`, `EditForm`, `ViewForm`, `ResetForm` (`ResetFormControls` efface les saisies des cartes), `SubmitForm`.

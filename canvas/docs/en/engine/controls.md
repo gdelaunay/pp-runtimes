@@ -55,7 +55,7 @@ State: `_rows` (row being evaluated, 1 = first), `_selected` (chosen row: identi
 - Displayed record (`FormRecordAsync`): empty in New mode, otherwise the last submitted, otherwise `Item`.
 - Initial mode: `FormViewer`: View; otherwise `DefaultMode`, else Edit.
 - `FormPropertyAsync`: `Mode`, `DisplayMode` (without formula: View in View mode, otherwise Edit), `Updates`, `Unsaved` (a typed value in the form), `LastSubmit`, `Error`, `ErrorKind`, `Valid`. `ThisItem` of the cards: `FormRecordAsync`.
-- `CardValidAsync`: invalid if `Required` and `Update` blank. The column's constraints reject nothing (the input field truncates). `Valid` of the form: all the cards.
+- `CardValidAsync`: valid if `CardErrorAsync` is blank (`CardFilledAsync`: required filled in; then the column's constraint). `Valid` of the form: all the cards.
 - `UpdatesAsync`: `DataField` of each card → value of its `Update`; `null` if a card has an error.
 - `SubmitAsync`: View mode: no effect. Invalid form: nothing written, `Error`, `ErrorKind.Validation`, `OnFailure`. Otherwise `Patch` (Edit) or `Collect` (New) into `DataSource`, then `OnSuccess` (the form switches to Edit on the submitted record) or `OnFailure` (`ErrorKind.Sync`, error recorded for `Errors`).
 - `FormActionAsync`: `NewForm`, `EditForm`, `ViewForm`, `ResetForm` (`ResetFormControls` clears the cards' typed values), `SubmitForm`.

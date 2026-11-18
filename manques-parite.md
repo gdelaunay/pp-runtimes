@@ -11,11 +11,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Notify` non affiché dans le front (bandeau du player à relever).
 - `Validate` (forme record) : changements en variable ou en formule vérifiés dans l'ordre des noms (ordre de Studio dans ce cas non relevé).
 
-## Formulaires
-
-- `NewForm`/`ViewForm` gardent l'erreur comme `EditForm` (non relevé).
-- Valeur hors contrainte : erreur de carte, mais le formulaire reste `Valid`.
-
 ## Galeries
 
 - `Transition` non rendu.
