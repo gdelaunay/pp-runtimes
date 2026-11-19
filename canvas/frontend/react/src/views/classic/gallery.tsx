@@ -40,6 +40,9 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
   const visibleIndex = num(read('VisibleIndex')) ?? 1;
   const showNavigation = bool(read('ShowNavigation')) === true;
   const navigationStep = Math.max(1, num(read('NavigationStep')) ?? 1);
+  // Transition.Push / Pop : élément réduit (0,97) ou agrandi (1,02) au survol, en 80 ms (relevé au player)
+  const transition = word(read('Transition'));
+  const effect = transition === 'Push' ? 'push' : transition === 'Pop' ? 'pop' : undefined;
 
   const list = useRef<HTMLDivElement>(null);
   // Défilement et taille visible dans le sens du défilement ; avant la première mesure, la boîte publiée
@@ -182,6 +185,7 @@ export function GalleryView({ id, read, rowsOf, selectedOf, box, template, varia
                 selected={row === selected}
                 template={template}
                 flexible={flexible}
+                effect={effect}
                 onHeight={onHeight}
                 style={
                   horizontal
@@ -260,6 +264,8 @@ interface RowProps {
   template?: (row: string) => ReactNode;
   style: CSSProperties;
   flexible: boolean;
+  /** `Transition` de la galerie au survol de la ligne (classe CSS `gallery-push` / `gallery-pop`). */
+  effect?: 'push' | 'pop';
   onHeight: (row: string, height: number) => void;
 }
 
@@ -269,7 +275,7 @@ interface RowProps {
 // Flexible : le bas du contenu (max Y + Height des contrôles de la ligne) est mesuré sur le DOM rendu et rapporté à la
 // galerie — les valeurs des contrôles changent sans que la ligne re-rende (un observateur par enfant, réobservé quand un
 // enfant paraît ou disparaît) ; la hauteur AutoHeight d'un libellé y est déjà, rapportée au moteur puis republiée.
-const GalleryRow = memo(function GalleryRow({ gallery, row, index, count, selected, template, style, flexible, onHeight }: RowProps) {
+const GalleryRow = memo(function GalleryRow({ gallery, row, index, count, selected, template, style, flexible, effect, onHeight }: RowProps) {
   const { client } = useRuntime();
   const target = `${gallery}#${row}`;
   const { read } = useTarget(target);
@@ -313,6 +319,7 @@ const GalleryRow = memo(function GalleryRow({ gallery, row, index, count, select
   return (
     <div
       ref={node}
+      className={effect && `gallery-${effect}`}
       role="listitem"
       aria-posinset={index + 1}
       aria-setsize={count}

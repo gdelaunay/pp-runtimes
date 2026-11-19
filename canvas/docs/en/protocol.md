@@ -28,6 +28,7 @@ One message per processed event, with what changed during the action; one messag
 | `effects` | action that ran `Launch`, `Copy`, `Download`, `Print`, `SaveData`, `ClearData` or `Notify` | effects on the browser, in order: `{kind, value?, replace?, data?, type?, timeout?}` — `launch` (URL, parameters included; `replace`: in place of the page), `copy` (text), `download` (URL), `print`, `save` (name, rows in `data`), `clear` (name; absent: all the app's data), `notify` (text; `type`: `Information`, `Error`, `Warning`, `Success`; `timeout` in ms, 0: until closed) |
 | `error` | on error | the event's error: unknown target, vanished row, failing formula |
 | `screen` | new screen | screen tree; the message then carries the whole screen, the previous screen's values no longer count |
+| `transition` | new screen reached through a transition | `ScreenTransition` of the arrival (`Fade`, `Cover`, `UnCover`, `CoverRight`, `UnCoverRight`): the UI animates the screen left and the new one ([support](support.md#navigation-and-app)) |
 | `rows` | rows changed | gallery or list key → identities of **all** its loaded rows, in `Items` order ([batches of 100](#what-the-ui-must-do) for a gallery on a table) |
 | `selected` | selection changed | gallery or list key → identities of the selected rows: one for a gallery (none: empty gallery), several for a multiple-choice list (`ComboBox`) |
 | `props` | values changed | cell key → value |

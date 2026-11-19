@@ -30,7 +30,7 @@ public class GalleryTests
     {
         var (runtime, props, _) = await Started();
         Assert.StartsWith("erreur", await Eval(runtime, $"Text(galA.{prop})"));
-        if (prop != "Transition") Assert.Contains($"galA.{prop}", props.Keys);
+        Assert.Contains($"galA.{prop}", props.Keys);
     }
 
     // VisibleIndex : 1 au chargement, puis la première ligne de la fenêtre rapportée par l'UI ; Default : la galerie part

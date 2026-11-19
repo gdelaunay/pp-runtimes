@@ -65,6 +65,8 @@ export interface Batch {
   /** Effets sur le navigateur joués pendant les actions, dans l'ordre (`Launch`, `Copy`, `Download`, `Print`, `Notify`…). */
   effects?: Effect[];
   screen?: ScreenTree;
+  /** `ScreenTransition` de l'arrivée sur `screen` (`Fade`, `Cover`, `UnCover`, `CoverRight`, `UnCoverRight`) ; absente : aucune. */
+  transition?: string;
   rows?: Record<string, string[]>;
   selected?: Record<string, string[]>;
   /** Texte d'affichage par ligne des listes modernes (ItemDisplayText), aligné sur rows. */

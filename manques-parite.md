@@ -2,14 +2,6 @@
 
 Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. Un item = un écart avec Power Apps à combler. Hors de ce fichier : les écarts assumés (décrits dans `support.md`) et les contrôles absents ([ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)). Les points seulement supposés (non relevés) sont à part, en fin de fichier.
 
-## Moteur et app
-
-- `ScreenTransition` ignoré (ni moteur, ni protocole, ni front).
-
-## Galeries
-
-- `Transition` non rendu.
-
 ## Tables et données
 
 - Tables en mémoire : seules la longueur maximale, les colonnes requises et la clé d'`Update` sont vérifiées (pas `MinValue`/`MaxValue`).

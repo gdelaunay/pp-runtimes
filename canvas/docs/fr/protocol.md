@@ -28,6 +28,7 @@ Un message par événement traité, avec ce qui a changé pendant l'action ; un 
 | `effects` | action ayant joué `Launch`, `Copy`, `Download`, `Print`, `SaveData`, `ClearData` ou `Notify` | effets sur le navigateur, dans l'ordre : `{kind, value?, replace?, data?, type?, timeout?}` — `launch` (URL, paramètres compris ; `replace` : à la place de la page), `copy` (texte), `download` (URL), `print`, `save` (nom, lignes en `data`), `clear` (nom ; absent : toutes les données de l'app), `notify` (texte ; `type` : `Information`, `Error`, `Warning`, `Success` ; `timeout` en ms, 0 : jusqu'à la fermeture) |
 | `error` | si erreur | erreur de l'événement : cible inconnue, ligne disparue, formule en échec |
 | `screen` | nouvel écran | arbre de l'écran ; le message porte alors tout l'écran, les valeurs de l'écran précédent ne comptent plus |
+| `transition` | nouvel écran arrivé par une transition | `ScreenTransition` de l'arrivée (`Fade`, `Cover`, `UnCover`, `CoverRight`, `UnCoverRight`) : l'UI anime l'écran quitté et le nouveau ([support](support.md#navigation-et-app)) |
 | `rows` | lignes changées | clé de galerie ou de liste → identités de **toutes** ses lignes chargées, dans l'ordre de `Items` ([paquets de 100](#ce-que-lui-doit-faire) pour une galerie sur une table) |
 | `selected` | sélection changée | clé de galerie ou de liste → identités des lignes sélectionnées : une pour une galerie (aucune : galerie vide), plusieurs pour une liste à choix multiple (`ComboBox`) |
 | `props` | valeurs changées | clé de cellule → valeur |

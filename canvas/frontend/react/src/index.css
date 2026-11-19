@@ -88,6 +88,26 @@ button.pp-hover:focus {
   background: var(--colorNeutralBackground3);
 }
 
+/* Écran courant et, pendant une ScreenTransition, la copie de l'écran quitté : enveloppes sans position, l'écran reste placé
+   dans le canvas et la copie se superpose (le dernier dans le DOM dessus). Pendant la transition, le canvas rogne sans
+   défiler. */
+.screen-leaving {
+  pointer-events: none;
+}
+
+.canvas:has(.screen-leaving) {
+  overflow: hidden;
+}
+
+/* Transition d'une galerie (relevé au player : transform en 80 ms, gardé tant que la souris est sur l'élément) */
+.gallery-push,
+.gallery-pop {
+  transition: transform 0.08s;
+}
+
+.gallery-push:hover { transform: scale(0.97); }
+.gallery-pop:hover { transform: scale(1.02); }
+
 /* Bandeaux de Notify (relevé au player : MessageBar Fluent v8 de la page hôte) : pleine largeur sous la barre de titre,
    par-dessus l'app sans la déplacer, empilés, 32 px de haut, texte 12 px rgb(50,49,48). */
 .notices {
@@ -374,7 +394,8 @@ button.pp-hover:focus {
   }
 
   .host > :not(.stage),
-  .frame > :not(.boxwrap) {
+  .frame > :not(.boxwrap),
+  .notices {
     display: none !important;
   }
 

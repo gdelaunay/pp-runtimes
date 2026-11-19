@@ -83,7 +83,10 @@ sealed partial class Runtime : ICanvasHost, ITracer
     SymbolValues _globalValues = null!;
     Dictionary<string, SymbolValues> _contextValues = null!;
     readonly Dictionary<string, FormulaValue> _overrides = new(StringComparer.Ordinal);
-    readonly Stack<string> _history = new();
+    // Écrans quittés par Navigate, avec la transition de l'arrivée sur le suivant (Back joue son inverse)
+    readonly Stack<(string Screen, string? Transition)> _history = new();
+    // Transition de la dernière navigation (ScreenTransition : Fade, Cover…), publiée avec le nouvel écran ; null : aucune
+    string? _transition;
     readonly Stack<string?> _screens = new();
     int _depth;
     // Évaluations de l'action en cours (remise à zéro à chaque premier niveau), pour MaxEvaluations
@@ -164,6 +167,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
         ResetControls();
         _host = null;
         _history.Clear();
+        _transition = null;
         _screens.Clear();
         CurrentScreen = null;
         Traces.Clear();
@@ -195,6 +199,16 @@ sealed partial class Runtime : ICanvasHost, ITracer
         await SettleAsync();
         return shown;
     }
+
+    // Transition du retour : l'écran quitté repart par où l'autre est venu (Cover ↔ UnCoverRight, UnCover ↔ CoverRight)
+    static string? Inverse(string? transition) => transition switch
+    {
+        "Cover" => "UnCoverRight",
+        "UnCoverRight" => "Cover",
+        "UnCover" => "CoverRight",
+        "CoverRight" => "UnCover",
+        _ => transition,
+    };
 
     async Task<FormulaValue> ShowAsync(string screen)
     {
@@ -393,17 +407,26 @@ sealed partial class Runtime : ICanvasHost, ITracer
             case "SubmitForm" or "NewForm" or "EditForm" or "ViewForm" or "ResetForm" when args is [ControlRecord { Element.Items: "DataSource" } form]:
                 return await FormActionAsync(name, form.Element) is ErrorValue formError ? formError : ok;
             case "Navigate" when args is [ControlRecord { Element.Kind: ElementKind.Screen } screen, ..]:
+            {
+                var transition = args.Count > 1 && args[1] is OptionSetValue { Option: not "None" } t ? t.Option : null;
                 if (CurrentScreen != null)
                 {
                     if (await RunAsync(_elements[CurrentScreen], "OnHidden") is ErrorValue hidden) return hidden;
-                    _history.Push(CurrentScreen);
+                    _history.Push((CurrentScreen, transition));
                 }
                 if (args.Count > 2 && args[2] is RecordValue context) await UpdateContextAsync(screen.Element.Name, context);
+                _transition = transition;
                 return await ShowAsync(screen.Element.Name) is ErrorValue visible ? visible : ok;
+            }
+            // Back(transition?) : sans argument, l'inverse de la transition de l'aller (Fade : fondu entrant, relevé)
             case "Back":
+            {
                 if (_history.Count == 0) return ok;
                 if (CurrentScreen != null && await RunAsync(_elements[CurrentScreen], "OnHidden") is ErrorValue h) return h;
-                return await ShowAsync(_history.Pop()) is ErrorValue v ? v : ok;
+                var (previous, forward) = _history.Pop();
+                _transition = args.Count > 0 ? args[0] is OptionSetValue { Option: not "None" } t ? t.Option : null : Inverse(forward);
+                return await ShowAsync(previous) is ErrorValue v ? v : ok;
+            }
             case "UpdateContext" when args is [RecordValue record]:
                 if (_screens.Peek() is { } current) await UpdateContextAsync(current, record);
                 return ok;

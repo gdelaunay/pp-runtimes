@@ -22,6 +22,8 @@ export interface Status {
   ack: number;
   error: string | null;
   screen: ScreenTree | null;
+  /** `ScreenTransition` de l'arrivée sur l'écran courant (null : aucune). */
+  transition: string | null;
   /** Réglages d'affichage de l'app, reçus au démarrage (null avant). */
   layout: Layout | null;
   /** Thème moderne de l'app, reçu au démarrage puis à chaque changement (null avant). */
@@ -41,7 +43,7 @@ export interface Status {
  */
 export class Store {
   private status: Status = {
-    connected: false, busy: false, ack: 0, error: null, screen: null, layout: null, theme: null, focus: null, confirm: null,
+    connected: false, busy: false, ack: 0, error: null, screen: null, transition: null, layout: null, theme: null, focus: null, confirm: null,
     notices: [],
   };
   private noticeIds = 0;
@@ -129,6 +131,7 @@ export class Store {
       ack: typeof batch.ack === 'number' ? batch.ack : this.status.ack,
       error: batch.error ?? null,
       screen: batch.screen ?? this.status.screen,
+      transition: batch.screen !== undefined ? (batch.transition ?? null) : this.status.transition,
       layout: batch.app ?? this.status.layout,
       theme: batch.theme ?? this.status.theme,
       // Un focus par lot reçu ; un lot qui n'en porte pas n'en pose plus (le moteur n'envoie `focus` que sur l'action qui le joue)

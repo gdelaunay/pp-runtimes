@@ -15,10 +15,11 @@ namespace PpCanvas.Execution;
 // multiple). Props : valeurs des propriétés qui se rendent, par clé de cellule (lblNom.Text#@3). Theme : thème moderne de
 // l'app, quand il vient de changer — son record complet a son propre champ, les records n'entrant pas dans Props. Focus : cible
 // de SetFocus jouée pendant l'action, en clé de contrôle (txtNom, btnOk#@3) ; le front y pose le focus, sans rien évaluer.
-// Effects : effets sur le navigateur joués pendant l'action, dans l'ordre (Launch, Copy, Download, Print, Notify…)
+// Effects : effets sur le navigateur joués pendant l'action, dans l'ordre (Launch, Copy, Download, Print, Notify…).
+// Transition : ScreenTransition de l'arrivée sur Screen (Fade, Cover…), null : sans animation
 sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string[]> Selected,
     Dictionary<string, FormulaValue> Props, Dictionary<string, string[]> Texts, FormulaValue? Theme = null, string? Focus = null,
-    IReadOnlyList<Effect>? Effects = null)
+    IReadOnlyList<Effect>? Effects = null, string? Transition = null)
 {
     public bool IsEmpty => Screen == null && Rows.Count == 0 && Selected.Count == 0 && Props.Count == 0 && Texts.Count == 0 && Theme == null && Focus == null
         && Effects == null;
@@ -137,7 +138,7 @@ sealed partial class Runtime
         {
             _published.Clear();
             _publishedScreen = CurrentScreen;
-            batch = batch with { Screen = CurrentScreen };
+            batch = batch with { Screen = CurrentScreen, Transition = _transition };
             await DiscoverScreenAsync(_published, batch);
         }
         else

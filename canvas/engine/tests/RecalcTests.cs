@@ -579,6 +579,25 @@ public class RecalcTests
         Assert.Equal("txtDefaut", Assert.Single(await Batches(runtime, () => Step(runtime, "SetFocus(txtDefaut)"))).Focus);
     }
 
+    // ScreenTransition publiée avec le nouvel écran ; Back joue l'inverse de l'aller (Fade : fondu entrant, relevé), ou la
+    // transition donnée ; None : aucune
+    [Theory]
+    [InlineData("Fade", "Fade")]
+    [InlineData("Cover", "UnCoverRight")]
+    [InlineData("UnCover", "CoverRight")]
+    [InlineData("None", null)]
+    public async Task ScreenTransitions(string forward, string? back)
+    {
+        var runtime = await Started();
+        var start = runtime.CurrentScreen;
+        var go = Assert.Single(await Batches(runtime, () => Step(runtime, $"Navigate(Galeries, ScreenTransition.{forward})")));
+        Assert.Equal(("Galeries", forward == "None" ? null : forward), (go.Screen, go.Transition));
+        var ret = Assert.Single(await Batches(runtime, () => Step(runtime, "Back()")));
+        Assert.Equal((start, back), (ret.Screen, ret.Transition));
+        await Step(runtime, "Navigate(Galeries)");
+        Assert.Equal("Cover", Assert.Single(await Batches(runtime, () => Step(runtime, "Back(ScreenTransition.Cover)"))).Transition);
+    }
+
     // Notify : bandeau du player (relevé) — Information par défaut, 10 s ; type et délai lus ; un bandeau par appel, dans l'ordre
     [Fact]
     public async Task NotifyBanners()

@@ -247,7 +247,11 @@ sealed class DevSession
         if (batches.FindLastIndex(b => b.Focus != null) is var focusAt and >= 0) message["focus"] = batches[focusAt].Focus!;
         if (effects.Count > 0) message["effects"] = effects;
         if (error != null) message["error"] = error;
-        if (batches.FirstOrDefault()?.Screen is { } screen) message["screen"] = Screen(screen);
+        if (batches.FirstOrDefault() is { Screen: { } screen } first)
+        {
+            message["screen"] = Screen(screen);
+            if (first.Transition != null) message["transition"] = first.Transition;
+        }
         JsonObject Merge(Func<Publication, IEnumerable<(string Key, JsonNode? Value)>> part)
         {
             var merged = new JsonObject();

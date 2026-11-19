@@ -1,4 +1,5 @@
 import { memo, useCallback, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { ScreenTransitionHost } from './transition';
 import { GalleryView } from './views/classic/gallery';
 import { DataCardView, FormView } from './views/classic/form';
 import { CheckBoxView, ToggleView } from './views/classic/toggles';
@@ -217,6 +218,11 @@ function NotRendered({ el, id, box }: { el: ScreenElement; id: string; box: CSSP
 /** Écran courant : racine de l'arbre publié par le runtime. */
 export function CurrentScreen(): ReactNode {
   const screen = useStatus((s) => s.screen);
+  const transition = useStatus((s) => s.transition);
   const root = screen?.elements.find((el) => el.parent === null);
-  return screen && root ? <ControlNode el={root} tree={screen.elements} instance={null} rows={NO_ROWS} /> : null;
+  return (
+    <ScreenTransitionHost screen={screen?.name ?? null} transition={transition}>
+      {screen && root ? <ControlNode el={root} tree={screen.elements} instance={null} rows={NO_ROWS} /> : null}
+    </ScreenTransitionHost>
+  );
 }
