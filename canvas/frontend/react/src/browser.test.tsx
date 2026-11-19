@@ -447,6 +447,7 @@ describe('sous-fenêtre de l app', () => {
     const search = () => combo().querySelector('[role="searchbox"]') as HTMLInputElement;
     await until('volet ouvert', () => search() !== null);
     expect(combo().textContent).toContain('×'); // ✕ des pastilles, volet ouvert
+    expect(combo().style.height).toBe('auto'); // le champ grandit avec les pastilles
     key(search(), 'ArrowDown');
     await wait();
     key(search(), 'ArrowDown');

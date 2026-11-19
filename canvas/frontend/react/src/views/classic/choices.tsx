@@ -450,13 +450,15 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
   };
   // Choix unique, volet fermé : la valeur en texte simple ; les ✕ des pastilles ne s'affichent que volet ouvert (relevé)
   const plain = !multiple && !shown;
+  // Volet ouvert en choix multiple : les pastilles passent à la ligne et le champ grandit, le volet descend (relevé)
+  const grows = multiple && shown;
   return (
     <div
       ref={root}
       id={id}
       role="button"
       className={classicHover}
-      style={{ ...style, ...hoverStyle(read, style, false, true) }}
+      style={{ ...style, ...(grows ? { height: 'auto', minHeight: box.height } : {}), ...hoverStyle(read, style, false, true) }}
       aria-haspopup="dialog"
       aria-expanded={shown}
       aria-disabled={disabled || undefined}
@@ -474,7 +476,7 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
         }
       }}
     >
-      <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap' }}>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap', flexWrap: grows ? 'wrap' : undefined }}>
         {selected.length === 0 && <span style={{ opacity: 0.6 }}>{placeholder}</span>}
         {plain && selected.map((row) => <span key={row}>{textOfRow(row)}</span>)}
         {!plain && selected.map((row) => (

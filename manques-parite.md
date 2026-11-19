@@ -12,9 +12,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Rendu des contrôles
 
-- `Classic/ComboBox` : survol et appui non relevés ; le champ ne grandit pas avec les pastilles.
 - `Attachments` : `Items` non lu, pièces limitées à la session.
-- `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
 - `ModernDatePicker` : texte refusé (`15032025`) restauré, le player le garde et Entrée y prend la date du jour (champ de Fluent à réécrire).
 - Catalogue : défauts de `Size` des modernes faux (24 ou 26 à l'extraction ; `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernCheckbox`, `ModernToggle`, `ModernRadio`, `ModernText`, `ModernTabList`…) : relever la taille réelle de chacun et corriger (déjà fait : `ModernButton` 14, `ModernLink` 15). À traiter en dernier.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite.
@@ -31,4 +29,5 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Toolbar` : marges de `Padding` (celles de la Toolbar Fluent) et police des boutons (`Font*`).
 - `ModernDataGrid` : format français de `dateTimeColumn` (déduit de l'anglais relevé).
 - Messages de la source : plage `MinValue`/`MaxValue` dépassée à l'écriture d'une table, date Excel illisible (le runtime a ses propres textes).
+- `Classic/ComboBox` : couleurs de survol et d'appui des lignes du volet.
 - `ModernDatePicker` : nom accessible du champ et du bouton calendrier (placeholder, date).
