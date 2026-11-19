@@ -209,7 +209,8 @@ sealed partial class Runtime
     static string FormSourceName(string formula) =>
         formula.Trim() is var t && t.StartsWith('\'') && t.EndsWith('\'') ? t[1..^1].Replace("''", "'") : formula.Trim();
 
-    // SubmitForm : mode View, sans effet. Formulaire invalide : rien n'est écrit (Error, ErrorKind.Validation), puis OnFailure.
+    // SubmitForm : mode View, sans effet. Échec : bandeau d'erreur au texte de Error (relevé au player), puis OnFailure.
+    // Formulaire invalide : rien n'est écrit (Error, ErrorKind.Validation), puis OnFailure.
     // Sinon Patch de l'enregistrement (mode Edit) ou Collect d'un nouveau (mode New) dans DataSource, puis OnSuccess (le
     // formulaire repasse en Edit et réaffiche son Item, pas la ligne créée — relevé) ou OnFailure (ErrorKind.Sync, erreur notée
     // pour Errors)
@@ -227,6 +228,7 @@ sealed partial class Runtime
             var fields = string.Join(", ", invalid);
             (state.Error, state.ErrorKind) = (T($"Une entrée est obligatoire ou la valeur d’une entrée n’est pas valide. Champ(s) présentant des problèmes : « {fields} ». Veuillez la corriger et réessayer."), "Validation");
             Invalidate("f:" + f.Name);
+            Notify(state.Error, "Error");
             return await RunAsync(f, "OnFailure");
         }
         var updates = await UpdatesAsync(f);
@@ -246,6 +248,7 @@ sealed partial class Runtime
             state.ErrorKind = "Sync";
             Invalidate("f:" + f.Name);
             SetSourceErrors(FormSourceName(source), [(state.Error, state.ErrorKind, await FormRecordAsync(f), null)]);
+            Notify(state.Error, "Error");
             return await RunAsync(f, "OnFailure");
         }
         // Record à null : le formulaire réaffiche son Item (relevé) ; LastSubmit porte la ligne soumise

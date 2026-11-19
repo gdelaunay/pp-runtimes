@@ -266,13 +266,16 @@ sealed class DevSession
         await SendAsync(message);
     }
 
-    // {kind, value?, replace?, data?} : ce que l'UI joue sur le navigateur ; data : lignes de SaveData, relues par Restore
+    // {kind, value?, replace?, data?, type?, timeout?} : ce que l'UI joue sur le navigateur ; data : lignes de SaveData, relues
+    // par Restore ; type, timeout : bandeau de Notify
     static JsonNode Effect(Effect effect)
     {
         var node = new JsonObject { ["kind"] = effect.Kind };
         if (effect.Value != null) node["value"] = effect.Value;
         if (effect.Replace) node["replace"] = true;
         if (effect.Data != null) node["data"] = JsonValues.ToJson(effect.Data, 8);
+        if (effect.Type != null) node["type"] = effect.Type;
+        if (effect.Timeout is { } timeout) node["timeout"] = timeout;
         return node;
     }
 

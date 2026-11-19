@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Batch } from './protocol';
 import { Store } from './store';
 
@@ -12,6 +12,32 @@ const SCREEN = {
 };
 
 const apply = (store: Store, batch: Batch) => store.apply(batch);
+
+describe('bandeaux de Notify', () => {
+  it('empile un bandeau par appel, retiré après son délai ou à la fermeture', () => {
+    vi.useFakeTimers();
+    try {
+      const store = new Store();
+      store.addNotice('un', 'Information', 10000);
+      const deux = store.addNotice('deux', 'Error', 0);
+      store.addNotice('un', 'Information', 2000);
+      expect(store.getStatus().notices.map((n) => n.text)).toEqual(['un', 'deux', 'un']);
+      vi.advanceTimersByTime(2000);
+      expect(store.getStatus().notices.map((n) => n.text)).toEqual(['un', 'deux']);
+      vi.advanceTimersByTime(8000);
+      expect(store.getStatus().notices.map((n) => n.text)).toEqual(['deux']);
+      vi.advanceTimersByTime(60000);
+      store.dismissNotice(deux);
+      expect(store.getStatus().notices).toEqual([]);
+      // Un lot du runtime ne les touche pas
+      store.addNotice('trois', 'Success', 0);
+      apply(store, { ack: 1, busy: false });
+      expect(store.getStatus().notices).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe('store miroir', () => {
   it('applique un lot en une fois', () => {

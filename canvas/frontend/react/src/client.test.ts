@@ -102,6 +102,20 @@ describe('client', () => {
     expect(played).toEqual(effects);
   });
 
+  // Notify : bandeaux posés dans le store, pas joués sur le navigateur
+  it('Notify : bandeaux posés dans le store', () => {
+    const socket = new FakeSocket();
+    const store = new Store();
+    const played: Effect[] = [];
+    const client = new Client(store, 'ws://test', { open: () => socket as unknown as WebSocket, play: (e) => played.push(e) });
+    client.start();
+    socket.onopen?.();
+    const effects: Effect[] = [{ kind: 'notify', value: 'ok', type: 'Success', timeout: 0 }];
+    socket.onmessage?.({ data: JSON.stringify({ ack: 1, busy: false, effects }) });
+    expect(store.getStatus().notices).toEqual([{ id: 1, text: 'ok', type: 'Success' }]);
+    expect(played).toEqual([]);
+  });
+
   // SaveData : les données gardées partent en premier message ; save et clear les tiennent à jour
   it('SaveData : données envoyées à la connexion, gardées par save et clear', () => {
     const socket = new FakeSocket();

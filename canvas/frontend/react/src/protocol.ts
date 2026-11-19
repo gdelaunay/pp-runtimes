@@ -62,7 +62,7 @@ export interface Batch {
   theme?: AppTheme;
   /** Cible de `SetFocus` jouée pendant l'action (clé de contrôle, `txtNom`, `btnOk#@3`) ; le front y pose le focus. */
   focus?: string;
-  /** Effets sur le navigateur joués pendant les actions, dans l'ordre (`Launch`, `Copy`, `Download`, `Print`). */
+  /** Effets sur le navigateur joués pendant les actions, dans l'ordre (`Launch`, `Copy`, `Download`, `Print`, `Notify`…). */
   effects?: Effect[];
   screen?: ScreenTree;
   rows?: Record<string, string[]>;
@@ -75,14 +75,20 @@ export interface Batch {
 /**
  * Effet sur le navigateur : `launch` ouvre `value` dans un nouvel onglet (`replace` : à la place de la page), `copy` copie
  * `value` dans le presse-papiers, `download` télécharge `value`, `print` imprime la page ; `save` garde les lignes `data` de
- * `SaveData` sous le nom `value`, `clear` efface celles du nom `value` (absent : toutes celles de l'app).
+ * `SaveData` sous le nom `value`, `clear` efface celles du nom `value` (absent : toutes celles de l'app) ; `notify` pose un
+ * bandeau de texte `value`, de type `type`, retiré après `timeout` ms (0 : à sa fermeture).
  */
 export interface Effect {
-  kind: 'launch' | 'copy' | 'download' | 'print' | 'save' | 'clear';
+  kind: 'launch' | 'copy' | 'download' | 'print' | 'save' | 'clear' | 'notify';
   value?: string;
   replace?: boolean;
   data?: unknown;
+  type?: NotificationType;
+  timeout?: number;
 }
+
+/** Type d'un bandeau de `Notify` (`NotificationType`). */
+export type NotificationType = 'Information' | 'Error' | 'Warning' | 'Success';
 
 /**
  * Question de `Confirm`, envoyée pendant l'action, qui attend la réponse (`confirmed`). Options absentes : textes par défaut

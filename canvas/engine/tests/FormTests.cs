@@ -85,6 +85,8 @@ public class FormTests
             await Eval(runtime, "Form1.Error"));
         Assert.Equal("Titre est obligatoire.", await Eval(runtime, "Titre_DataCard1.Error"));
         Assert.Equal("failure", await Eval(runtime, "Last(colFs).e"));
+        // Bandeau d'erreur posé par le player au texte de Error (relevé)
+        Assert.Equal(await Eval(runtime, "Form1.Error"), Assert.Single(runtime.Notifications));
 
         await runtime.InputAsync("DataCardValue3.Text", FormulaValue.New("RS-form"));
         Assert.Equal("true", await Eval(runtime, "Text(Form1.Unsaved)"));

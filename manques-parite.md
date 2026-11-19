@@ -6,10 +6,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 - `ScreenTransition` ignoré (ni moteur, ni protocole, ni front).
 
-## Fonctions
-
-- `Notify` non affiché dans le front (bandeau du player à relever).
-
 ## Galeries
 
 - `Transition` non rendu.

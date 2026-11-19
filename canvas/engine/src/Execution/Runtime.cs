@@ -95,6 +95,13 @@ sealed partial class Runtime : ICanvasHost, ITracer
     // Notification d'une erreur d'écriture (Studio : « Erreur réseau lors de l'utilisation de la fonction Patch : [T] … »)
     readonly ConditionalWeakTable<ExpressionError, string> _notices = new();
     public List<string> Launches { get; } = [];
+
+    // Bandeau de notification (relevé au player : Information par défaut, retiré après 10 s ; Timeout 0 : jusqu'à la fermeture)
+    void Notify(string text, string type, double timeout = 10000)
+    {
+        Notifications.Add(text);
+        _effects.Add(new Effect("notify", text, Type: type, Timeout: timeout));
+    }
     // Confirm : la question posée à l'utilisateur, la réponse de l'hôte (true : confirmé) ; sans hôte (tests), faux
     public Func<Confirmation, Task<bool>>? Confirm { get; init; }
     public List<string> AssertFailures { get; } = [];
@@ -259,7 +266,7 @@ sealed partial class Runtime : ICanvasHost, ITracer
             // Écriture en échec non gérée dans une action (clic, étape de test) : notifiée comme dans Studio, une fois, avec sa
             // première erreur ; pas les autres erreurs (Set(x, 1/0) : aucune notification, vérifié dans Power Apps)
             if (behavior && _depth == 1 && result is ErrorValue { Errors: [var first, ..] } && _notices.TryGetValue(first, out var notice))
-                Notifications.Add(notice);
+                Notify(notice, "Error");
             return result;
         }
         // Refus d'une source ou panne du réseau (mode direct) : erreur de formule. Toute autre exception est une panne du
@@ -401,7 +408,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
                 if (_screens.Peek() is { } current) await UpdateContextAsync(current, record);
                 return ok;
             case "Notify" when args.Count > 0:
-                Notifications.Add(Text(args[0]));
+                Notify(Text(args[0]), args.Count > 1 && args[1] is OptionSetValue type ? type.Option : "Information",
+                    args.Count > 2 && args[2] is NumberValue or DecimalValue ? Math.Max(0, Convert.ToDouble(args[2].ToObject(), CultureInfo.InvariantCulture)) : 10000);
                 return ok;
             case "Confirm" when args.Count > 0:
             {

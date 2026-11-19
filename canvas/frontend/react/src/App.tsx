@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from 'react';
 import { ConfirmDialog } from './confirm';
 import { ErrorBar } from './errorbar';
 import { AppFrame } from './frame';
+import { Notices } from './notices';
 import { CurrentScreen } from './render';
 import { useStatus } from './runtime';
 import { themeLabel, useAppTheme, useTheme, type ThemeMode } from './theme';
@@ -115,6 +116,7 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
         {error && <ErrorBar key={error} message={error} singleLine />}
         {/* Sans app déjà, la boîte de l'app est là, vide et réglable ; réglages à droite, exploration à gauche */}
         <main className="stage">
+          <Notices />
           <AppFrame
             key={layout ? `${layout.width}x${layout.height}` : 'blank'}
             layout={layout}

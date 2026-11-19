@@ -1,5 +1,5 @@
 {
-  "SaveData : stockage du navigateur refusé": "SaveData: browser storage refused",
+  "Fermer": "Close",
   "État du runtime": "Runtime status",
   "Changer d'app": "Change app",
   "Explorer les dossiers pour ouvrir une app": "Browse folders to open an app",
@@ -48,6 +48,7 @@
   "Déposer le fichier d’export de Studio : .msapp ou .zip.": "Drop the Studio export file: .msapp or .zip.",
   "Déposer un .msapp ou un .zip d’export": "Drop a .msapp or an export .zip",
   "type inconnu": "unknown type",
+  "SaveData : stockage du navigateur refusé": "SaveData: browser storage refused",
   "Thème : clair": "Theme: light",
   "Thème : sombre": "Theme: dark",
   "Thème : auto": "Theme: auto",

@@ -15,7 +15,7 @@ namespace PpCanvas.Execution;
 // multiple). Props : valeurs des propriétés qui se rendent, par clé de cellule (lblNom.Text#@3). Theme : thème moderne de
 // l'app, quand il vient de changer — son record complet a son propre champ, les records n'entrant pas dans Props. Focus : cible
 // de SetFocus jouée pendant l'action, en clé de contrôle (txtNom, btnOk#@3) ; le front y pose le focus, sans rien évaluer.
-// Effects : effets sur le navigateur joués pendant l'action, dans l'ordre (Launch, Copy, Download, Print)
+// Effects : effets sur le navigateur joués pendant l'action, dans l'ordre (Launch, Copy, Download, Print, Notify…)
 sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dictionary<string, string[]> Selected,
     Dictionary<string, FormulaValue> Props, Dictionary<string, string[]> Texts, FormulaValue? Theme = null, string? Focus = null,
     IReadOnlyList<Effect>? Effects = null)
@@ -25,8 +25,10 @@ sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dic
 }
 
 // Effet sur le navigateur : launch (URL ; Replace : la page même), copy (texte), download (URL), print, save (SaveData : nom
-// et lignes, Data), clear (ClearData : nom, null pour tout)
-sealed record Effect(string Kind, string? Value = null, bool Replace = false, TableValue? Data = null);
+// et lignes, Data), clear (ClearData : nom, null pour tout), notify (Notify : texte, Type de NotificationType, Timeout en ms,
+// 0 : jusqu'à la fermeture)
+sealed record Effect(string Kind, string? Value = null, bool Replace = false, TableValue? Data = null, string? Type = null,
+    double? Timeout = null);
 
 sealed partial class Runtime
 {

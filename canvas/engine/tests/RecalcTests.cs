@@ -579,6 +579,17 @@ public class RecalcTests
         Assert.Equal("txtDefaut", Assert.Single(await Batches(runtime, () => Step(runtime, "SetFocus(txtDefaut)"))).Focus);
     }
 
+    // Notify : bandeau du player (relevé) — Information par défaut, 10 s ; type et délai lus ; un bandeau par appel, dans l'ordre
+    [Fact]
+    public async Task NotifyBanners()
+    {
+        var runtime = await Started();
+        var batch = Assert.Single(await Batches(runtime, () => Step(runtime,
+            """Notify("un"); Notify("deux", NotificationType.Error); Notify("trois", NotificationType.Success, 2000)""")));
+        Assert.Equal([new Effect("notify", "un", Type: "Information", Timeout: 10000), new Effect("notify", "deux", Type: "Error", Timeout: 10000),
+            new Effect("notify", "trois", Type: "Success", Timeout: 2000)], batch.Effects!);
+    }
+
     // Launch, Copy, Download, Print : effets sur le navigateur, dans le lot de l'action et dans l'ordre. Launch ajoute ses
     // paramètres à la requête de l'adresse, encodés (doc Microsoft) ; LaunchTarget.Replace : la page même
     [Fact]

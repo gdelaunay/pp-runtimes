@@ -81,6 +81,7 @@ export class Client {
         for (const effect of message.effects ?? []) {
           if (effect.kind === 'save') this.saved.save(effect.value ?? '', effect.data);
           else if (effect.kind === 'clear') this.saved.clear(effect.value);
+          else if (effect.kind === 'notify') this.store.addNotice(effect.value ?? '', effect.type ?? 'Information', effect.timeout ?? 10000);
           else this.play(effect);
         }
       } catch (err) {

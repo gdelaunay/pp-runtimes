@@ -9,6 +9,7 @@ The host page (chrome) and the app it displays in a viewport, scaled in Fixed, a
 | `src/App.tsx` | the chrome's `FluentProvider` then the app's (theme published by the engine), bar (app name, connection, screen, `busy`, `error`), stage, page title `<name> — Preview`, `AppFrame` mounted once `app` is received |
 | `src/frame.tsx` | `AppFrame`: viewport and its virtual size, settings (presets, fields, zoom), cap to the stage, scale, `resize` |
 | `src/confirm.tsx` | `ConfirmDialog`: the `Confirm` box (Fluent `Dialog` in the app theme), opened by the engine's question, closed by the answer (`client.answer`) |
+| `src/notices.tsx` | `Notices`: the `Notify` banners (`status.notices`), with the player's look (Fluent v8 `MessageBar`: background and icon by type), stacked over the app at the top of the stage; "Fermer" removes them (`store.dismissNotice`) |
 | `src/errorbar.tsx` | `ErrorBar`: the chrome's error bar, the same everywhere — the host's refusal below the bar, the runtime's error in the app's; dismissible `MessageBar` with the red circle icon (Power Apps', not Fluent's diamond), single line with ellipsis when the container is narrow |
 | `src/theme.ts` | chrome theme: Power Apps palette, light/dark/auto mode; `appTheme`, `useAppTheme`: the app's Fluent theme, mounted from the `theme` field |
 | `src/index.css` | chrome layout and tokens; the app's styles come from the engine. `.phys` (on-screen footprint), `.box` (virtual box and its `max-*`), `.canvas` (drawn position and scale) |

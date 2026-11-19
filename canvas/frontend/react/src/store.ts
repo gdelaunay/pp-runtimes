@@ -1,5 +1,12 @@
 import { targetOfCellKey } from './keys';
-import type { AppTheme, Batch, Confirmation, Layout, ScreenTree, Value } from './protocol';
+import type { AppTheme, Batch, Confirmation, Layout, NotificationType, ScreenTree, Value } from './protocol';
+
+/** Bandeau de `Notify` affiché, dans l'ordre des appels. */
+export interface Notice {
+  id: number;
+  text: string;
+  type: NotificationType;
+}
 
 /** Cible de `SetFocus` d'un lot : la cible et le numéro du lot qui l'apporte (deux lots sur la même cible : deux focus). */
 export interface Focus {
@@ -23,6 +30,8 @@ export interface Status {
   focus: Focus | null;
   /** Question de `Confirm` en attente de réponse (null : aucune). */
   confirm: Confirmation | null;
+  /** Bandeaux de `Notify` affichés, le premier appel en haut. */
+  notices: Notice[];
 }
 
 /**
@@ -33,7 +42,9 @@ export interface Status {
 export class Store {
   private status: Status = {
     connected: false, busy: false, ack: 0, error: null, screen: null, layout: null, theme: null, focus: null, confirm: null,
+    notices: [],
   };
+  private noticeIds = 0;
   private props = new Map<string, Value>();
   private rows = new Map<string, string[]>();
   private selected = new Map<string, string[]>();
@@ -63,6 +74,25 @@ export class Store {
   /** Question de `Confirm` à afficher ; `null` : répondue. */
   setConfirm(confirm: Confirmation | null): void {
     this.status = { ...this.status, confirm };
+    this.notify();
+  }
+
+  /**
+   * Pose un bandeau de `Notify` sous les autres (pas de dédoublonnage : relevé au player) ; retiré après `timeout` ms, 0 : à
+   * sa fermeture seulement. Rend son numéro.
+   */
+  addNotice(text: string, type: NotificationType, timeout: number): number {
+    const id = ++this.noticeIds;
+    this.status = { ...this.status, notices: [...this.status.notices, { id, text, type }] };
+    this.notify();
+    if (timeout > 0) setTimeout(() => this.dismissNotice(id), timeout);
+    return id;
+  }
+
+  /** Retire un bandeau (fermé, ou son délai écoulé) ; les suivants remontent. */
+  dismissNotice(id: number): void {
+    if (!this.status.notices.some((n) => n.id === id)) return;
+    this.status = { ...this.status, notices: this.status.notices.filter((n) => n.id !== id) };
     this.notify();
   }
 
@@ -104,6 +134,7 @@ export class Store {
       // Un focus par lot reçu ; un lot qui n'en porte pas n'en pose plus (le moteur n'envoie `focus` que sur l'action qui le joue)
       focus: batch.focus === undefined ? null : { batch: n, target: batch.focus },
       confirm: this.status.confirm,
+      notices: this.status.notices,
     };
     this.notify();
   }
