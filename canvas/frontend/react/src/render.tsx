@@ -1,4 +1,4 @@
-import { memo, useCallback, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { memo, useCallback, useMemo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { ScreenTransitionHost } from './transition';
 import { GalleryView } from './views/classic/gallery';
 import { DataCardView, FormView } from './views/classic/form';
@@ -149,7 +149,13 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
   // La cible du contrôle (avec ses lignes) est aussi son `id` DOM, la cible de ses événements et la
   // clef de ses valeurs : le composant ne peut lire que ce qui est là (voir `Target`, `runtime.tsx`).
   const id = targetKey({ instance, control: el.name, rows });
-  const target = useTarget(id);
+  const found = useTarget(id);
+  // Enfant d'un conteneur grille : il remplit sa cellule, `AutoHeight` y est sans effet (relevé : texte coupé)
+  const inGrid = tree.find((e) => e.name === el.parent)?.variant === 'GridLayout';
+  const target = useMemo(
+    () => (inGrid ? { ...found, read: (p: string) => (p === 'AutoHeight' ? false : found.read(p)) } : found),
+    [found, inGrid],
+  );
   const { read } = target;
   // Galerie : ses enfants forment le modèle, rendu ligne par ligne avec l'identité de la ligne
   const template = useCallback(

@@ -5,7 +5,6 @@ import type { CSSProperties } from 'react';
 import { Avatar, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, SpinButton, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
 import { CLASSIC_ICONS } from '../icons';
-import { useAutoHeight } from '../measure';
 import type { Value } from '../protocol';
 import { useRuntime } from '../runtime';
 import { itemText, textOf, type ViewProps } from './view';
@@ -80,21 +79,17 @@ export function InteractiveTextView({ id, read, box }: ViewProps) {
   const { inert } = interaction(read);
   const text = textOf(read('Text'));
   const underline = bool(read('FontUnderline')) ?? true;
-  // `AutoHeight` : hauteur du contenu, rapportée au moteur comme pour `ModernText`
-  const auto = bool(read('AutoHeight')) === true && text !== '';
-  const ref = useAutoHeight<HTMLDivElement>(id, read, auto);
+  // Relevé DOM : `AutoHeight` n'agrandit pas le contrôle ; le texte (interligne 20, retours gardés) défile dans sa boîte
   const style: CSSProperties = {
     ...box,
-    height: auto ? undefined : box.height,
     color: cssColor(read('FontColor')) ?? '#0078d4',
     textDecoration: underline ? 'underline' : undefined,
     cursor: inert ? 'default' : 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    whiteSpace: bool(read('Wrap')) ?? false ? 'normal' : 'nowrap',
-    overflow: 'hidden',
+    lineHeight: '20px',
+    whiteSpace: bool(read('Wrap')) ?? false ? 'pre-wrap' : 'pre',
+    overflow: 'hidden auto',
   };
-  return <div ref={ref} id={id} {...nameProps(read)} style={style} onClick={() => !inert && client.select(id)}>{text}</div>;
+  return <div id={id} role="button" tabIndex={0} {...nameProps(read)} style={style} onClick={() => !inert && client.select(id)}>{text}</div>;
 }
 
 // ─── Breadcrumb (FluentV9) ───────────────────────────────────────────────────────

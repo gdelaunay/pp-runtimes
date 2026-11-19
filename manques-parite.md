@@ -29,25 +29,18 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `ModernDatePicker` : texte refusé (`15032025`) restauré, le player le garde et Entrée y prend la date du jour (champ de Fluent à réécrire).
 - `Toolbar` : `ItemIconStyle` `Filled`, `Padding`, `Font*` non rendus.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite.
+- `ModernDataGrid` : `dateTimeColumn` montre son `Text` (le player met la date à son format).
+- `ModernNumberInput` : simple champ, pas de `spinbutton` à boutons « Increment value » / « Decrement value ».
+- `Classic/DatePicker` : année choisie dans notre liste, pas dans la liste déroulante « Year » (1970 à 2050) du player.
 
 ## Supposé, non relevé
 
-- `Classic/Icon` : suivi de `Color` autre que le défaut.
-- `Classic/DropDown` : bordure du volet, chevron, hauteur des lignes.
-- `ListBox` : hauteur des lignes.
-- `Classic/DatePicker` : largeur de l'icône, lignes de la liste des années, nom accessible complet.
 - `Classic/ComboBox` : `Selected` en choix multiple, comportement de `SelectMultiple` faux.
 - `Attachments` : propriétés du focus.
 - `AddMedia` : ajustement de l'image.
-- `HtmlViewer` : `DisplayMode` Disabled.
-- `Circle`/`Arrow` : `BackArrow`, tirets et pointillés de `BorderStyle`.
-- `Classic/Slider` : `Layout` vertical.
 - `ShowNavigation` des galeries : géométrie et look des boutons.
 - Pages d'une galerie sur SQL Server et Excel : même protocole que SharePoint (`$top`, `@odata.nextLink`).
 - `Header` : couleurs de `Style` `Light` et `Neutral`.
 - `DataTable` : `AutoWidth` d'une colonne qui n'est pas la dernière.
-- `ModernDataGrid` : variantes de colonnes hors `Text`/`Value`.
-- `AutoHeight` dans un conteneur auto ou grille.
-- `AutoHeight` de `ModernLink` et `InteractiveText` : marges autour du texte.
 - Image externe en cours de téléchargement : mesures au player.
-- Focus : noms calculés des modernes, `SetFocus` sur un conteneur.
+- `ModernDatePicker` : nom accessible du champ et du bouton calendrier (placeholder, date).

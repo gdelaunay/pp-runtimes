@@ -91,5 +91,6 @@
   "Aujourd’hui, {0}": "Today, {0}",
   "{0}, changer d’année": "{0}, change year",
   "{0}, changer de mois": "{0}, change month",
-  "marqué": "marked"
+  "marqué": "marked",
+  "Carte. Titre : {0}. Sous-titre : {1}": "Card. Title: {0}. Subtitle: {1}"
 }

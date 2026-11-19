@@ -25093,7 +25093,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "26"
+    "default": "15"
    },
    "Strikethrough": {
     "type": "Boolean",

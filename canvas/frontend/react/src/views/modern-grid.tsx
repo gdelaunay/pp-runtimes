@@ -3,6 +3,7 @@ import {
   Button,
   Checkbox,
   SearchBox,
+  Link,
   Switch,
   Table,
   TableBody,
@@ -249,11 +250,13 @@ function CellContent({ id, read, variant, sorted }: { id: string; read: ViewProp
   const value = read('Text') ?? read('Value');
   switch (word(read('FieldVariantName'))) {
     case 'booleanColumn': {
+      // Relevé DOM : texte « true »/« false » par défaut ; case ou interrupteur en lecture seule, nommés « colonne: yes/no », « on/off »
       const checked = bool(value) ?? false;
       const type = word(read('DisplayType'));
-      if (type === 'Toggle') return <Switch checked={checked} disabled />;
-      if (type === 'Text') return <>{String(checked)}</>;
-      return <Checkbox checked={checked} disabled />;
+      const column = textOf(read('FieldDisplayName'));
+      if (type === 'Toggle') return <Switch checked={checked} aria-readonly aria-label={`${column}: ${checked ? 'on' : 'off'}`} onChange={() => {}} />;
+      if (type === 'Checkbox') return <Checkbox checked={checked} aria-readonly aria-label={`${column}: ${checked ? 'yes' : 'no'}`} onChange={() => {}} />;
+      return <>{String(checked)}</>;
     }
     case 'buttonColumn':
       return (
@@ -268,13 +271,15 @@ function CellContent({ id, read, variant, sorted }: { id: string; read: ViewProp
           {textOf(value)}
         </Button>
       );
+    // Relevé DOM : image de 28 × 28 ; e-mail et URL en liens Fluent (`mailto:`, nouvel onglet), nommés par leur texte
     case 'imageColumn':
-      return <img src={textOf(read('Image') ?? value)} width={20} height={20} alt="" />;
+      return <img src={textOf(read('Image') ?? value)} width={28} height={28} alt="" style={{ display: 'block' }} />;
     case 'emailColumn':
+      return <Link href={`mailto:${textOf(value)}`} aria-label={textOf(value)} onClick={(e) => e.stopPropagation()}>{textOf(value)}</Link>;
     case 'phoneColumn':
       return <span style={{ color: 'var(--colorBrandForegroundLink)' }}>{textOf(value)}</span>;
     case 'urlColumn':
-      return <span style={{ color: 'var(--colorNeutralForeground1)' }}>{textOf(value)}</span>;
+      return <Link href={textOf(value)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{textOf(value)}</Link>;
     case 'currencyColumn':
       // Triée, la colonne devient du texte (tri textuel) : « 12,5 » s'écrit « 12.5 » (relevé)
       return <>{typeof value === 'number' && !sorted ? value.toLocaleString(word(read('ContentLanguage')) || locale()) : textOf(value)}</>;

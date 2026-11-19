@@ -101,10 +101,12 @@ export function HtmlViewerView({ id, read, box }: ViewProps) {
   const auto = bool(read('AutoHeight')) === true;
   const ref = useAutoHeight<HTMLDivElement>(id, read, auto);
   const style: CSSProperties = {
+    position: 'relative',
     ...box,
     ...boxStyle(read),
     ...textStyle(read),
-    color: tone(read, 'Color', 'DisabledColor'),
+    // Pas de `DisabledColor` : le texte garde `Color`, un calque `DisabledFill` le couvre (relevé DOM)
+    color: cssColor(read('Color')),
     height: auto ? undefined : box.height,
     // Interligne `normal` (pas 1,4) ; AutoHeight = lignes × interligne + 12
     lineHeight: 'normal',
@@ -126,6 +128,7 @@ export function HtmlViewerView({ id, read, box }: ViewProps) {
     }
     if (!view) client.select(id);
   };
+  const disabled = isDisabled(read);
   return (
     <div
       ref={ref}
@@ -134,9 +137,11 @@ export function HtmlViewerView({ id, read, box }: ViewProps) {
       style={{ ...style, ...hoverStyle(read, style, false, true) }}
       title={textOf(read('Tooltip')) || undefined}
       lang={word(read('ContentLanguage')) || undefined}
-      onClick={onClick}
-      dangerouslySetInnerHTML={{ __html: sanitizeHtml(textOf(read('HtmlText'))) }}
-    />
+      onClick={disabled ? undefined : onClick}
+    >
+      <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(textOf(read('HtmlText'))) }} />
+      {disabled && <div className="appmagic-htmlviewer-disabled-overlay" style={{ position: 'absolute', inset: 0, background: cssColor(read('DisabledFill')) }} />}
+    </div>
   );
 }
 

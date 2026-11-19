@@ -157,7 +157,8 @@ export function ListBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
     cursor: disabled ? 'default' : 'pointer',
   };
   // Ligne : fond et texte au survol (`HoverFill`, `HoverColor`), la bordure change sur le contrôle
-  const rowStyle: CSSProperties = { padding: `4px 0 4px ${num(read('ItemPaddingLeft')) ?? 0}px`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
+  // Relevé DOM : `padding: 10px` (la gauche suit `ItemPaddingLeft`, 10 par défaut), interligne 1,2 → 40,8 en 13pt
+  const rowStyle: CSSProperties = { padding: `10px 10px 10px ${num(read('ItemPaddingLeft')) ?? 10}px`, lineHeight: 1.2, transition: 'background-color 0.2s', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
   const toggle = (row: string) => {
     if (inert) return;
     client.pick(id, !multiple ? [row] : isSelected.has(row) ? selected.filter((r) => r !== row) : [...selected, row]);

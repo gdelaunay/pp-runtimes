@@ -4,9 +4,10 @@ import { useRuntime } from '../../runtime';
 import { bool, cssColor, displayMode, num, tone, word, type Read } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
-// `stroke-dasharray` du tracé selon `BorderStyle` : `Solid` → « none » (relevé) ; tirets et pointillés supposés
-const dashes = (style: string | undefined, thickness: number): string =>
-  style === 'Dashed' ? `${3 * thickness} ${thickness}` : style === 'Dotted' ? `${thickness} ${thickness}` : 'none';
+// `stroke-dasharray` du tracé selon `BorderStyle` (relevé DOM, épaisseur 4) : `Solid` « none », `Dashed` « 5,2 »,
+// `Dotted` « 2,2 », en valeurs fixes
+const dashes = (style: string | undefined): string =>
+  style === 'Dashed' ? '5,2' : style === 'Dotted' ? '2,2' : 'none';
 
 interface Paint {
   /** Remplissage du moment (survol, appui, ou celui de la forme). */
@@ -69,7 +70,7 @@ function Shape({ id, read, box, fill, draw }: ShapeProps) {
       <title>{textOf(read('Tooltip'))}</title>
       {draw(paint)}
       {thickness > 0 && word(read('BorderStyle')) !== 'None' && (
-        <ellipse cx={width / 2} cy={height / 2} rx={width / 2} ry={height / 2} fill="transparent" stroke={paint.stroke} strokeWidth={thickness} strokeDasharray={dashes(word(read('BorderStyle')), thickness)} />
+        <ellipse cx={width / 2} cy={height / 2} rx={width / 2} ry={height / 2} fill="transparent" stroke={paint.stroke} strokeWidth={thickness} strokeDasharray={dashes(word(read('BorderStyle')))} />
       )}
     </svg>
   );

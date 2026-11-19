@@ -199,7 +199,6 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
 
   const accent = cssColor(read('IconBackground'));
   const onAccent = cssColor(read('IconFill'));
-  const height = typeof box.height === 'number' ? box.height : 0;
   const text = draft ?? (selected ? fieldText(selected, format) : '');
   const hint = tr`Ouvrir le calendrier pour sélectionner une date`;
   const label = selected ? `${formatDate(selected, 'Numeric')}. ${hint}` : hint;
@@ -257,7 +256,8 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
         }}
         onClick={editable ? (e) => e.stopPropagation() : undefined}
       />
-      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', width: height, display: 'flex', alignItems: 'center', justifyContent: 'center', background: tone(read, 'IconBackground', 'DisabledBorderColor') }}>
+      {/* Icône de 34 de large, quelle que soit la hauteur (relevé DOM, comme le chevron du DropDown) */}
+      <span aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', background: tone(read, 'IconBackground', 'DisabledBorderColor') }}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke={tone(read, 'IconFill', 'DisabledFill')} strokeWidth="2">
           <rect x="3" y="5" width="18" height="16" rx="1" />
           <path d="M3 10h18M8 3v4M16 3v4" />

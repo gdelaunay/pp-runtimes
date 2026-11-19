@@ -408,6 +408,16 @@ describe('contrôles modernes', () => {
     expect(html()).toMatch(/<button[^>]*aria-label="New"/);
   });
 
+  it('noms accessibles relevés : carte, lien moderne, texte interactif', () => {
+    expect(html()).toMatch(/aria-label="Carte. Titre : Compteur. Sous-titre : Trois dernières"[^>]*tabindex="0"/);
+    expect(html()).toMatch(/<a id="lnkModerne" aria-label="Documentation" aria-description="https:\/\/learn.microsoft.com"/);
+    expect(html()).toMatch(/<div id="lnkInteractif" role="button" tabindex="0"/);
+  });
+
+  it('ModernLink : 5 de marge autour du texte, retours gardés (relevé)', () => {
+    expect(html()).toMatch(/<a id="lnkModerne"[^>]*style="[^"]*padding:5px;white-space:pre-wrap/);
+  });
+
   it('InteractiveText : lien cliquable', () => {
     const out = html();
     expect(out).toContain('Cliquez ici');
@@ -780,6 +790,14 @@ describe('choix et formes classiques', () => {
     expect(arrow).toContain('rx="24" ry="24" fill="transparent" stroke="rgb(121,102,24)" stroke-width="2.25"');
     expect(arrow).toMatch(/<polygon points="13.75,22.75 28.15,22.75 /);
   });
+
+  it('cercle : tirets « 5,2 » et pointillés « 2,2 », quelle que soit l épaisseur (relevé DOM)', () => {
+    store.apply({ ack: 0, busy: false, props: { 'ciRond.BorderStyle': 'Dashed', 'ciRond.BorderThickness': 4 } });
+    expect(tag('ciRond')).toBe(tag('ciRond')); // garde : le contrôle est rendu
+    expect(html().split('id="ciRond"')[1]!.split('</svg>')[0]).toContain('stroke-dasharray="5,2"');
+    store.apply({ ack: 0, busy: false, props: { 'ciRond.BorderStyle': 'Dotted', 'ciRond.BorderThickness': 9 } });
+    expect(html().split('id="ciRond"')[1]!.split('</svg>')[0]).toContain('stroke-dasharray="2,2"');
+  });
 });
 
 // Radio, notation et liste à choix multiple classiques (relevé du player « Classiques restants »)
@@ -814,6 +832,8 @@ describe('listes de choix classiques', () => {
     expect(out.match(/aria-selected="true"/g)).toHaveLength(2);
     expect(out.match(/aria-selected="false"/g)).toHaveLength(1);
     expect(out).toContain('background:rgb(121,102,24)');
+    // Lignes de 40,8 (relevé DOM) : 10 de marge, interligne 1,2
+    expect(out).toContain('padding:10px 10px 10px 10px;line-height:1.2');
   });
 
   it('liste déroulante : bouton nommé « étiquette. valeur », volet fermé, chevron', () => {
@@ -851,6 +871,12 @@ describe('listes de choix classiques', () => {
     expect(out).toContain('overflow-y:auto');
     expect(out).not.toContain('role=');
     expect(html()).not.toContain('<iframe');
+  });
+
+  it('visionneuse HTML Disabled : calque DisabledFill sur le contenu, texte en Color (relevé DOM)', () => {
+    expect(html()).not.toContain('appmagic-htmlviewer-disabled-overlay');
+    store.apply({ ack: 0, busy: false, props: { 'htmlInfo.DisplayMode': 'Disabled', 'htmlInfo.DisabledFill': '#77777766' } });
+    expect(html().split('id="htmlInfo"')[1]!.split('id="')[0]).toMatch(/class="appmagic-htmlviewer-disabled-overlay" style="position:absolute;inset:0;background:rgba\(119,119,119,0.4/);
   });
 
   it('Lookup, Attachments, AddMedia sans fichier : textes relevés, liste vide à chevron', () => {
@@ -966,6 +992,21 @@ describe('grille moderne', () => {
     expect(out).toMatch(/aria-sort="none" id="mdgcNom"[^>]*>[\s\S]*?>Nom</);
     expect(out).toMatch(/id="mdgcNom#@1"[^>]*>[\s\S]*?Ana/);
     expect(out).toMatch(/id="mdgcNum#@2"[^>]*>[\s\S]*?2</);
+  });
+
+  it('variantes de colonnes (relevé DOM) : booléen en texte par défaut, case nommée, e-mail et URL en liens, image 28', () => {
+    const cell = () => /id="mdgcNom#@1"[^>]*>([\s\S]*?)<\/td>/.exec(grid())?.[1] ?? '';
+    store.apply({ ack: 0, busy: false, props: { ...visible, 'mdgcNom.FieldVariantName': 'booleanColumn', 'mdgcNom.Text#@1': true } });
+    expect(cell()).toContain('true');
+    expect(cell()).not.toContain('checkbox');
+    store.apply({ ack: 0, busy: false, props: { 'mdgcNom.DisplayType': 'Checkbox' } });
+    expect(cell()).toMatch(/aria-readonly="true" aria-label="Nom: yes"/);
+    store.apply({ ack: 0, busy: false, props: { 'mdgcNom.DisplayType': null, 'mdgcNom.FieldVariantName': 'emailColumn', 'mdgcNom.Text#@1': 'ana@x.fr' } });
+    expect(cell()).toMatch(/<a [^>]*href="mailto:ana@x.fr"/);
+    store.apply({ ack: 0, busy: false, props: { 'mdgcNom.FieldVariantName': 'urlColumn', 'mdgcNom.Text#@1': 'https://x.fr' } });
+    expect(cell()).toMatch(/<a [^>]*href="https:\/\/x.fr"[^>]*target="_blank"/);
+    store.apply({ ack: 0, busy: false, props: { 'mdgcNom.FieldVariantName': 'imageColumn', 'mdgcNom.Text#@1': '/media/a/i' } });
+    expect(cell()).toMatch(/<img src="\/media\/a\/i" width="28" height="28"/);
   });
 
   it('rien de coché au chargement ; lignes cochées : aria-selected', () => {

@@ -688,6 +688,9 @@ export function ModernCardView({ id, read, box, children }: ViewProps) {
   return (
     <Card
       id={id}
+      // Nom du player (relevé, texte du player en anglais) : « Card. Title: …. Subtitle: … », sauf `AccessibleLabel` ; arrêt de tabulation
+      aria-label={tr`Carte. Titre : ${title}. Sous-titre : ${subtitle}`}
+      tabIndex={0}
       {...nameProps(read)}
       style={style}
       disabled={disabled}
@@ -717,7 +720,8 @@ export function ModernLinkView({ id, read, box }: ViewProps) {
   // `AutoHeight` : hauteur du contenu, rapportée au moteur comme pour `ModernText`
   const auto = bool(read('AutoHeight')) === true && text !== '';
   const ref = useAutoHeight<HTMLElement>(id, read, auto);
-  const style: CSSProperties = { ...box, height: auto ? undefined : box.height, ...fontOverride(read), lineHeight: 1.4 };
+  // Relevé DOM : 15 px, interligne 21 (1,4), 5 de marge autour du texte, retours gardés ; `AutoHeight` = lignes × 21 + 10
+  const style: CSSProperties = { ...box, height: auto ? undefined : box.height, boxSizing: 'border-box', padding: 5, whiteSpace: 'pre-wrap', ...fontOverride(read), lineHeight: 1.4 };
   if (!url || disabled) {
     return <span ref={ref as RefObject<HTMLSpanElement>} id={id} {...nameProps(read)} style={style}>{text}</span>;
   }
@@ -727,6 +731,9 @@ export function ModernLinkView({ id, read, box }: ViewProps) {
     <Link
       ref={ref as RefObject<HTMLAnchorElement>}
       id={id}
+      // Relevé : nommé par son texte, l'URL en description
+      aria-label={text}
+      aria-description={url}
       {...nameProps(read)}
       href={url}
       target="_blank"
