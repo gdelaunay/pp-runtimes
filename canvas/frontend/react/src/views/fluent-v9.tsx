@@ -137,6 +137,10 @@ const TOOLBAR_APPEARANCE: Record<string, 'primary' | 'secondary' | 'outline' | '
   Primary: 'primary', Secondary: 'secondary', Outline: 'outline', Subtle: 'subtle', Transparent: 'transparent',
 };
 
+// `Padding` : la marge de la Toolbar Fluent v9 de même taille (`size` small, medium, large)
+const TOOLBAR_PADDING: Record<string, string> = { Small: '0 4px', Medium: '4px 8px', Large: '4px 20px' };
+const FONT_WEIGHT: Record<string, number> = { Lighter: 300, Normal: 400, Semibold: 600, Bold: 700 };
+
 // Un bouton Fluent par ligne d'`Items` (relevé : `ItemDisplayName`, icône `ItemIconName`, `ItemAppearance` Primary en plein,
 // Subtle discret, `ItemDisabled` grisé et inerte, `ItemTooltip` en description) ; clic → `pick` de la ligne, le moteur joue
 // `OnSelect`. `Layout` place l'icône (le défaut du catalogue s'écrit « Icon before »), `Alignment` empile les boutons.
@@ -148,7 +152,26 @@ export function ToolbarView({ id, read, box, rowsOf, children }: ViewProps) {
   const rowIds = rowsOf() ?? [];
   const layout = (word(read('Layout')) ?? 'IconBefore').replace(/\s/g, '');
   const vertical = word(read('Alignment')) === 'Vertical';
-  const style: CSSProperties = { ...box, display: 'flex', flexDirection: vertical ? 'column' : 'row', alignItems: vertical ? 'stretch' : 'center', gap: 4 };
+  const style: CSSProperties = {
+    ...box,
+    display: 'flex',
+    flexDirection: vertical ? 'column' : 'row',
+    alignItems: vertical ? 'stretch' : 'center',
+    gap: 4,
+    boxSizing: 'border-box',
+    padding: TOOLBAR_PADDING[word(read('Padding')) ?? 'Medium'] ?? TOOLBAR_PADDING.Medium,
+  };
+  // Police des boutons ; `FontSize` 0 (défaut) : celle de Fluent
+  const size = num(read('FontSize'));
+  const decoration = [bool(read('FontUnderline')) && 'underline', bool(read('FontStrikethrough')) && 'line-through'].filter(Boolean).join(' ');
+  const font: CSSProperties = {
+    fontFamily: word(read('Font')),
+    fontSize: size ? size : undefined,
+    fontWeight: FONT_WEIGHT[word(read('FontWeight')) ?? ''],
+    fontStyle: bool(read('FontItalic')) ? 'italic' : undefined,
+    textDecoration: decoration || undefined,
+    color: cssColor(read('FontColor')),
+  };
   return (
     <div id={id} role="toolbar" aria-orientation={vertical ? 'vertical' : 'horizontal'} {...nameProps(read)} style={style}>
       {rowIds.map((rid, i) => {
@@ -167,7 +190,7 @@ export function ToolbarView({ id, read, box, rowsOf, children }: ViewProps) {
             title={tooltip}
             icon={Icon ? <Icon /> : undefined}
             iconPosition={layout === 'IconAfter' ? 'after' : 'before'}
-            style={layout === 'IconAbove' ? { flexDirection: 'column' } : undefined}
+            style={{ ...font, ...(layout === 'IconAbove' ? { flexDirection: 'column' } : {}) }}
             onClick={() => !inert && client.pick(id, [rid])}
           >
             {layout === 'IconOnly' ? undefined : label}

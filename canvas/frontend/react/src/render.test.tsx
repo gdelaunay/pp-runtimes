@@ -421,6 +421,11 @@ describe('contrôles modernes', () => {
     expect(toolbar).toMatch(/<button[^>]*disabled=""[^>]*>[\s\S]*?Delete<\/button>/);
     store.apply({ ack: 0, busy: false, props: { 'tbOutils.Layout': 'IconOnly' } });
     expect(html()).toMatch(/<button[^>]*aria-label="New"/);
+    // Padding (marge de la Toolbar Fluent de même taille) et police des boutons
+    expect(html()).toMatch(/<div id="tbOutils"[^>]*style="[^"]*padding:4px 8px/);
+    store.apply({ ack: 0, busy: false, props: { 'tbOutils.Padding': 'Large', 'tbOutils.FontSize': 18, 'tbOutils.FontWeight': 'Bold', 'tbOutils.FontItalic': true } });
+    expect(html()).toMatch(/<div id="tbOutils"[^>]*style="[^"]*padding:4px 20px/);
+    expect(html()).toMatch(/<button[^>]*style="[^"]*font-size:18px;font-weight:700;font-style:italic/);
   });
 
   it('noms accessibles relevés : carte, lien moderne, texte interactif', () => {
@@ -1025,6 +1030,9 @@ describe('grille moderne', () => {
     expect(cell()).toMatch(/<a [^>]*href="https:\/\/x.fr"[^>]*target="_blank"/);
     store.apply({ ack: 0, busy: false, props: { 'mdgcNom.FieldVariantName': 'imageColumn', 'mdgcNom.Text#@1': '/media/a/i' } });
     expect(cell()).toMatch(/<img src="\/media\/a\/i" width="28" height="28"/);
+    // Date-heure : l'ISO publié au format du player (relevé en anglais « January 1, 2026 8:30 AM »)
+    store.apply({ ack: 0, busy: false, props: { 'mdgcNom.FieldVariantName': 'dateTimeColumn', 'mdgcNom.ContentLanguage': 'en-US', 'mdgcNom.Text#@1': '2026-01-01T08:30:00' } });
+    expect(cell()).toContain('January 1, 2026 8:30 AM');
   });
 
   it('rien de coché au chargement ; lignes cochées : aria-selected', () => {

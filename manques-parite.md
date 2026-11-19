@@ -23,10 +23,8 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Header` : logo d'exemple du player (sans `Logo`) non rendu.
 - `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
 - `ModernDatePicker` : texte refusé (`15032025`) restauré, le player le garde et Entrée y prend la date du jour (champ de Fluent à réécrire).
-- `Toolbar` : `Padding`, `Font*` non rendus.
 - Catalogue : défauts de `Size` des modernes faux (24 ou 26 à l'extraction ; `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernCheckbox`, `ModernToggle`, `ModernRadio`, `ModernText`, `ModernTabList`…) : relever la taille réelle de chacun et corriger (déjà fait : `ModernButton` 14, `ModernLink` 15). À traiter en dernier.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite.
-- `ModernDataGrid` : `dateTimeColumn` montre son `Text` (le player met la date à son format).
 
 ## Supposé, non relevé
 
@@ -37,4 +35,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Header` : couleurs de `Style` `Light` et `Neutral`.
 - `DataTable` : `AutoWidth` d'une colonne qui n'est pas la dernière.
 - Image externe en cours de téléchargement : mesures au player.
+- `Toolbar` : marges de `Padding` (celles de la Toolbar Fluent) et police des boutons (`Font*`).
+- `ModernDataGrid` : format français de `dateTimeColumn` (déduit de l'anglais relevé).
 - `ModernDatePicker` : nom accessible du champ et du bouton calendrier (placeholder, date).

@@ -58,6 +58,8 @@ public class DataTableTests
         var ids = rows["mdg"];
         Assert.Equal("1", props[$"mdgCn.Value#{ids[0]}"]);
         Assert.Equal("Ligne 2", props[$"mdgCt.Text#{ids[1]}"]);
+        // Colonne date-heure : le Text posé est ignoré, la cellule publie le champ en ISO (le front le met au format du player)
+        Assert.Equal("2026-01-02T00:00:00", props[$"mdgCd.Text#{ids[1]}"]);
         Assert.Equal("vide", await Eval(runtime, "If(IsBlank(mdg.Selected), \"vide\", \"plein\")"));
         Assert.Equal("vide", await Eval(runtime, "If(IsBlank(mdg.SelectedItems), \"vide\", \"plein\")"));
 

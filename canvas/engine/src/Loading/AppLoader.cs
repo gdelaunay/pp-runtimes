@@ -421,6 +421,7 @@ sealed class AppLoader
         var childScope = replicates ? name : parent.Scope;
         // Galerie imbriquée : ses Items dans la portée de la galerie ou du formulaire qui l'englobe
         var outerScope = ownScope == name ? parent.Scope : null;
+        if (typeName == "ModernDataGridColumn" && variant == "DateTime") DateTimeColumn(Get(node, "Properties"));
         Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs,
             control?.Outputs, outerScope: outerScope, template: Template(reference), variant: variant, metadataKey: Scalar(Get(node, "MetadataKey")));
         Children(Get(node, "Children"), new Container(name, parent.Screen, childScope, control, variant));
@@ -446,6 +447,14 @@ sealed class AppLoader
             Add(name, ElementKind.Control, column.Name, grid, screen, grid, null, Readable(column.Inputs, column.Outputs), NoFunctions, properties,
                 column.Inputs ?? NoInputs, column.Outputs);
         }
+    }
+
+    // Colonne date-heure d'une ModernDataGrid : le player ignore son Text et affiche le champ FieldName à son format (relevé) ;
+    // la cellule publie la date en ISO local, que le front met au format de la locale
+    static void DateTimeColumn(YamlNode? properties)
+    {
+        if (properties is not YamlMappingNode map || Scalar(Get(map, "FieldName")) is not { } rule || Unquote(rule.TrimStart('=')) is not { } field) return;
+        map.Children[new YamlScalarNode("Text")] = new YamlScalarNode($"=Text(ThisItem.'{field.Replace("'", "''")}', \"yyyy-mm-ddThh:mm:ss\")");
     }
 
     // Texte d'une règle « "…" » (guillemets doublés à l'intérieur) ; null si ce n'en est pas un

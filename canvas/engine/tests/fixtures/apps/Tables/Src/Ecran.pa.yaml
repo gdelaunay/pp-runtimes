@@ -67,6 +67,14 @@ Screens:
                   FieldDisplayName: ="Texte"
                   FieldName: ="t"
                   Text: =ThisItem.t
+            - mdgCd:
+                Control: ModernDataGridColumn@1.0.0
+                Variant: DateTime
+                Properties:
+                  FieldDisplayName: ="Date"
+                  FieldName: ="d"
+                  FieldVariantName: ="dateTimeColumn"
+                  Text: =Text(ThisItem.d)
       - lbxA:
           Control: ListBox@2.2.0
           Properties:

@@ -283,12 +283,23 @@ function CellContent({ id, read, variant, sorted }: { id: string; read: ViewProp
     case 'currencyColumn':
       // Triée, la colonne devient du texte (tri textuel) : « 12,5 » s'écrit « 12.5 » (relevé)
       return <>{typeof value === 'number' && !sorted ? value.toLocaleString(word(read('ContentLanguage')) || locale()) : textOf(value)}</>;
+    case 'dateTimeColumn':
+      return <>{dateTimeText(textOf(value), word(read('ContentLanguage')) || locale())}</>;
     case 'numberColumn':
       return <span style={{ display: 'block', textAlign: 'right' }}>{textOf(value)}</span>;
     default:
       // Sans `FieldVariantName`, une colonne `Boolean` ou `Button` n'affiche rien (relevé)
       return <>{variant === 'Boolean' || variant === 'Button' || typeof value === 'boolean' ? '' : textOf(value)}</>;
   }
+}
+
+// Date-heure publiée en ISO local (le moteur ignore le `Text` de la colonne) → format du player, relevé en anglais :
+// « January 1, 2026 8:30 AM » (date longue, puis heure courte)
+function dateTimeText(iso: string, lang: string): string {
+  const date = new Date(iso);
+  if (!iso || Number.isNaN(date.getTime())) return iso;
+  const day = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  return `${day} ${new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' }).format(date)}`;
 }
 
 function CellIcon({ name }: { name: string }) {
