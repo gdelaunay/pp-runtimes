@@ -26,7 +26,7 @@ Behavior of the controls: input, choice lists, galleries, forms, local component
 
 ## Choice lists
 
-`Selections` table: control → (default input, `Pick`, first row if no default). `Pick`: `Text` (value of the `Value` column or of the first), `Record`, `Table`. `SelectionPropertyAsync` computes `Selected`, `SelectedItems`, `SelectedText` from `Items`, the typed values (`SetProperty` on `Selected`) then the default input. The rows are compared field by field (`Same`), table columns ignored.
+`Selections` table: control → (default input, `Pick`, first row if no default). `Pick`: `Text` (value of the `Value` column or of the first), `Record`, `Table`. `SelectionPropertyAsync` computes `Selected`, `SelectedItems`, `SelectedText` from `Items`, the typed values (`SetProperty` on `Selected`) then the default input. The rows are compared field by field (`Same`), table columns ignored. A choice (`PickAsync`) plays `OnChange` if the selection changed; the `Toolbar`, a list of buttons, plays `OnSelect` on every click.
 
 ## Galleries
 

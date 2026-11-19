@@ -202,7 +202,7 @@ export function DatePickerView({ id, cell, read, box }: ViewProps) {
   const height = typeof box.height === 'number' ? box.height : 0;
   const text = draft ?? (selected ? fieldText(selected, format) : '');
   const hint = tr`Ouvrir le calendrier pour sélectionner une date`;
-  const label = selected ? `${formatDate(selected, 'Short')}. ${hint}` : hint;
+  const label = selected ? `${formatDate(selected, 'Numeric')}. ${hint}` : hint;
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),

@@ -38,6 +38,12 @@ describe('styles venus des propriétés publiées', () => {
     expect(textStyle(read({})).fontSize).toBeUndefined();
   });
 
+  it('Size et FontWeight effacés (blank) : 10pt et Regular, comme au player', () => {
+    const style = textStyle(read({ Size: null, FontWeight: null }));
+    expect(style.fontSize).toBe('10pt');
+    expect(style.fontWeight).toBe('400');
+  });
+
   it('bordure et fond, selon DisplayMode', () => {
     const edit = chromeStyle(read({ Fill: '#0f6cbdff', Color: '#ffffffff', BorderColor: '#000000ff', BorderThickness: 2 }));
     expect(edit.background).toBe('rgb(15,108,189)');

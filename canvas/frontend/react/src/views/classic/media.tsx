@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { Document24Regular, DocumentPdf24Regular, DocumentText24Regular, Image24Regular } from '@fluentui/react-icons';
 import { classicFocus, focusRing, tabIndex, visuallyHidden } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
@@ -58,8 +59,16 @@ const attachmentsOf = (value: unknown): Attachment[] =>
   Array.isArray(value) ? value.filter((a): a is Attachment => !!a && typeof a === 'object' && typeof (a as Attachment).Value === 'string') : [];
 
 const ROW = 40;
-// Rouge de la ligne « Fichier trop volumineux » : relevé « en rouge », teinte supposée
+// Rouge de la ligne d'erreur (relevé DOM : rgb(168, 0, 0))
 const REFUSED = '#a80000';
+
+// Icône d'une pièce selon son type (relevé : une icône par type, pdf, document, image) : icônes Fluent de 24, en retrait de 12
+const IMAGE = /\.(png|jpe?g|gif|bmp|webp|svg|ico|tiff?)$/i;
+const TEXT = /\.(docx?|txt|rtf|odt|md)$/i;
+function FileIcon({ name }: { name: string }) {
+  const Icon = /\.pdf$/i.test(name) ? DocumentPdf24Regular : IMAGE.test(name) ? Image24Regular : TEXT.test(name) ? DocumentText24Regular : Document24Regular;
+  return <Icon aria-hidden="true" style={{ flex: 'none', width: 24, height: 24, marginLeft: 12 }} />;
+}
 
 /**
  * Pièces jointes (relevé DOM du player) : une ligne de 40 par fichier — bouton du nom (inactif tant que non enregistré) avec
@@ -128,9 +137,7 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
           {items.map((a) => (
             <li key={a.Value} style={{ display: 'flex', height: ROW, background: cssColor(read('AddedItemFill')), color: cssColor(read('AddedItemColor')) }}>
               <button type="button" disabled style={{ ...plain, flex: 1, minWidth: 0, height: ROW, display: 'flex', alignItems: 'center' }}>
-                <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" style={{ flex: 'none', marginLeft: 12 }}>
-                  <path d="M2 2h12v12H2z M4 12l3-4 2 2.5 1.5-1.5L12 12z" fill="none" stroke="currentColor" strokeWidth="1" />
-                </svg>
+                <FileIcon name={a.Name} />
                 <span title={a.Name} style={{ paddingLeft: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.Name}</span>
                 <span style={{ paddingLeft: 12, fontSize: 13, fontStyle: 'italic', whiteSpace: 'nowrap' }}>{tr`Non enregistré`}</span>
               </button>

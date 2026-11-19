@@ -40,3 +40,9 @@ Screens:
             Logo: =amPhoto.Media
             OnSelectLogo: =Set(varLogo, varLogo + 1)
             Y: =700
+      # Toolbar aux Items par défaut : un clic choisit la ligne et joue OnSelect
+      - tbOutils:
+          Control: Toolbar
+          Properties:
+            OnSelect: =Set(varOutils, varOutils & Self.Selected.ItemKey & ";")
+            Y: =780

@@ -27,6 +27,9 @@ Screens:
           Properties:
             OnSelect: |-
               =Navigate(Detail, ScreenTransition.None, {tache: First(Taches).Nom})
+            # Effacés dans Studio : formules vides, pas le défaut du catalogue (relevé : 10, Regular)
+            Size: =
+            FontWeight: =
             X: =320
             Y: =90
             Width: =280

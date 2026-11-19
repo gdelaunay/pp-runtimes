@@ -40,6 +40,7 @@ export const CLASSIC_ICONS: Record<string, typeof Add20Regular> = {
   Download: ArrowDownload20Regular,
   Edit: Edit20Regular,
   Home: Home20Regular,
+  Info: Info20Regular,
   Information: Info20Regular,
   Mail: Mail20Regular,
   No: Dismiss20Regular,

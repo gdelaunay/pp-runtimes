@@ -19,18 +19,16 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Classic/DropDown` : `aria-activedescendant` et clavier non rendus.
 - `Classic/DatePicker` : `IsEditable`, `Format` autre que `ShortDate`, `DateTimeZone`, jour courant, clavier dans la grille.
 - `Classic/ComboBox` : `SelectMultiple` faux, liste vide, clavier, survol et appui non rendus.
-- `Attachments` : `Items` non lu, pièces limitées à la session ; une seule icône (image).
+- `Attachments` : `Items` non lu, pièces limitées à la session.
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
 - `Lookup`, `Attachments`, `AddMedia`, `Slider` : pas d'état de survol ni d'appui.
 - `ModernButton` : `IconStyle` `Filled` rendu en `Outline`.
 - `ModernCard` : images d'exemple par défaut (`SampleCardImage`, `SampleCardHeaderImage`) non rendues.
 - `Header` : logo d'exemple du player (sans `Logo`) non rendu.
 - `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
-- `ModernDatePicker` : chiffres sans séparateur (`15032025`) refusés, le player les garde.
-- `Toolbar` : `Items` non lu.
-- `FluidGrid` : pas un arrêt de tabulation, `FocusedBorderThickness` sans effet.
-- `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite ; pas de poignée de redimensionnement.
-- `DataTable` : `AutoWidth` sans effet.
+- `ModernDatePicker` : texte refusé (`15032025`) restauré, le player le garde et Entrée y prend la date du jour (champ de Fluent à réécrire).
+- `Toolbar` : `ItemIconStyle` `Filled`, `Padding`, `Font*` non rendus.
+- `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite.
 
 ## Supposé, non relevé
 
@@ -39,15 +37,15 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `ListBox` : hauteur des lignes.
 - `Classic/DatePicker` : largeur de l'icône, lignes de la liste des années, nom accessible complet.
 - `Classic/ComboBox` : `Selected` en choix multiple, comportement de `SelectMultiple` faux.
-- `Attachments` : écart icône → nom, rouge de la ligne d'erreur, propriétés du focus.
+- `Attachments` : propriétés du focus.
 - `AddMedia` : ajustement de l'image.
 - `HtmlViewer` : `DisplayMode` Disabled.
 - `Circle`/`Arrow` : `BackArrow`, tirets et pointillés de `BorderStyle`.
 - `Classic/Slider` : `Layout` vertical.
 - `ShowNavigation` des galeries : géométrie et look des boutons.
 - Pages d'une galerie sur SQL Server et Excel : même protocole que SharePoint (`$top`, `@odata.nextLink`).
-- `ModernDatePicker` : `Short`, `YearMonth`.
 - `Header` : couleurs de `Style` `Light` et `Neutral`.
+- `DataTable` : `AutoWidth` d'une colonne qui n'est pas la dernière.
 - `ModernDataGrid` : variantes de colonnes hors `Text`/`Value`.
 - `AutoHeight` dans un conteneur auto ou grille.
 - `AutoHeight` de `ModernLink` et `InteractiveText` : marges autour du texte.

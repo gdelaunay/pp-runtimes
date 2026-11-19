@@ -4,7 +4,9 @@
 import type { CSSProperties } from 'react';
 import { Avatar, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, SpinButton, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
+import { CLASSIC_ICONS } from '../icons';
 import { useAutoHeight } from '../measure';
+import type { Value } from '../protocol';
 import { useRuntime } from '../runtime';
 import { itemText, textOf, type ViewProps } from './view';
 import { bool, cssColor, modernFieldCursor, num, word } from '../style';
@@ -136,9 +138,50 @@ export function BreadcrumbView({ id, read, box, rowsOf, selectedOf }: ViewProps)
 
 // ─── Toolbar (FluentV9) ──────────────────────────────────────────────────────────
 
-export function ToolbarView({ id, read, box, children }: ViewProps) {
-  const style: CSSProperties = { ...box, display: 'flex' };
-  return <div id={id} role="toolbar" {...nameProps(read)} style={style}>{children}</div>;
+const TOOLBAR_APPEARANCE: Record<string, 'primary' | 'secondary' | 'outline' | 'subtle' | 'transparent'> = {
+  Primary: 'primary', Secondary: 'secondary', Outline: 'outline', Subtle: 'subtle', Transparent: 'transparent',
+};
+
+// Un bouton Fluent par ligne d'`Items` (relevé : `ItemDisplayName`, icône `ItemIconName`, `ItemAppearance` Primary en plein,
+// Subtle discret, `ItemDisabled` grisé et inerte, `ItemTooltip` en description) ; clic → `pick` de la ligne, le moteur joue
+// `OnSelect`. `Layout` place l'icône (le défaut du catalogue s'écrit « Icon before »), `Alignment` empile les boutons.
+export function ToolbarView({ id, read, box, rowsOf, children }: ViewProps) {
+  const { client } = useRuntime();
+  const { disabled, inert } = interaction(read);
+  const items = read('Items');
+  const rows = Array.isArray(items) ? items : [];
+  const rowIds = rowsOf() ?? [];
+  const layout = (word(read('Layout')) ?? 'IconBefore').replace(/\s/g, '');
+  const vertical = word(read('Alignment')) === 'Vertical';
+  const style: CSSProperties = { ...box, display: 'flex', flexDirection: vertical ? 'column' : 'row', alignItems: vertical ? 'stretch' : 'center', gap: 4 };
+  return (
+    <div id={id} role="toolbar" aria-orientation={vertical ? 'vertical' : 'horizontal'} {...nameProps(read)} style={style}>
+      {rowIds.map((rid, i) => {
+        const row = (rows[i] ?? {}) as Record<string, Value>;
+        if (bool(row.ItemVisible) === false) return null;
+        const label = textOf(row.ItemDisplayName);
+        const tooltip = textOf(row.ItemTooltip) || undefined;
+        const Icon = layout === 'TextOnly' ? null : CLASSIC_ICONS[textOf(row.ItemIconName)] ?? null;
+        return (
+          <Button
+            key={rid}
+            appearance={TOOLBAR_APPEARANCE[textOf(row.ItemAppearance)] ?? 'subtle'}
+            disabled={disabled || bool(row.ItemDisabled) === true}
+            aria-label={layout === 'IconOnly' ? label : undefined}
+            aria-description={tooltip}
+            title={tooltip}
+            icon={Icon ? <Icon /> : undefined}
+            iconPosition={layout === 'IconAfter' ? 'after' : 'before'}
+            style={layout === 'IconAbove' ? { flexDirection: 'column' } : undefined}
+            onClick={() => !inert && client.pick(id, [rid])}
+          >
+            {layout === 'IconOnly' ? undefined : label}
+          </Button>
+        );
+      })}
+      {children}
+    </div>
+  );
 }
 
 // ─── SpinButton (FluentV9) ───────────────────────────────────────────────────────

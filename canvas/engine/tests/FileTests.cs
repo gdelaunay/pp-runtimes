@@ -72,6 +72,22 @@ public class FileTests
         Assert.Empty(runtime.Inconsistencies);
     }
 
+    // Toolbar (relevé) : une ligne par bouton d'Items ; chaque clic choisit sa ligne et joue OnSelect, même ligne répétée
+    [Fact]
+    public async Task ToolbarItems()
+    {
+        var runtime = new Runtime(Fixtures.Load("Fichiers"));
+        var rows = new Dictionary<string, string[]>();
+        runtime.OnUpdate = batch => { foreach (var (k, v) in batch.Rows) rows[k] = v; };
+        await runtime.StartAsync();
+        Assert.Equal(4, rows["tbOutils"].Length);
+        Assert.Null(await runtime.PickAsync("tbOutils", [rows["tbOutils"][1]]));
+        Assert.Null(await runtime.PickAsync("tbOutils", [rows["tbOutils"][1]]));
+        Assert.Null(await runtime.PickAsync("tbOutils", [rows["tbOutils"][3]]));
+        Assert.Equal("edit;edit;info;", Assert.IsType<StringValue>(await runtime.EvalAsync(null, "varOutils", false, null)).Value);
+        Assert.Empty(runtime.Inconsistencies);
+    }
+
     static async Task<(Runtime, Dictionary<string, string>)> Started(Blobs blobs)
     {
         var app = Fixtures.Load("Fichiers");

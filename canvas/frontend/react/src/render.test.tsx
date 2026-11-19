@@ -76,12 +76,12 @@ describe('projection d un lot du runtime', () => {
   it('champ en View : non éditable sans être disabled ; curseurs relevés', () => {
     expect(html()).toContain('cursor:text'); // txtNom en Edit
     store.apply({ ack: 0, busy: false, props: { 'txtNom.DisplayMode': 'View' } });
-    const view = html();
-    expect(view).toContain('readOnly=""');
-    expect(view).not.toContain('disabled');
-    expect(view).toContain('cursor:default');
+    const field = () => /<input[^>]*id="txtNom"[^>]*>/.exec(html())?.[0] ?? '';
+    expect(field()).toContain('readOnly=""');
+    expect(field()).not.toContain('disabled');
+    expect(field()).toContain('cursor:default');
     store.apply({ ack: 0, busy: false, props: { 'txtNom.DisplayMode': 'Disabled' } });
-    expect(html()).toContain('disabled');
+    expect(field()).toContain('disabled');
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
@@ -324,10 +324,11 @@ describe('contrôles modernes', () => {
     expect(html()).toMatch(/id="cmbModerne"[^>]*value=""/);
   });
 
-  it('ModernCombobox : ✕ d effacement en choix simple seulement', () => {
-    expect(html()).not.toContain('fui-Combobox__clearIcon');
+  it('ModernCombobox : pas de ✕ au repos, même avec une sélection (il paraît volet ouvert)', () => {
+    const clear = /class="fui-Combobox__clearIcon" style="position:absolute/;
+    expect(html()).not.toMatch(clear);
     store.apply({ ack: 0, busy: false, props: { 'cmbModerne.SelectMultiple': false } });
-    expect(html()).toContain('fui-Combobox__clearIcon');
+    expect(html()).not.toMatch(clear);
   });
 
   it('ModernDatePicker : date au Format, non saisissable par défaut', () => {
@@ -397,6 +398,14 @@ describe('contrôles modernes', () => {
     expect(header()).not.toContain('<img');
     expect(header()).not.toContain('fui-Avatar');
     expect(header()).toContain('background:var(--colorNeutralBackground1)');
+  });
+
+  it('Toolbar : un bouton par ligne d Items, apparence, icône, désactivé', () => {
+    const toolbar = /<div id="tbOutils" role="toolbar"[\s\S]*?<\/div>/.exec(html())?.[0] ?? '';
+    expect(toolbar).toMatch(/<button[^>]*title="Add new item"[^>]*>[\s\S]*?<svg[\s\S]*?New<\/button>/);
+    expect(toolbar).toMatch(/<button[^>]*disabled=""[^>]*>[\s\S]*?Delete<\/button>/);
+    store.apply({ ack: 0, busy: false, props: { 'tbOutils.Layout': 'IconOnly' } });
+    expect(html()).toMatch(/<button[^>]*aria-label="New"/);
   });
 
   it('InteractiveText : lien cliquable', () => {
@@ -706,6 +715,8 @@ describe('table de données', () => {
     expect(out).toContain('border-bottom:1px solid rgb(239,201,8)');
     expect(out).toMatch(/<div title="Nom" style="margin:8px 4px;padding-right:4px[^"]*">Nom<\/div>/);
     expect(out).toMatch(/<tr style="height:36px[^"]*background:rgb\(239,201,8\)/);
+    // Poignée de redimensionnement au bord droit de chaque en-tête (relevé : 10 × 23,6, col-resize)
+    expect(out).toMatch(/<div class="dyn-gridResizeHandle" style="position:absolute;right:0[^"]*width:10px;height:23.6px;cursor:col-resize"/);
   });
 
   it('DataGrid : messages — sans Items, sans colonne, sans ligne', () => {
@@ -863,6 +874,11 @@ describe('listes de choix classiques', () => {
     expect(att).toMatch(/font-size:13px;font-style:italic[^>]*>Non enregistré</);
     expect(att).toContain('aria-label="Supprimer ASSA.jpg"');
     expect(att).toMatch(/type="file" multiple=""/);
+    // Une icône par type de fichier (relevé : pdf, document, image)
+    const icons = () => [...html().split('id="attPieces"')[1]!.split('id="amImage"')[0]!.matchAll(/<svg[^>]*width="24"[^>]*>([\s\S]*?)<\/svg>/g)].map((m) => m[1]).slice(0, 3);
+    store.apply({ ack: 0, busy: false, props: { 'attPieces.Attachments': ['doc.pdf', 'note.docx', 'image.png'].map((Name, i) => ({ Name, Value: `${uri}${i}` })) } });
+    const [pdf, docx, png] = icons();
+    expect(new Set([pdf, docx, png]).size).toBe(3);
     const media = html().split('id="amImage"')[1]!.split('</label>')[0]!;
     expect(media).toContain("Modifier l&#x27;image");
   });

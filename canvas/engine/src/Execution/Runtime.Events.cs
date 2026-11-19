@@ -90,6 +90,8 @@ sealed partial class Runtime
         _overrides[key] = type is TableType table ? FormulaValue.NewTable(table.ToRecord(), records.Select(r => Conform(r, table.ToRecord())))
             : records.Count > 0 ? Coerce(records[0], type) : FormulaValue.NewBlank(type);
         InputChanged(key);
+        // Toolbar : chaque clic d'un bouton joue OnSelect, même ligne ou non (relevé : Self.Selected.ItemKey)
+        if (e.Control == "Toolbar") return await RunAsync(e, "OnSelect");
         return (await SelectedIdsAsync(e)).SequenceEqual(before) ? FormulaValue.New(true) : await RunAsync(e, "OnChange");
     });
 

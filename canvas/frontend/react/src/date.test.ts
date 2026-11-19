@@ -32,5 +32,8 @@ describe('ModernDatePicker : saisie clavier', () => {
     const date = fromIso('2025-03-15')!;
     expect(formatDate(date, undefined, 'fr-FR')).toBe('samedi 15 mars 2025');
     expect(formatDate(date, 'LongAbbreviated', 'fr-FR')).toBe('samedi 15 mars 2025');
+    // Relevés : Short garde le mois en lettres, YearMonth sans jour
+    expect(formatDate(date, 'Short', 'fr-FR')).toBe('15 mars 2025');
+    expect(formatDate(date, 'YearMonth', 'fr-FR')).toBe('mars 2025');
   });
 });

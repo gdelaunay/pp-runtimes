@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
+import { Dismiss20Regular } from '@fluentui/react-icons';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
@@ -268,12 +269,14 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
   const indexOf = rowIndexOf(rowIds);
   const selectedOptions = selectedIds.map((sid) => String(indexOf(sid))).filter((s) => s !== '-1');
   // Fermé : libellés joints par « , » dans l'ordre d'`Items` (pas celui de la sélection), rognés par une ellipse ;
-  // ouvert en multiple : vide, le placeholder revient (relevé)
-  const value = open && multi
+  // ouvert : vide, le placeholder revient (relevé)
+  const value = open
     ? ''
     : selectedOptions.map(Number).sort((a, b) => a - b).map((i) => optionText(texts, i)).join(', ');
+  // ✕ d'effacement (relevé) : volet ouvert avec une sélection, simple ou multiple, à la place du chevron ; il vide la
+  // sélection (`OnChange`) et le volet reste ouvert. Posé à part : le `clearable` de Fluent ne vaut qu'en simple et paraît au repos
+  const clear = open && selectedOptions.length > 0 && !inert;
 
-  // Le ✕ vide la sélection : `optionValue` absent, aucune ligne
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; selectedOptions: string[] }) => {
     if (inert) return;
     const idxs = (multi ? data.selectedOptions : data.selectedOptions.slice(0, 1)).map(Number).filter((n) => n >= 0 && n < rowIds.length);
@@ -281,26 +284,39 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
   };
 
   return (
-    <Combobox
-      id={id}
-      {...nameProps(read)}
-      style={style}
-      disabled={disabled}
-      aria-disabled={view || undefined}
-      placeholder={placeholder}
-      value={value}
-      input={{ style: { textOverflow: 'ellipsis' } }}
-      selectedOptions={selectedOptions}
-      multiselect={multi}
-      // ✕ d'effacement à la place du chevron, choix simple seulement (relevé ; Fluent ne le rend pas en multiple)
-      clearable={!multi}
-      onOpenChange={(_, data) => setOpen(data.open)}
-      onOptionSelect={onOptionSelect}
-    >
-      {rowIds.map((rid, i) => (
-        <Option key={rid} value={String(i)}>{optionText(texts, i)}</Option>
-      ))}
-    </Combobox>
+    <div style={{ position: 'relative', ...box, display: 'flex' }}>
+      <Combobox
+        id={id}
+        {...nameProps(read)}
+        style={{ ...style, position: undefined, left: undefined, top: undefined, width: '100%', height: '100%', minWidth: 0 }}
+        disabled={disabled}
+        aria-disabled={view || undefined}
+        placeholder={placeholder}
+        value={value}
+        input={{ style: { textOverflow: 'ellipsis' } }}
+        selectedOptions={selectedOptions}
+        multiselect={multi}
+        expandIcon={clear ? { style: { visibility: 'hidden' } } : undefined}
+        onOpenChange={(_, data) => setOpen(data.open)}
+        onOptionSelect={onOptionSelect}
+      >
+        {rowIds.map((rid, i) => (
+          <Option key={rid} value={String(i)}>{optionText(texts, i)}</Option>
+        ))}
+      </Combobox>
+      {clear && (
+        <span
+          aria-hidden
+          className="fui-Combobox__clearIcon"
+          style={{ position: 'absolute', right: 11, top: '50%', transform: 'translateY(-50%)', width: 20, height: 20, display: 'flex', color: tokens.colorNeutralForeground3, cursor: 'pointer' }}
+          // Le focus reste dans le champ : le volet ne se ferme pas
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => client.pick(id, [])}
+        >
+          <Dismiss20Regular />
+        </span>
+      )}
+    </div>
   );
 }
 

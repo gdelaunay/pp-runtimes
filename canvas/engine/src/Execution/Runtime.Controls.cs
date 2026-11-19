@@ -39,6 +39,8 @@ sealed partial class Runtime
         ["ListBox"] = ("Default", Pick.Text, false), ["Classic/ComboBox"] = ("DefaultSelectedItems", Pick.Table, false),
         ["ModernCombobox"] = ("DefaultSelectedItems", Pick.Table, false), ["ModernDropdown"] = ("Default", Pick.Record, false),
         ["ModernRadio"] = ("Default", Pick.Record, false), ["ModernTabList"] = ("Default", Pick.Record, true),
+        // Toolbar : un bouton par ligne d'Items, le clic choisit la ligne puis joue OnSelect (Events.PickAsync)
+        ["Toolbar"] = ("DefaultSelectedItems", Pick.Table, false),
     };
 
     // Liste à choix multiple : un choix ajoute ou retire des lignes (SelectedItems, dans l'ordre des choix), Selected est la dernière

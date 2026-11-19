@@ -76,10 +76,12 @@ export function parseDate(text: string, locale = pageLocale()): Date | null {
 }
 
 const FORMATS: Record<string, Intl.DateTimeFormatOptions> = {
-  // Relevé fr-FR : « samedi 15 mars 2025 »
+  // Relevés fr-FR : « samedi 15 mars 2025 », « 15 mars 2025 » (le mois en lettres), « mars 2025 »
   LongAbbreviated: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
-  Short: { day: '2-digit', month: '2-digit', year: 'numeric' },
+  Short: { day: 'numeric', month: 'long', year: 'numeric' },
   YearMonth: { month: 'long', year: 'numeric' },
+  // Date courte en chiffres (nom du bouton du DatePicker classique), hors enum
+  Numeric: { day: '2-digit', month: '2-digit', year: 'numeric' },
 };
 
 /** Date → texte du champ d'après `Format` (enum `DatePickerFormat`). */

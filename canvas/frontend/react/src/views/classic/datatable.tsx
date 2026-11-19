@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { createContext, memo, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
@@ -25,6 +25,44 @@ interface ColumnPart {
   grid?: boolean;
 }
 const ColumnContext = createContext<ColumnPart | null>(null);
+
+/** Largeurs données à la poignée du DataGrid, par nom de colonne : partagées par l'en-tête et le corps, propres à l'UI. */
+interface Widths {
+  of: Record<string, number>;
+  resize: (column: string, width: number) => void;
+}
+const WidthContext = createContext<Widths | null>(null);
+
+// Poignée de redimensionnement d'un en-tête du DataGrid (relevé DOM : 10 × 23,6 au bord droit, `col-resize`, sans couleur)
+function ResizeHandle({ column }: { column: string }) {
+  const widths = useContext(WidthContext);
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    const th = e.currentTarget.parentElement;
+    if (!widths || !th) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // L'écran est mis à l'échelle : un déplacement à l'écran se ramène en px d'app
+    const scale = th.getBoundingClientRect().width / th.offsetWidth || 1;
+    const start = { x: e.clientX, width: th.offsetWidth };
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const move = (m: globalThis.PointerEvent) => widths.resize(column, Math.max(20, start.width + (m.clientX - start.x) / scale));
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+  };
+  return (
+    <div
+      className="dyn-gridResizeHandle"
+      style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', width: 10, height: 23.6, cursor: 'col-resize' }}
+      onPointerDown={onPointerDown}
+      onClick={(e) => e.stopPropagation()}
+    />
+  );
+}
 
 const pt = (v: unknown) => (typeof v === 'number' ? `${v}pt` : undefined);
 
@@ -70,6 +108,8 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
   const selected = selectedOf()?.[0];
   const scroller = useRef<HTMLDivElement>(null);
   const sent = useRef<{ from: number; count: number } | null>(null);
+  const [resized, setResized] = useState<Record<string, number>>({});
+  const widths = useMemo<Widths>(() => ({ of: resized, resize: (column, width) => setResized((w) => ({ ...w, [column]: width })) }), [resized]);
 
   // Lignes au moins en partie visibles (le corps défile sous l'en-tête)
   const report = () => {
@@ -104,6 +144,7 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
   };
 
   return (
+    <WidthContext.Provider value={widths}>
     <div id={id} style={{ ...box, ...boxStyle(read), overflow: 'hidden' }} {...nameProps(read)}>
       <table role="grid" className="pp-datatable" style={{ ...TABLE, ...body, background: heading.background }}>
         <thead>
@@ -128,6 +169,7 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
         {rows.length === 0 && <div style={{ padding: 1, textAlign: 'center', fontSize: grid ? 24 : 14, color: body.color, fontFamily: body.fontFamily }}>{textOf(read('NoDataText'))}</div>}
       </div>
     </div>
+    </WidthContext.Provider>
   );
 }
 
@@ -160,15 +202,17 @@ const DataTableRow = memo(function DataTableRow({ table, row, selected, colors, 
  * Colonne d'une table de données : son en-tête (`FieldDisplayName`), ou sa cellule (`Text` de la ligne), à `Width`. Le
  * `Visible` faux d'une colonne la retire de l'en-tête et des lignes (`ControlNode`).
  */
-export function DataTableColumnView({ id, read }: ViewProps) {
+export function DataTableColumnView({ id, name, read }: ViewProps) {
   const { client } = useRuntime();
   const part = useContext(ColumnContext);
-  const cell: CSSProperties = { width: num(read('Width')), padding: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', verticalAlign: 'middle' };
+  const resized = useContext(WidthContext)?.of[name];
+  const cell: CSSProperties = { width: resized ?? num(read('Width')), padding: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', verticalAlign: 'middle' };
   if (part?.header) {
     const title = textOf(read('FieldDisplayName'));
     return (
-      <th id={id} style={{ ...cell, ...part.heading }} {...nameProps(read)}>
+      <th id={id} style={{ ...cell, ...part.heading, position: part.grid ? 'relative' : undefined }} {...nameProps(read)}>
         {part.grid ? <div title={title} style={GRID_HEADING_TEXT}>{title}</div> : title}
+        {part.grid && <ResizeHandle column={name} />}
       </th>
     );
   }

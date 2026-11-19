@@ -26,7 +26,7 @@ Table `Inputs` : contrôle (type catalogue) → (sortie, entrée qui l'initialis
 
 ## Listes de choix
 
-Table `Selections` : contrôle → (entrée par défaut, `Pick`, première ligne si défaut absent). `Pick` : `Text` (valeur de la colonne `Value` ou de la première), `Record`, `Table`. `SelectionPropertyAsync` calcule `Selected`, `SelectedItems`, `SelectedText` d'après `Items`, les saisies (`SetProperty` sur `Selected`) puis l'entrée par défaut. Les lignes sont comparées champ à champ (`Same`), colonnes table ignorées.
+Table `Selections` : contrôle → (entrée par défaut, `Pick`, première ligne si défaut absent). `Pick` : `Text` (valeur de la colonne `Value` ou de la première), `Record`, `Table`. `SelectionPropertyAsync` calcule `Selected`, `SelectedItems`, `SelectedText` d'après `Items`, les saisies (`SetProperty` sur `Selected`) puis l'entrée par défaut. Les lignes sont comparées champ à champ (`Same`), colonnes table ignorées. Un choix (`PickAsync`) joue `OnChange` si la sélection a changé ; la `Toolbar`, liste de boutons, joue `OnSelect` à chaque clic.
 
 ## Galeries
 

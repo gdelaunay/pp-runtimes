@@ -69,6 +69,9 @@ public class RecalcTests
         Assert.Equal("13", start["txtNom.Size"]);
         Assert.Equal("15", start["btnAjouter.Size"]);
         Assert.Equal("Semibold", start["btnAjouter.FontWeight"]);
+        // Effacés dans Studio (`Size: =`) : blank, le front rend alors la taille et la graisse du player (10, Regular)
+        Assert.Equal("", start["btnDetail.Size"]);
+        Assert.Equal("", start["btnDetail.FontWeight"]);
     }
 
     // Layout publié : dimensions de l'app et de l'écran, qui remplit l'app. En Fixe, une taille rapportée par l'hôte ne change
