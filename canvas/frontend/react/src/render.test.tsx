@@ -747,6 +747,10 @@ describe('table de données', () => {
     expect(out).toMatch(/<tr style="height:36px[^"]*background:rgb\(239,201,8\)/);
     // Poignée de redimensionnement au bord droit de chaque en-tête (relevé : 10 × 23,6, col-resize)
     expect(out).toMatch(/<div class="dyn-gridResizeHandle" style="position:absolute;right:0[^"]*width:10px;height:23.6px;cursor:col-resize"/);
+    // AutoWidth : la colonne n'a pas de largeur posée, elle partage la place restante à parts égales
+    expect(table()).toMatch(/<th id="dtcNom" style="width:/);
+    store.apply({ ack: 0, busy: false, props: { 'dtcNom.AutoWidth': true } });
+    expect(table()).not.toMatch(/<th id="dtcNom" style="width:/);
   });
 
   it('DataGrid : messages — sans Items, sans colonne, sans ligne', () => {

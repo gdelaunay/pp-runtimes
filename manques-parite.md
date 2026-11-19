@@ -14,7 +14,8 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 - `Attachments` : pièces ajoutées limitées à la session (pas écrites dans la source à l'envoi du formulaire).
 - Catalogue : défauts de `Size` des modernes faux (24 ou 26 à l'extraction ; `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernCheckbox`, `ModernToggle`, `ModernRadio`, `ModernText`, `ModernTabList`…) : relever la taille réelle de chacun et corriger (déjà fait : `ModernButton` 14, `ModernLink` 15). À traiter en dernier.
-- `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite.
+
+- `DataGrid` : colonnes `AutoWidth` de `Width` différentes (parts égales ici, `Width` plus une part égale au player).
 
 ## Supposé, non relevé
 

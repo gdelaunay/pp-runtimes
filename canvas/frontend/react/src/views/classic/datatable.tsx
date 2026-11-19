@@ -21,10 +21,12 @@ interface ColumnPart {
   header: boolean;
   /** En-tête : look porté par la table (`Heading*`, séparateur). */
   heading?: CSSProperties;
-  /** En-tête du DataGrid : texte dans un bloc en marge, tronqué, nommé par `title`. */
+  /** DataGrid : en-tête en bloc en marge, tronqué, nommé par `title` ; colonnes `AutoWidth` qui se partagent la place restante. */
   grid?: boolean;
 }
 const ColumnContext = createContext<ColumnPart | null>(null);
+const BODY: ColumnPart = { header: false };
+const BODY_GRID: ColumnPart = { header: false, grid: true };
 
 /** Largeurs données à la poignée du DataGrid, par nom de colonne : partagées par l'en-tête et le corps, propres à l'UI. */
 interface Widths {
@@ -158,7 +160,7 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
       <div ref={scroller} tabIndex={-1} onScroll={report} style={{ position: 'absolute', inset: 0, top: header, overflow: 'auto', outline: 'none' }}>
         <table className="pp-datatable" style={{ ...TABLE, ...body, width: `calc(100% - ${SCROLLBAR}px)` }}>
           <tbody>
-            <ColumnContext.Provider value={{ header: false }}>
+            <ColumnContext.Provider value={grid ? BODY_GRID : BODY}>
               {rows.map((row) => (
                 <DataTableRow key={row} table={id} row={row} selected={row === selected} colors={colors} template={template} />
               ))}
@@ -206,7 +208,10 @@ export function DataTableColumnView({ id, name, read }: ViewProps) {
   const { client } = useRuntime();
   const part = useContext(ColumnContext);
   const resized = useContext(WidthContext)?.of[name];
-  const cell: CSSProperties = { width: resized ?? num(read('Width')), padding: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', verticalAlign: 'middle' };
+  // DataGrid : une colonne `AutoWidth` sans largeur (table à largeurs fixes) prend sa part égale de la place restante, comme
+  // `_distributeTableWidth` du player pour des colonnes de même poids (texte)
+  const auto = part?.grid && bool(read('AutoWidth')) === true;
+  const cell: CSSProperties = { width: resized ?? (auto ? undefined : num(read('Width'))), padding: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', verticalAlign: 'middle' };
   if (part?.header) {
     const title = textOf(read('FieldDisplayName'));
     return (
