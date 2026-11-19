@@ -526,6 +526,21 @@ describe('sous-fenêtre de l app', () => {
       await until('focus visible', () => adder().style.background === 'rgb(15, 108, 189)');
       expect(adder().style.outline).toBe('1px dotted rgb(255, 255, 255)');
 
+      // Pièce enregistrée (venue d'Items) retirée : gardée barrée, « Annuler la suppression » la remet à sa place
+      socket.emit({ ack: null, busy: false, props: { 'attPieces.Attachments': [{ Name: 'a.pdf', Value: 'https://x/a.pdf' }, { Name: 'b.pdf', Value: 'https://x/b.pdf' }] } });
+      await until('pièces enregistrées', () => att().querySelector('[aria-label="Supprimer a.pdf"]') !== null);
+      expect(att().textContent).not.toContain('Non enregistré');
+      (att().querySelector('[aria-label="Supprimer a.pdf"]') as HTMLButtonElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await until('retrait envoyé', () => sent().length === 3);
+      expect(sent()[2]).toMatchObject({ items: [{ value: 'https://x/b.pdf' }] });
+      socket.emit({ ack: sent()[2]!.seq as number, busy: false, props: { 'attPieces.Attachments': [{ Name: 'b.pdf', Value: 'https://x/b.pdf' }] } });
+      const undo = () => att().querySelector('[aria-label="Annuler la suppression de a.pdf"]') as HTMLButtonElement | null;
+      await until('retrait barré', () => undo() !== null);
+      expect((att().querySelector('span[title="a.pdf"]') as HTMLElement).style.textDecoration).toBe('line-through');
+      undo()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await until('annulation envoyée', () => sent().length === 4);
+      expect(sent()[3]).toMatchObject({ items: [{ value: 'https://x/a.pdf' }, { value: 'https://x/b.pdf' }] });
+
       // Trop lourd (MaxAttachmentSize 10 Mo) : refusé, rien n'est déposé
       socket.emit({ ack: null, busy: false, props: { 'attPieces.MaxAttachmentSize': 10, 'attPieces.Attachments': [] } });
       await wait();
@@ -537,8 +552,8 @@ describe('sous-fenêtre de l app', () => {
 
       const media = document.getElementById('amImage') as HTMLElement;
       choose(media.querySelector('input[type="file"]') as HTMLInputElement, [new File(['y'], 'logo.png', { type: 'image/png' })]);
-      await until('image envoyée', () => sent().length === 3);
-      expect(sent()[2]).toMatchObject({ files: 'amImage', items: [{ name: 'logo.png', value: `appres://blobmanager/${'a'.repeat(32)}/2` }] });
+      await until('image envoyée', () => sent().length === 5);
+      expect(sent()[4]).toMatchObject({ files: 'amImage', items: [{ name: 'logo.png', value: `appres://blobmanager/${'a'.repeat(32)}/2` }] });
     } finally {
       globalThis.fetch = realFetch;
     }

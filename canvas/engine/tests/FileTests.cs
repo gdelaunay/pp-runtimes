@@ -56,6 +56,10 @@ public class FileTests
         Assert.Equal("a.pdf|https://x/a.pdf", (await runtime.EvalAsync(null, "First(attLigne.Attachments).Name & \"|\" & First(attLigne.Attachments).Value", false, null) as StringValue)?.Value);
         Assert.Null(await runtime.FilesAsync("attLigne", [("a.pdf", "https://x/a.pdf"), ("b.txt", "appres://blobmanager/" + new string('b', 32) + "/1")]));
         Assert.Equal(2.0, (await runtime.EvalAsync(null, "CountRows(attLigne.Attachments)", false, null) as NumberValue)?.Value);
+        // La pièce enregistrée retirée puis remise : OnUndoRemoveFile (« Undo remove » au player), pas OnAddFile
+        Assert.Null(await runtime.FilesAsync("attLigne", []));
+        Assert.Null(await runtime.FilesAsync("attLigne", [("a.pdf", "https://x/a.pdf")]));
+        Assert.Equal(1.0, (await runtime.EvalAsync(null, "varAnnulations", false, null) as NumberValue)?.Value);
     }
 
     // Colonne {Attachments} d'une table (en mémoire) : un fichier déposé joint à la création, relu {DisplayName, Id, Value}, puis

@@ -22,7 +22,7 @@ Behavior of the controls: input, choice lists, galleries, forms, local component
 
 ## File drop
 
-`FilesAsync(target, files)` (`files` message): `AddMedia` stores the last file as typed values of `Media` (its URI) and `FileName`, then runs `OnChange`; `Attachments` stores the whole list as the typed value of `Attachments` (table `Name`, `Value`), then runs `OnAddFile` if a URI appeared, `OnRemoveFile` if one disappeared. These outputs (`FileOutputs`) only come from there: without a drop, `Media` and `FileName` blank, `Attachments` empty table; `Reset` clears them like the other typed values.
+`FilesAsync(target, files)` (`files` message): `AddMedia` stores the last file as typed values of `Media` (its URI) and `FileName`, then runs `OnChange`; `Attachments` stores the whole list as the typed value of `Attachments` (table `Name`, `Value`), then runs `OnAddFile` if a URI appeared, `OnUndoRemoveFile` if a saved attachment (from `Items`) came back, `OnRemoveFile` if one disappeared. These outputs (`FileOutputs`) only come from there: without a drop, `Media` and `FileName` blank, `Attachments` empty table; `Reset` clears them like the other typed values.
 
 ## Choice lists
 

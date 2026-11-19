@@ -43,7 +43,8 @@ sealed partial class Runtime
 
     // Fichiers d'un contrôle de dépôt, chacun (nom, URI appres://) : AddMedia prend le dernier (Media, FileName) puis joue
     // OnChange ; Attachments prend la liste entière (Attachments, dans l'ordre) puis joue OnAddFile si un fichier est
-    // apparu, OnRemoveFile si un a disparu (le × : retiré sans confirmation, relevé)
+    // apparu, OnUndoRemoveFile si une pièce enregistrée (d'Items) revient, OnRemoveFile si un a disparu (le × : retiré sans
+    // confirmation, relevé)
     public Task<string?> FilesAsync(string target, IReadOnlyList<(string Name, string Value)> files) => ActAsync(target, false, async (e, _) =>
     {
         if (await InFormViewAsync(e)) return FormulaValue.New(true);
@@ -62,7 +63,12 @@ sealed partial class Runtime
         var rows = files.Select(f => FormulaValue.NewRecordFromFields(record, new NamedValue("Name", FormulaValue.New(f.Name)), new NamedValue("Value", FormulaValue.New(f.Value))));
         await SetInputAsync(e, "Attachments", await KeyAsync(e, "Attachments"), FormulaValue.NewTable(record, rows));
         var after = files.Select(f => f.Value).ToHashSet();
-        if (after.Except(before).Any() && await RunAsync(e, "OnAddFile") is ErrorValue error) return error;
+        // Pièce enregistrée (venue d'Items) qui revient : retrait annulé (« Undo remove » au player)
+        var saved = (await EntryAsync(e, "Attachments") as TableValue)?.Rows
+            .Select(r => r.IsValue && r.Value.GetField("Value") is StringValue s ? s.Value : null).ToHashSet() ?? [];
+        var back = after.Except(before).ToList();
+        if (back.Any(v => !saved.Contains(v)) && await RunAsync(e, "OnAddFile") is ErrorValue error) return error;
+        if (back.Any(saved.Contains) && await RunAsync(e, "OnUndoRemoveFile") is ErrorValue undoError) return undoError;
         return before.Except(after).Any() ? await RunAsync(e, "OnRemoveFile") : FormulaValue.New(true);
     });
 

@@ -11,7 +11,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Rendu des contrôles
 
-- `Attachments` : retrait d'une pièce enregistrée barré avec « Undo remove » (`OnUndoRemoveFile`) jusqu'à l'envoi, au player ; retirée tout de suite ici. Pièces d'une liste SharePoint pas écrites.
+- `Attachments` : pièces d'une liste SharePoint pas écrites.
 - Catalogue : défauts de `Size` des modernes faux (24 ou 26 à l'extraction ; `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernCheckbox`, `ModernToggle`, `ModernRadio`, `ModernText`, `ModernTabList`…) : relever la taille réelle de chacun et corriger (déjà fait : `ModernButton` 14, `ModernLink` 15). À traiter en dernier.
 
 

@@ -22,7 +22,7 @@ Table `Inputs` : contrôle (type catalogue) → (sortie, entrée qui l'initialis
 
 ## Dépôt de fichiers
 
-`FilesAsync(cible, fichiers)` (message `files`) : `AddMedia` range le dernier fichier en saisies de `Media` (son URI) et `FileName`, puis joue `OnChange` ; `Attachments` range la liste entière en saisie de `Attachments` (table `Name`, `Value`), puis joue `OnAddFile` si une URI est apparue, `OnRemoveFile` si une a disparu. Ces sorties (`FileOutputs`) ne viennent que de là : sans dépôt, `Media` et `FileName` blank, `Attachments` table vide ; `Reset` les efface comme les autres saisies.
+`FilesAsync(cible, fichiers)` (message `files`) : `AddMedia` range le dernier fichier en saisies de `Media` (son URI) et `FileName`, puis joue `OnChange` ; `Attachments` range la liste entière en saisie de `Attachments` (table `Name`, `Value`), puis joue `OnAddFile` si une URI est apparue, `OnUndoRemoveFile` si une pièce enregistrée (d'`Items`) est revenue, `OnRemoveFile` si une a disparu. Ces sorties (`FileOutputs`) ne viennent que de là : sans dépôt, `Media` et `FileName` blank, `Attachments` table vide ; `Reset` les efface comme les autres saisies.
 
 ## Listes de choix
 

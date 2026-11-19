@@ -25,6 +25,7 @@ Screens:
           Properties:
             Items: |-
               =Table({DisplayName: "a.pdf", AbsoluteUri: "https://x/a.pdf"})
+            OnUndoRemoveFile: =Set(varAnnulations, varAnnulations + 1)
             X: =400
             Y: =300
       - attPieces:

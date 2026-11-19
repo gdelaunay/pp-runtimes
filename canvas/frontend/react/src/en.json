@@ -74,6 +74,7 @@
   "Minuteur démarré": "Timer Started",
   "{0} attaché": "{0} attached",
   "Déposez vos fichiers ici": "Drop your files here",
+  "Annuler la suppression de {0}": "Undo remove {0}",
   "Non enregistré": "Unsaved",
   "Supprimer {0}": "Remove {0}",
   "Fichier trop volumineux. {0} Mo maximum": "File too large. {0} MB maximum",

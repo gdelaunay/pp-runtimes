@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { Document24Regular, DocumentPdf24Regular, DocumentText24Regular, Image24Regular } from '@fluentui/react-icons';
 import { classicHover, focusRing, tabIndex, visuallyHidden } from '../../a11y';
 import { tr } from '../../i18n';
@@ -55,6 +55,9 @@ interface Attachment {
   Value: string;
 }
 
+// Pièce enregistrée dans la source (venue d'`Items`), par opposition à un fichier déposé, pas encore envoyé
+const saved = (a: Attachment) => !a.Value.startsWith('appres://blobmanager/');
+
 const attachmentsOf = (value: unknown): Attachment[] =>
   Array.isArray(value) ? value.filter((a): a is Attachment => !!a && typeof a === 'object' && typeof (a as Attachment).Value === 'string') : [];
 
@@ -76,7 +79,8 @@ function FileIcon({ name }: { name: string }) {
  * (« Supprimer <nom> ») — sur `AddedItemFill` en `AddedItemColor`. Sans fichier, `NoAttachmentsText`. Dessous, à 6, la ligne
  * « Joindre un fichier » (trombone 24 × 24, `AddAttachmentText`) et son `<input type="file" multiple>` ; `MaxAttachments`
  * atteint : `MaxAttachmentsText` à la place. Un dépôt envoie la liste entière (`files`, puis `OnAddFile`) ; le × retire la pièce
- * sans confirmation (`OnRemoveFile`) et rend le focus à « Joindre un fichier ». Fichier plus lourd que `MaxAttachmentSize` (Mo) :
+ * sans confirmation (`OnRemoveFile`) et rend le focus à « Joindre un fichier » ; une pièce enregistrée retirée reste barrée, et
+ * « Annuler la suppression » la remet (`OnUndoRemoveFile`). Fichier plus lourd que `MaxAttachmentSize` (Mo) :
  * ligne rouge « Fichier trop volumineux. 10 Mo maximum », non comptée (relevé).
  */
 export function AttachmentsView({ id, read, box }: ViewProps) {
@@ -93,6 +97,18 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
   // Fichiers glissés au-dessus du contrôle : « Déposez vos fichiers ici » ; annonce des fichiers joints (relevé)
   const [dragging, setDragging] = useState(false);
   const [announced, setAnnounced] = useState('');
+  // Pièces enregistrées retirées (relevé au player) : gardées à leur place, barrées, avec « Undo remove » jusqu'à l'envoi ;
+  // celles que la sortie a retrouvées (annulation, formulaire réinitialisé) ne le sont plus
+  const [removed, setRemoved] = useState<{ item: Attachment; index: number }[]>([]);
+  // Sortie changée sans nous (formulaire envoyé ou réinitialisé) : les retraits en attente sont oubliés
+  const sent = useRef<string | null>(null);
+  const shown = items.map((a) => a.Value).join('\n');
+  useEffect(() => {
+    if (shown !== sent.current) setRemoved([]);
+  }, [shown]);
+  const pending = removed.filter((r) => !items.some((a) => a.Value === r.item.Value));
+  const rows: { item: Attachment; gone: boolean }[] = items.map((item) => ({ item, gone: false }));
+  for (const r of [...pending].sort((x, y) => x.index - y.index)) rows.splice(Math.min(r.index, rows.length), 0, { item: r.item, gone: true });
   const style: CSSProperties = {
     ...box,
     ...boxStyle(read),
@@ -102,7 +118,10 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
     boxSizing: 'border-box',
     overflowY: 'auto',
   };
-  const send = (next: Attachment[]) => client.files(id, next.map((a) => ({ name: a.Name, value: a.Value })));
+  const send = (next: Attachment[]) => {
+    sent.current = next.map((a) => a.Value).join('\n');
+    client.files(id, next.map((a) => ({ name: a.Name, value: a.Value })));
+  };
   const attach = async (files: FileList | null) => {
     const room = Math.max(0, max - items.length);
     const all = [...(files ?? [])];
@@ -130,16 +149,38 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
           <p>{tr`Déposez vos fichiers ici`}</p>
         </div>
       )}
-      {items.length === 0 ? (
+      {rows.length === 0 ? (
         <div style={{ color: cssColor(read('NoAttachmentsColor')) }}>{textOf(read('NoAttachmentsText'))}</div>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {items.map((a) => (
+          {rows.map(({ item: a, gone }) => gone ? (
+            <li key={a.Value} style={{ display: 'flex', height: ROW, color: cssColor(read('DisabledColor')) }}>
+              <button type="button" disabled style={{ ...plain, flex: 1, minWidth: 0, height: ROW, display: 'flex', alignItems: 'center' }}>
+                <FileIcon name={a.Name} />
+                <span title={a.Name} style={{ paddingLeft: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'line-through' }}>{a.Name}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={tr`Annuler la suppression de ${a.Name}`}
+                title={tr`Annuler la suppression de ${a.Name}`}
+                disabled={inert}
+                style={{ ...plain, flex: 'none', width: ROW, height: ROW, padding: '0 12px', cursor: inert ? 'default' : 'pointer' }}
+                onClick={() => {
+                  const index = removed.find((r) => r.item.Value === a.Value)?.index ?? items.length;
+                  send([...items.slice(0, index), a, ...items.slice(index)]);
+                }}
+              >
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path d="M3 7h7a3.5 3.5 0 0 1 0 7H7M3 7l3-3M3 7l3 3" fill="none" stroke="currentColor" strokeWidth="1.3" />
+                </svg>
+              </button>
+            </li>
+          ) : (
             <li key={a.Value} style={{ display: 'flex', height: ROW, background: cssColor(read('AddedItemFill')), color: cssColor(read('AddedItemColor')) }}>
               <button type="button" disabled style={{ ...plain, flex: 1, minWidth: 0, height: ROW, display: 'flex', alignItems: 'center' }}>
                 <FileIcon name={a.Name} />
                 <span title={a.Name} style={{ paddingLeft: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.Name}</span>
-                <span style={{ paddingLeft: 12, fontSize: 13, fontStyle: 'italic', whiteSpace: 'nowrap' }}>{tr`Non enregistré`}</span>
+                {!saved(a) && <span style={{ paddingLeft: 12, fontSize: 13, fontStyle: 'italic', whiteSpace: 'nowrap' }}>{tr`Non enregistré`}</span>}
               </button>
               <button
                 type="button"
@@ -148,6 +189,7 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
                 disabled={inert}
                 style={{ ...plain, flex: 'none', width: ROW, height: ROW, padding: '0 12px', cursor: inert ? 'default' : 'pointer' }}
                 onClick={() => {
+                  if (saved(a)) setRemoved((r) => [...r.filter((x) => x.item.Value !== a.Value), { item: a, index: items.indexOf(a) }]);
                   send(items.filter((other) => other !== a));
                   add.current?.focus();
                 }}

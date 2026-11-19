@@ -155,7 +155,7 @@ Ouvrir le volet. Hypothèse : survol et appui d'une ligne non choisie = `HoverFi
 
 ### C2. `Attachments` : focus de « Joindre un fichier »
 
-Dans un formulaire Dataverse sur une table avec pièces jointes (Notes) de gd-dev, ou à défaut un contrôle `Attachments` seul. Donner le focus à « Joindre un fichier » au clavier (Tab).
+Écran `scrPJ` de l'app « Relevés » (gd-dev) : formulaire `frmPJ` sur « Projets pp » avec sa carte Attachments (`DataCardValue4`), déjà publié (mettre `Item` sur une ligne existante). Donner le focus à « Joindre un fichier » au clavier (Tab).
 
 Hypothèse : fond `ItemFill`, pointillé 1px `ItemColor`, bordure du contrôle épaissie à `FocusedBorderThickness`.
 
@@ -221,7 +221,9 @@ Formules en boutons, résultat lu par `Copy(JSON(…))` :
 
 Noms de colonnes : les lire dans Studio, les noter. Remettre ensuite la ligne modifiée dans son état (noter l'avant).
 
-À relever : le JSON ou le message d'erreur exact de chaque cas, et pour « pièces » le type Studio. Cinq valeurs.
+Puis l'écriture des pièces (lot 2 des pièces jointes) : formulaire d'édition sur la liste (`Item` : un élément de test créé pour l'occasion, noter son `ID`), carte Attachments ajoutée par « Modifier les champs ». Joindre un fichier (le demander à l'utilisateur si l'outil échoue), retirer une pièce existante, « Envoyer » (`SubmitForm`). Monitor ouvert : relever les requêtes du connecteur à l'envoi (méthode et chemin, sans le contenu en base64), puis le `JSON(….Attachments)` de l'élément après rechargement du player. Supprimer l'élément de test à la fin.
+
+À relever : le JSON ou le message d'erreur exact de chaque cas, et pour « pièces » le type Studio ; pour l'écriture, les requêtes d'ajout et de retrait et le JSON relu. Huit valeurs.
 
 ### D3. Messages de la source
 
@@ -345,6 +347,9 @@ Verdict :
 | choix | |
 | personne invalide | |
 | image invalide | |
+| écriture : requête d'ajout | |
+| écriture : requête de retrait | |
+| écriture : JSON relu | |
 
 ## D3. Messages
 
