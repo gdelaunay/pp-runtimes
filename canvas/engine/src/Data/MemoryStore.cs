@@ -43,7 +43,9 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     public Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
     {
         var rows = _rows.Where(r => query.Where == null || Matches(query.Where, r)).ToList();
-        if (rows.Count > ITableStore.MaxAggregateRows) throw new RejectedException("AggregateQueryRecordLimit exceeded");
+        // Table entière : décompte sans plafond (Dataverse le lit dans son cache), exact ici
+        var whole = aggregate == Aggregate.Count && query.Where == null && query.Top == null;
+        if (rows.Count > ITableStore.MaxAggregateRows && !whole) throw new RejectedException("AggregateQueryRecordLimit exceeded");
         var values = rows.Select(r => r.GetValueOrDefault(column ?? "")).OfType<double>().ToList();
         return Task.FromResult(aggregate switch
         {

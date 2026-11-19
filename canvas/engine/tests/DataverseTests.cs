@@ -25,7 +25,11 @@ public class DataverseTests
         Assert.True(value is BooleanValue { Value: true }, value is ErrorValue e ? Runtime.Errors(e) : value.ToObject()?.ToString());
 
     [LiveFact]
-    public async Task Rows() => AssertTrue(await Eval("CountRows('Projets pp') > 0"));
+    public async Task Rows() => AssertTrue(await Eval("!IsEmpty('Projets pp')"));
+
+    // CountRows d'une table entière : décompte en cache de Dataverse (RetrieveTotalRecordCount), peut-être en retard (0)
+    [LiveFact]
+    public async Task CachedCount() => AssertTrue(await Eval("CountRows('Projets pp') >= 0"));
 
     // Choix, choix multiple, date et date et heure de DATA-001
     [LiveFact]

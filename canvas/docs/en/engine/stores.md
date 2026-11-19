@@ -21,7 +21,7 @@ Provide the rows of a typed table and receive its writes: memory, Dataverse, tab
 |---|---|
 | `Read(limit)` | first rows, up to the app's data row limit (`AppData.RowLimit`): non-delegated read |
 | `QueryAsync(TableQuery, size, token?)` | `Page` of the query, sorted: `size` rows at most, the first one (null token) or the next one (`Page.Next` of the previous one; null: last page); fixed number of rows (`Top`): all in one page |
-| `AggregateAsync(query, aggregate, column?)` | `Count`, `Sum`, `Average`, `Min`, `Max`; no value: 0; blank column ignored; average of an integer column truncated; `MaxAggregateRows` (50,000) |
+| `AggregateAsync(query, aggregate, column?)` | `Count`, `Sum`, `Average`, `Min`, `Max`; no value: 0; blank column ignored; average of an integer column truncated; `MaxAggregateRows` (50,000), except the count of a whole table (Dataverse: `RetrieveTotalRecordCount`) |
 | `InsertAsync(values)` | row as the source saved it (generated key) |
 | `UpdateAsync(key, changes)` | `null` clears the column; absent row: created with its key (upsert) |
 | `DeleteAsync(key)` | `false`: the row is absent from the source |

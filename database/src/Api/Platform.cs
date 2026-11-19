@@ -1,9 +1,11 @@
-// Données de la plateforme, déduites du schéma : WhoAmI, RetrieveCurrentOrganization, organisation (langue de base : la plus
+// Données de la plateforme, déduites du schéma : WhoAmI, RetrieveCurrentOrganization, RetrieveTotalRecordCount, organisation (langue de base : la plus
 // fréquente des libellés), RetrieveProvisionedLanguages (langues des libellés), solutions. Toute solution demandée par son nom
 // (uniquename eq '…') existe : Dataworld n'a pas de solutions ; son éditeur porte le préfixe le plus fréquent des colonnes
 // personnalisées et celui de leurs valeurs de choix.
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Dataworld.OData;
+using Dataworld.Schema;
 using Dataworld.Storage;
 using static Dataworld.Schema.Metadata;
 
@@ -36,6 +38,24 @@ static class Platform
                     {
                         ["OrganizationId"] = Organization.ToString(), ["FriendlyName"] = "Dataworld", ["UniqueName"] = "dataworld", ["UrlName"] = "dataworld",
                         ["EnvironmentId"] = Organization.ToString(), ["OrganizationVersion"] = "9.2", ["State"] = "Enabled",
+                    },
+                };
+            // Décompte des tables nommées (EntityNames=["t1","t2"]) : exact, là où Dataverse rend celui de son cache ; table
+            // inconnue absente de la réponse
+            case var _ when path.StartsWith("RetrieveTotalRecordCount", StringComparison.Ordinal):
+                var tables = Regex.Matches(Uri.UnescapeDataString(path), "\"([^\"]+)\"")
+                    .Select(m => db.Table(m.Groups[1].Value)).OfType<Table>().ToList();
+                return new JsonObject
+                {
+                    ["EntityRecordCountCollection"] = new JsonObject
+                    {
+                        ["Count"] = tables.Count, ["IsReadOnly"] = false,
+                        ["Keys"] = new JsonArray([.. tables.Select(t => JsonValue.Create(t.LogicalName))]),
+                        ["Values"] = new JsonArray([.. tables.Select(t =>
+                        {
+                            using var command = db.Command($"SELECT count(*) FROM {Database.Quote(t.LogicalName)}");
+                            return JsonValue.Create((long)command.ExecuteScalar()!);
+                        })]),
                     },
                 };
             case "RetrieveProvisionedLanguages" or "RetrieveProvisionedLanguages()":

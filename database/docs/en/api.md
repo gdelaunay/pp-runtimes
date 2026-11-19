@@ -21,7 +21,7 @@ Routes, writes, metadata and errors, under `/api/data/v9.2/`, without authentica
 |---|---|---|
 | `GET` | `` | entity sets |
 | `GET` | `EntityDefinitions…` | metadata ([below](#metadata)) |
-| `GET` | `WhoAmI`, `RetrieveCurrentOrganization(…)`, `organizations`, `RetrieveProvisionedLanguages()`, `solutions` | platform ([below](#platform)) |
+| `GET` | `WhoAmI`, `RetrieveCurrentOrganization(…)`, `RetrieveTotalRecordCount(…)`, `organizations`, `RetrieveProvisionedLanguages()`, `solutions` | platform ([below](#platform)) |
 | `GET` | `<set>` | rows ([odata](odata.md#reading)), or aggregate with `$apply` |
 | `GET` | `<set>(<id>)` | row; absent: 404 |
 | `POST` | `<set>` | 204 and `OData-EntityId`; `Prefer: return=representation`: 201 and the row (`$select` honored) |
@@ -96,6 +96,7 @@ Derived from the schema, for clients that read an environment's context (pp-tool
 |---|---|
 | `WhoAmI` | `UserId` (service user), `BusinessUnitId`, `OrganizationId` |
 | `RetrieveCurrentOrganization(…)` | `Detail`: `EnvironmentId`, `OrganizationId`, names |
+| `RetrieveTotalRecordCount(EntityNames=[…])` | `EntityRecordCountCollection`: `Keys` (known tables), `Values` (row count, exact: Dataverse returns a cached count) |
 | `organizations` | one organization; `languagecode`: most frequent language of the labels |
 | `RetrieveProvisionedLanguages()` | languages of the labels |
 | `solutions?$filter=uniquename eq '<name>'` | the requested solution (Dataworld has no solutions: any requested solution exists); `publisherid` (`$expand`): most frequent prefix of the custom columns, prefix of their choice values |

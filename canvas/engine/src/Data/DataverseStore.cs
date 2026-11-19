@@ -1,6 +1,6 @@
 // Table Dataverse par la Web API. Lecture : colonnes de l'app ($select), la limite de lignes de l'app sans délégation ;
 // requête déléguée en $filter, $orderby et $top, par pages (odata.maxpagesize, @odata.nextLink), comptage et agrégats par
-// $apply (ITableStore.MaxAggregateRows lignes au plus).
+// $apply (ITableStore.MaxAggregateRows lignes au plus), table entière par RetrieveTotalRecordCount.
 // Écritures : POST (ligne enregistrée renvoyée), PATCH sans If-Match (upsert : la ligne est créée avec sa clé si elle est
 // absente, comme Studio), DELETE ; lookup par @odata.bind, vidé par _x_value: null (AutoDisassociate). Réponse en erreur :
 // RejectedException, avec le message du serveur.
@@ -81,6 +81,14 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     // entière comme celle de Dataverse
     public async Task<double> AggregateAsync(TableQuery query, Aggregate aggregate, string? column)
     {
+        // Table entière : décompte que Dataverse tient en cache, sans plafond, peut-être en retard (relevé : 0 pour une table
+        // récente, comme au player)
+        if (aggregate == Aggregate.Count && query.Where == null && query.Top == null)
+        {
+            using var total = await Json(new HttpRequestMessage(HttpMethod.Get, $"RetrieveTotalRecordCount(EntityNames=[\"{source.LogicalName}\"])"));
+            var counts = total!.RootElement.GetProperty("EntityRecordCountCollection");
+            return counts.GetProperty("Values").EnumerateArray().Select(v => v.GetDouble()).FirstOrDefault();
+        }
         var where = column == null ? query.Where : new All([.. query.Where == null ? [] : new[] { query.Where }, new Comparison(column, Op.Ne, null)]);
         var value = aggregate switch
         {

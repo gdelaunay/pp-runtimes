@@ -21,7 +21,7 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 |---|---|
 | `Read(limite)` | premières lignes, jusqu'à la limite de lignes de données de l'app (`AppData.RowLimit`) : lecture non déléguée |
 | `QueryAsync(TableQuery, taille, jeton?)` | `Page` de la requête, triée : `taille` lignes au plus, la première (jeton nul) ou la suivante (`Page.Next` de la précédente ; nul : dernière page) ; nombre de lignes fixé (`Top`) : toutes d'une page |
-| `AggregateAsync(query, aggregate, colonne?)` | `Count`, `Sum`, `Average`, `Min`, `Max` ; aucune valeur : 0 ; colonne vide ignorée ; moyenne d'une colonne entière tronquée ; `MaxAggregateRows` (50 000) |
+| `AggregateAsync(query, aggregate, colonne?)` | `Count`, `Sum`, `Average`, `Min`, `Max` ; aucune valeur : 0 ; colonne vide ignorée ; moyenne d'une colonne entière tronquée ; `MaxAggregateRows` (50 000), sauf le comptage d'une table entière (Dataverse : `RetrieveTotalRecordCount`) |
 | `InsertAsync(valeurs)` | ligne telle que la source l'a enregistrée (clé générée) |
 | `UpdateAsync(clé, changements)` | `null` vide la colonne ; ligne absente : créée avec sa clé (upsert) |
 | `DeleteAsync(clé)` | `false` : la ligne est absente de la source |

@@ -75,6 +75,27 @@ public class DataverseStoreTests
         await Assert.ThrowsAsync<RejectedException>(() => foreign.QueryAsync(new TableQuery(null, [], null), 1));
     }
 
+    // Réponse fixe à chaque GET
+    sealed class Fixed(string json) : HttpMessageHandler
+    {
+        public readonly List<HttpRequestMessage> Requests = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+        {
+            Requests.Add(request);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
+        }
+    }
+
+    // Comptage d'une table entière (relevé) : RetrieveTotalRecordCount, le décompte en cache de Dataverse, rendu tel quel
+    [Fact]
+    public async Task WholeTableCount()
+    {
+        var (store, server) = Store(new Fixed("""{"EntityRecordCountCollection":{"Count":1,"IsReadOnly":false,"Keys":["pptst_ppprojet"],"Values":[0]}}"""));
+        Assert.Equal(0, await store.AggregateAsync(new TableQuery(null, [], null), Aggregate.Count, null));
+        Assert.Equal("/api/data/v9.2/RetrieveTotalRecordCount(EntityNames=[%22pptst_ppprojet%22])", Assert.Single(server.Requests).RequestUri!.PathAndQuery);
+    }
+
     static (DataverseStore Store, Recorder Server) Store() => Store(new Recorder());
 
     // Lookup vidé : un seul PATCH, "_<lookup>_value": null et l'en-tête AutoDisassociate (pas de DELETE …/$ref)

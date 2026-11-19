@@ -21,7 +21,7 @@ Routes, écritures, métadonnées et erreurs, sous `/api/data/v9.2/`, sans authe
 |---|---|---|
 | `GET` | `` | jeux d'entités |
 | `GET` | `EntityDefinitions…` | métadonnées ([ci-dessous](#métadonnées)) |
-| `GET` | `WhoAmI`, `RetrieveCurrentOrganization(…)`, `organizations`, `RetrieveProvisionedLanguages()`, `solutions` | plateforme ([ci-dessous](#plateforme)) |
+| `GET` | `WhoAmI`, `RetrieveCurrentOrganization(…)`, `RetrieveTotalRecordCount(…)`, `organizations`, `RetrieveProvisionedLanguages()`, `solutions` | plateforme ([ci-dessous](#plateforme)) |
 | `GET` | `<set>` | lignes ([odata](odata.md#lecture)), ou agrégat avec `$apply` |
 | `GET` | `<set>(<id>)` | ligne ; absente : 404 |
 | `POST` | `<set>` | 204 et `OData-EntityId` ; `Prefer: return=representation` : 201 et la ligne (`$select` respecté) |
@@ -96,6 +96,7 @@ Déduite du schéma, pour les clients qui lisent le contexte d'un environnement 
 |---|---|
 | `WhoAmI` | `UserId` (utilisateur du service), `BusinessUnitId`, `OrganizationId` |
 | `RetrieveCurrentOrganization(…)` | `Detail` : `EnvironmentId`, `OrganizationId`, noms |
+| `RetrieveTotalRecordCount(EntityNames=[…])` | `EntityRecordCountCollection` : `Keys` (tables connues), `Values` (nombre de lignes, exact : Dataverse rend un décompte en cache) |
 | `organizations` | une organisation ; `languagecode` : langue la plus fréquente des libellés |
 | `RetrieveProvisionedLanguages()` | langues des libellés |
 | `solutions?$filter=uniquename eq '<nom>'` | la solution demandée (Dataworld n'a pas de solutions : toute solution demandée existe) ; `publisherid` (`$expand`) : préfixe le plus fréquent des colonnes personnalisées, préfixe de leurs valeurs de choix |

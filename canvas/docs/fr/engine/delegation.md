@@ -52,7 +52,7 @@ Comparaison d'une colonne (texte, nombre, booléen, date, choix, guid, clé d'un
 Ce que `Builder` ne traduit pas reste évalué sur le cache ; la liste des formes non déléguées est dans [support](../support.md#délégation). Deux contraintes viennent des sources :
 
 - Colonne N-N : jamais dans une condition, Studio refuse de la lire dans la portée de ligne d'une fonction de table, le runtime aussi ([support](../support.md#tables)) ; rien à déléguer.
-- Comptage et agrégats Dataverse : 50 000 lignes au plus (`MaxAggregateRows`), erreur `Sync` au-delà.
+- Comptage et agrégats Dataverse : 50 000 lignes au plus (`MaxAggregateRows`), erreur `Sync` au-delà ; sauf le comptage d'une table entière, lu par `RetrieveTotalRecordCount` (décompte en cache, sans plafond).
 
 ## Étendre
 

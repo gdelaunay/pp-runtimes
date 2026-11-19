@@ -207,6 +207,16 @@ public sealed class WebApiTests : IAsyncLifetime
         Assert.Equal(1, (long)result["n"]!);
     }
 
+    // Décompte d'une table entière (CountRows de Power Apps) : exact, table inconnue absente
+    [Fact]
+    public async Task TotalRecordCount()
+    {
+        var all = ((JsonArray)(await Get("pptst_ppprojets?$select=pptst_ppprojetid"))["value"]!).Count;
+        var counts = (await Get("RetrieveTotalRecordCount(EntityNames=[\"pptst_ppprojet\",\"inconnue\"])"))["EntityRecordCountCollection"]!;
+        Assert.Equal(["pptst_ppprojet"], ((JsonArray)counts["Keys"]!).Select(k => (string?)k));
+        Assert.Equal(all, (long)counts["Values"]![0]!);
+    }
+
     [Fact]
     public async Task Errors()
     {

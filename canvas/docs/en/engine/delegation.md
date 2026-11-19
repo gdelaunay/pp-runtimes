@@ -52,7 +52,7 @@ Comparison of a column (text, number, boolean, date, choice, guid, key of a look
 What `Builder` does not translate stays evaluated on the cache; the list of non-delegated forms is in [support](../support.md#delegation). Two constraints come from the sources:
 
 - N-N column: never in a condition, Studio refuses to read it in a table function's row scope, the runtime too ([support](../support.md#tables)); nothing to delegate.
-- Dataverse count and aggregates: 50,000 rows at most (`MaxAggregateRows`), `Sync` error beyond.
+- Dataverse count and aggregates: 50,000 rows at most (`MaxAggregateRows`), `Sync` error beyond; except the count of a whole table, read by `RetrieveTotalRecordCount` (cached count, without cap).
 
 ## Extending
 

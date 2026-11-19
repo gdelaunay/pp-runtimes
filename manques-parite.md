@@ -17,13 +17,8 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Tables et données
 
 - Tables en mémoire : seules la longueur maximale, les colonnes requises et la clé d'`Update` sont vérifiées (pas `MinValue`/`MaxValue`).
-- `Patch` upsert : propriétaire d'une ligne d'origine appartenant à un autre utilisateur non relevé.
 - SharePoint : pièces jointes non typées ; `Choices` d'une colonne de liste vide ; personne et image écrites sans vérification.
 - Excel : date illisible lue vide (erreur dans Studio).
-
-## Délégation
-
-- `CountRows` d'une table > 50 000 lignes : erreur (Power Apps lit un nombre approché en cache).
 
 ## Connecteurs
 
