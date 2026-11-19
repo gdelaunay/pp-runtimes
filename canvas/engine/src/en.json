@@ -18,6 +18,7 @@
   "{0} : page suivante hors du service de connecteurs ({1})": "{0}: next page outside the connector service ({1})",
   "{0}.{1} : composant inconnu": "{0}.{1}: unknown component",
   "{0}.{1} : appel hors d'une instance du composant": "{0}.{1}: call outside a component instance",
+  "{0}.{1} : fichier introuvable": "{0}.{1}: file not found",
   "{0}.{1} : réponse invalide ({2})": "{0}.{1}: invalid response ({2})",
   "{0} attendu : {1}": "{0} expected: {1}",
   "SetProperty : {0} inconnu": "SetProperty: unknown {0}",

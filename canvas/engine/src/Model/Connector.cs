@@ -14,12 +14,13 @@ sealed record Operation(string Name, string Method, string Path, IReadOnlyList<O
     public bool Behavior => Method != "GET";
 }
 
-enum ParamLocation { Path, Query, Header, Body }
+enum ParamLocation { Path, Query, Header, Body, Binary }
 
-// Paramètre d'une opération ; Body : champ du corps JSON
+// Paramètre d'une opération ; Body : champ du corps JSON ; Binary : le corps entier, en octets (photo…), passé en data URI
 sealed record OperationParam(string Name, ParamLocation In, WadlType Type, bool Required, string? Default);
 
-// Types JSON de la WADL : scalaire (string, number, integer, boolean, dateTimeString, dateString, untypedObject, image),
+// Types JSON de la WADL : scalaire (string, number, integer, boolean, dateTimeString, dateString, untypedObject, image ;
+// blob : corps binaire),
 // tableau, objet, type nommé (Connector.Types)
 abstract record WadlType;
 sealed record WadlScalar(string Kind) : WadlType;

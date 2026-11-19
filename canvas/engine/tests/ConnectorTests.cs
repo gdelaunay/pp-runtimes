@@ -24,8 +24,20 @@ public class ConnectorTests
         // connectionId : rempli par l'hôte, absent des arguments
         Assert.Equal(["id", "$select"], profile.Params.Select(p => p.Name));
         Assert.True(connector.Operations.Single(o => o.Name == "UpdateMyProfile").Behavior);
-        // Corps binaire : non pris en charge
-        Assert.DoesNotContain(connector.Operations, o => o.Name == "UpdateMyPhoto");
+        // Corps binaire : un paramètre « body » obligatoire, Content-Type (défaut image/jpeg) optionnel
+        var photo = connector.Operations.Single(o => o.Name == "UpdateMyPhoto");
+        Assert.Equal([("body", true), ("Content-Type", false)], photo.Params.Select(p => (p.Name, p.Required)));
+    }
+
+    // Corps binaire : les octets de l'image passés en data URI ; image introuvable : erreur
+    [Fact]
+    public async Task BinaryBody()
+    {
+        var runtime = new Runtime(Fixtures.Load("Connecteurs"));
+        var sent = await runtime.EvalAsync(null, Users + ".UpdateMyPhoto(imgPhoto.Image)", true, null);
+        Assert.Contains("body: \"data:application/octet-stream;base64,AQID\"", Runtime.Errors(Assert.IsType<ErrorValue>(sent)));
+        var missing = await runtime.EvalAsync(null, Users + ".UpdateMyPhoto(Blank())", true, null);
+        Assert.Contains("fichier introuvable", Runtime.Errors(Assert.IsType<ErrorValue>(missing)));
     }
 
     [Theory]

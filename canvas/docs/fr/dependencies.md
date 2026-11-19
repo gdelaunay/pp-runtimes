@@ -118,7 +118,7 @@ Tous optionnels, atteints seulement en **mode direct** (`--env <url>`). Aucun SD
 
 **Formats d'entrée Microsoft** : les quatre formes d'app du chargeur ([loading](engine/loading.md#formes-dune-app)), le `.msapr` et la WADL des connecteurs. Le runtime en est lecteur, pas producteur.
 
-**Contraintes connues** : opérations de connecteur à corps binaire non prises en charge ([support](support.md#connecteurs)) ; en direct, les données ne sont pas remises à zéro entre les cas ([tests](tests.md#exécution)) ; brancher Dataverse en direct entraîne une facturation à la capacité côté client ([ROADMAP](../../ROADMAP.md#et-autour-prospectif)).
+**Contraintes connues** : en direct, les données ne sont pas remises à zéro entre les cas ([tests](tests.md#exécution)) ; brancher Dataverse en direct entraîne une facturation à la capacité côté client ([ROADMAP](../../ROADMAP.md#et-autour-prospectif)).
 
 ## Front
 

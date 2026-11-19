@@ -58,6 +58,8 @@ sealed class ConnectorFunction : BuiltinFunction, IFunctionInvoker
         _ when depth > MaxDepth => FormulaType.UntypedObject,
         WadlRef r => connector.Types.TryGetValue(r.Name, out var named) ? Type(connector, named, depth) : FormulaType.UntypedObject,
         WadlScalar { Kind: "string" or "image" } => FormulaType.String,
+        // Corps binaire : une image ou un média (AddMedia1.Media, Camera1.Photo, fichier de l'app)
+        WadlScalar { Kind: "blob" } => Types.Image,
         WadlScalar { Kind: "number" or "integer" } => FormulaType.Number,
         WadlScalar { Kind: "boolean" } => FormulaType.Boolean,
         WadlScalar { Kind: "dateTimeString" } => FormulaType.DateTime,

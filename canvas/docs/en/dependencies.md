@@ -118,7 +118,7 @@ All optional, reached only in **live mode** (`--env <url>`). No business SDK: `H
 
 **Microsoft input formats**: the loader's four app shapes ([loading](engine/loading.md#app-shapes)), the `.msapr` and the connectors' WADL. The runtime reads them, it does not produce them.
 
-**Known constraints**: connector operations with a binary body not supported ([support](support.md#connectors)); live, the data is not reset between cases ([tests](tests.md#running)); plugging Dataverse in live entails capacity billing on the customer side ([ROADMAP](../../ROADMAP.md#et-autour-prospectif)).
+**Known constraints**: live, the data is not reset between cases ([tests](tests.md#running)); plugging Dataverse in live entails capacity billing on the customer side ([ROADMAP](../../ROADMAP.md#et-autour-prospectif)).
 
 ## Front end
 

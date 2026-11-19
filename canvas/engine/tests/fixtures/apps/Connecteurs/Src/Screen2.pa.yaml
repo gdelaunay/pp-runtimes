@@ -21,3 +21,7 @@ Screens:
             Width: =375
             X: =460
             Y: =185
+      - imgPhoto:
+          Control: Image@2.2.3
+          Properties:
+            Image: ="data:image/png;base64,AQID"

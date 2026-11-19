@@ -172,9 +172,9 @@ Office 365 Users, Outlook…, connecteurs personnalisés, d'après leur descript
 - Une opération qui écrit (méthode autre que GET) est réservée aux formules d'action.
 - Appel refusé (réponse simulée `Error`, appel non simulé, erreur du service en direct) : erreur `ErrorKind.Network` avec son message.
 - Réponse lue d'après le type de l'opération : champs absents vides, champs en trop ignorés ; image en data URI.
+- Corps binaire (`application/octet-stream` : `UpdateMyPhoto`…) : premier argument, une image ou un média (`AddMedia1.Media`, `Camera1.Photo`, média de l'app, data URI), envoyé en octets ; son `Content-Type` (défaut `image/jpeg`) passe dans le record des optionnels. Image introuvable : erreur « fichier introuvable ».
 
 **Limites**
-- Opérations à corps binaire (envoi d'une photo…) absentes.
 - En direct, la connexion d'un connecteur d'action est la première active de l'environnement pour l'API, parmi celles accessibles au compte. En CI, un utilisateur d'application n'a pas de connexion OAuth.
 
 ## Fonctions

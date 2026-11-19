@@ -6,6 +6,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.PowerFx;
+using Microsoft.PowerFx.Core.IR;
 using Microsoft.PowerFx.Core.Utils;
 using Microsoft.PowerFx.Logging;
 using Microsoft.PowerFx.Types;
@@ -360,6 +361,8 @@ sealed partial class Runtime : ICanvasHost, ITracer
         // Date et date-heure en texte : formats courts de la locale (relevé fr-FR « 01/01/2026 08:30 », en-US « 1/1/2026 8:30 AM »)
         if (type == FormulaType.String && value is DateValue date) return FormulaValue.New(date.GetConvertedValue(null).ToString("d", Culture));
         if (type == FormulaType.String && value is DateTimeValue dateTime) return FormulaValue.New(dateTime.GetConvertedValue(null).ToString("g", Culture));
+        // Texte dans une propriété Image (URL, data URI, nom de média) : le même texte, typé Image (exigé par les lectures typées)
+        if (type == Types.Image && value is StringValue url) return new StringValue(IRContext.NotInSource(type), url.Value);
         if (type is RecordType rt && value is RecordValue record) return Conform(record, rt);
         if (type is TableType tt && value is TableValue table)
             return FormulaValue.NewTable(tt.ToRecord(), Rows(table).Select(r => Conform(r, tt.ToRecord())));

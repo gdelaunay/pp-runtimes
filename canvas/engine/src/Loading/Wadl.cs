@@ -1,6 +1,6 @@
 // Description WADL d'un connecteur, telle que Studio l'enregistre dans le .msapr (WadlMetadata.WadlXml d'une source
 // ServiceInfo) : types JSON (grammars/jsonTypes), opérations (resources), paramètres fixés par l'hôte (template : connectionId),
-// absents des appels et remplis à l'exécution. Opération à corps binaire (photo…) : ignorée.
+// absents des appels et remplis à l'exécution. Corps binaire (application/octet-stream : photo…) : un paramètre « body ».
 using System.Xml.Linq;
 using PpCanvas.Model;
 
@@ -24,7 +24,8 @@ static class Wadl
             {
                 var request = Child(method, "request");
                 var body = Child(request, "representation");
-                if (body != null && Attr(body, "mediaType") != "application/json") continue;
+                var binary = body != null && Attr(body, "mediaType") == "application/octet-stream";
+                if (body != null && !binary && Attr(body, "mediaType") != "application/json") continue;
                 var parameters = Children(resource, "param").Concat(Children(request, "param")).Concat(Children(body, "param"))
                     .Where(p => Attr(p, "name") is { } n && !hidden.Contains(n))
                     .Select(p => new OperationParam(Attr(p, "name")!, Attr(p, "style") switch
@@ -33,8 +34,12 @@ static class Wadl
                         "header" => ParamLocation.Header,
                         "plain" => ParamLocation.Body,
                         _ => ParamLocation.Query,
-                    }, ParamType(Attr(p, "type")), Attr(p, "required") == "true", Attr(p, "default")))
+                    }, ParamType(Attr(p, "type")),
+                        // Corps binaire : son Content-Type a un défaut (image/jpeg), il devient optionnel
+                        Attr(p, "required") == "true" && !(binary && Attr(p, "default") != null), Attr(p, "default")))
                     .ToList();
+                // Corps binaire : un paramètre « body », premier des obligatoires (UpdateMyPhoto(AddMedia1.Media))
+                if (binary) parameters.Insert(0, new OperationParam("body", ParamLocation.Binary, new WadlScalar("blob"), true, null));
                 var response = Child(Child(method, "response"), "representation");
                 WadlType? result = response == null ? null
                     : Attr(response, "dtype") == "image" ? new WadlScalar("image")

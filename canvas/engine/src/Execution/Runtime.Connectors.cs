@@ -19,7 +19,13 @@ sealed partial class Runtime : IConnectorHost
     {
         var named = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
         var required = operation.Params.Where(p => p.Required).ToList();
-        for (var i = 0; i < required.Count; i++) named[required[i].Name] = Json(args[i]);
+        for (var i = 0; i < required.Count; i++)
+        {
+            if (required[i].In != ParamLocation.Binary) named[required[i].Name] = Json(args[i]);
+            // Corps binaire : les octets de l'image ou du média, en data URI
+            else if (await ImageBytesAsync(args[i]) is { } bytes) named[required[i].Name] = $"data:application/octet-stream;base64,{Convert.ToBase64String(bytes)}";
+            else return FormulaValue.NewError(new ExpressionError { Kind = ErrorKind.InvalidArgument, Message = T($"{connector.Name}.{operation.Name} : fichier introuvable") }, returnType);
+        }
         if (args.Count > required.Count && args[^1] is RecordValue options)
             foreach (var field in options.Fields.Where(f => f.Value is not BlankValue)) named[field.Name] = Json(field.Value);
         JsonNode? response;
