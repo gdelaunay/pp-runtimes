@@ -172,7 +172,8 @@ sealed partial class Runtime
             if (_running.ContainsKey(e.Name)) ResetTimer(e.Name);
             else if (await StartTimerAsync(e) is ErrorValue started) return started;
         }
-        return await RunAsync(e, "OnSelect");
+        // Header : sans OnSelect, seul son logo réagit au clic
+        return await RunAsync(e, e.Control == "Header" ? "OnSelectLogo" : "OnSelect");
     }
 
     async Task SelectRowAsync(Element g, int row)

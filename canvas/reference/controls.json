@@ -15301,7 +15301,7 @@
     "default": "true"
    },
    "Logo": {
-    "type": "Record"
+    "type": "Image"
    },
    "LogoMaxHeight": {
     "type": "Number",
@@ -15354,7 +15354,7 @@
     "default": "User().Email"
    },
    "UserImage": {
-    "type": "Record",
+    "type": "Image",
     "default": "User().Image"
    },
    "UserImageAltText": {
@@ -15445,11 +15445,11 @@
     "description": "Hauteur de l’objet visuel."
    },
    "Logo": {
-    "type": "Record",
+    "type": "Image",
     "description": "L’image du logo du contrôle"
    },
    "UserImage": {
-    "type": "Record",
+    "type": "Image",
     "description": "L’image du profil de l’utilisateur"
    },
    "Visible": {
@@ -21997,7 +21997,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "14"
    },
    "Strikethrough": {
     "type": "Boolean",

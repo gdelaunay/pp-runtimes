@@ -22,12 +22,11 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Attachments` : `Items` non lu, pièces limitées à la session ; une seule icône (image).
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
 - `Lookup`, `Attachments`, `AddMedia`, `Slider` : pas d'état de survol ni d'appui.
-- `ModernButton` : `Icon`, `Layout` non rendus.
+- `ModernButton` : `IconStyle` `Filled` rendu en `Outline`.
+- `ModernCard` : images d'exemple par défaut (`SampleCardImage`, `SampleCardHeaderImage`) non rendues.
+- `Header` : logo d'exemple du player (sans `Logo`) non rendu.
 - `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
-- `ModernCombobox` : bouton ✕ d'effacement absent.
 - `ModernDatePicker` : chiffres sans séparateur (`15032025`) refusés, le player les garde.
-- `ModernCard` : `Image`, `HeaderImage` non rendus.
-- `Header` : `Logo`, `UserImage`, `IsLogoVisible`, `Style`, marges non rendus.
 - `Toolbar` : `Items` non lu.
 - `FluidGrid` : pas un arrêt de tabulation, `FocusedBorderThickness` sans effet.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite ; pas de poignée de redimensionnement.
@@ -48,6 +47,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `ShowNavigation` des galeries : géométrie et look des boutons.
 - Pages d'une galerie sur SQL Server et Excel : même protocole que SharePoint (`$top`, `@odata.nextLink`).
 - `ModernDatePicker` : `Short`, `YearMonth`.
+- `Header` : couleurs de `Style` `Light` et `Neutral`.
 - `ModernDataGrid` : variantes de colonnes hors `Text`/`Value`.
 - `AutoHeight` dans un conteneur auto ou grille.
 - `AutoHeight` de `ModernLink` et `InteractiveText` : marges autour du texte.

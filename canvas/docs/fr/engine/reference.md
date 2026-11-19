@@ -56,6 +56,8 @@ Une propriété : `type` (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Dat
 
 - Propriétés `On…` des contrôles : `Behavior` (l'extraction les type `Boolean`).
 - Défauts d'enum réduits à `""` (36 entrées `BorderStyle`, `Font`, `Align`, `FontWeight` : contrôles modernes, `Header`, `InteractiveText`, `Toolbar`) : retirés — ils ne se typent pas.
+- `Header` : `Logo` et `UserImage` typés `Image` (l'extraction les donne `Record` ; le player les rend en `img`).
+- `ModernButton` : défaut de `Size` à 14 (l'extraction donne 24 ; relevé : texte de 14px au player, `Size` non posé à l'insertion).
 - Sorties d'enum sans nom : `Mode` → `FormMode` (`Form`, `EntityForm`), `ErrorKind` → `ErrorKind` (`Form`), `DisplayMode` → `DisplayMode` (toutes).
 - `App` : sorties `Width`, `Height`, `DesignWidth`, `DesignHeight` ; `Theme` typé `Theme`.
 

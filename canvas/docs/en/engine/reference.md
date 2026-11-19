@@ -56,6 +56,8 @@ Differences of `controls.json` and `app-screen.json` from the pp-toolkit extract
 
 - Controls' `On…` properties: `Behavior` (the extraction types them `Boolean`).
 - Enum defaults reduced to `""` (36 `BorderStyle`, `Font`, `Align`, `FontWeight` entries: modern controls, `Header`, `InteractiveText`, `Toolbar`): removed — they do not type.
+- `Header`: `Logo` and `UserImage` typed `Image` (the extraction gives them as `Record`; the player renders them as `img`).
+- `ModernButton`: `Size` default at 14 (the extraction gives 24; surveyed: 14px text in the player, `Size` not set on insertion).
 - Enum outputs without a name: `Mode` → `FormMode` (`Form`, `EntityForm`), `ErrorKind` → `ErrorKind` (`Form`), `DisplayMode` → `DisplayMode` (all).
 - `App`: outputs `Width`, `Height`, `DesignWidth`, `DesignHeight`; `Theme` typed `Theme`.
 

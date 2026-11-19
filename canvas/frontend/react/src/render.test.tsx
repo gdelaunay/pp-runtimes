@@ -185,6 +185,20 @@ describe('contrôles modernes', () => {
     expect(out).toContain('cursor:pointer');
   });
 
+  it('ModernButton : Icon et Layout comme au player', () => {
+    const button = () => /<button[^>]*id="btnModerne"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
+    store.apply({ ack: 0, busy: false, props: { 'btnModerne.Icon': 'Add' } });
+    expect(button()).toMatch(/fui-Button__icon[\s\S]*<svg[\s\S]*Valider/); // IconBefore par défaut
+    store.apply({ ack: 0, busy: false, props: { 'btnModerne.Layout': 'IconAfter' } });
+    expect(button()).toMatch(/Valider[\s\S]*fui-Button__icon/);
+    store.apply({ ack: 0, busy: false, props: { 'btnModerne.Layout': 'IconOnly' } });
+    expect(button()).toContain('<svg');
+    expect(button()).not.toContain('Valider<');
+    store.apply({ ack: 0, busy: false, props: { 'btnModerne.Layout': 'TextOnly' } });
+    expect(button()).not.toContain('<svg');
+    expect(button()).toContain('Valider<');
+  });
+
   it('ModernTextInput : placeholder, TriggerOutput Keypress, curseur text', () => {
     const out = html();
     expect(out).toContain('id="txtModerne"');
@@ -310,6 +324,12 @@ describe('contrôles modernes', () => {
     expect(html()).toMatch(/id="cmbModerne"[^>]*value=""/);
   });
 
+  it('ModernCombobox : ✕ d effacement en choix simple seulement', () => {
+    expect(html()).not.toContain('fui-Combobox__clearIcon');
+    store.apply({ ack: 0, busy: false, props: { 'cmbModerne.SelectMultiple': false } });
+    expect(html()).toContain('fui-Combobox__clearIcon');
+  });
+
   it('ModernDatePicker : date au Format, non saisissable par défaut', () => {
     const tag = /<input[^>]*id="dateModerne"[^>]*>/.exec(html())?.[0] ?? '';
     expect(tag).toContain(`value="${formatDate(fromIso('2025-06-15')!, undefined)}"`);
@@ -341,6 +361,16 @@ describe('contrôles modernes', () => {
     expect(out).toContain('Deux ouvertes');
     expect(out).toContain('border-radius:12px');
     expect(out).toContain('box-shadow:var(--shadow8)'); // DropShadow.Regular
+    expect(out).not.toContain('fui-CardPreview'); // Image blank : rien
+  });
+
+  it('ModernCard : Image en aperçu, HeaderImage dans l en-tête, ImagePlacement', () => {
+    store.apply({ ack: 0, busy: false, props: { 'cardModerne.Image': '/media/a/fond', 'cardModerne.HeaderImage': '/media/a/logo', 'cardModerne.ImageAccessibleLabel': 'Fond' } });
+    const card = () => /id="cardModerne"[\s\S]*/.exec(html())?.[0] ?? '';
+    expect(card()).toMatch(/fui-CardPreview[\s\S]*role="img" aria-label="Fond"[^>]*background-image:url\(&quot;\/media\/a\/fond&quot;\)[^>]*background-size:cover[\s\S]*fui-CardHeader/);
+    expect(card()).toMatch(/fui-CardHeader__image[\s\S]*<img src="\/media\/a\/logo"/);
+    store.apply({ ack: 0, busy: false, props: { 'cardModerne.ImagePlacement': 'AfterHeader', 'cardModerne.ImagePosition': 'Fit' } });
+    expect(card()).toMatch(/fui-CardHeader[\s\S]*fui-CardPreview[\s\S]*background-size:contain/);
   });
 
   it('Switch (FluentV9) : alias de ModernToggle, rendu identique', () => {
@@ -353,6 +383,20 @@ describe('contrôles modernes', () => {
     const out = html();
     expect(out).toContain('id="hdrApp"');
     expect(out).toContain('Mon App');
+  });
+
+  it('Header : logo, avatar, Style comme au player', () => {
+    const header = () => /id="hdrApp"[\s\S]*?id="lnkInteractif"/.exec(html())?.[0] ?? '';
+    expect(header()).not.toContain('<img'); // pas de Logo publié
+    expect(header()).toContain('fui-Avatar');
+    store.apply({ ack: 0, busy: false, props: { 'hdrApp.Logo': '/media/a/logo', 'hdrApp.LogoTooltip': 'Logo', 'hdrApp.UserName': 'Ana Dupont' } });
+    expect(header()).toMatch(/<img src="\/media\/a\/logo" alt="Logo" aria-label="Logo"[^>]*role="button" tabindex="0"[^>]*height:40px/);
+    expect(header()).toMatch(/aria-label="Ana Dupont"[\s\S]*>AD</); // initiales de l'avatar
+    expect(header()).toContain('background:var(--colorBrandBackground)');
+    store.apply({ ack: 0, busy: false, props: { 'hdrApp.IsLogoVisible': false, 'hdrApp.IsProfilePictureVisible': false, 'hdrApp.Style': 'Light' } });
+    expect(header()).not.toContain('<img');
+    expect(header()).not.toContain('fui-Avatar');
+    expect(header()).toContain('background:var(--colorNeutralBackground1)');
   });
 
   it('InteractiveText : lien cliquable', () => {

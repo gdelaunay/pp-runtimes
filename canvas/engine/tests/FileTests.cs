@@ -1,5 +1,6 @@
 // Dépôt de fichiers (relevé « Releves interface ») : AddMedia (Media, FileName, OnChange) et Attachments (table Name/Value,
 // OnAddFile, OnRemoveFile) par FilesAsync ; un fichier déposé s'affiche par l'URL que l'hôte lui donne (RunContext.Blob)
+using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 using PpCanvas.Hosting;
 
@@ -54,6 +55,21 @@ public class FileTests
         Assert.NotNull(blobs.Add("a.bin", "application/octet-stream", new byte[Blobs.MaxTotalBytes - 1]));
         Assert.Null(blobs.Add("b.bin", "application/octet-stream", new byte[2]));
         Assert.NotNull(blobs.Add("c.bin", "application/octet-stream", new byte[1]));
+    }
+
+    [Fact]
+    public async Task HeaderLogo()
+    {
+        var blobs = new Blobs();
+        var (runtime, props) = await Started(blobs);
+        Assert.Equal("", props["hdrApp.Logo"]);
+        Assert.Null(await runtime.FilesAsync("amPhoto", [("logo.png", blobs.Add("logo.png", "image/png", [1])!)]));
+        Assert.Equal("http://hote/blob/1", props["hdrApp.Logo"]);
+        // Le Header n'a pas d'OnSelect : son clic est celui du logo
+        Assert.Null(await runtime.SelectAsync("hdrApp"));
+        Assert.Null(await runtime.SelectAsync("hdrApp"));
+        Assert.Equal("2", Assert.IsType<StringValue>(await runtime.EvalAsync(null, "Text(varLogo)", false, null)).Value);
+        Assert.Empty(runtime.Inconsistencies);
     }
 
     static async Task<(Runtime, Dictionary<string, string>)> Started(Blobs blobs)

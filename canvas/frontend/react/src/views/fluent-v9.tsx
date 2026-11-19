@@ -2,7 +2,7 @@
 // d'interface de Fluent importées telles quelles dans Power Apps, hors préfixe `Modern`. `Switch`,
 // de même famille, se rend par `ModernToggleView` (alias dans `REGISTRY`, `render.tsx`).
 import type { CSSProperties } from 'react';
-import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, SpinButton } from '@fluentui/react-components';
+import { Avatar, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, SpinButton, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
 import { useAutoHeight } from '../measure';
 import { useRuntime } from '../runtime';
@@ -11,26 +11,62 @@ import { bool, cssColor, modernFieldCursor, num, word } from '../style';
 
 // ─── Header (FluentV9) ───────────────────────────────────────────────────────────
 
+// `Style` : fond et texte. `Primary` relevé (marque du thème, texte blanc) ; `Light` et `Neutral` d'après les jetons Fluent
+const HEADER_STYLE: Record<string, [string, string]> = {
+  Primary: [tokens.colorBrandBackground, tokens.colorNeutralForegroundOnBrand],
+  Light: [tokens.colorNeutralBackground1, tokens.colorNeutralForeground1],
+  Neutral: [tokens.colorNeutralBackground3, tokens.colorNeutralForeground1],
+};
+
+// Comme au player (relevé) : à gauche le logo (40 de haut, bouton nommé par `LogoTooltip`, clic → `OnSelectLogo`) puis le titre
+// (600, sur une ligne), à droite l'avatar de l'utilisateur (40×40 dans un bouton rond de 48) ; marges de 20 aux bords. Sans
+// `Logo` publié (le player montre alors son logo d'exemple), rien n'est rendu à sa place.
 export function HeaderView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const { inert } = interaction(read);
   const title = textOf(read('Title'));
-  const userName = textOf(read('UserName'));
-  const userEmail = textOf(read('UserEmail'));
-  const fontColor = cssColor(read('FontColor'));
+  const userName = textOf(read('UserName')) || textOf(read('UserEmail'));
+  const logo = (bool(read('IsLogoVisible')) ?? true) && textOf(read('Logo'));
+  const userImage = textOf(read('UserImage'));
+  const logoTooltip = textOf(read('LogoTooltip'));
+  const [fill, color] = HEADER_STYLE[word(read('Style')) ?? 'Primary'] ?? HEADER_STYLE.Primary!;
   const style: CSSProperties = {
     ...box,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '0 16px',
-    background: cssColor(read('Fill')) ?? '#2564b0',
-    color: fontColor ?? '#ffffff',
+    background: cssColor(read('Fill')) ?? fill,
+    color: cssColor(read('FontColor')) ?? color,
     fontFamily: word(read('Font')),
-    fontSize: num(read('TitleFontSize')) ?? 18,
   };
+  const select = () => !inert && client.select(id);
   return (
     <div id={id} {...nameProps(read)} style={style}>
-      <span>{title}</span>
-      {(userName || userEmail) && <span style={{ fontSize: 14 }}>{userName || userEmail}</span>}
+      <div style={{ display: 'flex', alignItems: 'center', marginLeft: 20, padding: 2, minWidth: 0 }}>
+        {logo && (
+          <img
+            src={logo}
+            alt={logoTooltip}
+            aria-label={logoTooltip}
+            title={logoTooltip}
+            role="button"
+            tabIndex={0}
+            style={{ height: 40, maxHeight: num(read('LogoMaxHeight')), marginRight: 12, cursor: 'pointer' }}
+            onClick={select}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && select()}
+          />
+        )}
+        {(bool(read('IsTitleVisible')) ?? true) && (
+          <span style={{ fontSize: num(read('TitleFontSize')) ?? 20, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
+        )}
+      </div>
+      {(bool(read('IsProfilePictureVisible')) ?? true) && (
+        <div style={{ padding: '0 20px 0 8px' }}>
+          <Button appearance="transparent" shape="circular" aria-label={userName || undefined} style={{ width: 48, height: 48, minWidth: 48, padding: 5 }}>
+            <Avatar name={userName} color="neutral" size={40} image={userImage ? { src: userImage, alt: textOf(read('UserImageAltText')) } : undefined} />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

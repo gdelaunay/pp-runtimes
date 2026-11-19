@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
-import { Avatar, Badge, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
+import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
@@ -44,33 +44,24 @@ const APPEARANCE: Record<string, 'primary' | 'secondary' | 'outline' | 'subtle' 
   Transparent: 'transparent',
 };
 
+// `Layout` (relevé) : l'icône de Fluent (20×20, écart de 6 avec le texte) avant ou après le texte ; `IconOnly` sans nœud
+// texte (le bouton n'a alors que l'`AccessibleLabel` pour nom), `TextOnly` sans icône
 export function ModernButtonView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
   const { disabled, view } = interaction(read);
   const appearance = APPEARANCE[word(read('Appearance')) ?? 'Primary'] ?? 'primary';
-  const label = textOf(read('Text'));
+  const layout = word(read('Layout')) ?? 'IconBefore';
+  const label = layout === 'IconOnly' ? undefined : textOf(read('Text'));
   const tooltip = textOf(read('Tooltip')) || undefined;
+  const Icon = layout === 'TextOnly' ? null : CLASSIC_ICONS[textOf(read('Icon'))] ?? null;
+  const rotation = num(read('IconRotation')) ?? 0;
   const style: CSSProperties = {
     ...box,
+    // Fluent borne un bouton icône seule à 32 : il garde ici sa boîte, l'icône centrée
+    maxWidth: 'none',
     ...fontOverride(read),
     ...modernButtonCursor(read),
   };
-
-  // View : `aria-disabled` — atteignable, geste refusé (relevé : le player pose cet attribut, le bouton garde `pointer`)
-  if (view) {
-    return (
-      <Button
-        id={id}
-        {...nameProps(read)}
-        appearance={appearance}
-        style={style}
-        title={tooltip}
-        aria-disabled
-      >
-        {label}
-      </Button>
-    );
-  }
 
   return (
     <Button
@@ -78,9 +69,13 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
       {...nameProps(read)}
       appearance={appearance}
       style={style}
-      disabled={disabled}
+      icon={Icon ? <Icon style={rotation ? { transform: `rotate(${rotation}deg)` } : undefined} /> : undefined}
+      iconPosition={layout === 'IconAfter' ? 'after' : 'before'}
+      // View : `aria-disabled` — atteignable, geste refusé (relevé : le player pose cet attribut, le bouton garde `pointer`)
+      disabled={view ? undefined : disabled}
+      aria-disabled={view || undefined}
       title={tooltip}
-      onClick={() => client.select(id)}
+      onClick={view ? undefined : () => client.select(id)}
     >
       {label}
     </Button>
@@ -278,9 +273,10 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
     ? ''
     : selectedOptions.map(Number).sort((a, b) => a - b).map((i) => optionText(texts, i)).join(', ');
 
+  // Le ✕ vide la sélection : `optionValue` absent, aucune ligne
   const onOptionSelect = (_: unknown, data: { optionValue: string | undefined; selectedOptions: string[] }) => {
     if (inert) return;
-    const idxs = (multi ? data.selectedOptions : [data.optionValue]).map(Number).filter((n) => n >= 0 && n < rowIds.length);
+    const idxs = (multi ? data.selectedOptions : data.selectedOptions.slice(0, 1)).map(Number).filter((n) => n >= 0 && n < rowIds.length);
     client.pick(id, idxs.map((i) => rowIds[i]!));
   };
 
@@ -296,6 +292,8 @@ export function ModernComboboxView({ id, read, box, rowsOf, selectedOf, textsOf 
       input={{ style: { textOverflow: 'ellipsis' } }}
       selectedOptions={selectedOptions}
       multiselect={multi}
+      // ✕ d'effacement à la place du chevron, choix simple seulement (relevé ; Fluent ne le rend pas en multiple)
+      clearable={!multi}
       onOpenChange={(_, data) => setOpen(data.open)}
       onOptionSelect={onOptionSelect}
     >
@@ -634,11 +632,34 @@ const SHADOWS: Record<string, string> = {
   ExtraBold: tokens.shadow64,
 };
 
+// `ImagePosition` de l'image de la carte → fond CSS (relevé : `Fill` en `cover`)
+const CARD_IMAGE: Record<string, CSSProperties> = {
+  Fill: { backgroundSize: 'cover', backgroundRepeat: 'no-repeat' },
+  Fit: { backgroundSize: 'contain', backgroundRepeat: 'no-repeat' },
+  Stretch: { backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' },
+  Center: { backgroundRepeat: 'no-repeat' },
+  Tile: { backgroundRepeat: 'repeat', backgroundPosition: 'left top' },
+};
+
+// Comme au player (relevé) : `Image` dans un `CardPreview` qui prend la place libre, en fond centré ; `HeaderImage` de 32×32
+// devant le titre. Une image blank (l'exemple par défaut, média sans fichier) n'est pas rendue.
 export function ModernCardView({ id, read, box, children }: ViewProps) {
   const { disabled } = interaction(read);
   const title = textOf(read('Title'));
   const subtitle = textOf(read('Subtitle'));
   const description = textOf(read('Description'));
+  const image = textOf(read('Image'));
+  const headerImage = textOf(read('HeaderImage'));
+  const preview = image && (
+    <CardPreview style={{ flex: '1 1 0', minHeight: 0 }}>
+      <div
+        role="img"
+        aria-label={textOf(read('ImageAccessibleLabel')) || undefined}
+        style={{ height: '100%', backgroundImage: `url("${image}")`, backgroundPosition: 'center', ...CARD_IMAGE[word(read('ImagePosition')) ?? 'Fill'] }}
+      />
+    </CardPreview>
+  );
+  const after = word(read('ImagePlacement')) === 'AfterHeader';
   const style: CSSProperties = {
     ...box,
     background: cssColor(read('Fill')),
@@ -656,13 +677,16 @@ export function ModernCardView({ id, read, box, children }: ViewProps) {
       disabled={disabled}
       orientation={word(read('LayoutDirection')) === 'Horizontal' ? 'horizontal' : 'vertical'}
     >
-      {(title || subtitle) && (
+      {!after && preview}
+      {(title || subtitle || headerImage) && (
         <CardHeader
+          image={headerImage ? <img src={headerImage} alt={textOf(read('HeaderImageAccessibleLabel'))} style={{ width: 32, height: 32 }} /> : undefined}
           header={<span style={{ color: cssColor(read('TitleColor')), fontSize: num(read('TitleSize')) ?? 16 }}>{title}</span>}
           description={<span style={{ color: cssColor(read('SubtitleColor')), fontSize: num(read('SubtitleSize')) ?? 14 }}>{subtitle}</span>}
         />
       )}
       {description && <span style={{ color: cssColor(read('DescriptionColor')), fontSize: num(read('DescriptionSize')) ?? 12 }}>{description}</span>}
+      {after && preview}
       {children}
     </Card>
   );

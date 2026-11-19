@@ -33,3 +33,10 @@ Screens:
             Text: |-
               ="nb=" & CountRows(attPieces.Attachments) & " noms=" & Concat(attPieces.Attachments, Name, ",") & " tailles=" & Concat(attPieces.Attachments, Len(Value), ",") & " +" & varAjouts & " -" & varRetraits
             Y: =600
+      # Header : Logo typé Image (une image déposée y prend l'URL de l'hôte), clic → OnSelectLogo
+      - hdrApp:
+          Control: Header
+          Properties:
+            Logo: =amPhoto.Media
+            OnSelectLogo: =Set(varLogo, varLogo + 1)
+            Y: =700
