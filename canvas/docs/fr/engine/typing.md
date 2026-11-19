@@ -68,7 +68,7 @@ Codes d'`Args` (un par position, le dernier vaut pour les suivants) :
 
 `CanvasFunction.CheckTypes` vérifie la position de chaque argument et calcule le type de retour (`GroupBy`, `Ungroup`, `Validate`, `Errors`, `DataSourceInfo`, `Choices` ont des règles propres). `InvokeAsync` délègue à `ICanvasHost`.
 
-Autres éléments : `Enums` (enums canvas absents du catalogue), `AddGlobals` (`Location`, `Connection`, `Acceleration`, `Compass`, `Host`), `UserRecord`, `Texts()`, `AddRuntimeFunctions` (`__Set`, `__Track`, `__Validate`, `Calendar.*`, `Clock.*`).
+Autres éléments : `Enums` (enums canvas absents du catalogue), `AddGlobals` (`Location`, `Connection`, `Acceleration`, `Compass`, `Host`), `UserRecord`, `Texts()`, `AddRuntimeFunctions` (`__Set`, `__Track`, `Calendar.*`, `Clock.*`).
 
 ## StudioEngine
 

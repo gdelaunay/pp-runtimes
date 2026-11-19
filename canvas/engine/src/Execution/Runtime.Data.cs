@@ -42,7 +42,7 @@ sealed partial class Runtime
             return new SourceTable(this, "v:" + name, source, record,
                 source?.Columns == null ? [] : Values(name).Select(row => Row(source, row, record)), null);
         var store = _context.Store?.Invoke(source)
-            ?? new MemoryStore(source, Values(name), ((GuidValue)User().GetField("EntraObjectId")).Value, _associations);
+            ?? new MemoryStore(source, Values(name), ((GuidValue)User().GetField("EntraObjectId")).Value, _associations, _app.Data.OptionValues);
         return new SourceTable(this, "v:" + name, source, record, store.Read(_app.Data.RowLimit).Select(row => Row(source, row, record)), store);
     }
 
@@ -151,7 +151,7 @@ sealed partial class Runtime
 
     // Validate(T, "colonne", valeur) : message de la première contrainte de la colonne que la valeur enfreint, vide sinon ; colonne
     // désignée par son nom logique. Validate(T, ligne, changements) : de même pour chaque colonne des changements, dans l'ordre
-    // écrit (record littéral, FormulaRewriter ; sinon l'ordre des noms), les autres ne sont pas vérifiées (vérifié dans Power
+    // écrit (littéral, variable ou formule : relevé), les autres ne sont pas vérifiées (vérifié dans Power
     // Apps). Ligne Dataverse existante : Studio répond toujours « Le champ « Id » est obligatoire. » (colonne interne
     // {Attachments}, relevé). Toujours vide sur une collection (doc Microsoft : Validate)
     FormulaValue Validate(FormulaValue table, string column, FormulaValue value) =>

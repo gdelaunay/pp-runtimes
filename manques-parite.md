@@ -9,7 +9,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Fonctions
 
 - `Notify` non affiché dans le front (bandeau du player à relever).
-- `Validate` (forme record) : changements en variable ou en formule vérifiés dans l'ordre des noms (ordre de Studio dans ce cas non relevé).
 
 ## Galeries
 
@@ -25,7 +24,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Délégation
 
 - `CountRows` d'une table > 50 000 lignes : erreur (Power Apps lit un nombre approché en cache).
-- Évalués sur les lignes en cache au lieu d'être délégués : tri sur un choix, `in` sur un choix multiple.
 
 ## Connecteurs
 
@@ -33,12 +31,11 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Rendu des contrôles
 
-- `Classic/Toggle` : `Default` appliqué même en `Disabled` ; pas de `PressedFill` propre.
-- `Rating` : `ShowValue` non rendu.
+- `Classic/Toggle` : pas de `PressedFill` propre.
 - `ListBox` : clavier (flèches, Espace) non rendu.
 - `Classic/DropDown` : `aria-activedescendant` et clavier non rendus.
 - `Classic/DatePicker` : `IsEditable`, `Format` autre que `ShortDate`, `DateTimeZone`, jour courant, clavier dans la grille.
-- `Classic/ComboBox` : `SelectMultiple` faux, liste vide, clavier, survol et appui non rendus ; un seul `DisplayFields` affiché.
+- `Classic/ComboBox` : `SelectMultiple` faux, liste vide, clavier, survol et appui non rendus.
 - `Attachments` : `Items` non lu, pièces limitées à la session ; une seule icône (image).
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
 - `Lookup`, `Attachments`, `AddMedia`, `Slider` : pas d'état de survol ni d'appui.
@@ -46,7 +43,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `ModernButton` : `Icon`, `Layout` non rendus.
 - `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
 - `ModernCombobox` : bouton ✕ d'effacement absent.
-- `ModernNumberInput` : champ effacé envoyé en blank (à vérifier contre le player).
 - `ModernDatePicker` : chiffres sans séparateur (`15032025`) refusés, le player les garde.
 - `ModernCard` : `Image`, `HeaderImage` non rendus.
 - `ModernInformationButton` : pas de composant Fluent, bouton subtil.
@@ -55,11 +51,10 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `FluidGrid` : pas un arrêt de tabulation, `FocusedBorderThickness` sans effet.
 - `GroupContainer` : ombres autres que `None` et `Light` non rendues.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite ; pas de poignée de redimensionnement.
-- `DataTable` : `AutoWidth` sans effet ; texte de la ligne sélectionnée en `SelectedColor` (player : `rgb(36,36,36)`).
+- `DataTable` : `AutoWidth` sans effet.
 
 ## Supposé, non relevé
 
-- `GroupContainer` : enfant masqué sorti du calcul.
 - `Classic/Icon` : suivi de `Color` autre que le défaut.
 - `Classic/DropDown` : bordure du volet, chevron, hauteur des lignes.
 - `ListBox` : hauteur des lignes.

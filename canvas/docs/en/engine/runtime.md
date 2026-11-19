@@ -146,7 +146,7 @@ The result goes through `Coerce`: simple value → text, record and table brough
 |---|---|
 | `__Track` | records the write errors ([tables](tables.md#write-errors)) |
 | `Remove`, `RemoveIf`, `UpdateIf`, `Update`, `GroupBy`, `Ungroup` | [tables](tables.md#modifications) |
-| `Relate`, `Unrelate`, `Validate`, `__Validate`, `Defaults` | [tables](tables.md) |
+| `Relate`, `Unrelate`, `Validate`, `Defaults` | [tables](tables.md) |
 | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` | [tables](tables.md#write-errors) |
 | `User`, `Param` | from `RunContext` |
 | `Launch` | URL built (`LaunchUrl`: parameters encoded as a query), recorded in `Launches` and published as a `launch` effect |
@@ -169,7 +169,6 @@ Rewrites the text before binding, by edits on the tree's spans:
 | `Choices(T.Col)` | `Choices(ShowColumns(T, Col))` |
 | `Patch`, `Collect`, `Update`, `UpdateIf` on a table | `__Track("T", "Patch", …)` (`UpdateIf` → `Patch`) |
 | `Patch(T, Gallery.Selected, …)`, `Collect(T, Gallery.Selected…)` | `Gallery.__Row` (row without the template controls); `Collect` into a collection that has the controls' columns: `Gallery.__Copy` (values of the controls copied) |
-| `Validate(T, row, {c2: …, c1: …})` (record literal) | `__Validate(T, row, {…}, "c2", "c1")`: written order of the changes |
 | comparison of controls, screens, `App.ActiveScreen` | comparison of their names |
 
 `RewriteNames`: predicates (element, table, global variable, gallery, collection that has the columns of a gallery's controls) provided by `Runtime`.

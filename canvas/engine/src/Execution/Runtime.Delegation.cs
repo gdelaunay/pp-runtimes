@@ -241,8 +241,10 @@ sealed partial class Runtime
         bool Allows(string function, Column? column = null) => plan.Source.Tabular is not { } list
             || list.Functions.Contains(function) && (column == null || list.Filters.GetValueOrDefault(column.Name)?.Contains(function) == true);
 
-        Column? Sortable(Column? column) => column?.Type is ColumnType.Text or ColumnType.Number or ColumnType.Boolean or ColumnType.Date or ColumnType.DateTime or ColumnType.Guid
-            && plan.Source.Tabular?.Sortable.Contains(column.Name) != false ? column : null;
+        // Choix Dataverse : trié par la source sur la valeur de l'option, pas le libellé (relevé : $orderby sur la colonne)
+        Column? Sortable(Column? column) => (column?.Type is ColumnType.Text or ColumnType.Number or ColumnType.Boolean or ColumnType.Date or ColumnType.DateTime or ColumnType.Guid
+            || column?.Type == ColumnType.Choice && plan.Source.Tabular == null)
+            && plan.Source.Tabular?.Sortable.Contains(column!.Name) != false ? column : null;
 
         static object Descending(FormulaValue order) =>
             string.Equals(order is OptionSetValue o ? o.Option : (order as StringValue)?.Value, "Descending", StringComparison.OrdinalIgnoreCase);

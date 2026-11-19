@@ -119,14 +119,12 @@ static class CanvasLibrary
 
     // Fonctions du runtime seulement : cibles des réécritures d'Execution/FormulaRewriter, __Set("v", valeur) (Set aux règles
     // de Studio) et __Track("T", "Patch", Patch(T, …)) (erreurs d'écriture notées pour Errors(T) et la notification, valeur
-    // renvoyée telle quelle), __Validate(T, ligne, {…}, "c1", "c2"…) (Validate, avec l'ordre écrit des changements que le record
-    // ne garde pas) ;
+    // renvoyée telle quelle) ;
     // Calendar.* et Clock.*, typées par le moteur mais absentes de son interpréteur
     public static void AddRuntimeFunctions(PowerFxConfig config)
     {
         config.AddFunction(new CanvasFunction("__Set", 2, 2, Ret.Bool, true, "S*"));
         config.AddFunction(new CanvasFunction("__Track", 3, 3, Ret.SameAsLast, true, "SS*"));
-        config.AddFunction(new CanvasFunction("__Validate", 4, -1, Ret.Text, false, "TV*"));
         config.AddFunction(new LocaleFunction("Calendar", "MonthsLong", TextTable, c => Texts(c.DateTimeFormat.MonthNames[..12])));
         config.AddFunction(new LocaleFunction("Calendar", "MonthsShort", TextTable, c => Texts(c.DateTimeFormat.AbbreviatedMonthNames[..12])));
         config.AddFunction(new LocaleFunction("Calendar", "WeekdaysLong", TextTable, c => Texts(c.DateTimeFormat.DayNames)));
@@ -270,7 +268,7 @@ static class CanvasLibrary
                 errors.EnsureError(DocumentErrorSeverity.Severe, args[1], TexlStrings.ErrBadType);
                 ok = false;
             }
-            if (Name is "Validate" or "__Validate" && argTypes.Length > 2 && !Validated(args, argTypes, errors)) ok = false;
+            if (Name == "Validate" && argTypes.Length > 2 && !Validated(args, argTypes, errors)) ok = false;
             if (!ok) return false;
             if (_ret == Ret.RowOfArg0 && arg0.IsTable) returnType = arg0.ToRecord();
             if (_ret == Ret.SameAsArg0 && arg0.IsTable) returnType = arg0;

@@ -68,7 +68,7 @@ Canvas functions declared by a `Functions` table: `(Name, Min, Max, Ret, Behavio
 
 `CanvasFunction.CheckTypes` checks each argument's position and computes the return type (`GroupBy`, `Ungroup`, `Validate`, `Errors`, `DataSourceInfo`, `Choices` have their own rules). `InvokeAsync` delegates to `ICanvasHost`.
 
-Other elements: `Enums` (canvas enums absent from the catalog), `AddGlobals` (`Location`, `Connection`, `Acceleration`, `Compass`, `Host`), `UserRecord`, `Texts()`, `AddRuntimeFunctions` (`__Set`, `__Track`, `__Validate`, `Calendar.*`, `Clock.*`).
+Other elements: `Enums` (canvas enums absent from the catalog), `AddGlobals` (`Location`, `Connection`, `Acceleration`, `Compass`, `Host`), `UserRecord`, `Texts()`, `AddRuntimeFunctions` (`__Set`, `__Track`, `Calendar.*`, `Clock.*`).
 
 ## StudioEngine
 

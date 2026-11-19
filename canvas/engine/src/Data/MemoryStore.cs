@@ -12,8 +12,15 @@ using PpCanvas.Model;
 namespace PpCanvas.Data;
 
 sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<string, object>> rows, Guid? owner = null,
-    Associations? associations = null) : ITableStore
+    Associations? associations = null, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? optionValues = null) : ITableStore
 {
+    // Choix triés sur la valeur de l'option, comme Dataverse (relevé) : libellé → valeur, par colonne choix
+    readonly Dictionary<string, Dictionary<string, double>> _choices = source.Columns!
+        .Where(c => c.Type == ColumnType.Choice && c.OptionSet != null && optionValues?.ContainsKey(c.OptionSet) == true)
+        .ToDictionary(c => c.Name, c => optionValues![c.OptionSet!]
+            .Where(o => double.TryParse(o.Key, CultureInfo.InvariantCulture, out _))
+            .GroupBy(o => o.Value).ToDictionary(g => g.Key, g => double.Parse(g.First().Key, CultureInfo.InvariantCulture)));
+
     readonly string _key = source.PrimaryKey!;
     readonly Guid? _owner = OwnerOf(source, owner);
     readonly List<Dictionary<string, object>> _rows = [.. rows.Select(r => Owned(Copy(r), OwnerOf(source, owner)))];
@@ -55,6 +62,8 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         foreach (var order in orders)
         {
             var (x, y) = (a.GetValueOrDefault(order.Column), b.GetValueOrDefault(order.Column));
+            if (_choices.TryGetValue(order.Column, out var options))
+                (x, y) = (x is string l1 && options.TryGetValue(l1, out var v1) ? v1 : x, y is string l2 && options.TryGetValue(l2, out var v2) ? v2 : y);
             var result = x == null ? (y == null ? 0 : -1) : y == null ? 1 : Compare(x, y) ?? 0;
             if (result != 0) return order.Descending ? -result : result;
         }

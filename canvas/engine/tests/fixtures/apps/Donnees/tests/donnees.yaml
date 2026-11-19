@@ -248,6 +248,12 @@ Cases:
       - |-
         Assert(IsBlank(Validate('Projets pp', Defaults('Projets pp'), {pptst_code: "P9"})), "colonne absente des changements : non vérifiée")
       - |-
+        Set(gChangements, {pptst_priorite: 99, pptst_nom: Blank()})
+      - |-
+        Assert(Validate('Projets pp', Defaults('Projets pp'), gChangements) = "La valeur doit être de 0 à 20", "variable : ordre écrit")
+      - |-
+        Assert(Validate('Projets pp', Defaults('Projets pp'), If(true, {pptst_priorite: 99, pptst_nom: Blank()})) = "La valeur doit être de 0 à 20", "formule : ordre écrit")
+      - |-
         Assert(IsBlank(Validate('Projets pp', Defaults('Projets pp'), {pptst_nom: "Delta"})), "clé et propriétaire absents des changements")
       - ClearCollect(colProjets, 'Projets pp')
       - |-

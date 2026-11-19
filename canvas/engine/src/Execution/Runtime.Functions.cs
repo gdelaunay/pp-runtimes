@@ -139,10 +139,13 @@ sealed partial class Runtime
             // Colonne passée en texte (nom logique), sinon ligne d'origine (record ou vide)
             case "Validate" when args is [var table, StringValue column, var checkedValue]:
                 return Validate(table, column.Value, checkedValue);
+            // Changements vérifiés dans leur ordre d'écriture, gardé par le record (littéral, variable ou formule : relevé)
             case "Validate" when args is [var table, var row and (RecordValue or BlankValue), RecordValue changes]:
-                return Validate(table, row, changes, [.. changes.Fields.Select(f => f.Name)]);
-            case "__Validate" when args is [var table, var row and (RecordValue or BlankValue), RecordValue changes, ..]:
-                return Validate(table, row, changes, [.. args.Skip(3).OfType<StringValue>().Select(s => s.Value)]);
+            {
+                var order = new List<string>();
+                await foreach (var field in changes.GetOriginalFieldsAsync(CancellationToken.None)) order.Add(field.Name);
+                return Validate(table, row, changes, order);
+            }
             case "DataSourceInfo" when args is [var table, OptionSetValue info, ..]:
                 return DataSourceInfo(SourceName(table), info.Option, args.Count > 2 ? Text(args[2]) : null, returnType);
         }

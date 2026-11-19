@@ -42,7 +42,7 @@ Copy of the test rows. Reproduces the semantics measured live:
 
 - read capped at the limit, pages of a query marked by their position (token), aggregate refused beyond `MaxAggregateRows` (`AggregateQueryRecordLimit exceeded`);
 - texts compared ignoring case; Dataverse: also accents (`IgnoreNonSpace`); tabular connectors: accents significant;
-- blank column: different from any value, neither lower nor greater, sorted before the values (after when descending);
+- blank column: different from any value, neither lower nor greater, sorted before the values (after when descending); Dataverse choice sorted on the option's value (`OptionValues`), not the label;
 - key generated on insertion (Dataverse: `Guid`; list: next number; Excel text: `Guid` as `N`), never changed; update of an absent row: created with its key (upsert, like Dataverse), owner included, refused for a tabular connector (`RejectedException`, like the service); deletion of an absent row: `false`;
 - owner (`ownerid`, Dataverse table that has it): the current user, for the rows that have none and on insertion.
 

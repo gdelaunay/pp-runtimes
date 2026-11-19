@@ -20,7 +20,7 @@ public class DelegationTests
                 ["pptst_ppprojetid"] = i == 599 ? Last : Guid.NewGuid(), ["pptst_nom"] = $"p{i}", ["pptst_priorite"] = (double)i,
             };
             if (i < 595) row["pptst_code"] = $"C{i}";
-            if (i == 599) row["pptst_statut"] = "Actif";
+            if (i >= 597) row["pptst_statut"] = i switch { 597 => "En pause", 598 => "Brouillon", _ => "Actif" };
             return (IReadOnlyDictionary<string, object>)row;
         }).ToList();
         IReadOnlyList<IReadOnlyDictionary<string, object>> tasks =
@@ -60,6 +60,9 @@ public class DelegationTests
     [InlineData("First(Sort('Projets pp', pptst_priorite, SortOrder.Descending)).Nom = \"p599\"")]
     [InlineData("First(SortByColumns('Projets pp', pptst_priorite, SortOrder.Descending)).Nom = \"p599\"")]
     [InlineData("IsBlank(First(Sort('Projets pp', 'Code (maker)')).'Code (maker)')")]
+    // Choix trié sur la valeur de l'option (Brouillon 0, Actif 1, En pause 3), vides en tête (relevé)
+    [InlineData("Concat(FirstN(Sort('Projets pp', Statut, SortOrder.Descending), 3), Nom, \",\") = \"p597,p599,p598\"")]
+    [InlineData("IsBlank(First(Sort('Projets pp', Statut)).Statut)")]
     [InlineData("First(Filter('Projets pp', pptst_priorite > 597)).Nom = \"p598\"")]
     [InlineData("Concat(FirstN(Sort(Filter('Projets pp', pptst_priorite >= 590), pptst_priorite, SortOrder.Descending), 2), Nom, \",\") = \"p599,p598\"")]
     [InlineData("CountRows(FirstN(Filter('Projets pp', pptst_priorite >= 590), 3)) = 3")]
