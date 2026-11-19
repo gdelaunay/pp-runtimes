@@ -24,7 +24,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - Pages d'une galerie sur SQL Server et Excel : même protocole que SharePoint (`$top`, `@odata.nextLink`).
 - `Header` : couleurs de `Style` `Light` et `Neutral`.
 - `DataTable` : `AutoWidth` d'une colonne qui n'est pas la dernière.
-- Image externe en cours de téléchargement : mesures au player.
 - `Toolbar` : marges de `Padding` (celles de la Toolbar Fluent) et police des boutons (`Font*`).
 - `ModernDataGrid` : format français de `dateTimeColumn` (déduit de l'anglais relevé).
 - Messages de la source : plage `MinValue`/`MaxValue` dépassée à l'écriture d'une table, date Excel illisible (le runtime a ses propres textes).
