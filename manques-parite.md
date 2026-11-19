@@ -15,7 +15,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Rendu des contrôles
 
 - `Classic/Toggle` : pas de `PressedFill` propre.
-- `Classic/DatePicker` : `IsEditable`, `Format` autre que `ShortDate`, `DateTimeZone`, jour courant, clavier dans la grille.
 - `Classic/ComboBox` : `SelectMultiple` faux, liste vide, clavier, survol et appui non rendus.
 - `Attachments` : `Items` non lu, pièces limitées à la session.
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
@@ -28,7 +27,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - Catalogue : défauts de `Size` des modernes faux (24 ou 26 à l'extraction ; `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernCheckbox`, `ModernToggle`, `ModernRadio`, `ModernText`, `ModernTabList`…) : relever la taille réelle de chacun et corriger (déjà fait : `ModernButton` 14, `ModernLink` 15). À traiter en dernier.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite.
 - `ModernDataGrid` : `dateTimeColumn` montre son `Text` (le player met la date à son format).
-- `Classic/DatePicker` : année choisie dans notre liste, pas dans la liste déroulante « Year » (1970 à 2050) du player.
 
 ## Supposé, non relevé
 

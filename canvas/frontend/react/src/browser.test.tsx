@@ -385,39 +385,54 @@ describe('sous-fenêtre de l app', () => {
     expect(sent()[0]!.value).toBeNull();
   });
 
-  // Liste des années du DatePicker classique (relevé) : clavier, Entrée applique l'année au mois affiché sans toucher l'en-tête
-  it('DatePicker classique : liste des années au clavier', async () => {
-    await mount(START);
+  // DatePicker classique (relevés) : champ au format ShortDate « 12 novembre 2026 », saisie acceptée au seul format affiché,
+  // calendrier rouvert après un refus sur la dernière date valide ; flèches dans la grille, Entrée valide ; liste Année 1970…2050
+  it('DatePicker classique : saisie, clavier de la grille, listes Mois et Année', async () => {
+    const { socket } = await mount({ ...START, props: { ...START.props, 'dpClassique.IsEditable': true } });
     const picker = () => document.getElementById('dpClassique') as HTMLElement;
     await until('sélecteur rendu', () => picker() !== null);
+    const field = () => picker().querySelector('input') as HTMLInputElement;
     const key = (target: Element, k: string) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
-    const yearButton = () => picker().querySelector('button[aria-haspopup="listbox"]') as HTMLButtonElement;
-    const list = () => picker().querySelector('[role="listbox"]') as HTMLElement | null;
-    const cursor = () => list()?.getAttribute('aria-activedescendant');
+    const dialog = () => picker().querySelector('[role="dialog"]') as HTMLElement | null;
+    const dates = () => socket.sent.filter((m) => m.input === 'dpClassique.SelectedDate').map((m) => m.value);
+    expect(field().value).toBe('12 novembre 2026');
 
+    typeInto(field(), '15/03/2025');
+    key(field(), 'Enter');
+    await until('refus envoyé', () => dates().length === 1);
+    expect(dates()).toEqual([null]);
+    expect(field().value).toBe('15/03/2025');
+    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, props: { 'dpClassique.SelectedDate': null } });
+    typeInto(field(), '17 mars 2025');
+    key(field(), 'Enter');
+    await until('date acceptée', () => dates().length === 2);
+    expect(dates()[1]).toBe('2025-03-17');
+    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, props: { 'dpClassique.SelectedDate': '2025-03-17' } });
+    await until('champ à jour', () => field().value === '17 mars 2025');
+
+    typeInto(field(), 'abc');
+    key(field(), 'Enter');
+    await until('refus', () => dates().length === 3);
+    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, props: { 'dpClassique.SelectedDate': null } });
+    await wait();
+    expect(field().value).toBe('abc');
     picker().dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await until('calendrier ouvert', () => yearButton() !== null);
-    expect(yearButton().textContent).toBe('2026');
-    yearButton().dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await until('liste ouverte', () => list() !== null);
-    expect(list()!.querySelectorAll('[role="option"]')).toHaveLength(81); // 1970…2050
-    expect(cursor()).toBe('year-2026');
-    key(list()!, 'ArrowDown');
-    await until('année suivante', () => cursor() === 'year-2027');
-    key(list()!, 'Home');
-    await until('début', () => cursor() === 'year-1970');
-    key(list()!, 'End');
-    await until('fin', () => cursor() === 'year-2050');
-    key(list()!, 'PageUp');
-    await until('saut de 19', () => cursor() === 'year-2031');
-    key(list()!, 'Enter');
-    await until('liste fermée', () => list() === null);
-    expect(yearButton().textContent).toBe('2031'); // novembre 2031 affiché
-    expect(picker().querySelector('[role="dialog"]')!.textContent).toContain('2026'); // en-tête inchangé jusqu'à OK
+    await until('dernière date rétablie', () => dates().length === 4);
+    expect(dates()[3]).toBe('2025-03-17');
 
-    // Liste fermée : Entrée sur l'année ferme tout le calendrier
-    key(yearButton(), 'Enter');
-    await until('calendrier fermé', () => picker().querySelector('[role="dialog"]') === null);
+    await until('calendrier ouvert', () => dialog() !== null);
+    const year = dialog()!.querySelector('select[aria-label="Année"]') as HTMLSelectElement;
+    expect(year.options).toHaveLength(81);
+    expect(year.value).toBe('2025');
+    const focused = () => document.activeElement as HTMLElement;
+    await until('jour retenu focalisé', () => focused().getAttribute('aria-pressed') === 'true');
+    key(focused(), 'ArrowRight');
+    await until('lendemain', () => focused().textContent === '18');
+    key(focused(), 'ArrowDown');
+    await until('semaine suivante', () => focused().textContent === '25');
+    key(focused(), 'Enter');
+    await until('validé', () => dialog() === null);
+    expect(dates()[4]).toBe('2025-03-25');
   });
 
   // Dépôt de fichiers : POST /blob (fetch simulé) puis `files` ; le × renvoie la liste sans la pièce ; AddMedia de même

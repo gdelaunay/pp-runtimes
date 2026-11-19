@@ -173,8 +173,13 @@ sealed partial class Runtime
     async Task<FormulaValue?> EntryAsync(Element e, string property)
     {
         if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || io.Output != property || Formula(e, io.Input) is not { } text) return null;
-        return PropertyType(e, io.Input) is { } type ? await PropertyAsync(e, io.Input, type) : await EvalAsync(e, text, false, null);
+        var entry = PropertyType(e, io.Input) is { } type ? await PropertyAsync(e, io.Input, type) : await EvalAsync(e, text, false, null);
+        return entry is DateValue d && await InUtcAsync(e) ? FormulaValue.NewDateOnly(d.GetConvertedValue(null).ToUniversalTime().Date) : entry;
     }
+
+    // DatePicker classique en DateTimeZone.UTC (relevé à UTC+1 : Date(2025,3,15) s'affiche 14 mars) : SelectedDate est le jour
+    // UTC de DefaultDate. Le player y met minuit UTC (Text « 2025-03-14 01:00 ») ; une DateValue Power Fx n'a pas d'heure
+    async Task<bool> InUtcAsync(Element e) => e.Control == "Classic/DatePicker" && await OptionAsync(e, "DateTimeZone") == "UTC";
 
     // Valeur saisie, avec l'entrée du moment
     async Task SetInputAsync(Element e, string property, string key, FormulaValue value)

@@ -133,3 +133,10 @@ Screens:
             OnChange: =Set(gChg, gChg + 1)
             X: =650
             Y: =380
+      - dpUtc:
+          Control: Classic/DatePicker@2.6.0
+          Properties:
+            DateTimeZone: =DateTimeZone.UTC
+            DefaultDate: =Date(2025, 3, 15)
+            X: =650
+            Y: =430

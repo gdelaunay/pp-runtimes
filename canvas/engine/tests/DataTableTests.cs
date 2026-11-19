@@ -228,6 +228,18 @@ public class DataTableTests
         Assert.Equal("1", await Eval(runtime, "Text(gChg)"));
     }
 
+    // DateTimeZone.UTC (relevé à UTC+1 : Date(2025,3,15) s'affiche 14 mars) : SelectedDate est le jour UTC de DefaultDate ; une
+    // date saisie reste ce jour
+    [Fact]
+    public async Task DatePickerUtc()
+    {
+        var (runtime, _, _) = await Started();
+        var shown = new DateTime(2025, 3, 15).ToUniversalTime().ToString("yyyy-MM-dd");
+        Assert.Equal(shown, await Eval(runtime, "Text(dpUtc.SelectedDate, \"yyyy-mm-dd\")"));
+        Assert.Null(await runtime.InputAsync("dpUtc.SelectedDate", FormulaValue.New("2025-03-20")));
+        Assert.Equal("2025-03-20", await Eval(runtime, "Text(dpUtc.SelectedDate, \"yyyy-mm-dd\")"));
+    }
+
     static async Task<string> Eval(Runtime runtime, string formula) =>
         await runtime.EvalAsync(null, formula, false, null) switch
         {

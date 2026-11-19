@@ -930,7 +930,7 @@ describe('listes de choix classiques', () => {
     expect(out).toContain('aria-label="12/11/2026. Ouvrir le calendrier pour sélectionner une date"');
     expect(out).toContain('aria-expanded="false"');
     const inner = html().split('id="dpClassique"')[1]!.split('id="')[0]!;
-    expect(inner).toMatch(/<input[^>]*readOnly=""[^>]*value="12\/11\/2026"/);
+    expect(inner).toMatch(/<input[^>]*readOnly=""[^>]*value="12 novembre 2026"/);
     expect(inner).not.toContain('role="dialog"');
   });
 
@@ -940,8 +940,10 @@ describe('listes de choix classiques', () => {
     expect(field()).toContain('value="jeudi 12 novembre 2026"');
     store.apply({ ack: 0, busy: false, props: { 'dpClassique.Format': 'dd/mm/yyyy' } });
     expect(field()).toContain('value="12/11/2026"');
+    store.apply({ ack: 0, busy: false, props: { 'dpClassique.Format': 'dd mmmm yyyy (ddd)' } });
+    expect(field()).toContain('value="12 novembre 2026 (jeu)"');
     store.apply({ ack: 0, busy: false, props: { 'dpClassique.SelectedDate': '' } });
-    expect(field()).toContain('placeholder="31/12/2001"');
+    expect(field()).toContain('placeholder="31 décembre 2001 (lun)"');
     store.apply({ ack: 0, busy: false, props: { 'dpClassique.IsEditable': true } });
     expect(field()).not.toContain('readOnly');
   });
