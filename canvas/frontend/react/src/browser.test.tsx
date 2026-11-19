@@ -616,9 +616,8 @@ describe('sous-fenêtre de l app', () => {
     }
   });
 
-  // Le zoom borne la taille virtuelle sans jamais la rendre : le zoom avant réduit (et le moteur suit),
-  // le zoom arrière garde la taille réduite — rien ne repart au moteur, la boîte ne grandit pas.
-  it('zoom sous plafond : réduit au zoom avant, ne rend pas au zoom arrière', async () => {
+  // Le zoom ne change jamais la taille virtuelle : au plafond de la scène, il se bloque (+ grisé, saisie ramenée au max)
+  it('zoom borné par la scène : la taille de l app ne bouge pas', async () => {
     const real = (globalThis as Record<string, unknown>).ResizeObserver;
     (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
     FakeResizeObserver.instances = [];
@@ -631,21 +630,17 @@ describe('sous-fenêtre de l app', () => {
       await until('les deux observateurs installés', () => FakeResizeObserver.instances.length >= 2);
       FakeResizeObserver.instances[1]?.resize(500, 500); // l'observateur de la scène
       await until('sous-fenêtre plafonnée', () => sizeInputs().join('×') === '500×500');
-      await until('plafond rapporté', () => lastResize()?.width === 500 && lastResize()?.height === 500);
-
-      const zoom = () => root.querySelector('.zoom input') as HTMLInputElement;
-      typeInto(zoom(), '200');
-      await until('ratio 200', () => zoom().value === '200');
-      await until('taille réduite au plafond', () => sizeInputs().join('×') === '250×250');
-      await until('réduction rapportée', () => lastResize()?.width === 250 && lastResize()?.height === 250);
       const sends = socket.sent.filter((message) => 'resize' in message).length;
 
-      typeInto(zoom(), '100');
-      await until('ratio 100', () => zoom().value === '100');
+      const zoom = () => root.querySelector('.zoom input') as HTMLInputElement;
+      const plus = () => root.querySelector(`.zoom button[aria-label="Augmenter le ratio"]`) as HTMLButtonElement;
+      typeInto(zoom(), '200');
+      zoom().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await until('ratio ramené au max', () => zoom().value === '100');
+      expect(plus().disabled).toBe(true);
       await wait();
-      expect(sizeInputs().join('×')).toBe('250×250'); // la taille réduite est gardée, pas rendue
-      expect(socket.sent.filter((message) => 'resize' in message).length).toBe(sends); // rien de neuf au moteur
-      expect((root.querySelector('.phys') as HTMLElement).style.width).toBe('250px');
+      expect(sizeInputs().join('×')).toBe('500×500');
+      expect(socket.sent.filter((message) => 'resize' in message).length).toBe(sends);
     } finally {
       (globalThis as Record<string, unknown>).ResizeObserver = real;
     }

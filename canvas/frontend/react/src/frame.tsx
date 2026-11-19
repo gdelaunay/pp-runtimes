@@ -106,8 +106,12 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
   // Brouillon de la saisie directe : « 5 » en cours de frappe ne se fait pas clumper sous les yeux ; à la sortie
   // du champ (ou au ±), l'affichage reprend la valeur normalisée
   const [zoomDraft, setZoomDraft] = useState<string | null>(null);
+  // Ratio max : celui où la boîte remplit la scène ; au-delà, le zoom se bloque plutôt que de réduire l'app
+  const maxZoom = avail
+    ? Math.max(10, Math.min(400, Math.floor(Math.min(avail.width / frame.width, avail.height / frame.height) * 100)))
+    : 400;
   const stepZoom = (up: boolean): void =>
-    setZoomPct(Math.min(400, Math.max(10, (up ? Math.floor(zoomPct / 5) + 1 : Math.ceil(zoomPct / 5) - 1) * 5)));
+    setZoomPct(Math.min(maxZoom, Math.max(10, (up ? Math.floor(zoomPct / 5) + 1 : Math.ceil(zoomPct / 5) - 1) * 5)));
   const view = zoomPct / 100;
   const phys = { width: Math.round(frame.width * view), height: Math.round(frame.height * view) };
 
@@ -125,13 +129,13 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
   // eslint-disable-next-line react-hooks/immutability, react-hooks/refs
   capRef.current = cap;
 
-  // Espace ou ratio changent : une boîte trop grande est réduite sur-le-champ
+  // L'espace rétrécit : une boîte trop grande est réduite sur-le-champ (le ratio, borné par `maxZoom`, ne la réduit jamais)
   useEffect(() => {
     if (!maxVirtual) return;
     setFrame((current) => (current.width > maxVirtual.width || current.height > maxVirtual.height ? capRef.current(current) : current));
-    // deps voulues : les valeurs du plafond (espace, ratio), pas l'objet `maxVirtual` recréé à chaque rendu
+    // deps voulues : les valeurs de l'espace, pas l'objet `maxVirtual` recréé à chaque rendu
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [avail?.width, avail?.height, view]);
+  }, [avail?.width, avail?.height]);
 
   const presets = [
     ...(design ? [{ label: tr`Conception`, size: { width: design.width, height: design.height }, icon: AppGeneric20Regular }] : []),
@@ -186,13 +190,13 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
               onChange={(_, data) => {
                 setZoomDraft(data.value);
                 const n = Math.round(Number(data.value));
-                if (data.value.trim() !== '' && Number.isFinite(n)) setZoomPct(Math.min(400, Math.max(10, n)));
+                if (data.value.trim() !== '' && Number.isFinite(n)) setZoomPct(Math.min(maxZoom, Math.max(10, n)));
               }}
               onBlur={() => setZoomDraft(null)}
             />
             <Text weight="semibold" className="zoom-suffix">%</Text>
           </span>
-          <Button size="small" appearance="subtle" icon={<Add20Regular />} aria-label={tr`Augmenter le ratio`} title={tr`Augmenter le ratio (multiple de 5 supérieur)`} disabled={zoomPct >= 400} onClick={() => stepZoom(true)} />
+          <Button size="small" appearance="subtle" icon={<Add20Regular />} aria-label={tr`Augmenter le ratio`} title={tr`Augmenter le ratio (multiple de 5 supérieur)`} disabled={zoomPct >= maxZoom} onClick={() => stepZoom(true)} />
         </div>
       </div>
       {/* Panneau d'exploration à gauche, du même style que les réglages à droite : il se pose sur la scène, le
