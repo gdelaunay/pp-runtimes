@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
-import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
+import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
 import { Dismiss20Regular } from '@fluentui/react-icons';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
-import { CLASSIC_ICONS } from '../icons';
+import { CLASSIC_ICONS, fluentIcon } from '../icons';
 import { useField } from '../field';
 import { tr } from '../i18n';
 import { triggerDelay } from '../input';
@@ -54,7 +54,7 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
   const layout = word(read('Layout')) ?? 'IconBefore';
   const label = layout === 'IconOnly' ? undefined : textOf(read('Text'));
   const tooltip = textOf(read('Tooltip')) || undefined;
-  const Icon = layout === 'TextOnly' ? null : CLASSIC_ICONS[textOf(read('Icon'))] ?? null;
+  const Icon = layout === 'TextOnly' ? null : fluentIcon(textOf(read('Icon')), word(read('IconStyle')) === 'Filled') ?? null;
   const rotation = num(read('IconRotation')) ?? 0;
   const style: CSSProperties = {
     ...box,
@@ -70,6 +70,8 @@ export function ModernButtonView({ id, read, box }: ViewProps) {
       {...nameProps(read)}
       appearance={appearance}
       style={style}
+      // L'icône vient d'une table de module (composants stables) : la règle static-components s'y trompe
+      // eslint-disable-next-line react-hooks/static-components
       icon={Icon ? <Icon style={rotation ? { transform: `rotate(${rotation}deg)` } : undefined} /> : undefined}
       iconPosition={layout === 'IconAfter' ? 'after' : 'before'}
       // View : `aria-disabled` — atteignable, geste refusé (relevé : le player pose cet attribut, le bouton garde `pointer`)
@@ -547,21 +549,32 @@ export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
   const onBlur = () => field.commit();
 
   const style: CSSProperties = { ...box, ...fontOverride(read), ...modernFieldCursor(read) };
+  // Comme au player (relevé DOM) : un `SpinButton` Fluent, ses boutons « Increment value » / « Decrement value » ; un pas
+  // (bouton, flèches) valide aussitôt, la frappe suit `TriggerOutput` et valide au blur
+  const step = num(read('Step')) ?? 1;
   return (
-    <Input
+    <SpinButton
       id={id}
       {...nameProps(read)}
-      type="text"
-      inputMode="decimal"
-      value={display}
-      placeholder={placeholder}
-      disabled={disabled}
-      readOnly={view}
+      value={display === '' || Number.isNaN(Number(display)) ? null : Number(display)}
+      displayValue={display}
+      step={step}
       min={min}
       max={max}
+      disabled={disabled}
       style={style}
-      onChange={(e: ChangeEvent<HTMLInputElement>) => send(e.target.value)}
-      onBlur={onBlur}
+      input={{
+        placeholder,
+        readOnly: view,
+        inputMode: 'decimal',
+        onChange: (e: ChangeEvent<HTMLInputElement>) => send(e.target.value),
+        onBlur,
+      }}
+      onChange={(_, data) => {
+        if (view || data.value == null) return;
+        field.type(String(data.value), 0);
+        field.commit();
+      }}
     />
   );
 }

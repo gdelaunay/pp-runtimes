@@ -20,15 +20,14 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Attachments` : `Items` non lu, pièces limitées à la session.
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
 - `Lookup`, `Attachments`, `AddMedia` : pas d'état de survol ni d'appui.
-- `ModernButton` : `IconStyle` `Filled` rendu en `Outline`.
 - `ModernCard` : images d'exemple par défaut (`SampleCardImage`, `SampleCardHeaderImage`) non rendues.
 - `Header` : logo d'exemple du player (sans `Logo`) non rendu.
 - `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
 - `ModernDatePicker` : texte refusé (`15032025`) restauré, le player le garde et Entrée y prend la date du jour (champ de Fluent à réécrire).
-- `Toolbar` : `ItemIconStyle` `Filled`, `Padding`, `Font*` non rendus.
+- `Toolbar` : `Padding`, `Font*` non rendus.
+- Catalogue : défauts de `Size` des modernes faux (24 ou 26 à l'extraction ; `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernCheckbox`, `ModernToggle`, `ModernRadio`, `ModernText`, `ModernTabList`…) : relever la taille réelle de chacun et corriger (déjà fait : `ModernButton` 14, `ModernLink` 15). À traiter en dernier.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite.
 - `ModernDataGrid` : `dateTimeColumn` montre son `Text` (le player met la date à son format).
-- `ModernNumberInput` : simple champ, pas de `spinbutton` à boutons « Increment value » / « Decrement value ».
 - `Classic/DatePicker` : année choisie dans notre liste, pas dans la liste déroulante « Year » (1970 à 2050) du player.
 
 ## Supposé, non relevé

@@ -14,7 +14,7 @@ Builds the tree of the current screen and renders each control from its publishe
 | `src/views/fluent-v9.tsx` | `FluentV9` family: `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` (`Switch` renders through `ModernToggleView`) |
 | `src/style.ts` | published properties → CSS: conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, `ALIGN`, `iconSize`, classic and modern cursors |
 | `src/a11y.ts` | focus, accessible names and `DisplayMode` from the published properties: `tabIndex`, `nameProps` (`aria-label`, `lang`), `interaction` (`disabled` / `aria-disabled` / `readOnly` / `inert` of the modern controls), `focusRing` (ring variables), `classicFocus` (class) |
-| `src/icons.ts` | `CLASSIC_ICONS`: icon name → Fluent icon, for `ModernIcon` and the modern grid columns; `classic-icons.ts` + `classic-icons.json`: the atlas of the 180 `Classic/Icon` icons (observed SVGs) |
+| `src/icons.ts` | icon name → Fluent icon, outlined (`CLASSIC_ICONS`) or filled (`fluentIcon(name, true)`), for `ModernIcon`, `ModernButton`, the `Toolbar` and the modern grid columns; `classic-icons.ts` + `classic-icons.json`: the atlas of the 180 `Classic/Icon` icons (observed SVGs) |
 | `src/field.ts` | `useField`: an input's local value (draft, `ack` rule, dropped on a new screen) — the only front end state that does not belong to the engine |
 | `src/input.ts` | `keystrokes`: pace of sending the input (classic `DelayOutput`, modern `TriggerOutput`) |
 | `src/index.css` | origin without margin, `box-sizing`, font inherited by the fields |
@@ -72,6 +72,6 @@ One file per catalog family (`reference/controls.json`): `Classic`, `React`, `Fl
 - **Modern control**: a view in `views/modern.tsx` (`React` family) or `views/fluent-v9.tsx` (`FluentV9` family), a Fluent v9 component wired to the published properties and its interaction modes through `interaction` (`a11y.ts`), an entry in `REGISTRY`, a row in [support](../support.md#rendering).
 - **Container control**: the view renders `children` in its box.
 - **Input**: `useField` (`field.ts`); the pace is passed at each keystroke (`type(next, delay)`), the text → value conversion in `toValue` if it differs from the text.
-- **Icon**: an entry in `classic-icons.json` for `Classic/Icon`, in `CLASSIC_ICONS` for `ModernIcon`.
+- **Icon**: an entry in `classic-icons.json` for `Classic/Icon`, in the `icons.ts` table (outlined and filled) for the modern controls.
 - **Focus and names**: `a11y.ts` (published values → attributes) and `index.css` (the `classicFocus` class); a view rendering an interactive element spreads `nameProps(read)`, a classic view takes `tabIndex`, `focusRing` and the class.
 - **Focus and tabbing**: wired ([#focus-and-accessible-names](#focus-and-accessible-names)); what remains with the rendered galleries is carried by the [ROADMAP](../../../ROADMAP.md#frontend-à-rendre).

@@ -4,7 +4,7 @@
 import type { CSSProperties } from 'react';
 import { Avatar, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, SpinButton, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
-import { CLASSIC_ICONS } from '../icons';
+import { fluentIcon } from '../icons';
 import type { Value } from '../protocol';
 import { useRuntime } from '../runtime';
 import { itemText, textOf, type ViewProps } from './view';
@@ -156,7 +156,7 @@ export function ToolbarView({ id, read, box, rowsOf, children }: ViewProps) {
         if (bool(row.ItemVisible) === false) return null;
         const label = textOf(row.ItemDisplayName);
         const tooltip = textOf(row.ItemTooltip) || undefined;
-        const Icon = layout === 'TextOnly' ? null : CLASSIC_ICONS[textOf(row.ItemIconName)] ?? null;
+        const Icon = layout === 'TextOnly' ? null : fluentIcon(textOf(row.ItemIconName), textOf(row.ItemIconStyle) === 'Filled') ?? null;
         return (
           <Button
             key={rid}

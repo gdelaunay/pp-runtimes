@@ -199,6 +199,21 @@ describe('contrôles modernes', () => {
     expect(button()).toContain('Valider<');
   });
 
+  it('ModernButton : IconStyle Filled donne l icône pleine', () => {
+    const svg = () => /<button[^>]*id="btnModerne"[\s\S]*?(<svg[\s\S]*?<\/svg>)/.exec(html())?.[1] ?? '';
+    store.apply({ ack: 0, busy: false, props: { 'btnModerne.Icon': 'Delete', 'btnModerne.Layout': 'IconBefore' } });
+    const outline = svg();
+    store.apply({ ack: 0, busy: false, props: { 'btnModerne.IconStyle': 'Filled' } });
+    expect(svg()).toContain('<svg');
+    expect(svg()).not.toBe(outline);
+  });
+
+  it('ModernNumberInput : spinbutton à boutons Increment / Decrement (relevé DOM)', () => {
+    const out = html().split('id="numModerne"')[0]!.slice(-200) + html().split('id="numModerne"')[1]!.split('</span>')[0]!;
+    expect(out).toContain('role="spinbutton"');
+    expect(html()).toMatch(/aria-valuenow="42"[\s\S]*?aria-label="Increment value"[\s\S]*?aria-label="Decrement value"/);
+  });
+
   it('ModernTextInput : placeholder, TriggerOutput Keypress, curseur text', () => {
     const out = html();
     expect(out).toContain('id="txtModerne"');
