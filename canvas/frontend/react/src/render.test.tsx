@@ -828,7 +828,7 @@ describe('listes de choix classiques', () => {
   it('liste : listbox multiple, options sélectionnées et fond de sélection', () => {
     expect(tag('lbxListe')).toContain('role="listbox"');
     expect(tag('lbxListe')).toContain('aria-multiselectable="true"');
-    const out = html().split('id="lbxListe"')[1]!.split('id="')[0]!;
+    const out = html().split('id="lbxListe"')[1]!.split(/id="(?!lbxListe-option)/)[0]!;
     expect(out.match(/aria-selected="true"/g)).toHaveLength(2);
     expect(out.match(/aria-selected="false"/g)).toHaveLength(1);
     expect(out).toContain('background:rgb(121,102,24)');

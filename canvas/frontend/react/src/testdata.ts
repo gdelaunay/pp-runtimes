@@ -278,6 +278,7 @@ export const PROPS: Record<string, unknown> = {
   'ddClassique.PaddingLeft': 10,
   'ddClassique.PaddingRight': 10,
   'ddClassique.DisplayMode': 'Edit',
+  'ddClassique.TabIndex': 0,
   // sélecteur de date classique (relevé Screen12)
   ...geometry('dpClassique', 1340, 930, 328, 40),
   'dpClassique.SelectedDate': '2026-11-12',

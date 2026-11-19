@@ -682,6 +682,34 @@ describe('sous-fenêtre de l app', () => {
     expect(target()).toBe('btnAjouter');
   });
 
+  it('ListBox au clavier : option active (aria-activedescendant), Espace la choisit ou la retire', async () => {
+    const { root, socket } = await mount(START);
+    await until('écran rendu', () => root.querySelector('#lbxListe') !== null);
+    const list = root.querySelector('#lbxListe') as HTMLElement;
+    const key = (k: string) => list.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    key('Home');
+    await until('option active', () => list.getAttribute('aria-activedescendant') === 'lbxListe-option-0');
+    key(' ');
+    await until('choix envoyé', () => socket.sent.some((m) => 'pick' in m));
+    // Choix multiple : la première ligne s'ajoute à la sélection (@2, @3)
+    expect(socket.sent.find((m) => 'pick' in m)).toMatchObject({ pick: 'lbxListe', ids: ['@2', '@3', '@1'] });
+  });
+
+  it('DropDown au clavier : focus sur l option choisie, ↓ puis Entrée choisit la suivante (relevé DOM)', async () => {
+    const { root, socket } = await mount(START);
+    await until('écran rendu', () => root.querySelector('#ddClassique') !== null);
+    (root.querySelector('#ddClassique') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('focus sur l option choisie', () => document.activeElement?.id === 'ddClassique-option-1');
+    const panel = root.querySelector('#ddClassique [role="listbox"]') as HTMLElement;
+    expect(panel.getAttribute('aria-activedescendant')).toBe('ddClassique-option-1');
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await until('option suivante', () => document.activeElement?.id === 'ddClassique-option-2');
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await until('choix envoyé', () => socket.sent.some((m) => 'pick' in m));
+    expect(socket.sent.find((m) => 'pick' in m)).toMatchObject({ pick: 'ddClassique', ids: ['@3'] });
+    await until('volet fermé, focus rendu au champ', () => document.activeElement?.id === 'ddClassique');
+  });
+
   it('ciblés par SetFocus : les classiques atteignables portent tabindex 0', async () => {
     const { root } = await mount(START);
     await until('écran rendu', () => root.querySelector('#Accueil') !== null);

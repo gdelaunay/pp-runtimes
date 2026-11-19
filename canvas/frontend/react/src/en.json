@@ -52,6 +52,7 @@
   "Thème : clair": "Theme: light",
   "Thème : sombre": "Theme: dark",
   "Thème : auto": "Theme: auto",
+  "{0} éléments": "{0} items",
   "Ouvrez la fenêtre contextuelle pour sélectionner des éléments.": "Open popup to select items.",
   "Nombre d’éléments : {0}": "Number of items: {0}",
   "Cette table n’est connectée à aucune donnée": "This table isn't connected to any data",

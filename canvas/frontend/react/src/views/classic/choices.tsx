@@ -1,4 +1,4 @@
-import { useCallback, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { classicHover, focusRing, nameProps, tabIndex, visuallyHidden } from '../../a11y';
 import { useField } from '../../field';
 import { tr } from '../../i18n';
@@ -163,12 +163,31 @@ export function ListBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
     if (inert) return;
     client.pick(id, !multiple ? [row] : isSelected.has(row) ? selected.filter((r) => r !== row) : [...selected, row]);
   };
+  // Clavier : une option active (`aria-activedescendant`, liseré pointillé), ↑/↓/Début/Fin la déplacent, Espace la choisit ou la retire
+  const [active, setActive] = useState(-1);
+  const optionId = (i: number) => `${id}-option-${i}`;
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const from = active < 0 ? Math.max(0, ids.indexOf(selected[selected.length - 1] ?? '')) : active;
+    const move: Record<string, number> = { ArrowDown: active < 0 ? from : from + 1, ArrowUp: active < 0 ? from : from - 1, Home: 0, End: ids.length - 1 };
+    if (e.key in move && ids.length > 0) {
+      e.preventDefault();
+      const next = Math.min(ids.length - 1, Math.max(0, move[e.key]!));
+      setActive(next);
+      document.getElementById(optionId(next))?.scrollIntoView?.({ block: 'nearest' });
+    } else if (e.key === ' ' && active >= 0) {
+      e.preventDefault();
+      toggle(ids[active]!);
+    }
+  };
   return (
     <div
       id={id}
       role="listbox"
       className={classicHover}
       style={{ ...style, ...hoverStyle(read, style, false, true) }}
+      aria-activedescendant={active >= 0 ? optionId(active) : undefined}
+      onKeyDown={inert ? undefined : onKey}
+      onBlur={() => setActive(-1)}
       aria-multiselectable={multiple}
       aria-disabled={disabled || undefined}
       tabIndex={tabIndex(read)}
@@ -182,11 +201,15 @@ export function ListBoxView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
         return (
           <div
             key={row}
+            id={optionId(i)}
             role="option"
             aria-selected={on}
             className={on ? 'selected pp-hover' : 'pp-hover'}
-            style={{ ...rowStyle, background: fill, color, ...hoverStyle(read, { background: fill, color }) }}
-            onClick={() => toggle(row)}
+            style={{ ...rowStyle, background: fill, color, outline: i === active ? '1px dotted currentColor' : undefined, outlineOffset: -2, ...hoverStyle(read, { background: fill, color }) }}
+            onClick={() => {
+              setActive(i);
+              toggle(row);
+            }}
           >
             {itemText(items[i])}
           </div>
@@ -212,6 +235,8 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const disabled = isDisabled(read);
   const inert = displayMode(read) !== 'Edit';
   const [open, setOpen] = useState(false);
+  // Option active du volet (clavier) : à l'ouverture, la choisie, sinon la première
+  const [active, setActive] = useState(0);
   // Sans ligne dans `Items`, pas de volet
   const shown = open && !inert && ids.length > 0;
   const root = useDismiss<HTMLDivElement>(shown, useCallback(() => setOpen(false), []));
@@ -220,7 +245,33 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const toggleOpen = () => {
     const rect = root.current?.getBoundingClientRect();
     if (rect) setUp(window.innerHeight - rect.bottom < Math.min(PANEL_MAX, ids.length * PANEL_ROW) && rect.top > window.innerHeight - rect.bottom);
+    setActive(Math.max(0, current));
     setOpen(!open);
+  };
+  const optionId = (i: number) => `${id}-option-${i}`;
+  // Relevé DOM : le focus passe sur l'option active (`tabindex="-1"`), que le volet désigne par `aria-activedescendant`
+  useEffect(() => {
+    if (shown) document.getElementById(optionId(active))?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `optionId` ne dépend que de `id`
+  }, [shown, active, id]);
+  const close = () => {
+    setOpen(false);
+    root.current?.focus();
+  };
+  const onPanelKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const move: Record<string, number> = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: ids.length - 1 };
+    if (e.key in move) {
+      e.preventDefault();
+      setActive(Math.min(ids.length - 1, Math.max(0, move[e.key]!)));
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      pick(ids[active]!);
+      root.current?.focus();
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      if (e.key === 'Escape') e.preventDefault();
+      close();
+    }
   };
   const allowEmpty = bool(read('AllowEmptySelection')) === true;
   const label = word(read('AccessibleLabel')) ?? '';
@@ -277,7 +328,9 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
       {shown && (
         <div
           role="listbox"
-          aria-label={`${label} éléments`}
+          aria-label={tr`${label} éléments`}
+          aria-activedescendant={optionId(active)}
+          onKeyDown={onPanelKey}
           style={{ position: 'absolute', [up ? 'bottom' : 'top']: '100%', left: 0, minWidth: '100%', zIndex: 1000, boxSizing: 'border-box', background: '#ffffff', border: `2px solid ${cssColor(read('HoverBorderColor')) ?? cssColor(read('BorderColor'))}`, color: '#000000', maxHeight: PANEL_MAX, overflowY: 'auto' }}
         >
           {ids.map((row, i) => {
@@ -285,9 +338,12 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
             return (
               <div
                 key={row}
+                id={optionId(i)}
                 role="option"
+                tabIndex={-1}
                 aria-selected={on}
-                style={{ minHeight: PANEL_ROW, boxSizing: 'border-box', display: 'flex', alignItems: 'center', padding: `0 ${num(read('PaddingRight')) ?? 0}px 0 ${num(read('PaddingLeft')) ?? 0}px`, background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+                onMouseEnter={() => setActive(i)}
+                style={{ outline: i === active ? '1px dotted currentColor' : undefined, outlineOffset: -2, minHeight: PANEL_ROW, boxSizing: 'border-box', display: 'flex', alignItems: 'center', padding: `0 ${num(read('PaddingRight')) ?? 0}px 0 ${num(read('PaddingLeft')) ?? 0}px`, background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
                 onClick={(e) => {
                   e.stopPropagation();
                   pick(row);

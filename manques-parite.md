@@ -15,13 +15,11 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Rendu des contrôles
 
 - `Classic/Toggle` : pas de `PressedFill` propre.
-- `ListBox` : clavier (flèches, Espace) non rendu.
-- `Classic/DropDown` : `aria-activedescendant` et clavier non rendus.
 - `Classic/DatePicker` : `IsEditable`, `Format` autre que `ShortDate`, `DateTimeZone`, jour courant, clavier dans la grille.
 - `Classic/ComboBox` : `SelectMultiple` faux, liste vide, clavier, survol et appui non rendus.
 - `Attachments` : `Items` non lu, pièces limitées à la session.
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
-- `Lookup`, `Attachments`, `AddMedia`, `Slider` : pas d'état de survol ni d'appui.
+- `Lookup`, `Attachments`, `AddMedia` : pas d'état de survol ni d'appui.
 - `ModernButton` : `IconStyle` `Filled` rendu en `Outline`.
 - `ModernCard` : images d'exemple par défaut (`SampleCardImage`, `SampleCardHeaderImage`) non rendues.
 - `Header` : logo d'exemple du player (sans `Logo`) non rendu.
