@@ -58,6 +58,23 @@ public class FileTests
         Assert.Equal(2.0, (await runtime.EvalAsync(null, "CountRows(attLigne.Attachments)", false, null) as NumberValue)?.Value);
     }
 
+    // Colonne {Attachments} d'une table (en mémoire) : un fichier déposé joint à la création, relu {DisplayName, Id, Value}, puis
+    // retiré quand il manque à la table écrite
+    [Fact]
+    public async Task SourceAttachments()
+    {
+        var blobs = new Blobs();
+        var dropped = blobs.Add("a.txt", "text/plain", "bonjour"u8.ToArray())!;
+        var context = RunContext.Empty with { Blob = uri => blobs.Number(uri) is { } n ? ($"http://hote/blob/{n}", blobs.Find(n)!.Name, blobs.Find(n)!.ContentType, blobs.Find(n)!.Content) : null };
+        var runtime = new Runtime(Fixtures.Load("Donnees"), context: context);
+        async Task<FormulaValue> Eval(string formula) => await runtime.EvalAsync(null, formula, true, null);
+        Assert.IsNotType<ErrorValue>(await Eval($$"""Collect('Projets pp', {Nom: "x", Attachments: Table({Name: "a.txt", Value: "{{dropped}}"})})"""));
+        var first = await Eval("""First(First('Projets pp').Attachments).DisplayName & "|" & StartsWith(First(First('Projets pp').Attachments).Value, "appres://datasources/Projets%20pp/table/pptst_ppprojet/rows/")""");
+        Assert.Equal("a.txt|true", (first as StringValue)?.Value);
+        Assert.IsNotType<ErrorValue>(await Eval("Patch('Projets pp', First('Projets pp'), {Attachments: Filter(First('Projets pp').Attachments, false)})"));
+        Assert.Equal(true, (await Eval("IsEmpty(First('Projets pp').Attachments)") as BooleanValue)?.Value);
+    }
+
     // Plafond par app : le dépôt qui le dépasserait est refusé, sans rien consommer
     [Fact]
     public void BlobsCapped()
@@ -105,7 +122,7 @@ public class FileTests
         var context = RunContext.Empty with
         {
             MediaUrl = name => $"http://hote/media/{name}",
-            Blob = uri => blobs.Number(uri) is { } n ? ($"http://hote/blob/{n}", blobs.Find(n)!.Content) : null,
+            Blob = uri => blobs.Number(uri) is { } n ? ($"http://hote/blob/{n}", blobs.Find(n)!.Name, blobs.Find(n)!.ContentType, blobs.Find(n)!.Content) : null,
         };
         var runtime = new Runtime(app, context: context) { Verify = true };
         var props = new Dictionary<string, string>();

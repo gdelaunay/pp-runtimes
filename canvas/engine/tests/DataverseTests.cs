@@ -92,6 +92,49 @@ public class DataverseTests
         AssertTrue(await Live().EvalAsync(null, $$"""IsBlank(LookUp('Projets pp', 'Code (maker)' = "{{code}}"))""", false, null));
     }
 
+    // Pièces jointes (notes) : jointes à la création, relues {AbsoluteUri, DisplayName, Id, Value}, retirées par Patch
+    [LiveFact]
+    public async Task Attachments()
+    {
+        var code = $"RT-{Guid.NewGuid():N}"[..12];
+        const string Dropped = "appres://blobmanager/0123/1";
+        string[] steps =
+        [
+            $$"""Collect('Projets pp', {Nom: "Runtime", 'Code (maker)': "{{code}}", Attachments: Table({DisplayName: "a.txt", Value: "{{Dropped}}"})})""",
+            $$"""
+            With({a: LookUp('Projets pp', 'Code (maker)' = "{{code}}").Attachments},
+                CountRows(a) = 1 && First(a).DisplayName = "a.txt" && StartsWith(First(a).Value, "appres://datasources/Projets%20pp/table/pptst_ppprojet/rows/")
+                && EndsWith(First(a).AbsoluteUri, "%29?%24select=documentbody%2Cmimetype") && !IsBlank(First(a).Id))
+            """,
+            // Sortie du contrôle Attachments (Name, Value) : a.txt retirée, b.txt jointe
+            $$"""With({p: LookUp('Projets pp', 'Code (maker)' = "{{code}}")}, Patch('Projets pp', p, {Attachments: Table({Name: "b.txt", Value: "{{Dropped}}"})}))""",
+            $$"""With({a: LookUp('Projets pp', 'Code (maker)' = "{{code}}").Attachments}, CountRows(a) = 1 && First(a).DisplayName = "b.txt")""",
+            $$"""With({p: LookUp('Projets pp', 'Code (maker)' = "{{code}}")}, Patch('Projets pp', p, {Attachments: Filter(p.Attachments, false)}))""",
+            $$"""IsEmpty(LookUp('Projets pp', 'Code (maker)' = "{{code}}").Attachments)""",
+        ];
+        string[] cleanup = [$$"""RemoveIf('Projets pp', 'Code (maker)' = "{{code}}")"""];
+        var app = Fixtures.Load("Donnees");
+        var context = RunContext.Empty with
+        {
+            Store = new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Tables)!), app.Data).Store,
+            Blob = uri => uri == Dropped ? ("http://hote/blob/1", "a.txt", "text/plain", "bonjour"u8.ToArray()) : null,
+        };
+        var runtime = new Runtime(app, steps.Concat(cleanup).Select(s => new Script(s)), context);
+        try
+        {
+            foreach (var step in steps)
+            {
+                var value = await runtime.EvalAsync(null, step, true, null);
+                if (value is ErrorValue error) Assert.Fail($"{step} : {Runtime.Errors(error)}");
+                if (value is BooleanValue) AssertTrue(value);
+            }
+        }
+        finally
+        {
+            foreach (var step in cleanup) await runtime.EvalAsync(null, step, true, null);
+        }
+    }
+
     // Ligne supprimée entre-temps puis écrite avec un lookup vidé : recréée par l'upsert (PATCH), lookup vide, sans erreur
     [LiveFact]
     public async Task RecreatedRowClearedLookup()

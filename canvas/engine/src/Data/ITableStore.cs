@@ -56,4 +56,18 @@ interface ITableStore
 
     // Dissocier deux lignes. Non associée : sans effet.
     Task UnrelateAsync(string navigation, object key, object relatedKey);
+
+    // ---- Pièces jointes (colonne {Attachments}) ----
+
+    // Pièces jointes d'une ligne, dans l'ordre de la source
+    IReadOnlyList<SourceAttachment> Attachments(object key);
+
+    // Joindre un fichier à une ligne
+    Task AttachAsync(object key, string name, string contentType, byte[] content);
+
+    // Retirer une pièce jointe (Id de SourceAttachment)
+    Task DetachAsync(string id);
 }
+
+// Pièce jointe d'une ligne : identifiant dans la source, nom du fichier, adresse de son contenu dans la source
+sealed record SourceAttachment(string Id, string Name, string AbsoluteUri);

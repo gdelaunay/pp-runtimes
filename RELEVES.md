@@ -21,7 +21,6 @@ Mission : relever au player (et dans Studio quand c'est dit) **exactement** les 
 
 ## Hors fiche (arbitrés)
 
-- `Attachments` écrit dans la source à l'envoi du formulaire : comportement connu, se teste en direct côté runtime.
 - Image externe en cours de téléchargement : écart assumé (le runtime ne publie que la mesure finale).
 ---
 

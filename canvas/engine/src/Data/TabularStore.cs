@@ -41,6 +41,13 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
     public Task UnrelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
     static NotSupportedException Unsupported() => new(T($"relations N-N non prises en charge par un connecteur tabulaire"));
 
+    // Pièces jointes d'une liste : pas encore lues (aucune colonne {Attachments} sur une source tabulaire)
+    public IReadOnlyList<SourceAttachment> Attachments(object key) => throw NoAttachments();
+    public Task AttachAsync(object key, string name, string contentType, byte[] content) => throw NoAttachments();
+    public Task DetachAsync(string id) => throw NoAttachments();
+    static NotSupportedException NoAttachments() => new(T($"pièces jointes non prises en charge par un connecteur tabulaire"));
+
+
     // Images d'une liste : en URL dans la valeur de la colonne, jamais de SourceImage
     public Task<byte[]?> ImageAsync(object key, string column, bool full) =>
         throw new NotSupportedException(T($"image téléchargée à part non prise en charge par un connecteur tabulaire"));

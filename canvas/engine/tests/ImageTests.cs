@@ -290,6 +290,9 @@ public class ImageTests
             public IReadOnlyCollection<object> RelatedKeys(string navigation, object key, int limit) => inner.RelatedKeys(navigation, key, limit);
             public Task RelateAsync(string navigation, object key, object relatedKey) => inner.RelateAsync(navigation, key, relatedKey);
             public Task UnrelateAsync(string navigation, object key, object relatedKey) => inner.UnrelateAsync(navigation, key, relatedKey);
+            public IReadOnlyList<SourceAttachment> Attachments(object key) => inner.Attachments(key);
+            public Task AttachAsync(object key, string name, string contentType, byte[] content) => inner.AttachAsync(key, name, contentType, content);
+            public Task DetachAsync(string id) => inner.DetachAsync(id);
 
             public Task<byte[]?> ImageAsync(object key, string column, bool full)
             {

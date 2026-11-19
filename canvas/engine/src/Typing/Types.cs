@@ -19,6 +19,10 @@ static class Types
     // Sortie Attachments du contrôle Attachments : une ligne par fichier
     public static readonly TableType AttachmentsType = TableType.Empty().Add("Name", FormulaType.String).Add("Value", FormulaType.String);
 
+    // Colonne {Attachments} d'une table (relevé Studio, Dataverse) : une ligne par pièce jointe
+    public static readonly TableType SourceAttachmentsType = TableType.Empty().Add("AbsoluteUri", FormulaType.String)
+        .Add("DisplayName", FormulaType.String).Add("Id", FormulaType.String).Add("Value", FormulaType.String);
+
     // Type d'une propriété lisible (Self.X, Bouton1.X)
     public static FormulaType Property(string type, IReadOnlyDictionary<string, FormulaType> enums) => type switch
     {
@@ -144,6 +148,7 @@ static class Types
                 ColumnType.Relation or ColumnType.ManyToMany =>
                     c.Targets is [var target] && linked?.TryGetValue(target, out var r) == true ? r.ToTable() : TableType.Empty(),
                 ColumnType.Untyped => Opaque,
+                ColumnType.Attachments => SourceAttachmentsType,
             };
             if (!DName.IsValidDName(c.Name) || !used.Add(c.Name)) continue;
             var display = c.Display != null && c.Display != c.Name && DName.IsValidDName(c.Display) && used.Add(c.Display) ? c.Display : null;

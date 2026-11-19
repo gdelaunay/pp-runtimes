@@ -138,8 +138,9 @@ sealed record Tabular(string Api, string Dataset, string Table, IReadOnlySet<str
     IReadOnlyDictionary<string, IReadOnlySet<string>> Filters, IReadOnlySet<string> Sortable,
     string BaseUrl = "/", bool Encode = false, string? KeyQuery = null, string? Connection = null);
 
-// Untyped : type inconnu du moteur (colonne opaque). Relation : 1-N ; ManyToMany : N-N (Column.NtoN)
-enum ColumnType { Text, Number, Boolean, DateTime, Date, Guid, Image, File, Untyped, Lookup, Relation, ManyToMany, Choice, Choices, Record, Table }
+// Untyped : type inconnu du moteur (colonne opaque). Relation : 1-N ; ManyToMany : N-N (Column.NtoN). Attachments : pièces
+// jointes d'une ligne (Dataverse : notes avec document, colonne {Attachments})
+enum ColumnType { Text, Number, Boolean, DateTime, Date, Guid, Image, File, Untyped, Lookup, Relation, ManyToMany, Choice, Choices, Record, Table, Attachments }
 
 // Type : DateTime (Unzoned : sans fuseau, date-heure SQL Server), Lookup et Relation (Targets : tables liées), Choice et
 // Choices (OptionSet : nom du choix), Record et Table (Fields : ses champs, ceux d'une ligne pour Table ; choix, personne,

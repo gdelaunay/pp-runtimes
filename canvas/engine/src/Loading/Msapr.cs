@@ -336,6 +336,9 @@ sealed class Msapr(ZipArchive zip) : IDisposable
                 if (nav != null && Str(names?[nav]) is { } display)
                     columns.Add(new Column(nav, display, ColumnType.Relation,[Str(r?["ReferencingEntity"])!], Referencing: Str(r?["ReferencingAttribute"])));
             }
+            // Pièces jointes (table aux notes activées) : Studio les nomme « {Attachments} » dans sa table des noms
+            if (Str(names?["{Attachments}"]) is { } attachments)
+                columns.Add(new Column("{Attachments}", attachments, ColumnType.Attachments));
             var sourceLogical = Str(s["LogicalName"]) ?? Str(meta["LogicalName"]);
             // Rapports N-N déclarés par cette table (l'une ou l'autre suffit : le rapport porte les deux côtés), et les noms
             // d'affichage de cette table, retenus pour poser une colonne de relation de chaque côté plus bas

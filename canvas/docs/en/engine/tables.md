@@ -7,6 +7,7 @@ Typed tables (Dataverse, tabular connectors) and collections: values, cache, wri
 | File | Role |
 |---|---|
 | `Execution/Runtime.Data.cs` | typed table: `SourceTable`, lookups, relationships, conversions, constraints, `Validate`, `Defaults`, `Relate` |
+| `Execution/Runtime.Attachments.cs` | attachments of a row: reading (`AttachmentTable`), writing after the row |
 | `Execution/Runtime.Tables.cs` | `Remove`, `RemoveIf`, `UpdateIf`, `Update`, `GroupBy`, `Ungroup`, `Collection` |
 | `Execution/Runtime.Functions.cs` | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` |
 
@@ -31,6 +32,7 @@ A collection (`Collect` variable) is a `Collection`: in-memory `TableValue`, eac
 ## Conversions
 
 - `Row(source, row, type)`: store row → record of the table's type. `Field`: 1-N relationship = rows of the linked table whose lookup targets the row (`RelatedTable`); N-N relationship = rows of the other table associated with the row (`RelatedManyTable`); lookup = `LinkedRecord`.
+- Attachments (`Runtime.Attachments`): `{Attachments}` column = `AttachmentTable`, read from the store on first enumeration then kept per row. Written separately, after the row (`Patch`, `Collect`, `SubmitForm`): the wanted table is compared by `Value` with the row's attachments, a missing attachment is removed (`DetachAsync`), a dropped file is attached (`AttachAsync`, name from `Name`, `DisplayName` or the drop), then the row is read again.
 - `Value(column, value, type)`: store value → Power Fx value. Lookup to an absent table or to several (owner): set, without fields read.
 - `Raw(source, record)`: record → store row; stored columns present, blank as `null`, name or display name of the field. Multi-table lookup: never written. Record / table (choice, person): fields set.
 - `LinkedRecord`: target row reread at each access; its key alone if deleted. `RelatedTable`: rows of the linked table (`Source`, `Target`, `Lookup`). `RelatedManyTable`: rows of the other table whose keys are associated (`Source`, `Target`, `Navigation`) — the linked keys come from the store (`RelatedKeys`: in-memory tracking, or read by navigation live), not from a lookup in the cache. `Lazy` / `RecordView`: conversion to the type when reading each field (depth bounded by `Types.LinkDepth`, an immediate conversion would follow the relationships endlessly).

@@ -29,6 +29,9 @@ Provide the rows of a typed table and receive its writes: memory, Dataverse, tab
 | `RelateAsync(navigation, key, linkedKey)` | associate two rows; already associated: `RejectedException` (Dataverse 412) |
 | `UnrelateAsync(navigation, key, linkedKey)` | disassociate; not associated: no effect |
 | `ImageAsync(key, column, full)` | bytes of the image of a row whose column is `SourceImage` (thumbnail, or full size); `null`: no image. Dataverse only |
+| `Attachments(key)` | attachments of a row (`SourceAttachment`: `Id`, name, `AbsoluteUri`), in the source's order |
+| `AttachAsync(key, name, type, bytes)` | attach a file to a row |
+| `DetachAsync(id)` | remove an attachment |
 
 **Row format** (also that of the test data): column (`Column.Name`) → `string`, `double`, `bool`, `DateTime`, `Guid`, list of labels (multiple choice), dictionary of fields (record column), list of dictionaries (table column). Choice as label, lookup as the `Guid` of the target row, absent column: blank. Key: `Guid` (Dataverse), `double` (SharePoint), text (Excel).
 
@@ -45,6 +48,7 @@ Copy of the test rows. Reproduces the semantics measured live:
 - blank column: different from any value, neither lower nor greater, sorted before the values (after when descending); Dataverse choice sorted on the option's value (`OptionValues`), not the label;
 - key generated on insertion (Dataverse: `Guid`; list: next number; Excel text: `Guid` as `N`), never changed; update of an absent row: created with its key (upsert, like Dataverse), owner included, refused for a tabular connector (`RejectedException`, like the service); deletion of an absent row: `false`;
 - owner (`ownerid`, Dataverse table that has it): the current user, for the rows that have none and on insertion.
+- attachments: per row, in insertion order; `AbsoluteUri`: `memory:<id>`.
 
 **N-N relationships**: `MemoryStore` does not store the associations (they span two tables); it reads and writes them in an `Associations` shared between an app's `MemoryStore`s (created at the `Runtime`'s `Reset`, filled with the `SeedAssociation`s of the test data). The pair is stored in its canonical form (Entity1 key, Entity2 key) per intersect table, read from both sides. Player semantics: `RelateAsync` of an association already present and `UnrelateAsync` of an absent association do nothing.
 
@@ -76,6 +80,16 @@ Choice: label ↔ value from `AppData.OptionValues` (Yes/No: boolean value). Dat
 
 Contract observed on Dataworld (mirror of Dataverse, [database/docs/en/api.md](../../../../database/docs/en/api.md)). `$expand` of an N-N navigation and lambda filter (`any` / `all`) on an N-N navigation: not supported by the server, without consequence: Studio refuses an N-N column in a condition ([delegation](delegation.md)).
 
+### Attachments
+
+Notes (`annotation`) of the row that carry a document, like the player (observed):
+
+| Operation | Web API |
+|---|---|
+| read | `GET annotations?$select=annotationid,filename&$filter=_objectid_value eq <key> and isdocument eq true&$orderby=createdon`; `AbsoluteUri`: `<org>/api/data/v9.0/annotations%28<id>%29?%24select=documentbody%2Cmimetype` |
+| attach | `POST annotations`, body `subject` and `filename` (the name), `mimetype`, `documentbody` (base64), `objectid_<table>@odata.bind` |
+| remove | `PATCH annotations(<id>)`, `documentbody` and `filename` set to `null`: the note stays, without a document (the player does not delete it) |
+
 ## TabularStore
 
 `TabularStore(connections, source)`: tabular connector protocol, `<connection><BaseUrl>/datasets/<dataset>/tables/<table>/items[/<key>]` (`Tabular.Encode`: dataset encoded twice; `KeyQuery`: Excel's key column). Connection: `Connections.UrlAsync(api, Tabular.Connection)`.
@@ -87,6 +101,7 @@ Contract observed on Dataworld (mirror of Dataverse, [database/docs/en/api.md](.
 - Writes: `POST`, `PATCH`, `DELETE` of the row. Body of known size (the service refuses a stream). No upsert: the `PATCH` of an absent row returns the service's error; `DELETE` of an absent row (404): `false`.
 - Error response: `RejectedException` (`<table> : <service message>`).
 - N-N relationships: not supported (no relationship on a tabular connector); a tabular source carries no N-N column, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` raise an explicit error.
+- Attachments: not read yet; a tabular source carries no `{Attachments}` column, `Attachments` / `AttachAsync` / `DetachAsync` raise an explicit error.
 
 ## Connections
 

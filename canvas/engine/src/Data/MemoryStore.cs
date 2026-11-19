@@ -111,6 +111,25 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
     public Task<byte[]?> ImageAsync(object key, string column, bool full) =>
         throw new NotSupportedException(T($"{source.Name} : image téléchargée à part non prise en charge en mémoire"));
 
+    // ---- Pièces jointes, en mémoire : par ligne, dans l'ordre d'ajout ----
+
+    readonly Dictionary<object, List<SourceAttachment>> _attachments = [];
+
+    public IReadOnlyList<SourceAttachment> Attachments(object key) => [.. _attachments.GetValueOrDefault(key) ?? []];
+
+    public Task AttachAsync(object key, string name, string contentType, byte[] content)
+    {
+        var id = Guid.NewGuid().ToString();
+        (_attachments.TryGetValue(key, out var list) ? list : _attachments[key] = []).Add(new SourceAttachment(id, name, $"memory:{id}"));
+        return Task.CompletedTask;
+    }
+
+    public Task DetachAsync(string id)
+    {
+        foreach (var list in _attachments.Values) list.RemoveAll(a => a.Id == id);
+        return Task.CompletedTask;
+    }
+
     // ---- Relations N-N (suivi des associations, partagé entre les deux tables du rapport) ----
 
     ManyToMany Relation(string navigation) =>

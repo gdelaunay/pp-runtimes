@@ -82,9 +82,9 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
         var id = _ids.TryGetValue(path, out var known) ? known : NewId();
         var blobs = _entries.TryGetValue(id, out var previous) ? previous.Blobs : new Blobs();
         // Par son URI, ou par l'URL déjà donnée (une image publiée relue pour ses mesures)
-        (string, byte[])? Blob(string text) =>
+        (string, string, string, byte[])? Blob(string text) =>
             (blobs.Number(text) ?? blobs.Numbers.Cast<int?>().FirstOrDefault(n => blobUrl(id, n!.Value) == text)) is { } n
-                ? (blobUrl(id, n), blobs.Find(n)!.Content) : null;
+                ? (blobUrl(id, n), blobs.Find(n)!.Name, blobs.Find(n)!.ContentType, blobs.Find(n)!.Content) : null;
         var context = app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link), Blob = Blob, Download = ImageDownload.FetchAsync };
         var entry = new Entry(id, path, app.App, new AppTypes(app.App), context, DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path), blobs);
         _entries[id] = entry;

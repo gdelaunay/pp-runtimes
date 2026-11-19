@@ -29,6 +29,9 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 | `RelateAsync(navigation, clé, cléLiée)` | associer deux lignes ; déjà associée : `RejectedException` (Dataverse 412) |
 | `UnrelateAsync(navigation, clé, cléLiée)` | dissocier ; non associée : sans effet |
 | `ImageAsync(clé, colonne, full)` | octets de l'image d'une ligne dont la colonne vaut `SourceImage` (miniature, ou format réel) ; `null` : pas d'image. Dataverse seulement |
+| `Attachments(clé)` | pièces jointes d'une ligne (`SourceAttachment` : `Id`, nom, `AbsoluteUri`), dans l'ordre de la source |
+| `AttachAsync(clé, nom, type, octets)` | joindre un fichier à une ligne |
+| `DetachAsync(id)` | retirer une pièce jointe |
 
 **Format des lignes** (aussi celui des données de test) : colonne (`Column.Name`) → `string`, `double`, `bool`, `DateTime`, `Guid`, liste de libellés (choix multiple), dictionnaire des champs (colonne record), liste de dictionnaires (colonne table). Choix en libellé, lookup en `Guid` de la ligne visée, colonne absente : vide. Clé : `Guid` (Dataverse), `double` (SharePoint), texte (Excel).
 
@@ -45,6 +48,7 @@ Copie des lignes de test. Reproduit la sémantique mesurée en direct :
 - colonne vide : différente de toute valeur, ni inférieure ni supérieure, triée avant les valeurs (après en décroissant) ; choix Dataverse trié sur la valeur de l'option (`OptionValues`), pas le libellé ;
 - clé générée à l'ajout (Dataverse : `Guid` ; liste : numéro suivant ; Excel texte : `Guid` en `N`), jamais modifiée ; modification d'une ligne absente : créée avec sa clé (upsert, comme Dataverse), propriétaire compris, refusée pour un connecteur tabulaire (`RejectedException`, comme le service) ; suppression d'une ligne absente : `false` ;
 - propriétaire (`ownerid`, table Dataverse qui l'a) : l'utilisateur courant, pour les lignes qui n'en ont pas et à l'ajout.
+- pièces jointes : par ligne, dans l'ordre d'ajout ; `AbsoluteUri` : `memory:<id>`.
 
 **Relations N-N** : `MemoryStore` ne stocke pas les associations (elles portent sur deux tables) ; il les lit et écrit dans un `Associations` partagé entre les `MemoryStore` d'une app (créé au `Reset` de `Runtime`, peuplé des `SeedAssociation` des données de test). La paire est rangée sous sa forme canonique (clé Entity1, clé Entity2) par table d'intersection, lue des deux côtés. Sémantique du player : `RelateAsync` d'une association déjà présente et `UnrelateAsync` d'une association absente ne font rien.
 
@@ -76,6 +80,16 @@ Choix : libellé ↔ valeur d'après `AppData.OptionValues` (Oui/Non : valeur bo
 
 Contrat relevé sur Dataworld (miroir de Dataverse, [database/docs/fr/api.md](../../../../database/docs/fr/api.md)). `$expand` d'une navigation N-N et filtre lambda (`any` / `all`) d'une navigation N-N : non pris en charge par le serveur, sans conséquence : Studio refuse une colonne N-N dans une condition ([delegation](delegation.md)).
 
+### Pièces jointes
+
+Notes (`annotation`) de la ligne qui portent un document, comme le player (relevé) :
+
+| Opération | Web API |
+|---|---|
+| lire | `GET annotations?$select=annotationid,filename&$filter=_objectid_value eq <clé> and isdocument eq true&$orderby=createdon` ; `AbsoluteUri` : `<org>/api/data/v9.0/annotations%28<id>%29?%24select=documentbody%2Cmimetype` |
+| joindre | `POST annotations`, corps `subject` et `filename` (le nom), `mimetype`, `documentbody` (base64), `objectid_<table>@odata.bind` |
+| retirer | `PATCH annotations(<id>)`, `documentbody` et `filename` à `null` : la note reste, sans document (le player ne la supprime pas) |
+
 ## TabularStore
 
 `TabularStore(connections, source)` : protocole des connecteurs tabulaires, `<connexion><BaseUrl>/datasets/<jeu>/tables/<table>/items[/<clé>]` (`Tabular.Encode` : jeu encodé deux fois ; `KeyQuery` : colonne clé d'Excel). Connexion : `Connections.UrlAsync(api, Tabular.Connection)`.
@@ -87,6 +101,7 @@ Contrat relevé sur Dataworld (miroir de Dataverse, [database/docs/fr/api.md](..
 - Écritures : `POST`, `PATCH`, `DELETE` de la ligne. Corps de taille connue (le service refuse un flux). Pas d'upsert : le `PATCH` d'une ligne absente rend l'erreur du service ; `DELETE` d'une ligne absente (404) : `false`.
 - Réponse en erreur : `RejectedException` (`<table> : <message du service>`).
 - Relations N-N : non prises en charge (aucune relation sur un connecteur tabulaire) ; une source tabulaire ne porte pas de colonne N-N, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` lèvent une erreur explicite.
+- Pièces jointes : pas encore lues ; une source tabulaire ne porte pas de colonne `{Attachments}`, `Attachments` / `AttachAsync` / `DetachAsync` lèvent une erreur explicite.
 
 ## Connections
 

@@ -221,7 +221,7 @@ sealed partial class Runtime
         ColumnType.Text or ColumnType.Number or ColumnType.Boolean or ColumnType.Guid or ColumnType.Date or ColumnType.DateTime
             or ColumnType.Choice or ColumnType.Choices or ColumnType.Record or ColumnType.Table => true,
         ColumnType.Lookup => column.Targets is [_],
-        ColumnType.Image or ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany => false,
+        ColumnType.Image or ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany or ColumnType.Attachments => false,
     };
 
     object? Raw(Column column, FormulaValue value) => (column.Type, value) switch
@@ -265,6 +265,11 @@ sealed partial class Runtime
             return type is TableType many && column.Targets is [var otherName] && SourceOf(otherName) is { } linked
                 && row.GetValueOrDefault(source.PrimaryKey ?? "") is Guid rowKey
                 ? new RelatedManyTable(this, source, linked, rowKey, many.ToRecord(), column.Name)
+                : EmptyOf(type);
+        // Pièces jointes : lues dans la source à la demande
+        if (column?.Type == ColumnType.Attachments)
+            return type is TableType attachments && source.PrimaryKey is { } pk && row.TryGetValue(pk, out var rowKey)
+                ? new AttachmentTable(this, source, rowKey, attachments.ToRecord())
                 : EmptyOf(type);
         // Image gardée par la source : Value (miniature) et Full (format réel) en URL, téléchargées à la demande
         if (column?.Type == ColumnType.Image &&row.TryGetValue(name, out var cell) && cell is SourceImage image
@@ -582,6 +587,12 @@ sealed partial class Runtime
             var changes = changeRecord.Type.FieldNames.Contains(k)
                 ? FormulaValue.NewRecordFromFields(changeRecord.Fields.Where(f => f.Name != k))
                 : changeRecord;
+            // Pièces jointes : écrites à part, après la ligne ; la ligne garde sa lecture de la source
+            var whole = changeRecord;
+            (changes, var attachments) = SplitAttachments(source, changes);
+            changeRecord = changes;
+            async Task<ErrorValue?> Attach(object key) => attachments == null || store == null ? null
+                : await Write(() => runtime.WriteAttachmentsAsync(source!, store, key, attachments), baseRecord);
             // Ligne introuvable (supprimée, clé inventée) ou enregistrement de base sans clé (Patch(T, Defaults(T), …)) : la
             // ligne est recréée, comme le fait Dataverse (upsert, vérifié dans Power Apps), avec les seuls changements et la
             // clé de la base : les autres champs de la base ne sont pas repris (relevé). La clé vide d'abord : sans elle,
@@ -593,15 +604,15 @@ sealed partial class Runtime
                 // comme avant. Base avec clé introuvable (ligne supprimée entre-temps) : recréée avec les seuls
                 // changements et la clé, les champs de la base ne sont pas repris (relevé)
                 var key = Runtime.KeyOf(baseRecord, k);
-                var row = Merged(baseRecord, changeRecord, key != null ? k : null);
-                if (store == null || key == null) return await AppendAsync(row, cancel);
+                if (store == null || key == null) return await AppendAsync(Merged(baseRecord, whole, key != null ? k : null), cancel);
+                var row = Merged(baseRecord, changeRecord, k);
                 // Ligne hors du cache (requête déléguée) : modifiée par sa clé, le cache reste tel quel
                 IReadOnlyList<IReadOnlyDictionary<string, object>> found = [];
                 if (await Write(async () => found = (await store.QueryAsync(new TableQuery(new Comparison(k, Op.Eq, key), [], 1), 1)).Rows, baseRecord) is { } failed)
                     return DValue<RecordValue>.Of(failed);
                 if (found.Count > 0)
                 {
-                    if (await Write(() => store.UpdateAsync(key, runtime.Raw(source!, changes)), baseRecord) is { } updateFailed)
+                    if ((await Write(() => store.UpdateAsync(key, runtime.Raw(source!, changes)), baseRecord) ?? await Attach(key)) is { } updateFailed)
                         return DValue<RecordValue>.Of(updateFailed);
                     return DValue<RecordValue>.Of(Merged(runtime.Row(source!, found[0], Type.ToRecord()), changes));
                 }
@@ -609,7 +620,7 @@ sealed partial class Runtime
                 // sont exclues), comme l'ajoute le cache (connecteur tabulaire : pas d'upsert, la source refuse)
                 var created = runtime.Raw(source!, row).Where(v => v.Key != k && v.Value != null
                     && source!.Columns!.First(c => c.Name == v.Key) is { ReadOnly: false }).ToDictionary(StringComparer.Ordinal);
-                if (await Write(() => store.UpdateAsync(key, created), baseRecord) is { } refused)
+                if ((await Write(() => store.UpdateAsync(key, created), baseRecord) ?? await Attach(key)) is { } refused)
                     return DValue<RecordValue>.Of(refused);
                 return await base.AppendAsync(row, cancel);
             }
@@ -619,7 +630,8 @@ sealed partial class Runtime
             var current = runtime.Raw(source!.Columns!.Where(c => raw.ContainsKey(c.Name)), _sourceMutableIndex[index].Value);
             var changed = raw.Where(c => !current.TryGetValue(c.Key, out var v) || !Equals(v, c.Value))
                 .ToDictionary(StringComparer.Ordinal);
-            if (await Write(() => store.UpdateAsync(KeyOf(_sourceMutableIndex[index].Value), changed), baseRecord) is { } error)
+            var rowKey = KeyOf(_sourceMutableIndex[index].Value);
+            if ((await Write(() => store.UpdateAsync(rowKey, changed), baseRecord) ?? await Attach(rowKey)) is { } error)
                 return DValue<RecordValue>.Of(error);
             return await base.PatchCoreAsync(baseRecord, changes, cancel);
         }
@@ -678,6 +690,10 @@ sealed partial class Runtime
             {
                 IReadOnlyDictionary<string, object>? row = null;
                 if (await Write(async () => row = await store.InsertAsync(runtime.Raw(source!, record)), empty) is { } error) return DValue<RecordValue>.Of(error);
+                // Pièces jointes : écrites sur la ligne créée
+                if (SplitAttachments(source, record).Attachments is { } attachments && source!.PrimaryKey is { } pk
+                    && await Write(() => runtime.WriteAttachmentsAsync(source, store, row![pk], attachments), empty) is { } attachError)
+                    return DValue<RecordValue>.Of(attachError);
                 record = runtime.Row(source!, row!, Type.ToRecord());
             }
             else if (Key is { } k && Runtime.KeyOf(record, k) == null)

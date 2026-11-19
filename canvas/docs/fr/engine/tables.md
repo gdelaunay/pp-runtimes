@@ -7,6 +7,7 @@ Tables typées (Dataverse, connecteurs tabulaires) et collections : valeurs, cac
 | Fichier | Rôle |
 |---|---|
 | `Execution/Runtime.Data.cs` | table typée : `SourceTable`, lookups, relations, conversions, contraintes, `Validate`, `Defaults`, `Relate` |
+| `Execution/Runtime.Attachments.cs` | pièces jointes d'une ligne : lecture (`AttachmentTable`), écriture après la ligne |
 | `Execution/Runtime.Tables.cs` | `Remove`, `RemoveIf`, `UpdateIf`, `Update`, `GroupBy`, `Ungroup`, `Collection` |
 | `Execution/Runtime.Functions.cs` | `Errors`, `Revert`, `DataSourceInfo`, `RecordInfo` |
 
@@ -31,6 +32,7 @@ Une collection (variable `Collect`) est un `Collection` : `TableValue` en mémoi
 ## Conversions
 
 - `Row(source, ligne, type)` : ligne du store → record du type de la table. `Field` : relation 1-N = lignes de la table liée dont un lookup vise la ligne (`RelatedTable`) ; relation N-N = lignes de l'autre table associées à la ligne (`RelatedManyTable`) ; lookup = `LinkedRecord`.
+- Pièces jointes (`Runtime.Attachments`) : colonne `{Attachments}` = `AttachmentTable`, lue dans le store à la première énumération puis gardée par ligne. Écrite à part, après la ligne (`Patch`, `Collect`, `SubmitForm`) : la table voulue est comparée par `Value` aux pièces de la ligne, une pièce absente est retirée (`DetachAsync`), un fichier déposé est joint (`AttachAsync`, nom de `Name`, `DisplayName` ou du dépôt), puis la ligne est relue.
 - `Value(column, valeur, type)` : valeur du store → valeur Power Fx. Lookup vers une table absente ou plusieurs (propriétaire) : renseigné, sans champs lus.
 - `Raw(source, record)` : record → ligne du store ; colonnes stockées présentes, vide en `null`, nom ou nom d'affichage du champ. Lookup multi-tables : jamais écrit. Record / table (choix, personne) : champs renseignés.
 - `LinkedRecord` : ligne visée relue à chaque accès ; sa clé seule si supprimée. `RelatedTable` : lignes de la table liée (`Source`, `Target`, `Lookup`). `RelatedManyTable` : lignes de l'autre table dont les clés sont associées (`Source`, `Target`, `Navigation`) — les clés liées viennent du store (`RelatedKeys` : suivi en mémoire, ou lecture par navigation en direct), non d'un lookup dans le cache. `Lazy` / `RecordView` : conversion au type à la lecture de chaque champ (profondeur bornée par `Types.LinkDepth`, une conversion immédiate suivrait les relations sans fin).

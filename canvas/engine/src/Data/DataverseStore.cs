@@ -33,7 +33,8 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     {
         ColumnType.Text or ColumnType.Number or ColumnType.Boolean or ColumnType.Guid or ColumnType.Date or ColumnType.DateTime
             or ColumnType.Choice or ColumnType.Choices or ColumnType.Lookup or ColumnType.Image => true,
-        ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany or ColumnType.Record or ColumnType.Table => false,
+        ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany or ColumnType.Record or ColumnType.Table
+            or ColumnType.Attachments => false,
     };
 
     string Select => string.Join(",", _columns.Select(c => c.Attribute));
@@ -200,6 +201,42 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     public async Task UnrelateAsync(string navigation, object key, object relatedKey) =>
         (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"{source.EntitySet}({key})/{navigation}({relatedKey})/$ref"))).Json?.Dispose();
 
+    // ---- Pièces jointes : notes (annotation) avec document, liées à la ligne (relevé au player) ----
+
+    // Notes de la ligne qui portent un document, les plus anciennes d'abord. AbsoluteUri : la forme du player (Web API v9.0)
+    public IReadOnlyList<SourceAttachment> Attachments(object key)
+    {
+        using var json = Get($"annotations?$select=annotationid,filename&$filter=_objectid_value eq {key} and isdocument eq true&$orderby=createdon", 5000);
+        var root = http.BaseAddress!.GetLeftPart(UriPartial.Authority);
+        return [.. json.RootElement.GetProperty("value").EnumerateArray().Select(n =>
+        {
+            var id = n.GetProperty("annotationid").GetString()!;
+            return new SourceAttachment(id, n.GetProperty("filename").GetString() ?? "",
+                $"{root}/api/data/v9.0/annotations%28{id}%29?%24select=documentbody%2Cmimetype");
+        })];
+    }
+
+    // Nouvelle note : sujet et nom du fichier, type, contenu en base64, liée à la ligne (comme le player)
+    public async Task AttachAsync(object key, string name, string contentType, byte[] content)
+    {
+        var body = new JsonObject
+        {
+            ["subject"] = name,
+            ["filename"] = name,
+            ["mimetype"] = contentType,
+            ["documentbody"] = Convert.ToBase64String(content),
+            [$"objectid_{source.LogicalName}@odata.bind"] = $"/{source.EntitySet}({key})",
+        };
+        (await SendAsync(new HttpRequestMessage(HttpMethod.Post, "annotations") { Content = JsonContent.Create(body) })).Json?.Dispose();
+    }
+
+    // Retrait : la note reste, vidée de son document (relevé au player : filename vide, isdocument faux)
+    public async Task DetachAsync(string id) =>
+        (await SendAsync(new HttpRequestMessage(HttpMethod.Patch, $"annotations({id})")
+        {
+            Content = JsonContent.Create(new JsonObject { ["documentbody"] = null, ["filename"] = null }),
+        })).Json?.Dispose();
+
     // Réponse JSON (null si vide) ; erreur du serveur : RejectedException. Found : la ligne visée existe (un 404 toléré par
     // `absent` n'est pas une erreur)
     async Task<(bool Found, JsonDocument? Json)> SendAsync(HttpRequestMessage request, bool absent = false)
@@ -264,7 +301,8 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
         ColumnType.Choices => value.GetString()!.Split(',').Select(v => Label(column, v)).OfType<string>().ToList(),
         ColumnType.Image => new SourceImage(value.ToString()),
         // Jamais lues (Stored)
-        ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany or ColumnType.Record or ColumnType.Table => null,
+        ColumnType.File or ColumnType.Untyped or ColumnType.Relation or ColumnType.ManyToMany or ColumnType.Record or ColumnType.Table
+            or ColumnType.Attachments => null,
     };
 
     IReadOnlyDictionary<string, string> Labels(Column column) =>
