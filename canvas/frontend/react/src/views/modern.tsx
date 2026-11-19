@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
-import { Avatar, Badge, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
+import { Avatar, Badge, Button, Card, CardHeader, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
@@ -700,25 +700,28 @@ export function ModernLinkView({ id, read, box }: ViewProps) {
 }
 
 // ─── ModernInformationButton ─────────────────────────────────────────────────────
-// Pas de composant Fluent dédié ; un bouton subtle circulaire avec tooltip.
+// Comme au player (relevé) : `InfoLabel` de Fluent sans libellé, son `InfoButton` de 32×32 (nommé « information ») ouvre
+// `Content` en popover au clic.
 
 export function ModernInformationButtonView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
   const { disabled, view, inert } = interaction(read);
   const content = textOf(read('Content')) || undefined;
-  const style: CSSProperties = { ...box, ...modernButtonCursor(read), display: 'flex', alignItems: 'center', justifyContent: 'center' };
+  const { lang, ...names } = nameProps(read);
   return (
-    <Button
+    <InfoLabel
       id={id}
-      {...nameProps(read)}
-      appearance="subtle"
-      shape="circular"
-      icon={<span aria-hidden="true">ⓘ</span>}
-      title={content}
-      disabled={disabled}
-      aria-disabled={view || undefined}
-      style={style}
-      onClick={() => !inert && client.select(id)}
+      lang={lang}
+      info={content}
+      style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      infoButton={{
+        ...names,
+        // InfoButton n'a pas de `disabled` : grisé et inerte par aria-disabled
+        'aria-disabled': disabled || view || undefined,
+        tabIndex: disabled ? -1 : undefined,
+        style: { width: 32, height: 32, ...modernButtonCursor(read) },
+        onClick: () => !inert && client.select(id),
+      }}
     />
   );
 }

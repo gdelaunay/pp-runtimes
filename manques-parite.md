@@ -22,17 +22,14 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - `Attachments` : `Items` non lu, pièces limitées à la session ; une seule icône (image).
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
 - `Lookup`, `Attachments`, `AddMedia`, `Slider` : pas d'état de survol ni d'appui.
-- `Timer` : région live « Dernier état du minuteur » absente.
 - `ModernButton` : `Icon`, `Layout` non rendus.
 - `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
 - `ModernCombobox` : bouton ✕ d'effacement absent.
 - `ModernDatePicker` : chiffres sans séparateur (`15032025`) refusés, le player les garde.
 - `ModernCard` : `Image`, `HeaderImage` non rendus.
-- `ModernInformationButton` : pas de composant Fluent, bouton subtil.
 - `Header` : `Logo`, `UserImage`, `IsLogoVisible`, `Style`, marges non rendus.
 - `Toolbar` : `Items` non lu.
 - `FluidGrid` : pas un arrêt de tabulation, `FocusedBorderThickness` sans effet.
-- `GroupContainer` : ombres autres que `None` et `Light` non rendues.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite ; pas de poignée de redimensionnement.
 - `DataTable` : `AutoWidth` sans effet.
 

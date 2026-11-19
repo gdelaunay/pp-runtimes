@@ -374,10 +374,16 @@ describe('contrôles modernes', () => {
     expect(out).toContain('Documentation');
   });
 
-  it('ModernInformationButton : bouton circulaire avec tooltip', () => {
+  it('Timer : région live « Dernier état du minuteur : », vide au repos (relevé)', () => {
+    expect(html()).toMatch(/<div aria-label="Dernier état du minuteur :" aria-live="polite"[^>]*><\/div>/);
+  });
+
+  it('ModernInformationButton : InfoLabel de Fluent, bouton nommé « information » (relevé)', () => {
     const out = html();
-    expect(out).toContain('id="infoModerne"');
-    expect(out).toContain('title="Aide"');
+    const at = out.indexOf('id="infoModerne"');
+    expect(out.slice(Math.max(0, at - 300), at + 300), 'infoModerne').toContain('fui-InfoLabel');
+    const button = /<button[^>]*fui-InfoButton[^>]*>/.exec(html())?.[0] ?? '';
+    expect(button).toContain('aria-label="information"');
   });
 
   it('ModernAvatar : nom et shape circulaire', () => {

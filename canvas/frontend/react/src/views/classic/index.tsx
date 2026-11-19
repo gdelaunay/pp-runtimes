@@ -1,4 +1,5 @@
-import type { ChangeEvent, CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
+import { useState, type ChangeEvent, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { tr } from '../../i18n';
 import { classicFocus, classicHover, focusRing, nameProps, tabIndex } from '../../a11y';
 import { classicIcon } from '../../classic-icons';
 import { useField } from '../../field';
@@ -273,29 +274,43 @@ export function TimerView({ id, read, box }: ViewProps) {
     display: 'flex',
     overflow: 'hidden',
   };
+  // Région live du player (relevé) : 1×1 sous le bouton, vide au repos, « Minuteur démarré » dès que le décompte avance,
+  // sans changer ensuite
+  const value = num(read('Value')) ?? 0;
+  const [started, setStarted] = useState(false);
+  if (value > 0 && !started) setStarted(true);
   return (
-    <button
-      id={id}
-      type="button"
-      className={classicHover}
-      style={{ ...style, ...hoverStyle(read, style) }}
-      disabled={inert}
-      title={textOf(read('Tooltip'))}
-      tabIndex={tabIndex(read)}
-      {...nameProps(read)}
-      aria-label={nameProps(read)['aria-label'] ?? text}
-      onClick={(e) => {
-        e.stopPropagation();
-        client.select(id);
-      }}
-    >
-      {text}
-    </button>
+    <>
+      <button
+        id={id}
+        type="button"
+        className={classicHover}
+        style={{ ...style, ...hoverStyle(read, style) }}
+        disabled={inert}
+        title={textOf(read('Tooltip'))}
+        tabIndex={tabIndex(read)}
+        {...nameProps(read)}
+        aria-label={nameProps(read)['aria-label'] ?? text}
+        onClick={(e) => {
+          e.stopPropagation();
+          client.select(id);
+        }}
+      >
+        {text}
+      </button>
+      <div
+        aria-label={tr`Dernier état du minuteur :`}
+        aria-live="polite"
+        style={{ position: 'absolute', left: box.left, top: box.top, width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}
+      >
+        {started ? tr`Minuteur démarré` : ''}
+      </div>
+    </>
   );
 }
 
-// Ombre d'un conteneur au player : `DropShadow.Light` (le défaut) relevé, les autres valeurs non relevées
-// `DropShadow` d'un conteneur (relevé du player) : les ombres Fluent, de plus en plus portées
+// `DropShadow` d'un conteneur (relevé du player : Light, le défaut, Regular, Semibold, Bold, ExtraBold ; Semilight supposé) :
+// les ombres Fluent, de plus en plus portées
 const soft = (offset: number, blur: number) => `rgba(0, 0, 0, 0.14) 0px ${offset}px ${blur}px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px`;
 const CONTAINER_SHADOWS: Record<string, string> = {
   None: 'none',
