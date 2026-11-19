@@ -6,7 +6,7 @@ import { Client } from './client';
 import { RuntimeProvider } from './runtime';
 import type { Batch } from './protocol';
 import { Store } from './store';
-import { START } from './testdata';
+import { ELEMENTS, START } from './testdata';
 
 // Le chemin du navigateur : montage React client, effets, `useSyncExternalStore`, clic réel sur un
 // bouton rendu, frappe réelle dans un champ, et ce qui repart sur le socket. Le socket est factice
@@ -309,6 +309,17 @@ describe('montage dans le DOM', () => {
     } finally {
       (globalThis as Record<string, unknown>).ResizeObserver = real;
     }
+  });
+
+  it('DataGrid : une colonne AutoWidth vaut son Width plus une part égale de la place restante', async () => {
+    const screen = { name: 'Accueil', components: {}, elements: ELEMENTS.map((e) => (e.name === 'dtTaches' ? { ...e, control: 'DataGrid' } : e)) };
+    const { root } = await mount({ ...START, screen, props: { ...START.props, 'dtTaches.Visible': true, 'dtcNom.AutoWidth': true, 'dtcDate.Width': 100 } });
+    const width = (id: string) => (root.querySelector(`[id="${id}"]`) as HTMLElement | null)?.style.width;
+    // Somme des Width : 198 + 100 ; le corps, 15 px plus étroit, partage la même place (jsdom simplifie le calc)
+    await until('part posée', () => width('dtcNom')?.startsWith('calc') === true);
+    expect(width('dtcNom')).toBe('calc(198px + round(down, 100% - 298px, 1px))');
+    expect(width('dtcNom#@1')).toBe('calc(198px + round(down, 100% - 283px, 1px))');
+    expect(width('dtcDate')).toBe('100px');
   });
 });
 

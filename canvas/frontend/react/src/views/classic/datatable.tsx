@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { createContext, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
@@ -28,10 +28,17 @@ const ColumnContext = createContext<ColumnPart | null>(null);
 const BODY: ColumnPart = { header: false };
 const BODY_GRID: ColumnPart = { header: false, grid: true };
 
-/** Largeurs données à la poignée du DataGrid, par nom de colonne : partagées par l'en-tête et le corps, propres à l'UI. */
+/**
+ * Largeurs du DataGrid, partagées par l'en-tête et le corps : celles données à la poignée (propres à l'UI) et le `Width` de
+ * chaque colonne, que ses en-têtes déclarent pour la répartition des colonnes `AutoWidth`.
+ */
 interface Widths {
   of: Record<string, number>;
   resize: (column: string, width: number) => void;
+  /** Somme des `Width` des colonnes et nombre de colonnes `AutoWidth`. */
+  sum: number;
+  autos: number;
+  declare: (column: string, width: number, auto: boolean) => () => void;
 }
 const WidthContext = createContext<Widths | null>(null);
 
@@ -111,7 +118,22 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
   const scroller = useRef<HTMLDivElement>(null);
   const sent = useRef<{ from: number; count: number } | null>(null);
   const [resized, setResized] = useState<Record<string, number>>({});
-  const widths = useMemo<Widths>(() => ({ of: resized, resize: (column, width) => setResized((w) => ({ ...w, [column]: width })) }), [resized]);
+  const [declared, setDeclared] = useState<Record<string, { width: number; auto: boolean }>>({});
+  // Stable : un en-tête redéclare sa colonne quand son `Width` ou son `AutoWidth` change, pas à chaque rendu de la table
+  const declare = useCallback((column: string, width: number, auto: boolean) => {
+    setDeclared((d) => ({ ...d, [column]: { width, auto } }));
+    return () => setDeclared(({ [column]: _, ...d }) => d);
+  }, []);
+  const widths = useMemo<Widths>(() => {
+    const columns = Object.values(declared);
+    return {
+      of: resized,
+      resize: (column, width) => setResized((w) => ({ ...w, [column]: width })),
+      sum: columns.reduce((s, c) => s + c.width, 0),
+      autos: columns.filter((c) => c.auto).length,
+      declare,
+    };
+  }, [resized, declared, declare]);
 
   // Lignes au moins en partie visibles (le corps défile sous l'en-tête)
   const report = () => {
@@ -207,11 +229,17 @@ const DataTableRow = memo(function DataTableRow({ table, row, selected, colors, 
 export function DataTableColumnView({ id, name, read }: ViewProps) {
   const { client } = useRuntime();
   const part = useContext(ColumnContext);
-  const resized = useContext(WidthContext)?.of[name];
-  // DataGrid : une colonne `AutoWidth` sans largeur (table à largeurs fixes) prend sa part égale de la place restante, comme
-  // `_distributeTableWidth` du player pour des colonnes de même poids (texte)
-  const auto = part?.grid && bool(read('AutoWidth')) === true;
-  const cell: CSSProperties = { width: resized ?? (auto ? undefined : num(read('Width'))), padding: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', verticalAlign: 'middle' };
+  const widths = useContext(WidthContext);
+  const resized = widths?.of[name];
+  const width = num(read('Width'));
+  // DataGrid : une colonne `AutoWidth` vaut son `Width` plus une part égale de la place que laisse la somme des `Width`
+  // (`_distributeTableWidth` du player, colonnes de même poids : texte) ; le corps, 15 px plus étroit, partage la même place
+  const auto = part?.grid === true && bool(read('AutoWidth')) === true;
+  const declare = part?.header && part.grid ? widths?.declare : undefined;
+  useLayoutEffect(() => declare?.(name, width ?? 0, auto), [declare, name, width, auto]);
+  const room = `100% + ${part?.header ? 0 : SCROLLBAR}px - ${widths?.sum ?? 0}px`;
+  const share = auto && widths?.autos ? `calc(${width ?? 0}px + round(down, (${room}) / ${widths.autos}, 1px))` : width;
+  const cell: CSSProperties = { width: resized ?? share, padding: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', verticalAlign: 'middle' };
   if (part?.header) {
     const title = textOf(read('FieldDisplayName'));
     return (
