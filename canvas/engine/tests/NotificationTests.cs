@@ -18,6 +18,16 @@ public class NotificationTests
             Assert.Single(runtime.Notifications));
     }
 
+    // Nombre hors de MinValue…MaxValue : rejeté à l'écriture d'une table, avec le message de Validate ; la borne passe
+    [Fact]
+    public async Task OutOfRangeRejected()
+    {
+        var runtime = new Runtime(Fixtures.Load("Donnees"));
+        Assert.IsType<ErrorValue>(await runtime.EvalAsync(null, "Collect('Projets pp', {Nom: \"x\", Priorité: 99})", true, null));
+        Assert.Equal("Erreur réseau lors de l’utilisation de la fonction Collect : [Projets pp] La valeur doit être de 0 à 20",
+            Assert.Single(runtime.Notifications));
+        Assert.IsNotType<ErrorValue>(await runtime.EvalAsync(null, "Collect('Projets pp', {Nom: \"y\", Priorité: 20})", true, null));    }
+
     [Fact]
     public async Task HandledErrorIsNotNotified()
     {

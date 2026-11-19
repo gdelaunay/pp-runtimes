@@ -83,7 +83,7 @@ Contrat relevé sur Dataworld (miroir de Dataverse, [database/docs/fr/api.md](..
 - Lecture : `$top`, `$filter`, `$orderby` ; page de `$top=<taille>`, suivante par `@odata.nextLink` (le jeton ; SharePoint : `$skiptoken` sur l'`ID` de la dernière ligne), suivie sur l'origine de la page lue seulement ; nombre de lignes fixé et lecture non déléguée : pages suivies jusqu'à l'avoir. Colonnes lues : typées, hors `{…}` (système) ; colonnes écrites : hors `ReadOnly`.
 - Agrégat : `$apply=filter(…)/aggregate(col with fonction as v)` ; aucune valeur : 0.
 - OData v3 (SharePoint, `BaseUrl` = `/`) : `substringof`, `datetime'…'`. OData v4 (SQL Server, Excel, `/v2`) : `contains`, littéral ISO ; date-heure sans fuseau (`Unzoned`) : telle quelle.
-- Record (choix, personne) en objet, table en tableau (lecture et écriture) ; date illisible : vide.
+- Record (choix, personne) en objet, table en tableau (lecture et écriture) ; date illisible : son texte, que le runtime lit en erreur.
 - Écritures : `POST`, `PATCH`, `DELETE` de la ligne. Corps de taille connue (le service refuse un flux). Pas d'upsert : le `PATCH` d'une ligne absente rend l'erreur du service ; `DELETE` d'une ligne absente (404) : `false`.
 - Réponse en erreur : `RejectedException` (`<table> : <message du service>`).
 - Relations N-N : non prises en charge (aucune relation sur un connecteur tabulaire) ; une source tabulaire ne porte pas de colonne N-N, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` lèvent une erreur explicite.

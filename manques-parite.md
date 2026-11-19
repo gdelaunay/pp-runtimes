@@ -4,9 +4,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Tables et données
 
-- Tables en mémoire : seules la longueur maximale, les colonnes requises et la clé d'`Update` sont vérifiées (pas `MinValue`/`MaxValue`).
 - SharePoint : pièces jointes non typées ; `Choices` d'une colonne de liste vide ; personne et image écrites sans vérification.
-- Excel : date illisible lue vide (erreur dans Studio).
 
 ## Connecteurs
 
@@ -32,4 +30,5 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 - Image externe en cours de téléchargement : mesures au player.
 - `Toolbar` : marges de `Padding` (celles de la Toolbar Fluent) et police des boutons (`Font*`).
 - `ModernDataGrid` : format français de `dateTimeColumn` (déduit de l'anglais relevé).
+- Messages de la source : plage `MinValue`/`MaxValue` dépassée à l'écriture d'une table, date Excel illisible (le runtime a ses propres textes).
 - `ModernDatePicker` : nom accessible du champ et du bouton calendrier (placeholder, date).

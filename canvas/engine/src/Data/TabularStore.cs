@@ -161,7 +161,7 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
 
     Dictionary<string, object> Row(JsonElement row) => Fields(_columns, row);
 
-    static Dictionary<string, object> Fields(IEnumerable<Column> columns, JsonElement json)
+    internal static Dictionary<string, object> Fields(IEnumerable<Column> columns, JsonElement json)
     {
         var result = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var column in columns)
@@ -175,9 +175,10 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
         (ColumnType.Text, JsonValueKind.String) => value.GetString(),
         (ColumnType.Number, JsonValueKind.Number) => value.GetDouble(),
         (ColumnType.Boolean, JsonValueKind.True or JsonValueKind.False) => value.GetBoolean(),
-        // Date illisible (cellule Excel d'un autre format) : vide
+        // Date illisible (cellule Excel d'un autre format) : son texte, lu en erreur (Runtime.Data)
         (ColumnType.DateTime, JsonValueKind.String) when value.TryGetDateTime(out var d) => column.Unzoned ? d : d.ToLocalTime(),
         (ColumnType.Date, JsonValueKind.String) when value.TryGetDateTime(out var d) => d.Date,
+        (ColumnType.DateTime or ColumnType.Date, JsonValueKind.String) => value.GetString(),
         (ColumnType.Record, JsonValueKind.Object) when column.Fields != null => Fields(column.Fields, value),
         (ColumnType.Table, JsonValueKind.Array) when column.Fields != null =>
             value.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object).Select(r => (IReadOnlyDictionary<string, object>)Fields(column.Fields, r)).ToList(),

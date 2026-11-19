@@ -83,7 +83,7 @@ Contract observed on Dataworld (mirror of Dataverse, [database/docs/en/api.md](.
 - Read: `$top`, `$filter`, `$orderby`; page of `$top=<size>`, next one by `@odata.nextLink` (the token; SharePoint: `$skiptoken` on the `ID` of the last row), followed on the origin of the page read only; fixed number of rows and non-delegated read: pages followed until reaching it. Columns read: typed, excluding `{…}` (system); columns written: excluding `ReadOnly`.
 - Aggregate: `$apply=filter(…)/aggregate(col with function as v)`; no value: 0.
 - OData v3 (SharePoint, `BaseUrl` = `/`): `substringof`, `datetime'…'`. OData v4 (SQL Server, Excel, `/v2`): `contains`, ISO literal; date and time without time zone (`Unzoned`): as is.
-- Record (choice, person) as object, table as array (read and write); unreadable date: blank.
+- Record (choice, person) as object, table as array (read and write); unreadable date: its text, which the runtime reads as an error.
 - Writes: `POST`, `PATCH`, `DELETE` of the row. Body of known size (the service refuses a stream). No upsert: the `PATCH` of an absent row returns the service's error; `DELETE` of an absent row (404): `false`.
 - Error response: `RejectedException` (`<table> : <service message>`).
 - N-N relationships: not supported (no relationship on a tabular connector); a tabular source carries no N-N column, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` raise an explicit error.

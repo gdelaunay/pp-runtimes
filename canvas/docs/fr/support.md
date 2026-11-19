@@ -124,7 +124,7 @@ Tables **Dataverse** (`.msapr`) : typées (colonnes, choix, lookups, relations 1
 **Connecteurs tabulaires** : pas d'upsert (le service ne crée pas une ligne par sa clé) ; ligne absente de la source (supprimée entre-temps) : `Patch` rend l'erreur du service (`ErrorKind.Sync`, SharePoint : « Could not find list item. ») sans recréer la ligne, `Remove` une erreur `NotFound` (vérifié en direct).
 
 **Limites**
-- Sur les tables en mémoire, seules sont vérifiées à l'écriture la longueur maximale et les colonnes requises et la clé d'un `Update` (pas `MinValue`, `MaxValue`). En direct, le serveur vérifie le reste, avec son message.
+- Sur les tables en mémoire, sont vérifiées à l'écriture la longueur maximale, les colonnes requises, la clé d'un `Update` et la plage `MinValue`…`MaxValue` (message de `Validate`, « La valeur doit être de 0 à 20 » : celui du serveur n'est pas relevé). Une collection ne vérifie rien, même copiée d'une table (relevé). En direct, le serveur vérifie le reste, avec son message.
 - Propriétaire (`Owner`) des lignes simulées : l'utilisateur courant (`User()`).
 - Studio ne lit que les colonnes utilisées par l'app : une ligne y a des colonnes vides (propriétaire…) que le runtime remplit.
 - Contrôles hors catalogue, composants d'une bibliothèque introuvable, sources autres que celles ci-dessus : noms connus, non typés.
@@ -161,7 +161,7 @@ Listes SharePoint, tables SQL Server, tableaux Excel. Schéma, noms d'affichage,
 
 **Limites**
 - SharePoint : pièces jointes non typées ; `Choices` d'une colonne de liste vide (ses valeurs ne sont pas dans le `.msapr`) ; personne et image écrites telles quelles, sans vérification.
-- Excel en direct : le connecteur relit ses lignes d'un cache quelques secondes après une écriture (une ligne juste ajoutée n'est pas encore lue par une requête déléguée, comme dans Studio) ; un filtre sur une colonne dont le nom contient un espace est refusé par le service (pas en mémoire) ; une colonne du classeur absente du schéma de Studio aussi (« Impossible de faire correspondre les colonnes ») ; date illisible (cellule d'un autre format) lue vide, en erreur dans Studio.
+- Excel en direct : le connecteur relit ses lignes d'un cache quelques secondes après une écriture (une ligne juste ajoutée n'est pas encore lue par une requête déléguée, comme dans Studio) ; un filtre sur une colonne dont le nom contient un espace est refusé par le service (pas en mémoire) ; une colonne du classeur absente du schéma de Studio aussi (« Impossible de faire correspondre les colonnes ») ; date illisible (cellule d'un autre format) lue en erreur, comme dans Studio (message « Date illisible : … » du runtime, celui de Studio n'est pas relevé).
 
 ## Connecteurs
 

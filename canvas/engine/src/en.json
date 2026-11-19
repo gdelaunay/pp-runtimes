@@ -25,6 +25,7 @@
   "La valeur doit être de {0} à {1}": "Value must be between {0} and {1}",
   "La longueur doit être comprise entre 0 et {0}": "Length must be between 0 and {0}",
   "Erreur réseau lors de l’utilisation de la fonction {0} : {1}": "Network error when using {0} function: {1}",
+  "Date illisible : {0}": "Unreadable date: {0}",
   "Clear : collections seulement, RemoveIf(table, true) pour une table": "Clear: collections only, RemoveIf(table, true) for a table",
   "{0} : relation non prise en charge": "{0}: relationship not supported",
   "{0} : ligne introuvable": "{0}: row not found",

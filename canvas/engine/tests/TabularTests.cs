@@ -12,6 +12,16 @@ namespace PpCanvas.Tests;
 
 public class TabularTests
 {
+    // Date illisible (cellule Excel d'un autre format) : son texte gardé, lu en erreur par le runtime ; une date lisible : la date
+    [Fact]
+    public void UnreadableDateKept()
+    {
+        var columns = new[] { new PpCanvas.Model.Column("d", null, PpCanvas.Model.ColumnType.Date), new PpCanvas.Model.Column("e", null, PpCanvas.Model.ColumnType.Date) };
+        var fields = TabularStore.Fields(columns, System.Text.Json.JsonDocument.Parse("""{"d": "pas une date", "e": "2026-03-15"}""").RootElement);
+        Assert.Equal("pas une date", fields["d"]);
+        Assert.Equal(new DateTime(2026, 3, 15), fields["e"]);
+    }
+
     static async Task<(Runtime Runtime, Func<string, ITableStore> Store)> Live(params string[] scripts)
     {
         var app = Fixtures.Load("Tabulaire");

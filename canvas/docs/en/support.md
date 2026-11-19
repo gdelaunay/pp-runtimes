@@ -124,7 +124,7 @@ A property's value follows what it reads: variables, collections, tables, named 
 **Tabular connectors**: no upsert (the service does not create a row by its key); row absent from the source (deleted meanwhile): `Patch` returns the service's error (`ErrorKind.Sync`, SharePoint: "Could not find list item.") without recreating the row, `Remove` a `NotFound` error (checked live).
 
 **Limits**
-- On in-memory tables, only the maximum length, the required columns and the key of an `Update` are checked on write (not `MinValue`, `MaxValue`). Live, the server checks the rest, with its message.
+- On in-memory tables, the maximum length, the required columns, the key of an `Update` and the `MinValue`…`MaxValue` range are checked on write (`Validate`'s message, "La valeur doit être de 0 à 20": the server's is not observed). A collection checks nothing, even copied from a table (observed). Live, the server checks the rest, with its message.
 - Owner (`Owner`) of the mocked rows: the current user (`User()`).
 - Studio only reads the columns used by the app: a row there has blank columns (owner…) which the runtime fills.
 - Controls outside the catalog, components of a library not found, sources other than those above: names known, not typed.
@@ -161,7 +161,7 @@ SharePoint lists, SQL Server tables, Excel tables. Schema, display names, delega
 
 **Limits**
 - SharePoint: attachments not typed; `Choices` of an empty list column (its values are not in the `.msapr`); person and image written as is, without checks.
-- Excel live: the connector rereads its rows from a cache a few seconds after a write (a row just added is not yet read by a delegated query, as in Studio); a filter on a column whose name contains a space is refused by the service (not in memory); so is a workbook column absent from Studio's schema ("Impossible de faire correspondre les colonnes"); unreadable date (cell in another format) read blank, an error in Studio.
+- Excel live: the connector rereads its rows from a cache a few seconds after a write (a row just added is not yet read by a delegated query, as in Studio); a filter on a column whose name contains a space is refused by the service (not in memory); so is a workbook column absent from Studio's schema ("Impossible de faire correspondre les colonnes"); unreadable date (cell in another format) read as an error, as in Studio (the runtime's "Unreadable date: …" message, Studio's is not observed).
 
 ## Connectors
 

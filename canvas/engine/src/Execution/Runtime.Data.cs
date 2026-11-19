@@ -115,15 +115,21 @@ sealed partial class Runtime
         return FormulaValue.NewError(list, FormulaType.Blank);
     }
 
-    // Écriture rejetée comme par la source : texte plus long que la longueur maximale de la colonne (ErrorKind.ConstraintViolated,
-    // Column renseignée, message de Dataverse ou du connecteur tabulaire, vérifié dans Power Apps)
+    // Écriture rejetée comme par la source (ErrorKind.ConstraintViolated, Column renseignée) : texte plus long que la longueur
+    // maximale de la colonne (message de Dataverse ou du connecteur tabulaire, vérifié dans Power Apps), nombre hors de
+    // MinValue…MaxValue (message de Validate : celui de la source n'est pas relevé). Une collection ne vérifie rien (relevé)
     ErrorValue? Reject(DataSource? source, RecordValue changes, RecordValue? row)
     {
         foreach (var column in source?.Columns ?? [])
-            if (changes.Type.FieldNames.Contains(column.Name) && TooLong(column, changes.GetField(column.Name)) is { } message)
+        {
+            if (!changes.Type.FieldNames.Contains(column.Name)) continue;
+            var value = changes.GetField(column.Name);
+            if (TooLong(column, value) is { } message)
                 return Rejected(ErrorKind.ConstraintViolated,
                     source!.Tabular == null ? message : $"La valeur ne peut pas compter plus de {Number(column.MaxLength)} caractères",
                     ApiName(column), row ?? changes);
+            if (OutOfRange(column, value) is { } range) return Rejected(ErrorKind.ConstraintViolated, range, ApiName(column), row ?? changes);
+        }
         return null;
     }
 
@@ -174,7 +180,11 @@ sealed partial class Runtime
     static string? Violation(Column column, FormulaValue value)
     {
         if (value is BlankValue) return column.Required ? Required(column) : null;
-        if (TooLong(column, value) is { } tooLong) return tooLong;
+        return TooLong(column, value) ?? OutOfRange(column, value);
+    }
+
+    static string? OutOfRange(Column column, FormulaValue value)
+    {
         var number = value switch { NumberValue n => n.Value, DecimalValue d => (double)d.Value, _ => (double?)null };
         return number < column.MinValue || number > column.MaxValue
             ? T($"La valeur doit être de {Number(column.MinValue)} à {Number(column.MaxValue)}")
@@ -300,6 +310,9 @@ sealed partial class Runtime
                 return FormulaValue.NewDateOnly(date.Date);
             case (ColumnType.DateTime, DateTime dateTime):
                 return FormulaValue.New(dateTime);
+            // Date illisible d'une source tabulaire (cellule Excel d'un autre format) : en erreur, comme dans Studio
+            case (ColumnType.Date or ColumnType.DateTime, string unreadable):
+                return FormulaValue.NewError(new ExpressionError { Message = T($"Date illisible : {unreadable}"), Kind = ErrorKind.InvalidArgument }, type);
             // Colonne image : record {Full, Value} ; texte (URL, data URI, nom de média) tel quel, octets en data URI
             case (ColumnType.Image, string image):
                 return ImageRecord(image, type);
