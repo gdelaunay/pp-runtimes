@@ -1,9 +1,9 @@
 import { useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { Document24Regular, DocumentPdf24Regular, DocumentText24Regular, Image24Regular } from '@fluentui/react-icons';
-import { classicFocus, focusRing, tabIndex, visuallyHidden } from '../../a11y';
+import { classicHover, focusRing, tabIndex, visuallyHidden } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
-import { boxStyle, cssColor, displayMode, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word } from '../../style';
+import { boxStyle, cssColor, displayMode, hoverStyle, isDisabled, num, paddingStyle, textStyle, tone, valignStyle, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
 /**
@@ -29,8 +29,8 @@ export function LookupView({ id, read, box }: ViewProps) {
     <div
       id={id}
       role="button"
-      className={classicFocus}
-      style={style}
+      className={classicHover}
+      style={{ ...style, ...hoverStyle(read, style) }}
       aria-haspopup="listbox"
       aria-expanded={false}
       aria-disabled={disabled || undefined}
@@ -123,7 +123,7 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
   const full = items.length >= max;
   return (
     // L'anneau de focus du contrôle suit aussi le focus de ses boutons (bordure épaissie, relevé)
-    <div id={id} className="pp-classic-within" style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined} {...drop}>
+    <div id={id} className="pp-classic-within pp-hover" style={{ ...style, ...hoverStyle(read, style) }} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined} {...drop}>
       <span aria-live="assertive" aria-atomic="true" style={visuallyHidden}>{announced}</span>
       {dragging && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255, 255, 255, 0.9)', pointerEvents: 'none' }}>
@@ -230,7 +230,7 @@ export function AddMediaView({ id, read, box }: ViewProps) {
     client.files(id, [{ name: file.name, value: await client.upload(file) }]);
   };
   return (
-    <label id={id} className={classicFocus} style={style} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
+    <label id={id} className={classicHover} style={{ ...style, ...hoverStyle(read, style) }} title={textOf(read('Tooltip')) || undefined} tabIndex={tabIndex(read)} aria-label={word(read('AccessibleLabel')) || undefined} lang={word(read('ContentLanguage')) || undefined}>
       {textOf(read(media ? 'ChangePictureText' : 'Text'))}
       <input
         type="file"

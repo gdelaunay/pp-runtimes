@@ -954,6 +954,15 @@ describe('listes de choix classiques', () => {
     expect(field()).not.toContain('readOnly');
   });
 
+  it('Lookup, Attachments, AddMedia : couleurs de survol et d appui', () => {
+    const props = Object.fromEntries(['lkpLien', 'attPieces', 'amImage'].flatMap((n) => [[`${n}.HoverFill`, '#ff0000ff'], [`${n}.PressedFill`, '#00ff00ff']]));
+    store.apply({ ack: 0, busy: false, props });
+    for (const n of ['lkpLien', 'attPieces', 'amImage']) {
+      expect(tag(n)).toContain('pp-hover');
+      expect(tag(n)).toMatch(/--pp-h-bg:rgb\(255,0,0\)[^"]*--pp-p-bg:rgb\(0,255,0\)/);
+    }
+  });
+
   it('liste déroulante désactivée : aria-disabled, hors tabulation', () => {
     store.apply({ ack: 0, busy: false, props: { 'ddClassique.DisplayMode': 'Disabled' } });
     expect(tag('ddClassique')).toContain('aria-disabled="true"');

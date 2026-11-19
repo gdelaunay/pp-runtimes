@@ -14,13 +14,8 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Rendu des contrôles
 
-- `Classic/Toggle` : pas de `PressedFill` propre.
 - `Classic/ComboBox` : survol et appui non relevés ; le champ ne grandit pas avec les pastilles.
 - `Attachments` : `Items` non lu, pièces limitées à la session.
-- `AddMedia` : `Error`, `UseMobileCamera` non rendus.
-- `Lookup`, `Attachments`, `AddMedia` : pas d'état de survol ni d'appui.
-- `ModernCard` : images d'exemple par défaut (`SampleCardImage`, `SampleCardHeaderImage`) non rendues.
-- `Header` : logo d'exemple du player (sans `Logo`) non rendu.
 - `ModernDropdown`/`Combobox`/`Radio`/`TabList` : défaut hors schéma ou fonction interdite évalués (Studio refuse à la compilation).
 - `ModernDatePicker` : texte refusé (`15032025`) restauré, le player le garde et Entrée y prend la date du jour (champ de Fluent à réécrire).
 - Catalogue : défauts de `Size` des modernes faux (24 ou 26 à l'extraction ; `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernCheckbox`, `ModernToggle`, `ModernRadio`, `ModernText`, `ModernTabList`…) : relever la taille réelle de chacun et corriger (déjà fait : `ModernButton` 14, `ModernLink` 15). À traiter en dernier.
