@@ -47,6 +47,17 @@ public class FileTests
         Assert.Empty(runtime.Inconsistencies);
     }
 
+    // Items : les pièces de la ligne (ici au format SharePoint) en {Name, Value}, puis les ajouts
+    [Fact]
+    public async Task AttachmentsFromItems()
+    {
+        var (runtime, props) = await Started(new Blobs());
+        Assert.True(props.ContainsKey("attLigne.Attachments")); // publiée : le front l'affiche
+        Assert.Equal("a.pdf|https://x/a.pdf", (await runtime.EvalAsync(null, "First(attLigne.Attachments).Name & \"|\" & First(attLigne.Attachments).Value", false, null) as StringValue)?.Value);
+        Assert.Null(await runtime.FilesAsync("attLigne", [("a.pdf", "https://x/a.pdf"), ("b.txt", "appres://blobmanager/" + new string('b', 32) + "/1")]));
+        Assert.Equal(2.0, (await runtime.EvalAsync(null, "CountRows(attLigne.Attachments)", false, null) as NumberValue)?.Value);
+    }
+
     // Plafond par app : le dépôt qui le dépasserait est refusé, sans rien consommer
     [Fact]
     public void BlobsCapped()

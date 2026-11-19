@@ -20,6 +20,13 @@ Screens:
           Properties:
             Text: =amPhoto.FileName & "|" & amPhoto.Media & "|" & varChangements
             Y: =560
+      - attLigne:
+          Control: Attachments
+          Properties:
+            Items: |-
+              =Table({DisplayName: "a.pdf", AbsoluteUri: "https://x/a.pdf"})
+            X: =400
+            Y: =300
       - attPieces:
           Control: Attachments
           Properties:

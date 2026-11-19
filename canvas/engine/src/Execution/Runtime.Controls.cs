@@ -19,6 +19,8 @@ sealed partial class Runtime
         ["Classic/Slider"] = ("Value", "Default"), ["ModernSlider"] = ("Value", "Default"), ["Rating"] = ("Value", "Default"),
         ["ModernRating"] = ("Value", "Default"), ["ModernNumberInput"] = ("Value", "Default"),
         ["Classic/DatePicker"] = ("SelectedDate", "DefaultDate"), ["ModernDatePicker"] = ("SelectedDate", "DefaultDate"),
+        // Pièces jointes : les pièces de la ligne (Items), puis celles ajoutées ou retirées
+        ["Attachments"] = ("Attachments", "Items"),
     };
 
     // Sorties des contrôles de dépôt de fichiers (FilesAsync) : rien d'autre ne les écrit
@@ -174,7 +176,20 @@ sealed partial class Runtime
     {
         if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || io.Output != property || Formula(e, io.Input) is not { } text) return null;
         var entry = PropertyType(e, io.Input) is { } type ? await PropertyAsync(e, io.Input, type) : await EvalAsync(e, text, false, null);
+        if (e.Control == "Attachments") return AttachmentRows(entry);
         return entry is DateValue d && await InUtcAsync(e) ? FormulaValue.NewDateOnly(d.GetConvertedValue(null).ToUniversalTime().Date) : entry;
+    }
+
+    // Pièces d'Items (pièces jointes d'une ligne : Dataverse {Name, Value}, SharePoint {DisplayName, AbsoluteUri}) → {Name, Value}
+    static FormulaValue AttachmentRows(FormulaValue items)
+    {
+        if (items is not TableValue table) return FormulaValue.NewTable(Types.AttachmentsType.ToRecord());
+        static string Text(RecordValue r, params string[] names) =>
+            names.Select(n => r.Type.FieldNames.Contains(n) ? r.GetField(n) : null).OfType<StringValue>().FirstOrDefault()?.Value ?? "";
+        var record = Types.AttachmentsType.ToRecord();
+        return FormulaValue.NewTable(record, table.Rows.Where(r => r.IsValue).Select(r => FormulaValue.NewRecordFromFields(record,
+            new NamedValue("Name", FormulaValue.New(Text(r.Value, "Name", "DisplayName"))),
+            new NamedValue("Value", FormulaValue.New(Text(r.Value, "Value", "AbsoluteUri"))))));
     }
 
     // DatePicker classique en DateTimeZone.UTC (relevé à UTC+1 : Date(2025,3,15) s'affiche 14 mars) : SelectedDate est le jour
