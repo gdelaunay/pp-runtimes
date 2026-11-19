@@ -129,4 +129,19 @@ public class ConnectorTests
         var value = await runtime.EvalAsync(null, "PPRuntimeTestAPI.GetUser(1).address.city & \"|\" & CountRows(PPRuntimeTestAPI.ListPosts({userId: 1}))", false, null);
         Assert.Equal("Gwenborough|10", Assert.IsType<StringValue>(value).Value);
     }
+
+    // Corps binaire en direct : une image JPEG de 64 × 64 (bleu), envoyée comme photo du compte
+    [LiveFact(LiveFactAttribute.Connectors)]
+    public async Task LiveBinary()
+    {
+        var app = Fixtures.Load("Connecteurs");
+        var credential = new DefaultAzureCredential();
+        var environment = await new Dataverse(new Uri(LiveFactAttribute.Url(LiveFactAttribute.Connectors)!), app.Data, credential).EnvironmentIdAsync();
+        var connector = Assert.Single(app.Data.Connectors);
+        var photo = connector.Operations.Single(o => o.Name == "UpdateMyPhoto");
+        var body = "data:application/octet-stream;base64," + BluePhoto;
+        await new ConnectorClient(new Connections(environment, credential)).InvokeAsync(connector, photo, new Dictionary<string, System.Text.Json.Nodes.JsonNode?> { ["body"] = body });
+    }
+
+    const string BluePhoto = "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxeiiiv6VP5yCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/2Q==";
 }

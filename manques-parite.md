@@ -8,7 +8,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Connecteurs
 
-- Corps binaire (`UpdateMyPhoto`…) : envoi en direct non testé (le service de connecteurs accepte-t-il le corps et son `Content-Type` ?).
 
 ## Rendu des contrôles
 

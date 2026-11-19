@@ -172,7 +172,7 @@ Office 365 Users, Outlook…, custom connectors, from their WADL description sav
 - An operation that writes (method other than GET) is reserved for behavior formulas.
 - Refused call (mocked `Error` response, call not mocked, service error live): `ErrorKind.Network` error with its message.
 - Response read according to the operation's type: absent fields blank, extra fields ignored; image as data URI.
-- Binary body (`application/octet-stream`: `UpdateMyPhoto`…): first argument, an image or a media (`AddMedia1.Media`, `Camera1.Photo`, app media, data URI), sent as bytes; its `Content-Type` (default `image/jpeg`) goes in the optional record. Image not found: "file not found" error.
+- Binary body (`application/octet-stream`: `UpdateMyPhoto`…): first argument, an image or a media (`AddMedia1.Media`, `Camera1.Photo`, app media, data URI), sent as bytes; its `Content-Type` (default `image/jpeg`) goes in the optional record. Checked live (account photo changed). Image not found: "file not found" error.
 
 **Limits**
 - Live, an action connector's connection is the environment's first active one for the API, among those accessible to the account. In CI, an application user has no OAuth connection.
