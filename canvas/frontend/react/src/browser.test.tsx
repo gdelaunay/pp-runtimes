@@ -377,7 +377,14 @@ describe('sous-fenêtre de l app', () => {
     typeInto(field(), 'abc');
     field().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await wait();
-    expect(sent()).toEqual([]);
+    expect(sent().filter((m) => m.change)).toEqual([]); // refus : pas d'OnChange
+    expect(field().value).toBe('abc'); // texte gardé, comme au player
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await until('date du jour', () => sent().some((m) => m.change));
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    expect(sent().filter((m) => m.value).at(-1)?.value).toBe(today);
+    socket.sent.length = 0;
 
     typeInto(field(), '');
     field().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));

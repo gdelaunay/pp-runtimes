@@ -13,7 +13,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Rendu des contrôles
 
 - `Attachments` : `Items` non lu, pièces limitées à la session.
-- `ModernDatePicker` : texte refusé (`15032025`) restauré, le player le garde et Entrée y prend la date du jour (champ de Fluent à réécrire).
 - Catalogue : défauts de `Size` des modernes faux (24 ou 26 à l'extraction ; `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernCheckbox`, `ModernToggle`, `ModernRadio`, `ModernText`, `ModernTabList`…) : relever la taille réelle de chacun et corriger (déjà fait : `ModernButton` 14, `ModernLink` 15). À traiter en dernier.
 - `DataGrid` : répartition `AutoWidth` à l'exécution non reproduite.
 

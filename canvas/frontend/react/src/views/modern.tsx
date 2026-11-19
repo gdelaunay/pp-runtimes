@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
 import { Dismiss20Regular } from '@fluentui/react-icons';
 import { interaction, nameProps } from '../a11y';
@@ -582,8 +582,8 @@ export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
 // ─── ModernDatePicker ─────────────────────────────────────────────────────────────
 
 // Saisie au rythme « validation » (relevé) : rien ne part pendant la frappe, la date part à Entrée ou au blur,
-// d'où un composant à part plutôt que `useField`. Le DatePicker de Fluent valide déjà ainsi : texte refusé
-// restauré, champ vidé → blank, Entrée rouvre le calendrier.
+// d'où un composant à part plutôt que `useField`. Le DatePicker de Fluent valide déjà ainsi (champ vidé → blank, Entrée
+// rouvre le calendrier) ; un texte refusé reste affiché et rend `SelectedDate` blank, Entrée y prend la date du jour (relevé).
 const WEEK_START: Record<string, number> = { Sunday: 0, Monday: 1, MondayZero: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
 // Libellés de Fluent dans la langue de la page (ses défauts sont en anglais) ; le « {0} » que Fluent remplit passe en valeur
 const SLOT = '{0}';
@@ -611,21 +611,52 @@ export function ModernDatePickerView({ id, cell, read, box }: ViewProps) {
   const key = cell('SelectedDate');
   // Le moteur publie SelectedDate en texte (yyyy-MM-dd)
   const remote = textOf(read('SelectedDate'));
+  // Texte refusé (relevé : le player le garde, `SelectedDate` blank sans `OnChange`) : Fluent remet le texte de sa date, d'où
+  // un `formatDate` qui rend ce texte et une `value` gardée côté Fluent tant qu'il est là
+  const [refusal, setRefusal] = useState<{ text: string; kept: Date | null } | null>(null);
+  const refused = refusal?.text ?? null;
+  // Fluent remet son texte dans la même passe que le refus, avant le nouvel état : `show` lit aussi le refus en cours
+  const refusing = useRef<string | null>(null);
+  // Après un refus, Fluent remet sa date par `onSelectDate` : cet appel-là est ignoré
+  const restoring = useRef(false);
+  const setRefused = (text: null) => {
+    refusing.current = text;
+    setRefusal(text);
+  };
   // `value` et `formatDate` stables : le DatePicker remet son texte à chaque nouvelle valeur de l'un ou l'autre
-  const value = useMemo(() => fromIso(remote) ?? null, [remote]);
+  const remoteDate = useMemo(() => fromIso(remote) ?? null, [remote]);
+  const value = refusal ? refusal.kept : remoteDate;
   const format = word(read('Format'));
-  const show = useCallback((date?: Date) => (date ? formatDate(date, format) : ''), [format]);
+  const show = useCallback((date?: Date) => refusing.current ?? refused ?? (date ? formatDate(date, format) : ''), [format, refused]);
+  const parse = useCallback((text: string) => {
+    const date = parseDate(text);
+    if (!date && text.trim() !== '') {
+      refusing.current = text;
+      restoring.current = true;
+      setRefusal({ text, kept: remoteDate });
+    }
+    return date;
+  }, [remoteDate]);
   const placeholder = textOf(read('Placeholder')) || undefined;
   const { disabled, view, inert } = interaction(read);
   const style: CSSProperties = { ...box, ...modernFieldCursor(read) };
 
   const onSelectDate = (date: Date | null | undefined) => {
+    if (restoring.current) {
+      restoring.current = false;
+      return;
+    }
     if (inert) return;
+    setRefused(null);
     const next = date ? toIso(date) : null;
     if (next === (remote || null)) return;
     client.input(key, next);
     client.change(id);
   };
+  // Refus : `SelectedDate` blank, sans `OnChange`
+  useEffect(() => {
+    if (refused !== null && remote) client.input(key, null);
+  }, [refused, remote, client, key]);
 
   return (
     <DatePicker
@@ -640,8 +671,13 @@ export function ModernDatePickerView({ id, cell, read, box }: ViewProps) {
       firstDayOfWeek={WEEK_START[word(read('StartOfWeek')) ?? 'Sunday'] ?? 0}
       strings={CALENDAR}
       formatDate={show}
-      parseDateFromString={parseDate}
+      parseDateFromString={parse}
       onSelectDate={onSelectDate}
+      onInput={() => refused !== null && setRefused(null)}
+      onKeyDownCapture={(e) => {
+        // Entrée sur un texte refusé : la date du jour (relevé)
+        if (e.key === 'Enter' && refused !== null && !inert) onSelectDate(new Date());
+      }}
     />
   );
 }
