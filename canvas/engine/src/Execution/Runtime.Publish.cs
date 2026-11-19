@@ -411,8 +411,10 @@ sealed partial class Runtime
     // Propriété affichée par l'UI : pas les records et tables (Items, Selected, AllItems d'une galerie, Selected, SelectedItems
     // d'une liste : publiés par Rows et Selected), sauf Items d'une liste (textes de ses choix) et Item d'un formulaire (blank
     // ou record : le front affiche le chargement sans record)
+    // Colonnes affichées et cherchées d'une ComboBox : tables de textes, lues par le front
     static bool Rendered(Element e, string property, FormulaType type) =>
-        type is not (RecordType or TableType) || IsList(e) && property == "Items" || IsForm(e) && property == "Item";
+        type is not (RecordType or TableType) || IsList(e) && property == "Items" || IsForm(e) && property == "Item"
+        || e.Control == "Classic/ComboBox" && property is "DisplayFields" or "SearchFields";
 
     // Record sans ses tables (récursif) : les colonnes de navigation d'une ligne se chargent à la demande et changent sans
     // que la cellule qui porte la ligne soit invalidée. Un contrôle (ControlRecord) reste tel quel : son nom canonique

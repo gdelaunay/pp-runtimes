@@ -435,6 +435,39 @@ describe('sous-fenêtre de l app', () => {
     expect(dates()[4]).toBe('2025-03-25');
   });
 
+  // ComboBox classique (relevé) : ↓ déplace le curseur du volet, Entrée bascule sa ligne ; choix unique : texte simple
+  // volet fermé, un choix remplace la sélection et ferme
+  it('ComboBox classique : clavier du volet, choix unique', async () => {
+    const { socket } = await mount(START);
+    const combo = () => document.getElementById('cbClassique') as HTMLElement;
+    await until('liste rendue', () => combo() !== null);
+    const key = (target: Element, k: string) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    const picks = () => socket.sent.filter((m) => m.pick === 'cbClassique').map((m) => m.ids);
+    combo().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const search = () => combo().querySelector('[role="searchbox"]') as HTMLInputElement;
+    await until('volet ouvert', () => search() !== null);
+    expect(combo().textContent).toContain('×'); // ✕ des pastilles, volet ouvert
+    key(search(), 'ArrowDown');
+    await wait();
+    key(search(), 'ArrowDown');
+    await until('curseur sur q', () => combo().querySelector('[role="listbox"]')!.getAttribute('aria-activedescendant') === 'cbClassique-row-@2');
+    key(search(), 'Enter');
+    await until('q ajouté', () => picks().length === 1);
+    expect(picks()[0]).toEqual(['@1', '@3', '@2']);
+
+    key(combo(), 'Escape');
+    await until('volet fermé', () => search() === null);
+    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, props: { 'cbClassique.SelectMultiple': false }, selected: { cbClassique: ['@1'] } });
+    await until('texte simple', () => !combo().textContent!.includes('×') && combo().textContent!.startsWith('p'));
+    combo().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('volet rouvert', () => search() !== null);
+    expect(search().placeholder).toBe('p');
+    (combo().querySelectorAll('[role="option"]')[2] as HTMLElement).click();
+    await until('r choisi', () => picks().length === 2);
+    expect(picks()[1]).toEqual(['@3']);
+    await until('volet refermé', () => search() === null);
+  });
+
   // Dépôt de fichiers : POST /blob (fetch simulé) puis `files` ; le × renvoie la liste sans la pièce ; AddMedia de même
   it('Attachments et AddMedia : dépôt chez l hôte, puis files', async () => {
     const posted: { url: string; name: string | null }[] = [];

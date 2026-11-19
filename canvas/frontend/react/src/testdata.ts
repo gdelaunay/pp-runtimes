@@ -295,7 +295,7 @@ export const PROPS: Record<string, unknown> = {
   // liste déroulante à recherche classique (relevé Screen12)
   ...geometry('cbClassique', 1700, 930, 328, 40),
   'cbClassique.Items': [{ Value: 'p' }, { Value: 'q' }, { Value: 'r' }],
-  'cbClassique.DisplayFields': ['Value'],
+  'cbClassique.DisplayFields': [{ Value: 'Value' }],
   'cbClassique.SelectMultiple': true,
   'cbClassique.IsSearchable': true,
   'cbClassique.InputTextPlaceholder': 'Rechercher des éléments',

@@ -165,6 +165,15 @@ public class DataTableTests
         Assert.Equal("be", props["cbA.SearchText"]);
     }
 
+    // ComboBox : DisplayFields et SearchFields publiés (le front en tire le texte des lignes et le filtre)
+    [Fact]
+    public async Task ComboFieldsPublished()
+    {
+        var (_, props, _) = await Started();
+        Assert.True(props.ContainsKey("cbA.DisplayFields"));
+        Assert.True(props.ContainsKey("cbA.SearchFields"));
+    }
+
     // Toggle désactivé : Default s'applique quand même (relevé)
     [Fact]
     public async Task ToggleDefaultAppliesWhenDisabled()

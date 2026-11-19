@@ -862,7 +862,7 @@ describe('listes de choix classiques', () => {
     expect(html().split('id="ddClassique"')[1]!.split('id="')[0]).toContain('<polygon');
   });
 
-  it('liste à recherche : bouton, pastilles des choix avec ×, volet fermé', () => {
+  it('liste à recherche : bouton, pastilles des choix sans × volet fermé', () => {
     const out = tag('cbClassique');
     expect(out).toContain('role="button"');
     expect(out).toContain('aria-haspopup="dialog"');
@@ -870,8 +870,9 @@ describe('listes de choix classiques', () => {
     expect(out).toContain('aria-describedby="cbClassique-hint"');
     expect(html()).toContain('id="cbClassique-hint" hidden="">Ouvrez la fenêtre contextuelle pour sélectionner des éléments.</span>');
     const inner = html().split('id="cbClassique"')[1]!.split('id="')[0]!;
-    expect(inner).toMatch(/>p<span[^>]*>×<\/span><\/span>/);
-    expect(inner).toMatch(/>r<span[^>]*>×/);
+    expect(inner).toMatch(/>p<\/span>/);
+    expect(inner).toMatch(/>r<\/span>/);
+    expect(inner).not.toContain('×');
     expect(inner).not.toContain('>q<');
     expect(inner).not.toContain('role="dialog"');
   });

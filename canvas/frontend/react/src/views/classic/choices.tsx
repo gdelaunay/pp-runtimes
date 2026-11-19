@@ -360,7 +360,9 @@ export function DropDownView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
 }
 
 // Texte d'une colonne d'une ligne de `ComboBox` ; une ligne de simple texte n'a que la colonne `Value`
-function columnText(row: unknown, column: unknown): string {
+// (`DisplayFields`/`SearchFields` arrivent en table de textes : chaque colonne est un record `{ Value }`)
+function columnText(row: unknown, field: unknown): string {
+  const column = field && typeof field === 'object' ? (field as { Value?: unknown }).Value : field;
   if (typeof column !== 'string') return '';
   const record = row as Record<string, unknown> | null;
   if (record && typeof record === 'object') return column in record ? String(record[column] ?? '') : '';
@@ -376,12 +378,13 @@ const comboMatches = (row: unknown, searchFields: unknown, query: string): boole
   Array.isArray(searchFields) && searchFields.some((column) => columnText(row, column).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
 /**
- * Liste déroulante à recherche classique (relevé « Classiques restants ») : un `role="button"` `aria-haspopup="dialog"` dont le
- * champ montre une pastille « texte × » par choix sur `SelectionTagFill` (le × retire le choix), ou l'invite « Rechercher des
- * éléments » sans choix. Ouvert, un volet `role="dialog"` : champ `role="searchbox"` (`IsSearchable`, filtre sur le texte des lignes)
- * et liste `role="listbox"` à choix multiple (`SelectMultiple`, vrai par défaut). Un clic sur une ligne la choisit ou la retire et
- * laisse le volet ouvert (relevé) ; `pick` envoie la sélection dans l'ordre des choix (`SelectedItems`). `SelectMultiple` faux : un
- * choix remplace la sélection et ferme le volet.
+ * Liste déroulante à recherche classique (relevés) : un `role="button"` `aria-haspopup="dialog"` dont le champ montre une pastille
+ * par choix sur `SelectionTagFill` (avec un × qui retire le choix, volet ouvert seulement), ou l'invite « Rechercher des éléments »
+ * sans choix. Ouvert, un volet `role="dialog"` : champ `role="searchbox"` (`IsSearchable`, filtre sur le texte des lignes) et liste
+ * `role="listbox"` (vide à pleine hauteur sans `Items`). Un clic sur une ligne, ou Entrée sous le curseur que ↓/↑ déplacent, la
+ * choisit ou la retire et laisse le volet ouvert ; `pick` envoie la sélection dans l'ordre des choix (`SelectedItems`).
+ * `SelectMultiple` faux : un choix remplace la sélection et ferme le volet ; fermé, le choix s'affiche en texte simple, et rouvert
+ * il sert d'indication à la recherche.
  */
 export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewProps) {
   const { client } = useRuntime();
@@ -395,6 +398,8 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
   const disabled = isDisabled(read);
   const inert = displayMode(read) !== 'Edit';
   const [open, setOpen] = useState(false);
+  // Ligne sous le curseur clavier du volet (cadre pointillé, relevé) ; null avant la première flèche
+  const [cursor, setCursor] = useState<string | null>(null);
   // La saisie de recherche est `SearchText` : publiée par le moteur, gardée après la fermeture de la liste
   const search = useField({ cell: cell('SearchText'), target: id, remote: textOf(read('SearchText')), toValue: String });
   const query = search.value;
@@ -428,7 +433,23 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
   const searchFields = read('SearchFields');
   const listed = Array.isArray(fields) && fields.length > 0 ? ids : [];
   const visibleRows = listed.filter((row) => !searchable || !query || comboMatches(items[ids.indexOf(row)], searchFields, query));
-  const toggleOpen = () => setOpen(!open);
+  const toggleOpen = () => {
+    setCursor(null);
+    setOpen(!open);
+  };
+  // Clavier du volet (relevé) : ↓/↑ déplacent le curseur, Entrée choisit ou retire sa ligne
+  const onPanelKey = (e: KeyboardEvent) => {
+    const at = cursor === null ? -1 : visibleRows.indexOf(cursor);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const next = visibleRows[Math.min(visibleRows.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (next !== undefined) setCursor(next);
+    } else if (e.key === 'Enter' && cursor !== null && at >= 0) toggle(cursor);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  // Choix unique, volet fermé : la valeur en texte simple ; les ✕ des pastilles ne s'affichent que volet ouvert (relevé)
+  const plain = !multiple && !shown;
   return (
     <div
       ref={root}
@@ -455,10 +476,11 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
     >
       <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap' }}>
         {selected.length === 0 && <span style={{ opacity: 0.6 }}>{placeholder}</span>}
-        {selected.map((row) => (
+        {plain && selected.map((row) => <span key={row}>{textOfRow(row)}</span>)}
+        {!plain && selected.map((row) => (
           <span key={row} style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '0 6px', background: tagFill, color: tagColor }}>
             {textOfRow(row)}
-            <span
+            {shown && <span
               role="presentation"
               style={{ cursor: 'pointer' }}
               onClick={(e) => {
@@ -467,7 +489,7 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
               }}
             >
               ×
-            </span>
+            </span>}
           </span>
         ))}
       </span>
@@ -486,6 +508,7 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
           aria-modal="true"
           style={{ position: 'absolute', top: '100%', left: 0, minWidth: '100%', zIndex: 1000, boxSizing: 'border-box', background: '#ffffff', color: '#000000', border: `2px solid ${cssColor(read('BorderColor'))}`, cursor: 'default' }}
           onClick={(e) => e.stopPropagation()}
+          onKeyDown={onPanelKey}
         >
           {searchable && (
             <input
@@ -493,20 +516,31 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
               role="searchbox"
               autoFocus
               value={query}
-              placeholder={placeholder}
+              placeholder={!multiple && selected[0] !== undefined ? textOfRow(selected[0]) : placeholder}
               style={{ width: '100%', boxSizing: 'border-box', padding: 6, border: 0, borderBottom: '1px solid #c8c6c4', outline: 0, font: 'inherit' }}
               onChange={(e) => setQuery(e.target.value)}
             />
           )}
-          <div role="listbox" aria-multiselectable={multiple} style={{ maxHeight: 300, overflowY: 'auto' }}>
+          {/* `Items` vide : volet à pleine hauteur, vide, sans message (relevé) */}
+          <div
+            ref={(el) => {
+              if (el && !searchable && document.activeElement !== el) el.focus();
+            }}
+            role="listbox"
+            tabIndex={-1}
+            aria-multiselectable={multiple}
+            aria-activedescendant={cursor !== null ? `${id}-row-${cursor}` : undefined}
+            style={{ maxHeight: 300, height: ids.length === 0 ? 300 : undefined, overflowY: 'auto', outline: 'none' }}
+          >
             {visibleRows.map((row) => {
               const on = isSelected.has(row);
               return (
                 <div
                   key={row}
+                  id={`${id}-row-${row}`}
                   role="option"
                   aria-selected={on}
-                  style={{ padding: '4px 10px', background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'nowrap', cursor: 'pointer' }}
+                  style={{ outline: row === cursor ? '1px dotted currentColor' : undefined, outlineOffset: -2, padding: '4px 10px', background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'nowrap', cursor: 'pointer' }}
                   onClick={() => toggle(row)}
                 >
                   {textOfRow(row)}

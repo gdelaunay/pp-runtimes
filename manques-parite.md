@@ -15,7 +15,7 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 ## Rendu des contrôles
 
 - `Classic/Toggle` : pas de `PressedFill` propre.
-- `Classic/ComboBox` : `SelectMultiple` faux, liste vide, clavier, survol et appui non rendus.
+- `Classic/ComboBox` : survol et appui non relevés ; le champ ne grandit pas avec les pastilles.
 - `Attachments` : `Items` non lu, pièces limitées à la session.
 - `AddMedia` : `Error`, `UseMobileCamera` non rendus.
 - `Lookup`, `Attachments`, `AddMedia` : pas d'état de survol ni d'appui.
@@ -30,7 +30,6 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Supposé, non relevé
 
-- `Classic/ComboBox` : `Selected` en choix multiple, comportement de `SelectMultiple` faux.
 - `Attachments` : propriétés du focus.
 - `AddMedia` : ajustement de l'image.
 - `ShowNavigation` des galeries : géométrie et look des boutons.
