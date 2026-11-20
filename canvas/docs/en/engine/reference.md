@@ -8,13 +8,14 @@ Property types and default values of each canvas control: what `Loading` ([loadi
 |---|---|---|
 | `reference/controls.json` | 118 controls (60 Classic, 28 React = modern, 10 FluentV9, 5 MixedReality, 5 Mobile, 5 AIBuilder, 3 Copilot, 2 Geospatial) | maintained here, from observations in Studio |
 | `reference/app-screen.json` | `App` and `Screen` | written by hand (pp-toolkit) |
+| `reference/studio/insert-pane.json` | Studio's Insert pane: categories, labels and type inserted by each entry, children inserted with their parent, catalog controls that Studio no longer inserts. Studio-specific: not read by the runtime, not embedded | observed in Studio 3.26112.12, on 20/11/2026 |
 | `reference/hue-snapping.json` | luminance anchor table of the theme computation (360 triplets), read by `Typing/BrandPalette` ([typing](typing.md#types)) | extracted from `microsoft/fluentui` |
 
-All three are embedded in the assembly (`EmbeddedResource` on `reference/*.json`, logical name `reference/<file>`); the first two are read by `Catalog`. `controls.json` and `app-screen.json` are maintained here; `hue-snapping.json` is a copy of `theme-designer/src/colors/hueMap.ts` (`hueToSnappingPointsMap`). The runtime does not generate them.
+The three files at the root of `reference/` are embedded in the assembly (`EmbeddedResource` on `reference/*.json`, logical name `reference/<file>`); the first two are read by `Catalog`. `controls.json` and `app-screen.json` are maintained here; `hue-snapping.json` is a copy of `theme-designer/src/colors/hueMap.ts` (`hueToSnappingPointsMap`). The runtime does not generate them.
 
 ## Origin
 
-- **`controls.json`**: seeded by `describe_control` from Studio's `canvas-authoring` MCP server (through pp-toolkit's `scripts/controls-dump.mjs` and `controls-parse.mjs`), then fixed from observations: the observation is authoritative, `describe_control` is often wrong ([differences](#differences-from-describe_control)). List of controls, families and versions observed in the Insert pane of Studio 3.26112.12, on 20/11/2026 ([sheet](../../../../CONTROLES-STUDIO.md)). Descriptions in Studio's language (French).
+- **`controls.json`**: seeded by `describe_control` from Studio's `canvas-authoring` MCP server (through pp-toolkit's `scripts/controls-dump.mjs` and `controls-parse.mjs`), then fixed from observations: the observation is authoritative, `describe_control` is often wrong ([differences](#differences-from-describe_control)). List of controls, families and versions observed in the Insert pane of Studio 3.26112.12, on 20/11/2026. Descriptions in Studio's language (French).
 - **`app-screen.json`**: the MCP describes neither `App` nor `Screen`. Property names checked with `compile_canvas` (any other property: "Unknown property"); types, enums and descriptions from the official docs (`object-app.md`, `control-screen.md`); property without type: undocumented. The file's `_source` key recalls it.
 - **`hue-snapping.json`**: the 360 `hueToSnappingPointsMap` triplets from `microsoft/fluentui`, `packages/react-components/theme-designer/src/colors/hueMap.ts` ([Fluent theme computation](../fluent-theme-calcul.md)).
 - In the repository, a pp-toolkit snapshot is in `_upstream/pp-toolkit/`; its `reference/controls/README.md` and `scripts/controls-*.mjs` are authoritative for the generation.

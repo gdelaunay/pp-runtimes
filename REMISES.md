@@ -33,6 +33,12 @@ Ils dépendent d'un service Microsoft ou tiers.
 - SalesNavigatorAccount, SalesNavigatorLead
 - FormsPro
 
+Messages de Studio à l'insertion (relevés le 20/11/2026) :
+- **IA, Saisie d'adresse, Carte** : « Il s'agit d'un composant Premium » ; pour l'IA, « Un utilisateur qui se sert d'une application contenant ce composant doit avoir une licence AI Builder. »
+- **Traitement de formulaires** : ouvre le volet « Modèles IA », avec « Nous n'avons trouvé aucun modèle de traitement de formulaires publié. »
+- **Saisie d'adresse** : « Impossible d'afficher les résultats de l'adresse. Pour les afficher, activez les services de carte et d'adresse complets dans le centre d'administration. »
+- **Vignette Power BI** : ouvre le volet de choix d'une source de données.
+
 ## 4. Rendu local, à implémenter
 
 Rien ne les bloque, ils ont simplement été remis à plus tard.
