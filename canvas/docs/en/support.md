@@ -213,6 +213,8 @@ Implemented by the runtime (the other Power Fx functions: [Power Fx engine](#pow
 
 `Validate` in record form: constraints checked in the written order of the changes, whether they are a record literal, a variable or a formula (observed).
 
+Unsupported: the `AI*` functions (Power Platform AI models), `Dataverse.Unmask` (masked columns).
+
 ## Test Studio
 
 `OnTestCaseStart`, `OnTestCaseComplete` (its error fails the case), `OnTestSuiteComplete` (its error is reported on the suite); a case without steps is skipped, as in Studio. File format: [tests](tests.md).
@@ -383,6 +385,23 @@ Observed on the published player on 09/11/2026 (app "Releve clavier", `0bff9c7a-
 ### Not rendered
 
 The catalog's other controls: annotated footprint `name · type`, like an unknown type (`null`). Order of support: [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
+
+Unsupported, no rendering planned, kept in the catalog to type the formulas of apps that contain them:
+- legacy, no longer inserted by Studio (no Insert pane entry, no search result): `Classic/StreamVideo`, `PowerVirtualAgentsChat`, `SalesNavigatorAccount`, `SalesNavigatorLead`, `FormsPro`, `IoTDeviceManager`, `ObjectDetector`, `Chatbot`, `Copilot`, `CopilotAnswer`, `SpeechControl`, `EntityForm`;
+- external service or premium license: `PowerBI`, `StreamVideo` (Microsoft Stream), `Map`, `AddressInput`, and AI Builder: `BusinessCardReader`, `ReceiptProcessor`, `FormProcessor`, `TextRecognizer`.
+
+### Accepted deviations
+
+What the web player doesn't do and the runtime does anyway, because the browser allows it. A port to mobile must account for them.
+
+| Element | Web player | Runtime |
+|---|---|---|
+| `Export` | export not supported | `Data.zip` downloaded |
+| `BarcodeReader`, `Barcode`, `BarcodeScanner` | no scan, warning | scan through the camera (`BarcodeDetector`, Chrome and Edge) |
+| `Camera` | not in the browser on iOS | browser camera, iOS included |
+| `Geolocation`, `NativePenInput`, `NativePdfViewer` | mobile app only | browser geolocation, `PenInput` and `PDFViewer` rendering |
+
+None is rendered yet: order of support in the [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
 
 ## Power Fx engine
 

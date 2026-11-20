@@ -213,6 +213,8 @@ Implémentées par le runtime (les autres fonctions Power Fx : [Moteur Power Fx]
 
 `Validate` en forme record : contraintes vérifiées dans l'ordre écrit des changements, qu'ils soient un record littéral, une variable ou une formule (relevé).
 
+Non supportées : les fonctions `AI*` (modèles d'IA de Power Platform), `Dataverse.Unmask` (colonnes masquées).
+
 ## Test Studio
 
 `OnTestCaseStart`, `OnTestCaseComplete` (son erreur fait échouer le cas), `OnTestSuiteComplete` (son erreur est signalée sur la suite) ; un cas sans étape est ignoré, comme dans Studio. Format des fichiers : [tests](tests.md).
@@ -383,6 +385,23 @@ Relevés au player publié le 09/11/2026 (app « Releve clavier », `0bff9c7a-27
 ### Non rendu
 
 Les autres contrôles du catalogue : emprise annotée `nom · type`, comme un type inconnu (`null`). Ordre de prise en charge : [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
+
+Non supportés, sans rendu prévu, gardés au catalogue pour typer les formules des apps qui en contiennent :
+- legacy, que Studio n'insère plus (aucune entrée du volet Insérer, aucune recherche) : `Classic/StreamVideo`, `PowerVirtualAgentsChat`, `SalesNavigatorAccount`, `SalesNavigatorLead`, `FormsPro`, `IoTDeviceManager`, `ObjectDetector`, `Chatbot`, `Copilot`, `CopilotAnswer`, `SpeechControl`, `EntityForm` ;
+- service externe ou licence premium : `PowerBI`, `StreamVideo` (Microsoft Stream), `Map`, `AddressInput`, et AI Builder : `BusinessCardReader`, `ReceiptProcessor`, `FormProcessor`, `TextRecognizer`.
+
+### Écarts assumés
+
+Ce que le player web ne fait pas et que le runtime fait quand même, parce que le navigateur le permet. Un portage sur mobile doit en tenir compte.
+
+| Élément | Player web | Runtime |
+|---|---|---|
+| `Export` | export non géré | `Data.zip` téléchargé |
+| `BarcodeReader`, `Barcode`, `BarcodeScanner` | pas de scan, avertissement | scan par la caméra (`BarcodeDetector`, Chrome et Edge) |
+| `Camera` | pas dans le navigateur sur iOS | caméra du navigateur, iOS compris |
+| `Geolocation`, `NativePenInput`, `NativePdfViewer` | app mobile seulement | géolocalisation du navigateur, rendus de `PenInput` et `PDFViewer` |
+
+Aucun n'est encore rendu : ordre de prise en charge dans la [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
 
 ## Moteur Power Fx
 
