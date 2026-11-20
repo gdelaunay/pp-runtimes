@@ -399,9 +399,10 @@ What the web player doesn't do and the runtime does anyway, because the browser 
 | `Export` | export not supported | `Data.zip` downloaded |
 | `BarcodeReader`, `Barcode`, `BarcodeScanner` | no scan, warning | scan through the camera (`BarcodeDetector`, Chrome and Edge) |
 | `Camera` | not in the browser on iOS | browser camera, iOS included |
+| `Microphone` | Edge Chromium, Chrome, Firefox, Android and iOS only | recording wherever the browser allows it (`MediaRecorder`), format depending on the browser |
 | `Geolocation`, `NativePenInput`, `NativePdfViewer` | mobile app only | browser geolocation, `PenInput` and `PDFViewer` rendering |
 
-None is rendered yet: order of support in the [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
+None is rendered yet: order of support in the [shelved list](../../../REMISES.md#ordre-dimplémentation).
 
 ## Power Fx engine
 

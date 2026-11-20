@@ -32,7 +32,7 @@ Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même
 - **Série de remisés** : rendre une série de contrôles parmi les remisés ci-dessous.
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 
-Remisés, **non exclus** : l'ordre d'implémentation se décide au cas par cas, avec les mêmes règles de relevé et de fixture. Liste et catégories, chacune avec son plan (natifs mobiles : seul le comportement sur desktop est relevé) : [fiche des remisés](../REMISES.md).
+Remisés, **non exclus**, avec les mêmes règles de relevé et de fixture. Liste, catégories avec leur plan et ordre d'implémentation : [fiche des remisés](../REMISES.md).
 
 ## Distribution
 

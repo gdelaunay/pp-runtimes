@@ -399,9 +399,10 @@ Ce que le player web ne fait pas et que le runtime fait quand même, parce que l
 | `Export` | export non géré | `Data.zip` téléchargé |
 | `BarcodeReader`, `Barcode`, `BarcodeScanner` | pas de scan, avertissement | scan par la caméra (`BarcodeDetector`, Chrome et Edge) |
 | `Camera` | pas dans le navigateur sur iOS | caméra du navigateur, iOS compris |
+| `Microphone` | Edge Chromium, Chrome, Firefox, Android et iOS seulement | enregistrement partout où le navigateur le permet (`MediaRecorder`), format selon le navigateur |
 | `Geolocation`, `NativePenInput`, `NativePdfViewer` | app mobile seulement | géolocalisation du navigateur, rendus de `PenInput` et `PDFViewer` |
 
-Aucun n'est encore rendu : ordre de prise en charge dans la [ROADMAP](../../ROADMAP.md#frontend-à-rendre).
+Aucun n'est encore rendu : ordre de prise en charge dans la [fiche des remisés](../../../REMISES.md#ordre-dimplémentation).
 
 ## Moteur Power Fx
 
