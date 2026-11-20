@@ -32,7 +32,7 @@ Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même
 - **Série de remisés** : rendre une série de contrôles parmi les remisés ci-dessous.
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 
-Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'abord), pas un verdict. Chacun reprend sa place dès qu'une app à faire tourner en a besoin, avec les mêmes règles de relevé et de fixture. Camera, scan de code-barres, micro, audio, vidéo, PowerBI, PDFViewer, FormsPro, export et import, charts (BarChart, LineChart, PieChart, Legend), formes (Triangle, Pentagon, Hexagon, Octagon, Star, PartialCircle), PenInput, RichTextEditor, SpeechControl, SalesNavigatorAccount, SalesNavigatorLead, EntityForm ; et les modernes de même nature, hors données (ModernAttachments, Geolocation, DataWedgeScanner, IoTDeviceManager, NativePdfViewer, NativePenInput, PowerVirtualAgentsChat, StreamVideo). Fonctions sans équivalent local, remisées de même : `PDF` (expérimentale, rendu d'un écran ou d'un conteneur), `ReadNFC` (capteur), `ShowHostInfo`, fonctions `AI*` (modèles d'IA de Power Platform), `Dataverse.Unmask` (colonnes masquées).
+Remisés, **non exclus** : la liste trie par usage (les apps visées d'abord) et ne tranche rien. Chacun reprend sa place dès qu'une app à faire tourner en a besoin, avec les mêmes règles de relevé et de fixture. Liste et catégories, chacune avec son plan (natifs mobiles : seul le comportement sur desktop est relevé) : [fiche des remisés](../REMISES.md).
 
 ## Distribution
 
