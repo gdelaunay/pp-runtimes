@@ -293,11 +293,16 @@ function CellContent({ id, read, variant, sorted }: { id: string; read: ViewProp
   }
 }
 
-// Date-heure publiée en ISO local (le moteur ignore le `Text` de la colonne) → format du player, relevé en anglais :
-// « January 1, 2026 8:30 AM » (date longue, puis heure courte)
+// Date-heure publiée en ISO local (le moteur ignore le `Text` de la colonne) → format du player, relevé : en anglais
+// « January 1, 2026 8:30 AM » (date longue, heure courte), en français « mercredi 30 septembre 2026 15:47:35 » (jour de
+// semaine, secondes)
 function dateTimeText(iso: string, lang: string): string {
   const date = new Date(iso);
   if (!iso || Number.isNaN(date.getTime())) return iso;
+  if (lang.toLowerCase().startsWith('fr')) {
+    const day = new Intl.DateTimeFormat(lang, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+    return `${day} ${new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(date)}`;
+  }
   const day = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
   return `${day} ${new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' }).format(date)}`;
 }

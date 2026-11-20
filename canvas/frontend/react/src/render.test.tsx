@@ -1045,6 +1045,8 @@ describe('grille moderne', () => {
     // Date-heure : l'ISO publié au format du player (relevé en anglais « January 1, 2026 8:30 AM »)
     store.apply({ ack: 0, busy: false, props: { 'mdgcNom.FieldVariantName': 'dateTimeColumn', 'mdgcNom.ContentLanguage': 'en-US', 'mdgcNom.Text#@1': '2026-01-01T08:30:00' } });
     expect(cell()).toContain('January 1, 2026 8:30 AM');
+    store.apply({ ack: 0, busy: false, props: { 'mdgcNom.ContentLanguage': 'fr-FR', 'mdgcNom.Text#@1': '2026-09-30T15:47:35' } });
+    expect(cell()).toContain('mercredi 30 septembre 2026 15:47:35');
   });
 
   it('rien de coché au chargement ; lignes cochées : aria-selected', () => {

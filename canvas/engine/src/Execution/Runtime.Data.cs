@@ -315,9 +315,9 @@ sealed partial class Runtime
                 return FormulaValue.NewDateOnly(date.Date);
             case (ColumnType.DateTime, DateTime dateTime):
                 return FormulaValue.New(dateTime);
-            // Date illisible d'une source tabulaire (cellule Excel d'un autre format) : en erreur, comme dans Studio
+            // Date illisible d'une source tabulaire (cellule Excel d'un autre format) : en erreur, message du connecteur (relevé)
             case (ColumnType.Date or ColumnType.DateTime, string unreadable):
-                return FormulaValue.NewError(new ExpressionError { Message = T($"Date illisible : {unreadable}"), Kind = ErrorKind.InvalidArgument }, type);
+                return FormulaValue.NewError(new ExpressionError { Message = T($"Valeur attendue « {unreadable} » pour être un format « date-heure » RFC 3339 valide. Format(s) ISO 8601 autorisé(s) : 'YYYY-MM-DDThh:mm:ssZ', 'YYYY-MM-DDThh:mm:ss±hh:mm', 'YYYY-MM-DDThh:mm:ss'."), Kind = ErrorKind.InvalidArgument }, type);
             // Colonne image : record {Full, Value} ; texte (URL, data URI, nom de média) tel quel, octets en data URI
             case (ColumnType.Image, string image):
                 return ImageRecord(image, type);

@@ -27,7 +27,7 @@
   "La valeur doit être de {0} à {1}": "Value must be between {0} and {1}",
   "La longueur doit être comprise entre 0 et {0}": "Length must be between 0 and {0}",
   "Erreur réseau lors de l’utilisation de la fonction {0} : {1}": "Network error when using {0} function: {1}",
-  "Date illisible : {0}": "Unreadable date: {0}",
+  "Valeur attendue « {0} » pour être un format « date-heure » RFC 3339 valide. Format(s) ISO 8601 autorisé(s) : 'YYYY-MM-DDThh:mm:ssZ', 'YYYY-MM-DDThh:mm:ss±hh:mm', 'YYYY-MM-DDThh:mm:ss'.": "Expected value '{0}' to be a valid RFC 3339 'date-time' format. Allowed ISO 8601 format(s): 'YYYY-MM-DDThh:mm:ssZ', 'YYYY-MM-DDThh:mm:ss±hh:mm', 'YYYY-MM-DDThh:mm:ss'.",
   "Clear : collections seulement, RemoveIf(table, true) pour une table": "Clear: collections only, RemoveIf(table, true) for a table",
   "{0} : relation non prise en charge": "{0}: relationship not supported",
   "{0} : ligne introuvable": "{0}: row not found",
