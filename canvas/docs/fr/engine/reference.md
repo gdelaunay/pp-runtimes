@@ -6,7 +6,7 @@ Types et valeurs par défaut des propriétés de chaque contrôle canvas : ce qu
 
 | Fichier | Contenu | Origine |
 |---|---|---|
-| `reference/controls.json` | 113 contrôles (60 Classic, 24 React = modernes, 9 FluentV9, 5 MixedReality, 5 Mobile, 5 AIBuilder, 3 Copilot, 2 Geospatial) | maintenu ici, d'après les relevés dans Studio |
+| `reference/controls.json` | 118 contrôles (60 Classic, 28 React = modernes, 10 FluentV9, 5 MixedReality, 5 Mobile, 5 AIBuilder, 3 Copilot, 2 Geospatial) | maintenu ici, d'après les relevés dans Studio |
 | `reference/app-screen.json` | `App` et `Screen` | écrit à la main (pp-toolkit) |
 | `reference/hue-snapping.json` | table d'ancrage de luminance du calcul de thème (360 triplets), lue par `Typing/BrandPalette` ([typing](typing.md#types)) | extraite de `microsoft/fluentui` |
 
@@ -75,4 +75,4 @@ Tout relevé dans Studio se reporte directement dans `controls.json` ; on ne ré
 
 - Propriété manquante ou mal typée sur un contrôle : la corriger dans `controls.json` d'après un relevé, et noter l'écart s'il vient de `describe_control` ([écarts](#écarts-à-describe_control)). Pas de rustine dans le code.
 - Propriété de `App` ou `Screen` : `app-screen.json`.
-- Contrôle absent : amorcer son entrée par `describe_control` (`controls-dump.mjs` de pp-toolkit : SDK .NET 10 via `dnx`, une app ouverte dans Studio avec la coédition activée), puis la vérifier par relevé. Sans entrée, il reste opaque. Absents au relevé du 20/11/2026 : `ModernCardGallery`, `Table`, `ModernMetricCard`, `ModernAvatarGroup`, `ModernPersona`.
+- Contrôle absent : amorcer son entrée par `describe_control` (`controls-dump.mjs` de pp-toolkit : SDK .NET 10 via `dnx`, une app ouverte dans Studio avec la coédition activée), puis la vérifier par relevé. Sans entrée, il reste opaque.

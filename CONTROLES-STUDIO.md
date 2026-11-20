@@ -251,8 +251,9 @@ Au total : 12 catégories, 91 types distincts.
 
 ### Suites
 
-Déjà reporté dans le catalogue : la version des 86 types relevés qui y figurent (champ `version`), les familles corrigées (`Mobile`, `AIBuilder`, `Copilot`, `Geospatial`, et `MixedReality` réduit à 5).
-
-- Compléter le catalogue avec les 5 types absents, par `describe_control` ou par relevé.
+Déjà reporté dans le catalogue :
+- la version des 91 types relevés (champ `version`) ;
+- les familles corrigées (`Mobile`, `AIBuilder`, `Copilot`, `Geospatial`, et `MixedReality` réduit à 5) ;
+- les 5 types absents, amorcés par `describe_control` le 20/11/2026. `describe_control` n'en donne ni défauts ni variantes. `Table` n'est pas dans `list_controls` (appelé à part) et se dit à éviter au profit de `ModernDataGrid`.
 - Activer l'option « Legacy barcode scanner » et regarder quel type elle insère : `Barcode` ou `BarcodeScanner`.
 - Mettre à jour [REMISES.md](REMISES.md) : la catégorie 1 s'appuie maintenant sur « Contrôles mobiles », et il faut y ajouter `Hexagon`, la famille IA et les 5 nouveaux types.

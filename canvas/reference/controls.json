@@ -21474,6 +21474,314 @@
    }
   }
  },
+ "ModernAvatarGroup": {
+  "name": "ModernAvatarGroup",
+  "version": "1.3.0",
+  "family": "React",
+  "nesting": {
+   "supports": false,
+   "replicates": false,
+   "yamlChildren": false,
+   "componentDescendants": false
+  },
+  "inputs": {
+   "AccessibleLabel": {
+    "type": "Text"
+   },
+   "Appearance": {
+    "type": "Enum",
+    "enum": "AvatarColor",
+    "values": [
+     "Anchor",
+     "Beige",
+     "Blue",
+     "Brand",
+     "Brass",
+     "Brown",
+     "Cornflower",
+     "Cranberry",
+     "DarkGreen",
+     "DarkRed",
+     "Forest",
+     "Gold",
+     "Grape",
+     "Lavender",
+     "LightTeal",
+     "Lilac",
+     "Magenta",
+     "Marigold",
+     "Mink",
+     "Navy",
+     "Peach",
+     "Pink",
+     "Platinum",
+     "Plum",
+     "Pumpkin",
+     "Purple",
+     "Red",
+     "RoyalBlue",
+     "Seafoam",
+     "Steel",
+     "Teal"
+    ]
+   },
+   "AvatarSize": {
+    "type": "Number"
+   },
+   "BasePaletteColor": {
+    "type": "Color"
+   },
+   "BorderColor": {
+    "type": "Color"
+   },
+   "BorderStyle": {
+    "type": "Enum",
+    "enum": "BorderStyle",
+    "values": [
+     "Dashed",
+     "Dotted",
+     "None",
+     "Solid"
+    ]
+   },
+   "BorderThickness": {
+    "type": "Number"
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "Default": {
+    "type": "Record"
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode",
+    "values": [
+     "Disabled",
+     "Edit",
+     "View"
+    ]
+   },
+   "Gap": {
+    "type": "Number"
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "ItemColor": {
+    "type": "Text"
+   },
+   "ItemImage": {
+    "type": "Text"
+   },
+   "ItemInitials": {
+    "type": "Text"
+   },
+   "ItemName": {
+    "type": "Text"
+   },
+   "ItemPresence": {
+    "type": "Text"
+   },
+   "Items": {
+    "type": "Table"
+   },
+   "ItemTooltip": {
+    "type": "Text"
+   },
+   "Layout": {
+    "type": "Enum",
+    "enum": "AvatarGroupLayout",
+    "values": [
+     "Spread",
+     "Stack"
+    ]
+   },
+   "MaxInlineItems": {
+    "type": "Number"
+   },
+   "OnChange": {
+    "type": "Behavior"
+   },
+   "OnSelect": {
+    "type": "Behavior"
+   },
+   "OverflowButtonLabel": {
+    "type": "Text"
+   },
+   "OverflowIndicator": {
+    "type": "Enum",
+    "enum": "AvatarGroupOverflowIndicator",
+    "values": [
+     "Auto",
+     "Count",
+     "Icon"
+    ]
+   },
+   "PaddingBottom": {
+    "type": "Number"
+   },
+   "PaddingLeft": {
+    "type": "Number"
+   },
+   "PaddingRight": {
+    "type": "Number"
+   },
+   "PaddingTop": {
+    "type": "Number"
+   },
+   "RadiusBottomLeft": {
+    "type": "Number"
+   },
+   "RadiusBottomRight": {
+    "type": "Number"
+   },
+   "RadiusTopLeft": {
+    "type": "Number"
+   },
+   "RadiusTopRight": {
+    "type": "Number"
+   },
+   "Shape": {
+    "type": "Enum",
+    "enum": "AvatarShape",
+    "values": [
+     "Circular",
+     "Rounded",
+     "Square"
+    ]
+   },
+   "ShowPresence": {
+    "type": "Boolean"
+   },
+   "Tooltip": {
+    "type": "Text"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
+   }
+  },
+  "autoLayoutInputs": {
+   "AlignInContainer": {
+    "type": "Enum",
+    "enum": "AlignInContainer",
+    "values": [
+     "Center",
+     "End",
+     "SetByContainer",
+     "Start",
+     "Stretch"
+    ]
+   },
+   "FillPortions": {
+    "type": "Number"
+   },
+   "LayoutMaxHeight": {
+    "type": "Number"
+   },
+   "LayoutMaxWidth": {
+    "type": "Number"
+   },
+   "LayoutMinHeight": {
+    "type": "Number"
+   },
+   "LayoutMinWidth": {
+    "type": "Number"
+   }
+  },
+  "gridLayoutInputs": {
+   "LayoutGridColumnEnd": {
+    "type": "Number"
+   },
+   "LayoutGridColumnStart": {
+    "type": "Number"
+   },
+   "LayoutGridRowEnd": {
+    "type": "Number"
+   },
+   "LayoutGridRowStart": {
+    "type": "Number"
+   }
+  },
+  "outputs": {
+   "AccessibleLabel": {
+    "type": "Text"
+   },
+   "BasePaletteColor": {
+    "type": "Color"
+   },
+   "BorderColor": {
+    "type": "Color"
+   },
+   "BorderStyle": {
+    "type": "Enum"
+   },
+   "BorderThickness": {
+    "type": "Number"
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode"
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "PaddingBottom": {
+    "type": "Number"
+   },
+   "PaddingLeft": {
+    "type": "Number"
+   },
+   "PaddingRight": {
+    "type": "Number"
+   },
+   "PaddingTop": {
+    "type": "Number"
+   },
+   "RadiusBottomLeft": {
+    "type": "Number"
+   },
+   "RadiusBottomRight": {
+    "type": "Number"
+   },
+   "RadiusTopLeft": {
+    "type": "Number"
+   },
+   "RadiusTopRight": {
+    "type": "Number"
+   },
+   "Selected": {
+    "type": "Record"
+   },
+   "Tooltip": {
+    "type": "Text"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
+   }
+  }
+ },
  "ModernBadge": {
   "name": "ModernBadge",
   "version": "1.0.0",
@@ -22570,6 +22878,332 @@
    "Y": {
     "type": "Number",
     "description": "Position verticale de la valeur."
+   }
+  }
+ },
+ "ModernCardGallery": {
+  "name": "ModernCardGallery",
+  "version": "1.1.0",
+  "family": "React",
+  "nesting": {
+   "supports": false,
+   "replicates": false,
+   "yamlChildren": false,
+   "componentDescendants": false
+  },
+  "inputs": {
+   "AccessibleLabel": {
+    "type": "Text"
+   },
+   "CardBorderRadius": {
+    "type": "Number"
+   },
+   "CardDropShadow": {
+    "type": "Enum",
+    "enum": "DropShadow",
+    "values": [
+     "Bold",
+     "ExtraBold",
+     "Light",
+     "None",
+     "Regular",
+     "Semibold",
+     "Semilight"
+    ]
+   },
+   "CardFill": {
+    "type": "Color"
+   },
+   "CardHeight": {
+    "type": "Number"
+   },
+   "CardImagePlacement": {
+    "type": "Enum",
+    "enum": "ImagePlacement",
+    "values": [
+     "AfterHeader",
+     "BeforeHeader"
+    ]
+   },
+   "CardImagePosition": {
+    "type": "Enum",
+    "enum": "ImagePosition",
+    "values": [
+     "Center",
+     "Fill",
+     "Fit",
+     "Stretch",
+     "Tile"
+    ]
+   },
+   "CardImageRatio": {
+    "type": "Number"
+   },
+   "CardLayoutDirection": {
+    "type": "Enum",
+    "enum": "LayoutDirection",
+    "values": [
+     "Horizontal",
+     "Vertical"
+    ]
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "Default": {
+    "type": "Record"
+   },
+   "Description": {
+    "type": "Text"
+   },
+   "DescriptionColor": {
+    "type": "Color"
+   },
+   "DescriptionSize": {
+    "type": "Number"
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode",
+    "values": [
+     "Disabled",
+     "Edit",
+     "View"
+    ]
+   },
+   "EmptyStateText": {
+    "type": "Text"
+   },
+   "Fill": {
+    "type": "Color"
+   },
+   "Gap": {
+    "type": "Number"
+   },
+   "GroupBy": {
+    "type": "Text"
+   },
+   "HeaderImage": {
+    "type": "Image"
+   },
+   "HeaderImageAccessibleLabel": {
+    "type": "Text"
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "Image": {
+    "type": "Image"
+   },
+   "ImageAccessibleLabel": {
+    "type": "Text"
+   },
+   "ItemAccessibleLabel": {
+    "type": "Text"
+   },
+   "Items": {
+    "type": "Table"
+   },
+   "LoadingStateText": {
+    "type": "Text"
+   },
+   "MaxColumns": {
+    "type": "Number"
+   },
+   "MinCardWidth": {
+    "type": "Number"
+   },
+   "OnChange": {
+    "type": "Behavior"
+   },
+   "OnSelect": {
+    "type": "Behavior"
+   },
+   "PaddingBottom": {
+    "type": "Number"
+   },
+   "PaddingLeft": {
+    "type": "Number"
+   },
+   "PaddingRight": {
+    "type": "Number"
+   },
+   "PaddingTop": {
+    "type": "Number"
+   },
+   "Selectable": {
+    "type": "Boolean"
+   },
+   "SelectedCardBorderColor": {
+    "type": "Color"
+   },
+   "SelectedCardBorderThickness": {
+    "type": "Number"
+   },
+   "SelectedCardFill": {
+    "type": "Color"
+   },
+   "SelectMultiple": {
+    "type": "Boolean"
+   },
+   "ShowScrollbar": {
+    "type": "Boolean"
+   },
+   "ShowSelector": {
+    "type": "Boolean"
+   },
+   "Subtitle": {
+    "type": "Text"
+   },
+   "SubtitleColor": {
+    "type": "Color"
+   },
+   "SubtitleSize": {
+    "type": "Number"
+   },
+   "TabIndex": {
+    "type": "Number"
+   },
+   "Title": {
+    "type": "Text"
+   },
+   "TitleColor": {
+    "type": "Color"
+   },
+   "TitleSize": {
+    "type": "Number"
+   },
+   "Tooltip": {
+    "type": "Text"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
+   }
+  },
+  "autoLayoutInputs": {
+   "AlignInContainer": {
+    "type": "Enum",
+    "enum": "AlignInContainer",
+    "values": [
+     "Center",
+     "End",
+     "SetByContainer",
+     "Start",
+     "Stretch"
+    ]
+   },
+   "FillPortions": {
+    "type": "Number"
+   },
+   "LayoutMaxHeight": {
+    "type": "Number"
+   },
+   "LayoutMaxWidth": {
+    "type": "Number"
+   },
+   "LayoutMinHeight": {
+    "type": "Number"
+   },
+   "LayoutMinWidth": {
+    "type": "Number"
+   }
+  },
+  "gridLayoutInputs": {
+   "LayoutGridColumnEnd": {
+    "type": "Number"
+   },
+   "LayoutGridColumnStart": {
+    "type": "Number"
+   },
+   "LayoutGridRowEnd": {
+    "type": "Number"
+   },
+   "LayoutGridRowStart": {
+    "type": "Number"
+   }
+  },
+  "outputs": {
+   "AccessibleLabel": {
+    "type": "Text"
+   },
+   "CardFill": {
+    "type": "Color"
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "DescriptionColor": {
+    "type": "Color"
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode"
+   },
+   "Fill": {
+    "type": "Color"
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "IsLoading": {
+    "type": "Boolean"
+   },
+   "PaddingBottom": {
+    "type": "Number"
+   },
+   "PaddingLeft": {
+    "type": "Number"
+   },
+   "PaddingRight": {
+    "type": "Number"
+   },
+   "PaddingTop": {
+    "type": "Number"
+   },
+   "Selected": {
+    "type": "Record"
+   },
+   "SelectedCardBorderColor": {
+    "type": "Color"
+   },
+   "SelectedCardFill": {
+    "type": "Color"
+   },
+   "SelectedItems": {
+    "type": "Table"
+   },
+   "SubtitleColor": {
+    "type": "Color"
+   },
+   "TabIndex": {
+    "type": "Number"
+   },
+   "TitleColor": {
+    "type": "Color"
+   },
+   "Tooltip": {
+    "type": "Text"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
    }
   }
  },
@@ -25391,6 +26025,322 @@
    }
   }
  },
+ "ModernMetricCard": {
+  "name": "ModernMetricCard",
+  "version": "1.0.0",
+  "family": "React",
+  "nesting": {
+   "supports": false,
+   "replicates": false,
+   "yamlChildren": false,
+   "componentDescendants": false
+  },
+  "inputs": {
+   "AccessibleLabel": {
+    "type": "Text"
+   },
+   "AutoHeight": {
+    "type": "Boolean"
+   },
+   "BorderColor": {
+    "type": "Color"
+   },
+   "BorderStyle": {
+    "type": "Enum",
+    "enum": "BorderStyle",
+    "values": [
+     "Dashed",
+     "Dotted",
+     "None",
+     "Solid"
+    ]
+   },
+   "BorderThickness": {
+    "type": "Number"
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "Description": {
+    "type": "Text"
+   },
+   "DescriptionFont": {
+    "type": "Enum",
+    "enum": "Font",
+    "values": [
+     "Arial",
+     "Courier New",
+     "Dancing Script",
+     "Georgia",
+     "Great Vibes",
+     "Lato",
+     "Lato Black",
+     "Lato Hairline",
+     "Lato Light",
+     "Open Sans",
+     "Open Sans Condensed",
+     "Patrick Hand",
+     "Segoe UI",
+     "Verdana"
+    ]
+   },
+   "DescriptionFontWeight": {
+    "type": "Enum",
+    "enum": "FontWeight",
+    "values": [
+     "Bold",
+     "Lighter",
+     "Normal",
+     "Semibold"
+    ]
+   },
+   "DescriptionItalic": {
+    "type": "Boolean"
+   },
+   "DescriptionSize": {
+    "type": "Number"
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode",
+    "values": [
+     "Disabled",
+     "Edit",
+     "View"
+    ]
+   },
+   "DisplayText": {
+    "type": "Text"
+   },
+   "DisplayTextFont": {
+    "type": "Enum",
+    "enum": "Font",
+    "values": [
+     "Arial",
+     "Courier New",
+     "Dancing Script",
+     "Georgia",
+     "Great Vibes",
+     "Lato",
+     "Lato Black",
+     "Lato Hairline",
+     "Lato Light",
+     "Open Sans",
+     "Open Sans Condensed",
+     "Patrick Hand",
+     "Segoe UI",
+     "Verdana"
+    ]
+   },
+   "DisplayTextFontWeight": {
+    "type": "Enum",
+    "enum": "FontWeight",
+    "values": [
+     "Bold",
+     "Lighter",
+     "Normal",
+     "Semibold"
+    ]
+   },
+   "DisplayTextItalic": {
+    "type": "Boolean"
+   },
+   "DisplayTextSize": {
+    "type": "Number"
+   },
+   "DropShadow": {
+    "type": "Enum",
+    "enum": "DropShadow",
+    "values": [
+     "Bold",
+     "ExtraBold",
+     "Light",
+     "None",
+     "Regular",
+     "Semibold",
+     "Semilight"
+    ]
+   },
+   "Fill": {
+    "type": "Color"
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "HighlightColor": {
+    "type": "Color"
+   },
+   "HighlightPosition": {
+    "type": "Enum",
+    "enum": "MetricCardHighlightPosition",
+    "values": [
+     "Bottom",
+     "Left",
+     "None",
+     "Right",
+     "Top"
+    ]
+   },
+   "OnSelect": {
+    "type": "Behavior"
+   },
+   "Overflow": {
+    "type": "Enum",
+    "enum": "Overflow",
+    "values": [
+     "Hidden",
+     "Scroll"
+    ]
+   },
+   "RadiusBottomLeft": {
+    "type": "Number"
+   },
+   "RadiusBottomRight": {
+    "type": "Number"
+   },
+   "RadiusTopLeft": {
+    "type": "Number"
+   },
+   "RadiusTopRight": {
+    "type": "Number"
+   },
+   "Title": {
+    "type": "Text"
+   },
+   "TitleFont": {
+    "type": "Enum",
+    "enum": "Font",
+    "values": [
+     "Arial",
+     "Courier New",
+     "Dancing Script",
+     "Georgia",
+     "Great Vibes",
+     "Lato",
+     "Lato Black",
+     "Lato Hairline",
+     "Lato Light",
+     "Open Sans",
+     "Open Sans Condensed",
+     "Patrick Hand",
+     "Segoe UI",
+     "Verdana"
+    ]
+   },
+   "TitleFontWeight": {
+    "type": "Enum",
+    "enum": "FontWeight",
+    "values": [
+     "Bold",
+     "Lighter",
+     "Normal",
+     "Semibold"
+    ]
+   },
+   "TitleItalic": {
+    "type": "Boolean"
+   },
+   "TitleSize": {
+    "type": "Number"
+   },
+   "Tooltip": {
+    "type": "Text"
+   },
+   "TrendText": {
+    "type": "Text"
+   },
+   "TrendType": {
+    "type": "Enum",
+    "enum": "MetricCardTrendType",
+    "values": [
+     "Negative",
+     "Neutral",
+     "Positive"
+    ]
+   },
+   "TrendValue": {
+    "type": "Number"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
+   }
+  },
+  "autoLayoutInputs": {
+   "AlignInContainer": {
+    "type": "Enum",
+    "enum": "AlignInContainer",
+    "values": [
+     "Center",
+     "End",
+     "SetByContainer",
+     "Start",
+     "Stretch"
+    ]
+   },
+   "FillPortions": {
+    "type": "Number"
+   },
+   "LayoutMaxHeight": {
+    "type": "Number"
+   },
+   "LayoutMaxWidth": {
+    "type": "Number"
+   },
+   "LayoutMinHeight": {
+    "type": "Number"
+   },
+   "LayoutMinWidth": {
+    "type": "Number"
+   }
+  },
+  "gridLayoutInputs": {
+   "LayoutGridColumnEnd": {
+    "type": "Number"
+   },
+   "LayoutGridColumnStart": {
+    "type": "Number"
+   },
+   "LayoutGridRowEnd": {
+    "type": "Number"
+   },
+   "LayoutGridRowStart": {
+    "type": "Number"
+   }
+  },
+  "outputs": {
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode"
+   },
+   "DisplayText": {
+    "type": "Text"
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
+   }
+  }
+ },
  "ModernNumberInput": {
   "name": "ModernNumberInput",
   "version": "1.1.2",
@@ -25795,6 +26745,414 @@
    "Y": {
     "type": "Number",
     "description": "Position verticale de la valeur."
+   }
+  }
+ },
+ "ModernPersona": {
+  "name": "ModernPersona",
+  "version": "1.2.2",
+  "family": "React",
+  "nesting": {
+   "supports": false,
+   "replicates": false,
+   "yamlChildren": false,
+   "componentDescendants": false
+  },
+  "inputs": {
+   "AccessibleLabel": {
+    "type": "Text"
+   },
+   "Align": {
+    "type": "Enum",
+    "enum": "Align",
+    "values": [
+     "Center",
+     "Justify",
+     "Left",
+     "Right"
+    ]
+   },
+   "Appearance": {
+    "type": "Enum",
+    "enum": "AvatarColor",
+    "values": [
+     "Anchor",
+     "Beige",
+     "Blue",
+     "Brand",
+     "Brass",
+     "Brown",
+     "Cornflower",
+     "Cranberry",
+     "DarkGreen",
+     "DarkRed",
+     "Forest",
+     "Gold",
+     "Grape",
+     "Lavender",
+     "LightTeal",
+     "Lilac",
+     "Magenta",
+     "Marigold",
+     "Mink",
+     "Navy",
+     "Peach",
+     "Pink",
+     "Platinum",
+     "Plum",
+     "Pumpkin",
+     "Purple",
+     "Red",
+     "RoyalBlue",
+     "Seafoam",
+     "Steel",
+     "Teal"
+    ]
+   },
+   "BasePaletteColor": {
+    "type": "Color"
+   },
+   "BorderColor": {
+    "type": "Color"
+   },
+   "BorderStyle": {
+    "type": "Enum",
+    "enum": "BorderStyle",
+    "values": [
+     "Dashed",
+     "Dotted",
+     "None",
+     "Solid"
+    ]
+   },
+   "BorderThickness": {
+    "type": "Number"
+   },
+   "Caption": {
+    "type": "Text"
+   },
+   "CaptionColor": {
+    "type": "Color"
+   },
+   "CaptionSize": {
+    "type": "Number"
+   },
+   "Color": {
+    "type": "Color"
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "Details": {
+    "type": "Text"
+   },
+   "DetailsColor": {
+    "type": "Color"
+   },
+   "DetailsSize": {
+    "type": "Number"
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode",
+    "values": [
+     "Disabled",
+     "Edit",
+     "View"
+    ]
+   },
+   "Font": {
+    "type": "Enum",
+    "enum": "Font",
+    "values": [
+     "Arial",
+     "Courier New",
+     "Dancing Script",
+     "Georgia",
+     "Great Vibes",
+     "Lato",
+     "Lato Black",
+     "Lato Hairline",
+     "Lato Light",
+     "Open Sans",
+     "Open Sans Condensed",
+     "Patrick Hand",
+     "Segoe UI",
+     "Verdana"
+    ]
+   },
+   "FontWeight": {
+    "type": "Enum",
+    "enum": "FontWeight",
+    "values": [
+     "Bold",
+     "Lighter",
+     "Normal",
+     "Semibold"
+    ]
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "Image": {
+    "type": "Image"
+   },
+   "Italic": {
+    "type": "Boolean"
+   },
+   "LineHeight": {
+    "type": "Number"
+   },
+   "Name": {
+    "type": "Text"
+   },
+   "NameColor": {
+    "type": "Color"
+   },
+   "NameSize": {
+    "type": "Number"
+   },
+   "OnSelect": {
+    "type": "Behavior"
+   },
+   "OutOfOffice": {
+    "type": "Boolean"
+   },
+   "PaddingBottom": {
+    "type": "Number"
+   },
+   "PaddingLeft": {
+    "type": "Number"
+   },
+   "PaddingRight": {
+    "type": "Number"
+   },
+   "PaddingTop": {
+    "type": "Number"
+   },
+   "Presence": {
+    "type": "Enum",
+    "enum": "PresenceBadge",
+    "values": [
+     "Available",
+     "Away",
+     "Blocked",
+     "Busy",
+     "Do not disturb",
+     "None",
+     "Offline",
+     "Out of office",
+     "Unknown"
+    ]
+   },
+   "RadiusBottomLeft": {
+    "type": "Number"
+   },
+   "RadiusBottomRight": {
+    "type": "Number"
+   },
+   "RadiusTopLeft": {
+    "type": "Number"
+   },
+   "RadiusTopRight": {
+    "type": "Number"
+   },
+   "Shape": {
+    "type": "Enum",
+    "enum": "AvatarShape",
+    "values": [
+     "Circular",
+     "Rounded",
+     "Square"
+    ]
+   },
+   "Size": {
+    "type": "Number"
+   },
+   "Strikethrough": {
+    "type": "Boolean"
+   },
+   "TextAlignment": {
+    "type": "Enum",
+    "enum": "PersonaTextAlignment",
+    "values": [
+     "Center",
+     "Start"
+    ]
+   },
+   "TextPosition": {
+    "type": "Enum",
+    "enum": "PersonaTextPosition",
+    "values": [
+     "After",
+     "Before",
+     "Below"
+    ]
+   },
+   "Tooltip": {
+    "type": "Text"
+   },
+   "Underline": {
+    "type": "Boolean"
+   },
+   "VerticalAlign": {
+    "type": "Enum",
+    "enum": "VerticalAlign",
+    "values": [
+     "Bottom",
+     "Middle",
+     "Top"
+    ]
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
+   }
+  },
+  "autoLayoutInputs": {
+   "AlignInContainer": {
+    "type": "Enum",
+    "enum": "AlignInContainer",
+    "values": [
+     "Center",
+     "End",
+     "SetByContainer",
+     "Start",
+     "Stretch"
+    ]
+   },
+   "FillPortions": {
+    "type": "Number"
+   },
+   "LayoutMaxHeight": {
+    "type": "Number"
+   },
+   "LayoutMaxWidth": {
+    "type": "Number"
+   },
+   "LayoutMinHeight": {
+    "type": "Number"
+   },
+   "LayoutMinWidth": {
+    "type": "Number"
+   }
+  },
+  "gridLayoutInputs": {
+   "LayoutGridColumnEnd": {
+    "type": "Number"
+   },
+   "LayoutGridColumnStart": {
+    "type": "Number"
+   },
+   "LayoutGridRowEnd": {
+    "type": "Number"
+   },
+   "LayoutGridRowStart": {
+    "type": "Number"
+   }
+  },
+  "outputs": {
+   "AccessibleLabel": {
+    "type": "Text"
+   },
+   "Align": {
+    "type": "Enum"
+   },
+   "BasePaletteColor": {
+    "type": "Color"
+   },
+   "BorderColor": {
+    "type": "Color"
+   },
+   "BorderStyle": {
+    "type": "Enum"
+   },
+   "BorderThickness": {
+    "type": "Number"
+   },
+   "Color": {
+    "type": "Color"
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode"
+   },
+   "Font": {
+    "type": "Enum"
+   },
+   "FontWeight": {
+    "type": "Enum"
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "Italic": {
+    "type": "Boolean"
+   },
+   "LineHeight": {
+    "type": "Number"
+   },
+   "PaddingBottom": {
+    "type": "Number"
+   },
+   "PaddingLeft": {
+    "type": "Number"
+   },
+   "PaddingRight": {
+    "type": "Number"
+   },
+   "PaddingTop": {
+    "type": "Number"
+   },
+   "RadiusBottomLeft": {
+    "type": "Number"
+   },
+   "RadiusBottomRight": {
+    "type": "Number"
+   },
+   "RadiusTopLeft": {
+    "type": "Number"
+   },
+   "RadiusTopRight": {
+    "type": "Number"
+   },
+   "Size": {
+    "type": "Number"
+   },
+   "Strikethrough": {
+    "type": "Boolean"
+   },
+   "Tooltip": {
+    "type": "Text"
+   },
+   "Underline": {
+    "type": "Boolean"
+   },
+   "VerticalAlign": {
+    "type": "Enum"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
    }
   }
  },
@@ -33266,6 +34624,306 @@
    "Y": {
     "type": "Number",
     "description": "Position verticale de la valeur."
+   }
+  }
+ },
+ "Table": {
+  "name": "Table",
+  "version": "1.0.278",
+  "family": "FluentV9",
+  "deprecated": "Do not use Table unless it's already present in this app. Use the updated ModernDataGrid instead for any new instances in this app.",
+  "nesting": {
+   "supports": false,
+   "replicates": false,
+   "yamlChildren": true,
+   "componentDescendants": false,
+   "children": [
+    "unresolved internal template: PowerAppsOneGridTemplate_dataField"
+   ]
+  },
+  "inputs": {
+   "AccessibleLabel": {
+    "type": "Text"
+   },
+   "BasePaletteColor": {
+    "type": "Color"
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "DateOnlyFormat": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.DateOnlyFormat",
+    "values": [
+     "LongDate",
+     "None",
+     "ShortDate"
+    ]
+   },
+   "DateTimeFormat": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.DateTimeFormat",
+    "values": [
+     "LongDate",
+     "None",
+     "ShortDate",
+     "ShortDateTime"
+    ]
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode",
+    "values": [
+     "Disabled",
+     "Edit",
+     "View"
+    ]
+   },
+   "EnableMultipleSelection": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.EnableMultipleSelection",
+    "values": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   "EnableRangeSelection": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.EnableRangeSelection",
+    "values": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   "EnableSorting": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.EnableSorting",
+    "values": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   "Font": {
+    "type": "Enum",
+    "enum": "Font",
+    "values": [
+     "Arial",
+     "Courier New",
+     "Dancing Script",
+     "Georgia",
+     "Great Vibes",
+     "Lato",
+     "Lato Black",
+     "Lato Hairline",
+     "Lato Light",
+     "Open Sans",
+     "Open Sans Condensed",
+     "Patrick Hand",
+     "Segoe UI",
+     "Verdana"
+    ]
+   },
+   "FontColor": {
+    "type": "Color"
+   },
+   "FontSize": {
+    "type": "Number"
+   },
+   "FontWeight": {
+    "type": "Enum",
+    "enum": "FontWeight",
+    "values": [
+     "Bold",
+     "Lighter",
+     "Normal",
+     "Semibold"
+    ]
+   },
+   "HeaderFont": {
+    "type": "Enum",
+    "enum": "Font",
+    "values": [
+     "Arial",
+     "Courier New",
+     "Dancing Script",
+     "Georgia",
+     "Great Vibes",
+     "Lato",
+     "Lato Black",
+     "Lato Hairline",
+     "Lato Light",
+     "Open Sans",
+     "Open Sans Condensed",
+     "Patrick Hand",
+     "Segoe UI",
+     "Verdana"
+    ]
+   },
+   "HeaderFontColor": {
+    "type": "Color"
+   },
+   "HeaderFontSize": {
+    "type": "Number"
+   },
+   "HeaderFontWeight": {
+    "type": "Enum",
+    "enum": "FontWeight",
+    "values": [
+     "Bold",
+     "Lighter",
+     "Normal",
+     "Semibold"
+    ]
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "Items": {
+    "type": "Table"
+   },
+   "NoDataText": {
+    "type": "Text"
+   },
+   "OnSelect": {
+    "type": "Behavior"
+   },
+   "ParentId": {
+    "type": "Text"
+   },
+   "ReflowBehavior": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.ReflowBehavior",
+    "values": [
+     "GridOnly",
+     "ListOnly",
+     "Reflow"
+    ]
+   },
+   "ShowAvatar": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.ShowAvatar",
+    "values": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   "ShowColumnHeaders": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.ShowColumnHeaders",
+    "values": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   "ShowFooter": {
+    "type": "Enum",
+    "enum": "PowerAppsOneGrid.ShowFooter",
+    "values": [
+     "Disable",
+     "Enable"
+    ]
+   },
+   "Tooltip": {
+    "type": "Text"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
+   }
+  },
+  "autoLayoutInputs": {
+   "AlignInContainer": {
+    "type": "Enum",
+    "enum": "AlignInContainer",
+    "values": [
+     "Center",
+     "End",
+     "SetByContainer",
+     "Start",
+     "Stretch"
+    ]
+   },
+   "FillPortions": {
+    "type": "Number"
+   },
+   "LayoutMaxHeight": {
+    "type": "Number"
+   },
+   "LayoutMaxWidth": {
+    "type": "Number"
+   },
+   "LayoutMinHeight": {
+    "type": "Number"
+   },
+   "LayoutMinWidth": {
+    "type": "Number"
+   }
+  },
+  "gridLayoutInputs": {
+   "LayoutGridColumnEnd": {
+    "type": "Number"
+   },
+   "LayoutGridColumnStart": {
+    "type": "Number"
+   },
+   "LayoutGridRowEnd": {
+    "type": "Number"
+   },
+   "LayoutGridRowStart": {
+    "type": "Number"
+   }
+  },
+  "outputs": {
+   "ChildItems_Selected": {
+    "type": "Record"
+   },
+   "ChildItems_SelectedItems": {
+    "type": "Table"
+   },
+   "ContentLanguage": {
+    "type": "Text"
+   },
+   "DisplayMode": {
+    "type": "Enum",
+    "enum": "DisplayMode"
+   },
+   "GridActions": {
+    "type": "Record"
+   },
+   "Height": {
+    "type": "Number"
+   },
+   "Items_FieldProperties": {
+    "type": "Record"
+   },
+   "ParentId": {
+    "type": "Text"
+   },
+   "Selected": {
+    "type": "Record"
+   },
+   "SelectedItems": {
+    "type": "Table"
+   },
+   "Visible": {
+    "type": "Boolean"
+   },
+   "Width": {
+    "type": "Number"
+   },
+   "X": {
+    "type": "Number"
+   },
+   "Y": {
+    "type": "Number"
    }
   }
  },

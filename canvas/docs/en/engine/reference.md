@@ -6,7 +6,7 @@ Property types and default values of each canvas control: what `Loading` ([loadi
 
 | File | Content | Origin |
 |---|---|---|
-| `reference/controls.json` | 113 controls (60 Classic, 24 React = modern, 9 FluentV9, 5 MixedReality, 5 Mobile, 5 AIBuilder, 3 Copilot, 2 Geospatial) | maintained here, from observations in Studio |
+| `reference/controls.json` | 118 controls (60 Classic, 28 React = modern, 10 FluentV9, 5 MixedReality, 5 Mobile, 5 AIBuilder, 3 Copilot, 2 Geospatial) | maintained here, from observations in Studio |
 | `reference/app-screen.json` | `App` and `Screen` | written by hand (pp-toolkit) |
 | `reference/hue-snapping.json` | luminance anchor table of the theme computation (360 triplets), read by `Typing/BrandPalette` ([typing](typing.md#types)) | extracted from `microsoft/fluentui` |
 
@@ -75,4 +75,4 @@ Every observation in Studio goes straight into `controls.json`; the file is not 
 
 - Property missing or wrongly typed on a control: fix it in `controls.json` from an observation, and note the difference if it comes from `describe_control` ([differences](#differences-from-describe_control)). No workaround in the code.
 - Property of `App` or `Screen`: `app-screen.json`.
-- Absent control: seed its entry with `describe_control` (pp-toolkit's `controls-dump.mjs`: .NET 10 SDK via `dnx`, an app open in Studio with co-authoring enabled), then check it by observation. Without an entry, it stays opaque. Absent at the 20/11/2026 observation: `ModernCardGallery`, `Table`, `ModernMetricCard`, `ModernAvatarGroup`, `ModernPersona`.
+- Absent control: seed its entry with `describe_control` (pp-toolkit's `controls-dump.mjs`: .NET 10 SDK via `dnx`, an app open in Studio with co-authoring enabled), then check it by observation. Without an entry, it stays opaque.
