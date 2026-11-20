@@ -1,5 +1,5 @@
-// Cohérence d'écriture entre le front et le catalogue des contrôles (`reference/controls.json`, extrait de Studio
-// par pp-toolkit). Le front ne lit pas le catalogue à l'exécution — c'est un principe : il ne projette que ce que
+// Cohérence d'écriture entre le front et le catalogue des contrôles (`reference/controls.json`, maintenu d'après
+// les relevés dans Studio). Le front ne lit pas le catalogue à l'exécution — c'est un principe : il ne projette que ce que
 // publie le moteur. Mais une clé de `REGISTRY` qui n'est pas un type du catalogue est un typo, et son effet est
 // silencieux : le contrôle part en emprise pointillée, comme un type non rendu.
 import { readFileSync } from 'node:fs';

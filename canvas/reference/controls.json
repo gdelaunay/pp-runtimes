@@ -1,6 +1,7 @@
 {
  "AddMedia": {
   "name": "AddMedia",
+  "version": "2.2.1",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -433,7 +434,8 @@
  },
  "AddressInput": {
   "name": "AddressInput",
-  "family": "MixedReality",
+  "version": "1.3.21",
+  "family": "Geospatial",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -890,6 +892,7 @@
  },
  "AnnotateInMR": {
   "name": "AnnotateInMR",
+  "version": "1.0.14",
   "family": "MixedReality",
   "nesting": {
    "supports": false,
@@ -1205,6 +1208,7 @@
  },
  "Arrow": {
   "name": "Arrow",
+  "version": "2.3.0",
   "family": "Classic",
   "variant": {
    "required": false,
@@ -2106,6 +2110,7 @@
  },
  "Audio": {
   "name": "Audio",
+  "version": "2.3.1",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -2390,6 +2395,7 @@
  },
  "BarChart": {
   "name": "BarChart",
+  "version": "2.4.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -2991,7 +2997,8 @@
  },
  "BarcodeReader": {
   "name": "BarcodeReader",
-  "family": "MixedReality",
+  "version": "1.0.25",
+  "family": "Mobile",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -4011,7 +4018,8 @@
  },
  "BusinessCardReader": {
   "name": "BusinessCardReader",
-  "family": "MixedReality",
+  "version": "1.0.112",
+  "family": "AIBuilder",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -4284,6 +4292,7 @@
  },
  "Camera": {
   "name": "Camera",
+  "version": "2.4.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -4511,7 +4520,7 @@
  },
  "Chatbot": {
   "name": "Chatbot",
-  "family": "MixedReality",
+  "family": "Copilot",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -4668,6 +4677,7 @@
  },
  "Circle": {
   "name": "Circle",
+  "version": "2.3.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -4900,6 +4910,7 @@
  },
  "Classic/Button": {
   "name": "Classic/Button",
+  "version": "2.2.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -5359,6 +5370,7 @@
  },
  "Classic/CheckBox": {
   "name": "Classic/CheckBox",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -5816,6 +5828,7 @@
  },
  "Classic/ComboBox": {
   "name": "Classic/ComboBox",
+  "version": "2.4.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -6344,6 +6357,7 @@
  },
  "Classic/DatePicker": {
   "name": "Classic/DatePicker",
+  "version": "2.6.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -6764,6 +6778,7 @@
  },
  "Classic/DropDown": {
   "name": "Classic/DropDown",
+  "version": "2.3.1",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -7242,6 +7257,7 @@
  },
  "Classic/Icon": {
   "name": "Classic/Icon",
+  "version": "2.5.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -7770,6 +7786,7 @@
  },
  "Classic/Radio": {
   "name": "Classic/Radio",
+  "version": "2.3.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -8239,6 +8256,7 @@
  },
  "Classic/Slider": {
   "name": "Classic/Slider",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -8808,6 +8826,7 @@
  },
  "Classic/TextInput": {
   "name": "Classic/TextInput",
+  "version": "2.3.2",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -9337,6 +9356,7 @@
  },
  "Classic/Toggle": {
   "name": "Classic/Toggle",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -9761,7 +9781,7 @@
  },
  "Copilot": {
   "name": "Copilot",
-  "family": "MixedReality",
+  "family": "Copilot",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -9944,7 +9964,7 @@
  },
  "CopilotAnswer": {
   "name": "CopilotAnswer",
-  "family": "MixedReality",
+  "family": "Copilot",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -10628,6 +10648,7 @@
  },
  "DataTable": {
   "name": "DataTable",
+  "version": "1.0.3",
   "family": "Classic",
   "deprecated": "Do not use DataTable unless it's already present in this app. Use the updated ModernDataGrid instead for any new instances in this app.",
   "nesting": {
@@ -11092,7 +11113,8 @@
  },
  "DataWedgeScanner": {
   "name": "DataWedgeScanner",
-  "family": "React",
+  "version": "1.0.0",
+  "family": "Mobile",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -11593,6 +11615,7 @@
  },
  "Export": {
   "name": "Export",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -12199,6 +12222,7 @@
  },
  "Form": {
   "name": "Form",
+  "version": "2.4.4",
   "family": "Classic",
   "variant": {
    "required": false,
@@ -12464,7 +12488,8 @@
  },
  "FormProcessor": {
   "name": "FormProcessor",
-  "family": "MixedReality",
+  "version": "1.0.112",
+  "family": "AIBuilder",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -12689,6 +12714,7 @@
  },
  "FormViewer": {
   "name": "FormViewer",
+  "version": "2.3.4",
   "family": "Classic",
   "layout": {
    "required": true,
@@ -13075,6 +13101,7 @@
  },
  "Gallery": {
   "name": "Gallery",
+  "version": "2.15.0",
   "family": "Classic",
   "variant": {
    "required": true,
@@ -14563,7 +14590,8 @@
  },
  "Geolocation": {
   "name": "Geolocation",
-  "family": "React",
+  "version": "1.0.0",
+  "family": "Mobile",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -14788,6 +14816,7 @@
  },
  "GroupContainer": {
   "name": "GroupContainer",
+  "version": "1.5.0",
   "family": "Classic",
   "variant": {
    "required": true,
@@ -15195,6 +15224,7 @@
  },
  "Header": {
   "name": "Header",
+  "version": "0.0.44",
   "family": "FluentV9",
   "nesting": {
    "supports": false,
@@ -15704,6 +15734,7 @@
  },
  "HtmlViewer": {
   "name": "HtmlViewer",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -15993,6 +16024,7 @@
  },
  "Image": {
   "name": "Image",
+  "version": "2.2.3",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -16401,6 +16433,7 @@
  },
  "Import": {
   "name": "Import",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -17410,6 +17443,7 @@
  },
  "Label": {
   "name": "Label",
+  "version": "2.5.1",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -17897,6 +17931,7 @@
  },
  "Legend": {
   "name": "Legend",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -18165,6 +18200,7 @@
  },
  "LineChart": {
   "name": "LineChart",
+  "version": "2.3.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -18513,6 +18549,7 @@
  },
  "ListBox": {
   "name": "ListBox",
+  "version": "2.2.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -19487,7 +19524,8 @@
  },
  "Map": {
   "name": "Map",
-  "family": "MixedReality",
+  "version": "1.8.27",
+  "family": "Geospatial",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -19965,6 +20003,7 @@
  },
  "MeasureInMR": {
   "name": "MeasureInMR",
+  "version": "1.0.28",
   "family": "MixedReality",
   "nesting": {
    "supports": false,
@@ -20353,6 +20392,7 @@
  },
  "Microphone": {
   "name": "Microphone",
+  "version": "2.2.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -20687,6 +20727,7 @@
  },
  "ModernAttachments": {
   "name": "ModernAttachments",
+  "version": "1.4.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -21043,6 +21084,7 @@
  },
  "ModernAvatar": {
   "name": "ModernAvatar",
+  "version": "1.1.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -21434,6 +21476,7 @@
  },
  "ModernBadge": {
   "name": "ModernBadge",
+  "version": "1.0.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -21831,6 +21874,7 @@
  },
  "ModernButton": {
   "name": "ModernButton",
+  "version": "1.0.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -22214,6 +22258,7 @@
  },
  "ModernCard": {
   "name": "ModernCard",
+  "version": "1.3.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -22530,6 +22575,7 @@
  },
  "ModernCheckbox": {
   "name": "ModernCheckbox",
+  "version": "1.0.2",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -22786,6 +22832,7 @@
  },
  "ModernCombobox": {
   "name": "ModernCombobox",
+  "version": "1.1.2",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -23179,6 +23226,7 @@
  },
  "ModernDataGrid": {
   "name": "ModernDataGrid",
+  "version": "1.8.0",
   "family": "React",
   "nesting": {
    "supports": true,
@@ -23684,6 +23732,7 @@
  },
  "ModernDatePicker": {
   "name": "ModernDatePicker",
+  "version": "1.0.2",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -24080,6 +24129,7 @@
  },
  "ModernDropdown": {
   "name": "ModernDropdown",
+  "version": "1.0.3",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -24434,6 +24484,7 @@
  },
  "ModernIcon": {
   "name": "ModernIcon",
+  "version": "1.1.1",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -24697,6 +24748,7 @@
  },
  "ModernInformationButton": {
   "name": "ModernInformationButton",
+  "version": "1.0.1",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -24958,6 +25010,7 @@
  },
  "ModernLink": {
   "name": "ModernLink",
+  "version": "1.0.1",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -25340,6 +25393,7 @@
  },
  "ModernNumberInput": {
   "name": "ModernNumberInput",
+  "version": "1.1.2",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -25746,6 +25800,7 @@
  },
  "ModernProgressBar": {
   "name": "ModernProgressBar",
+  "version": "1.0.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -25945,6 +26000,7 @@
  },
  "ModernRadio": {
   "name": "ModernRadio",
+  "version": "1.0.2",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -26331,6 +26387,7 @@
  },
  "ModernRating": {
   "name": "ModernRating",
+  "version": "1.1.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -26508,6 +26565,7 @@
  },
  "ModernSlider": {
   "name": "ModernSlider",
+  "version": "1.0.2",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -26698,6 +26756,7 @@
  },
  "ModernSpinner": {
   "name": "ModernSpinner",
+  "version": "1.1.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -27012,6 +27071,7 @@
  },
  "ModernTabList": {
   "name": "ModernTabList",
+  "version": "1.0.2",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -27335,6 +27395,7 @@
  },
  "ModernText": {
   "name": "ModernText",
+  "version": "1.0.0",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -27693,6 +27754,7 @@
  },
  "ModernTextInput": {
   "name": "ModernTextInput",
+  "version": "1.1.3",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -28103,6 +28165,7 @@
  },
  "ModernToggle": {
   "name": "ModernToggle",
+  "version": "1.0.1",
   "family": "React",
   "nesting": {
    "supports": false,
@@ -28373,7 +28436,8 @@
  },
  "NativePdfViewer": {
   "name": "NativePdfViewer",
-  "family": "React",
+  "version": "1.0.0",
+  "family": "Mobile",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -28554,7 +28618,8 @@
  },
  "NativePenInput": {
   "name": "NativePenInput",
-  "family": "React",
+  "version": "1.0.0",
+  "family": "Mobile",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -28723,7 +28788,7 @@
  },
  "ObjectDetector": {
   "name": "ObjectDetector",
-  "family": "MixedReality",
+  "family": "AIBuilder",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -28948,6 +29013,7 @@
  },
  "Octagon": {
   "name": "Octagon",
+  "version": "2.3.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -29180,6 +29246,7 @@
  },
  "PDFViewer": {
   "name": "PDFViewer",
+  "version": "2.5.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -29480,6 +29547,7 @@
  },
  "PartialCircle": {
   "name": "PartialCircle",
+  "version": "2.3.0",
   "family": "Classic",
   "variant": {
    "required": true,
@@ -29720,6 +29788,7 @@
  },
  "PenInput": {
   "name": "PenInput",
+  "version": "2.3.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -29946,6 +30015,7 @@
  },
  "Pentagon": {
   "name": "Pentagon",
+  "version": "2.3.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -30178,6 +30248,7 @@
  },
  "PieChart": {
   "name": "PieChart",
+  "version": "2.3.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -30470,6 +30541,7 @@
  },
  "PowerBI": {
   "name": "PowerBI",
+  "version": "2.4.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -30848,6 +30920,7 @@
  },
  "Rating": {
   "name": "Rating",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -31099,7 +31172,8 @@
  },
  "ReceiptProcessor": {
   "name": "ReceiptProcessor",
-  "family": "MixedReality",
+  "version": "1.0.112",
+  "family": "AIBuilder",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -31348,6 +31422,7 @@
  },
  "Rectangle": {
   "name": "Rectangle",
+  "version": "2.3.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -31580,6 +31655,7 @@
  },
  "RichTextEditor": {
   "name": "RichTextEditor",
+  "version": "2.7.1",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -32663,6 +32739,7 @@
  },
  "Star": {
   "name": "Star",
+  "version": "2.4.0",
   "family": "Classic",
   "variant": {
    "required": true,
@@ -32904,6 +32981,7 @@
  },
  "StreamVideo": {
   "name": "StreamVideo",
+  "version": "0.0.5",
   "family": "FluentV9",
   "nesting": {
    "supports": false,
@@ -33193,7 +33271,8 @@
  },
  "TextRecognizer": {
   "name": "TextRecognizer",
-  "family": "MixedReality",
+  "version": "1.0.112",
+  "family": "AIBuilder",
   "nesting": {
    "supports": false,
    "replicates": false,
@@ -33406,6 +33485,7 @@
  },
  "Timer": {
   "name": "Timer",
+  "version": "2.1.0",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -33913,6 +33993,7 @@
  },
  "Toolbar": {
   "name": "Toolbar",
+  "version": "2.0.5",
   "family": "FluentV9",
   "nesting": {
    "supports": false,
@@ -34195,6 +34276,7 @@
  },
  "Triangle": {
   "name": "Triangle",
+  "version": "2.3.0",
   "family": "Classic",
   "variant": {
    "required": false,
@@ -39486,6 +39568,7 @@
  },
  "Video": {
   "name": "Video",
+  "version": "2.4.2",
   "family": "Classic",
   "nesting": {
    "supports": false,
@@ -39777,6 +39860,7 @@
  },
  "ViewIn3D": {
   "name": "ViewIn3D",
+  "version": "1.2.23",
   "family": "MixedReality",
   "nesting": {
    "supports": false,
@@ -40032,6 +40116,7 @@
  },
  "ViewInMR": {
   "name": "ViewInMR",
+  "version": "1.0.34",
   "family": "MixedReality",
   "nesting": {
    "supports": false,
@@ -40454,6 +40539,7 @@
  },
  "ViewShapeInMR": {
   "name": "ViewShapeInMR",
+  "version": "1.0.24",
   "family": "MixedReality",
   "nesting": {
    "supports": false,

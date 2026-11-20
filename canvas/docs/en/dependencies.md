@@ -85,9 +85,9 @@ The catalog and the front end are closed tables (path → content): no path trav
 | 4 | Test Studio test format `tests/*.yaml` — spec `docs/en/tests.md` | `Testing/TestLoader` | `test` command, JUnit report, CI. Local extensions: `_app.yaml`, `_runtime.yaml` |
 | 5 | Fixtures `TestStudio`, `Dataverse` — copies of pp-toolkit apps | `engine/tests/fixtures/apps/` | Engine test coverage |
 
-**Provenance of the catalog**: Studio's `canvas-authoring` MCP (`describe_control`) → `raw/*.md` → `scripts/controls-parse.mjs` (pp-toolkit) → copy here. `app-screen.json` is written by hand, the MCP describing neither `App` nor `Screen`. Details and regeneration: [reference](engine/reference.md).
+**Provenance of the catalog**: seeded by Studio's `canvas-authoring` MCP (`describe_control`, pp-toolkit scripts), maintained here since. `app-screen.json` is written by hand, the MCP describing neither `App` nor `Screen`. Details: [reference](engine/reference.md).
 
-**Correction rule.** The catalog is fixed here, in the file, from observations — not by a workaround in the code nor by waiting for pp-toolkit. The fixes are listed in [reference](engine/reference.md#local-fixes), to reapply after a regeneration.
+**Correction rule.** The catalog is fixed here, in the file, from observations, not by a workaround in the code. The differences from `describe_control` are listed in [reference](engine/reference.md#differences-from-describe_control).
 
 **Other links**: the engine is a fork of the pp-toolkit test runtime (commit `8534f58`, November 2026), the two evolve separately; a snapshot is in `_upstream/pp-toolkit/`, and `pa-cli/src/pa_cli/licensing.py` serves as reference for license questions.
 
@@ -184,6 +184,6 @@ Loading → Model            Data → Model            Typing → Model
 | New front end | second consumer of the [protocol](protocol.md) — the engine does not change |
 | New delegated condition | `Condition` in `Data/TableQuery.cs` + translation in the **three** stores (`MemoryStore.Matches`, `DataverseStore.Filter`, `TabularStore.Filter`), which must stay equivalent ([stores](engine/stores.md#extending)) |
 | New column type | read/write conversions in each store, plus the six other places listed in [engine](engine.md#where-to-change) |
-| New control property | `reference/controls.json`, fix noted in [reference](engine/reference.md#local-fixes) |
+| New control property | `reference/controls.json`, difference from `describe_control` noted in [reference](engine/reference.md#differences-from-describe_control) |
 | New app input format | `Loading/`, then `Apps.LoadAsync` — the CLI, `dev <app>`, the browsing panel and the drop share this path |
 | Upgrading Power Fx | plan the project: 26 internal types used (table above), plus the accessibility of `RecordValue.TryGetField`, and the behavior differences with Studio to observe again |

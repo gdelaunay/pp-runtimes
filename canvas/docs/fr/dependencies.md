@@ -85,9 +85,9 @@ Le catalogue et le front sont des tables fermées (chemin → contenu) : aucune 
 | 4 | Format des tests Test Studio `tests/*.yaml` — spec `docs/fr/tests.md` | `Testing/TestLoader` | Commande `test`, rapport JUnit, CI. Extensions locales : `_app.yaml`, `_runtime.yaml` |
 | 5 | Fixtures `TestStudio`, `Dataverse` — copies d'apps pp-toolkit | `engine/tests/fixtures/apps/` | Couverture de test du moteur |
 
-**Provenance du catalogue** : MCP `canvas-authoring` de Studio (`describe_control`) → `raw/*.md` → `scripts/controls-parse.mjs` (pp-toolkit) → copie ici. `app-screen.json` est écrit à la main, le MCP ne décrivant ni `App` ni `Screen`. Détail et régénération : [reference](engine/reference.md).
+**Provenance du catalogue** : amorcé par le MCP `canvas-authoring` de Studio (`describe_control`, scripts de pp-toolkit), maintenu ici depuis. `app-screen.json` est écrit à la main, le MCP ne décrivant ni `App` ni `Screen`. Détail : [reference](engine/reference.md).
 
-**Règle de correction.** Le catalogue se corrige ici, dans le fichier, d'après les relevés — pas par une rustine dans le code ni en attendant pp-toolkit. Les corrections sont listées dans [reference](engine/reference.md#corrections-locales), à reporter après une régénération.
+**Règle de correction.** Le catalogue se corrige ici, dans le fichier, d'après les relevés, et non par une rustine dans le code. Les écarts à `describe_control` sont listés dans [reference](engine/reference.md#écarts-à-describe_control).
 
 **Autres liens** : le moteur est un fork du runtime de tests de pp-toolkit (commit `8534f58`, novembre 2026), les deux évoluent séparément ; un instantané se trouve dans `_upstream/pp-toolkit/`, et `pa-cli/src/pa_cli/licensing.py` sert de référence pour les questions de licence.
 
@@ -184,6 +184,6 @@ Loading → Model            Data → Model            Typing → Model
 | Nouveau front | second consommateur du [protocole](protocol.md) — le moteur ne change pas |
 | Nouvelle condition déléguée | `Condition` dans `Data/TableQuery.cs` + traduction dans les **trois** stores (`MemoryStore.Matches`, `DataverseStore.Filter`, `TabularStore.Filter`), qui doivent rester équivalents ([stores](engine/stores.md#étendre)) |
 | Nouveau type de colonne | conversions lecture/écriture dans chaque store, plus les six autres endroits listés dans [engine](engine.md#où-toucher-pour) |
-| Nouvelle propriété de contrôle | `reference/controls.json`, correction notée dans [reference](engine/reference.md#corrections-locales) |
+| Nouvelle propriété de contrôle | `reference/controls.json`, écart à `describe_control` noté dans [reference](engine/reference.md#écarts-à-describe_control) |
 | Nouveau format d'entrée d'app | `Loading/`, puis `Apps.LoadAsync` — la CLI, `dev <app>`, le panneau d'exploration et le dépôt partagent cette voie |
 | Monter Power Fx de version | prévoir le chantier : 26 types internes utilisés (tableau ci-dessus), plus l'accessibilité de `RecordValue.TryGetField`, et les écarts de comportement avec Studio à re-relever |

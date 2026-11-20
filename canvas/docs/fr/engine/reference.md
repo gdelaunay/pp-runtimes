@@ -6,15 +6,15 @@ Types et valeurs par défaut des propriétés de chaque contrôle canvas : ce qu
 
 | Fichier | Contenu | Origine |
 |---|---|---|
-| `reference/controls.json` | 113 contrôles (60 Classic, 28 React = modernes, 9 FluentV9, 16 MixedReality) | généré par pp-toolkit depuis Studio |
+| `reference/controls.json` | 113 contrôles (60 Classic, 24 React = modernes, 9 FluentV9, 5 MixedReality, 5 Mobile, 5 AIBuilder, 3 Copilot, 2 Geospatial) | maintenu ici, d'après les relevés dans Studio |
 | `reference/app-screen.json` | `App` et `Screen` | écrit à la main (pp-toolkit) |
 | `reference/hue-snapping.json` | table d'ancrage de luminance du calcul de thème (360 triplets), lue par `Typing/BrandPalette` ([typing](typing.md#types)) | extraite de `microsoft/fluentui` |
 
-Les trois sont embarqués dans l'assembly (`EmbeddedResource` sur `reference/*.json`, nom logique `reference/<fichier>`) ; les deux premiers sont lus par `Catalog`. `controls.json` et `app-screen.json` viennent de `pp-toolkit/reference/controls/` et se corrigent ici ([corrections locales](#corrections-locales)) ; `hue-snapping.json` est une copie de `theme-designer/src/colors/hueMap.ts` (`hueToSnappingPointsMap`). Le runtime ne les génère pas.
+Les trois sont embarqués dans l'assembly (`EmbeddedResource` sur `reference/*.json`, nom logique `reference/<fichier>`) ; les deux premiers sont lus par `Catalog`. `controls.json` et `app-screen.json` sont maintenus ici ; `hue-snapping.json` est une copie de `theme-designer/src/colors/hueMap.ts` (`hueToSnappingPointsMap`). Le runtime ne les génère pas.
 
 ## Origine
 
-- **`controls.json`** : sorties de `describe_control` du serveur MCP `canvas-authoring` de Studio (une par contrôle, `raw/*.md` dans pp-toolkit), parsées par `scripts/controls-parse.mjs`. Version : la dernière proposée par Studio à l'extraction. Descriptions dans la langue de Studio (français).
+- **`controls.json`** : amorcé par `describe_control` du serveur MCP `canvas-authoring` de Studio (via `scripts/controls-dump.mjs` et `controls-parse.mjs` de pp-toolkit), puis corrigé d'après les relevés : c'est le relevé qui fait foi, `describe_control` se trompe souvent ([écarts](#écarts-à-describe_control)). Liste des contrôles, familles et versions relevées dans le volet Insérer de Studio 3.26112.12, le 20/11/2026 ([fiche](../../../../CONTROLES-STUDIO.md)). Descriptions dans la langue de Studio (français).
 - **`app-screen.json`** : le MCP ne décrit ni `App` ni `Screen`. Noms des propriétés vérifiés par `compile_canvas` (toute autre propriété : « Unknown property ») ; types, enums et descriptions de la doc officielle (`object-app.md`, `control-screen.md`) ; propriété sans type : non documentée. La clé `_source` du fichier le rappelle.
 - **`hue-snapping.json`** : les 360 triplets `hueToSnappingPointsMap` de `microsoft/fluentui`, `packages/react-components/theme-designer/src/colors/hueMap.ts` ([calcul du thème Fluent](../fluent-theme-calcul.md)).
 - Dans le dépôt, un instantané de pp-toolkit se trouve dans `_upstream/pp-toolkit/` ; ses `reference/controls/README.md` et `scripts/controls-*.mjs` font foi pour la génération.
@@ -32,7 +32,9 @@ Les trois sont embarqués dans l'assembly (`EmbeddedResource` sur `reference/*.j
 | `inputs.<p>.default`, `outputs.<p>.default` | formule par défaut de la propriété, tenue pour sa valeur quand l'app n'en pose pas | oui (`Element.Defaults`) |
 | `variantInputs.<variante>` | entrées propres à une variante | oui |
 | `autoLayoutInputs`, `gridLayoutInputs` | entrées d'un enfant de `GroupContainer` (disposition automatique, grille) | oui |
-| `family`, `variant`, `layout`, `nesting.supports` / `yamlChildren` / `componentDescendants` | | non |
+| `version` | version insérée par Studio au relevé (`Control: <nom>@<version>`) ; absente : pas relevée | non |
+| `family` | `Classic`, `React` (modernes), `FluentV9`, `MixedReality`, `Mobile` (contrôles natifs mobiles), `AIBuilder`, `Copilot`, `Geospatial` ; dit dans quel fichier du front la vue a sa place (`catalog.test.ts`) | non |
+| `variant`, `layout`, `nesting.supports` / `yamlChildren` / `componentDescendants` | | non |
 
 Une propriété : `type` (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Date`, `Image`, `Enum`, `Behavior`, `Formulas`, `Record`, `Table`…), `default` (formule), `enum` (nom) et `values`. Autres clés (`required`, `description`) : ignorées.
 
@@ -50,9 +52,11 @@ Une propriété : `type` (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Dat
 - `variant.filtered` (pp-toolkit) : liste de variantes réduite par Microsoft à celles « attendues pour les agents » ; d'autres existent. Exception : la galerie, complétée avec les 14 variantes `BrowseLayout_…_ver5.0` relevées dans Studio, et d'un `Layout` par variante (`Layout.Horizontal` pour les horizontales, `Layout.Vertical` sinon), que lit le défaut de `TemplateSize`.
 - Composants (`Component`, `CodeComponent`) : non décrits.
 
-## Corrections locales
+## Écarts à describe_control
 
-Écarts de `controls.json` et `app-screen.json` à l'extraction de pp-toolkit, à reporter après une régénération :
+Corrections de `controls.json` et `app-screen.json` par rapport à ce que donne `describe_control`, à reprendre si on réamorce une entrée :
+
+- Familles : `describe_control` range en `MixedReality` l'IA, la géolocalisation, Copilot et le lecteur de code-barres, et en `React` les contrôles mobiles natifs (`Geolocation`, `DataWedgeScanner`, `NativePdfViewer`, `NativePenInput`).
 
 - Propriétés `On…` des contrôles : `Behavior` (l'extraction les type `Boolean`).
 - Défauts d'enum réduits à `""` (36 entrées `BorderStyle`, `Font`, `Align`, `FontWeight` : contrôles modernes, `Header`, `InteractiveText`, `Toolbar`) : retirés — ils ne se typent pas.
@@ -63,19 +67,12 @@ Une propriété : `type` (`Text`, `Number`, `Boolean`, `Color`, `DateTime`, `Dat
 
 ## Mettre à jour
 
-La génération se fait dans pp-toolkit (prérequis : SDK .NET 10 via `dnx`, une app ouverte dans Studio avec la coédition activée) :
-
-```
-node scripts/controls-dump.mjs <environment_id> <app_id> [login_hint]   # ~5 min, écrit raw/
-node scripts/controls-parse.mjs                                         # raw/ → controls.json
-```
-
-Puis copier `controls.json` (et `app-screen.json` s'il a changé) dans `canvas/reference/` et y reporter les [corrections locales](#corrections-locales). Vérifier avec `dotnet test engine` : les tests de chargement et de typage dépendent du catalogue.
+Tout relevé dans Studio se reporte directement dans `controls.json` ; on ne régénère pas le fichier. Vérifier avec `dotnet test engine`, dont les tests de chargement et de typage dépendent du catalogue.
 
 `hue-snapping.json` ne suit pas Studio mais `microsoft/fluentui` (branche `master`) : à recopier depuis `hueMap.ts` si le Theme Designer change ses points d'ancrage — `ThemeTests` le verrait.
 
 ## Étendre
 
-- Propriété manquante ou mal typée sur un contrôle : la corriger dans `controls.json` d'après un relevé, et la noter dans les [corrections locales](#corrections-locales) — pas de rustine dans le code.
+- Propriété manquante ou mal typée sur un contrôle : la corriger dans `controls.json` d'après un relevé, et noter l'écart s'il vient de `describe_control` ([écarts](#écarts-à-describe_control)). Pas de rustine dans le code.
 - Propriété de `App` ou `Screen` : `app-screen.json`.
-- Contrôle absent : le régénérer ; sinon il reste opaque.
+- Contrôle absent : amorcer son entrée par `describe_control` (`controls-dump.mjs` de pp-toolkit : SDK .NET 10 via `dnx`, une app ouverte dans Studio avec la coédition activée), puis la vérifier par relevé. Sans entrée, il reste opaque. Absents au relevé du 20/11/2026 : `ModernCardGallery`, `Table`, `ModernMetricCard`, `ModernAvatarGroup`, `ModernPersona`.
