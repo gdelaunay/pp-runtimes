@@ -22622,7 +22622,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "0"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -22955,7 +22955,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "14"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -23847,7 +23847,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "14"
    },
    "StartDate": {
     "type": "Date",
@@ -24225,7 +24225,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "14"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -25509,7 +25509,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "14"
    },
    "Step": {
     "type": "Number",
@@ -26111,7 +26111,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "14"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -27146,7 +27146,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "26"
+    "default": "14"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -27471,7 +27471,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "26"
+    "default": "15"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -27849,7 +27849,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "14"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -28201,7 +28201,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "0"
    },
    "Strikethrough": {
     "type": "Boolean",
