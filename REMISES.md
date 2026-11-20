@@ -23,8 +23,6 @@ Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navig
 | `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` (catégorie 4) | volet Insérer |
 | `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (catégorie 4) | volet Insérer |
 
-Avant de les rendre : relever leurs propriétés et leurs sorties (Studio, catalogue).
-
 ### Comportement du player web reproduit
 
 | Élément | Comportement hors mobile | Source |
