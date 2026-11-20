@@ -124,9 +124,9 @@ sealed class MemoryStore(DataSource source, IEnumerable<IReadOnlyDictionary<stri
         return Task.CompletedTask;
     }
 
-    public Task DetachAsync(string id)
+    public Task DetachAsync(object key, string id)
     {
-        foreach (var list in _attachments.Values) list.RemoveAll(a => a.Id == id);
+        _attachments.GetValueOrDefault(key)?.RemoveAll(a => a.Id == id);
         return Task.CompletedTask;
     }
 

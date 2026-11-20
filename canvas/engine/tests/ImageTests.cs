@@ -292,7 +292,7 @@ public class ImageTests
             public Task UnrelateAsync(string navigation, object key, object relatedKey) => inner.UnrelateAsync(navigation, key, relatedKey);
             public IReadOnlyList<SourceAttachment> Attachments(object key) => inner.Attachments(key);
             public Task AttachAsync(object key, string name, string contentType, byte[] content) => inner.AttachAsync(key, name, contentType, content);
-            public Task DetachAsync(string id) => inner.DetachAsync(id);
+            public Task DetachAsync(object key, string id) => inner.DetachAsync(key, id);
 
             public Task<byte[]?> ImageAsync(object key, string column, bool full)
             {

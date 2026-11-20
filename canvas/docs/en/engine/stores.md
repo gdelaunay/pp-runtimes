@@ -29,9 +29,9 @@ Provide the rows of a typed table and receive its writes: memory, Dataverse, tab
 | `RelateAsync(navigation, key, linkedKey)` | associate two rows; already associated: `RejectedException` (Dataverse 412) |
 | `UnrelateAsync(navigation, key, linkedKey)` | disassociate; not associated: no effect |
 | `ImageAsync(key, column, full)` | bytes of the image of a row whose column is `SourceImage` (thumbnail, or full size); `null`: no image. Dataverse only |
-| `Attachments(key)` | attachments of a row (`SourceAttachment`: `Id`, name, `AbsoluteUri`), in the source's order |
+| `Attachments(key)` | attachments of a row (`SourceAttachment`: `Id`, name, `AbsoluteUri`, `Reference`: content address through the connector, SharePoint list), in the source's order |
 | `AttachAsync(key, name, type, bytes)` | attach a file to a row |
-| `DetachAsync(id)` | remove an attachment |
+| `DetachAsync(key, id)` | remove an attachment of a row |
 
 **Row format** (also that of the test data): column (`Column.Name`) → `string`, `double`, `bool`, `DateTime`, `Guid`, list of labels (multiple choice), dictionary of fields (record column), list of dictionaries (table column). Choice as label, lookup as the `Guid` of the target row, absent column: blank. Key: `Guid` (Dataverse), `double` (SharePoint), text (Excel).
 
@@ -101,7 +101,8 @@ Notes (`annotation`) of the row that carry a document, like the player (observed
 - Writes: `POST`, `PATCH`, `DELETE` of the row. Body of known size (the service refuses a stream). No upsert: the `PATCH` of an absent row returns the service's error; `DELETE` of an absent row (404): `false`.
 - Error response: `RejectedException` (`<table> : <service message>`).
 - N-N relationships: not supported (no relationship on a tabular connector); a tabular source carries no N-N column, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` raise an explicit error.
-- Attachments: not read yet; a tabular source carries no `{Attachments}` column, `Attachments` / `AttachAsync` / `DetachAsync` raise an explicit error.
+- Attachments (SharePoint list, `{Attachments}` column): `GET …/items/<id>/attachments`, `POST …/attachments?displayName=<name>` (raw file, with its type), `DELETE …/attachments/<encoded Id>`; `Reference` = `…/attachments/<encoded Id>/$value`.
+- Choices of a list column (`ValuesAsync`, `Column.Values`): `GET …/tables/<table>/entities/<id>/values`, `value[].Value`.
 
 ## Connections
 

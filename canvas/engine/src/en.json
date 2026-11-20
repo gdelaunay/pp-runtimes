@@ -14,7 +14,6 @@
   "{0} : {1} : relation N-N inconnue": "{0}: {1}: unknown N-N relationship",
   "{0} : pas de suivi des associations N-N": "{0}: no N-N association tracking",
   "relations N-N non prises en charge par un connecteur tabulaire": "N-N relationships not supported by a tabular connector",
-  "pièces jointes non prises en charge par un connecteur tabulaire": "attachments not supported by a tabular connector",
   "image téléchargée à part non prise en charge par un connecteur tabulaire": "separately downloaded image not supported by a tabular connector",
   "{0} : page suivante hors du service de connecteurs ({1})": "{0}: next page outside the connector service ({1})",
   "{0}.{1} : composant inconnu": "{0}.{1}: unknown component",

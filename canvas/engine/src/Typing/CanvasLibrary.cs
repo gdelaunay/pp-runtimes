@@ -119,12 +119,14 @@ static class CanvasLibrary
 
     // Fonctions du runtime seulement : cibles des réécritures d'Execution/FormulaRewriter, __Set("v", valeur) (Set aux règles
     // de Studio) et __Track("T", "Patch", Patch(T, …)) (erreurs d'écriture notées pour Errors(T) et la notification, valeur
-    // renvoyée telle quelle) ;
+    // renvoyée telle quelle), __Choices(ShowColumns(T, Col), "T", "Col") (Choices d'une colonne de choix SharePoint : valeurs
+    // lues par le connecteur) ;
     // Calendar.* et Clock.*, typées par le moteur mais absentes de son interpréteur
     public static void AddRuntimeFunctions(PowerFxConfig config)
     {
         config.AddFunction(new CanvasFunction("__Set", 2, 2, Ret.Bool, true, "S*"));
         config.AddFunction(new CanvasFunction("__Track", 3, 3, Ret.SameAsLast, true, "SS*"));
+        config.AddFunction(new CanvasFunction("__Choices", 3, 3, Ret.ChoicesOfArg0, false, "*SS"));
         config.AddFunction(new LocaleFunction("Calendar", "MonthsLong", TextTable, c => Texts(c.DateTimeFormat.MonthNames[..12])));
         config.AddFunction(new LocaleFunction("Calendar", "MonthsShort", TextTable, c => Texts(c.DateTimeFormat.AbbreviatedMonthNames[..12])));
         config.AddFunction(new LocaleFunction("Calendar", "WeekdaysLong", TextTable, c => Texts(c.DateTimeFormat.DayNames)));
@@ -293,8 +295,11 @@ static class CanvasLibrary
             {
                 // Choices(Table.Colonne) : la colonne est une table à une colonne de valeurs de choix
                 var source = arg0.IsTable ? arg0.GetNames(DPath.Root).ToList() : [];
-                returnType = source.Count == 1 && source[0].Type.Kind == DKind.OptionSetValue
-                    ? DType.CreateTable(new TypedName(source[0].Type, new DName("Value")))
+                // Colonne de choix SharePoint : record {Value} (choix simple) ou table de ces records (multiple) → table de records {Value}
+                returnType = source.Count != 1 ? StaticType(Ret.UntypedTable)
+                    : source[0].Type.Kind == DKind.OptionSetValue ? DType.CreateTable(new TypedName(source[0].Type, new DName("Value")))
+                    : source[0].Type.Kind is DKind.Record or DKind.Table && source[0].Type.TryGetType(new DName("Value"), out _)
+                        ? source[0].Type.ToRecord().ToTable()
                     : StaticType(Ret.UntypedTable);
             }
             return true;

@@ -65,9 +65,10 @@ interface ITableStore
     // Joindre un fichier à une ligne
     Task AttachAsync(object key, string name, string contentType, byte[] content);
 
-    // Retirer une pièce jointe (Id de SourceAttachment)
-    Task DetachAsync(string id);
+    // Retirer une pièce jointe d'une ligne (Id de SourceAttachment)
+    Task DetachAsync(object key, string id);
 }
 
-// Pièce jointe d'une ligne : identifiant dans la source, nom du fichier, adresse de son contenu dans la source
-sealed record SourceAttachment(string Id, string Name, string AbsoluteUri);
+// Pièce jointe d'une ligne : identifiant dans la source, nom du fichier, adresse de son contenu dans la source ; Reference :
+// adresse de son contenu par le connecteur (liste SharePoint : …/attachments/<Id>/$value)
+sealed record SourceAttachment(string Id, string Name, string AbsoluteUri, string? Reference = null);

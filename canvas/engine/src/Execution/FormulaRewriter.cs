@@ -3,7 +3,8 @@
 // - SetProperty(Ctrl.Prop, v) → SetProperty("Ctrl.Prop", v) (la cible doit rester un nom, pas une valeur) ;
 // - Set(v, x) → __Set("v", x) (record aux champs différents accepté, comme Studio) ;
 // - Filter(T, c1, c2) → Filter(T, (c1) && (c2)) (une seule condition pour le moteur) ;
-// - Choices(T.Col) → Choices(ShowColumns(T, Col)) (T.Col refusé par le moteur en Power Fx 1.0) ;
+// - Choices(T.Col) → __Choices(ShowColumns(T, Col), "T", "Col") (T.Col refusé par le moteur en Power Fx 1.0 ; la table et la
+//   colonne nommées pour les choix d'une liste SharePoint) ;
 // - Patch, Collect, Update, UpdateIf sur une table Dataverse → __Track("T", "Patch", …) (erreurs pour Errors et la notification, avec le
 //   nom de fonction de Studio : Patch pour UpdateIf ; le Remove d'une ligne introuvable n'y figure pas, vérifié dans Power Apps) ;
 // - Patch(T, Galerie.Selected, …), Collect(T, Galerie.Selected…) → Galerie.__Row (Selected porte aussi les contrôles du
@@ -61,11 +62,13 @@ static class FormulaRewriter
         foreach (var (selected, target) in visitor.SelectedRows)
             if (((FirstNameNode)selected.Left).Ident.Name.Value is var gallery && names.IsGallery(gallery))
                 edits.Add((selected.Right.Token.Span, target != null && names.HoldsControls(target, gallery) ? "__Copy" : "__Row"));
-        foreach (var column in visitor.ChoicesColumns)
+        foreach (var (call, column) in visitor.ChoicesColumns)
         {
             var left = column.Left.GetCompleteSpan();
             var right = column.Right.Token.Span;
-            edits.Add((column.GetCompleteSpan(), $"ShowColumns({text[left.Min..left.Lim]}, {text[right.Min..right.Lim]})"));
+            edits.Add((call.Head.Token.Span, "__Choices"));
+            edits.Add((column.GetCompleteSpan(), $"ShowColumns({text[left.Min..left.Lim]}, {text[right.Min..right.Lim]}), "
+                + $"{Quote(((FirstNameNode)column.Left).Ident.Name.Value)}, {Quote(column.Right.Name.Value)}"));
         }
         foreach (var (head, variable) in visitor.SetTargets.Where(t => names.IsGlobal(t.Variable.Ident.Name.Value)))
         {
@@ -100,7 +103,7 @@ static class FormulaRewriter
         public readonly List<DottedNameNode> SetPropertyTargets = [];
         public readonly List<TexlNode[]> FilterConditions = [];
         public readonly List<(Identifier Head, FirstNameNode Variable)> SetTargets = [];
-        public readonly List<DottedNameNode> ChoicesColumns = [];
+        public readonly List<(CallNode Call, DottedNameNode Column)> ChoicesColumns = [];
         public readonly List<(CallNode Call, string Source)> Writes = [];
         public readonly List<BinaryOpNode> Comparisons = [];
         public readonly List<(DottedNameNode Selected, string? CollectTarget)> SelectedRows = [];
@@ -127,8 +130,8 @@ static class FormulaRewriter
             if (name == "Collect" && root && args is [FirstNameNode collection, ..])
                 SelectedRows.AddRange(args.Skip(1).OfType<DottedNameNode>().Where(a => a is { Left: FirstNameNode, Right.Name.Value: "Selected" })
                     .Select(a => (a, (string?)collection.Ident.Name.Value)));
-            if (name == "Choices" && args is [DottedNameNode choiceColumn, ..])
-                ChoicesColumns.Add(choiceColumn);
+            if (name == "Choices" && args is [DottedNameNode { Left: FirstNameNode } choiceColumn])
+                ChoicesColumns.Add((node, choiceColumn));
             if (name == "Set" && root && args is [FirstNameNode variable, _])
                 SetTargets.Add((node.Head, variable));
             if (name == "Filter" && args.Count > 2)

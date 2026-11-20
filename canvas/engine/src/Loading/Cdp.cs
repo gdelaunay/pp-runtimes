@@ -26,6 +26,9 @@ static class Cdp
         var required = Array(items["required"]).Select(Str).OfType<string>().ToHashSet(StringComparer.Ordinal);
         if (pk != null && !generated) required.Add(pk);
         var columns = Columns(properties, names, required);
+        // Pièces jointes d'une liste SharePoint : colonne interne {Attachments}, table {AbsoluteUri, DisplayName, Id, Value} (relevé)
+        if (properties["{Attachments}"] is JsonObject attachments)
+            columns.Add(new Column("{Attachments}", Str(names?["{Attachments}"]) ?? Str(attachments["title"]), ColumnType.Attachments));
 
         var capabilities = metadata["x-ms-capabilities"];
         var nonFilterable = Array(capabilities?["filterRestrictions"]?["nonFilterableProperties"]).Select(Str).OfType<string>().ToHashSet();
@@ -67,6 +70,9 @@ static class Cdp
         var display = Str(names?[name]);
         return new Column(name, display != name ? display : null, type, Required: required.Contains(name), MaxLength: Number(schema["maxLength"]),
             Unzoned: Str(schema["format"]) == "date-no-tz", Fields: type is ColumnType.Record or ColumnType.Table ? fields : null,
-            ReadOnly: Str(schema["x-ms-permission"]) == "read-only");
+            ReadOnly: Str(schema["x-ms-permission"]) == "read-only",
+            // Colonne de choix (x-ms-sp IsChoice) : ses valeurs par l'opération GetEntityValues de son champ Value
+            Values: (schema["x-ms-capabilities"] ?? row?["x-ms-capabilities"])?["x-ms-sp"]?["IsChoice"]?.GetValueKind() == System.Text.Json.JsonValueKind.True
+                ? Str(row?["properties"]?["Value"]?["x-ms-dynamic-values"]?["parameters"]?["id"]) : null);
     }
 }

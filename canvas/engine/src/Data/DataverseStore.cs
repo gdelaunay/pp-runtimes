@@ -231,7 +231,7 @@ sealed class DataverseStore(HttpClient http, DataSource source, AppData data) : 
     }
 
     // Retrait : la note reste, vidée de son document (relevé au player : filename vide, isdocument faux)
-    public async Task DetachAsync(string id) =>
+    public async Task DetachAsync(object key, string id) =>
         (await SendAsync(new HttpRequestMessage(HttpMethod.Patch, $"annotations({id})")
         {
             Content = JsonContent.Create(new JsonObject { ["documentbody"] = null, ["filename"] = null }),

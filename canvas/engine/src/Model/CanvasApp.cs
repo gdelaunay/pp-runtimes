@@ -152,11 +152,12 @@ enum ColumnType { Text, Number, Boolean, DateTime, Date, Guid, Image, File, Unty
 // (Defaults), booléen ou libellé d'un choix. Referencing : nom logique du lookup visé par une relation 1-N
 // (ReferencingAttribute du .msapr). Navigation : propriété de navigation d'un lookup dans la Web API (@odata.bind).
 // ReadOnly : remplie par la source, jamais écrite (ID, Created… de SharePoint)
+// Values : choix d'une colonne de liste SharePoint, lus par le connecteur (id de son GetEntityValues)
 sealed record Column(string Name, string? Display, ColumnType Type,IReadOnlyList<string>? Targets = null, string? OptionSet = null,
     string? Logical = null, bool Required = false, double? MaxLength = null, double? MinValue = null, double? MaxValue = null,
     bool Integer = false, bool Unzoned = false, object? Default = null,
     string? Referencing = null, string? Navigation = null, IReadOnlyList<Column>? Fields = null, bool ReadOnly = false,
-    ManyToMany? NtoN = null)
+    ManyToMany? NtoN = null, string? Values = null)
 {
     // Noms sous lesquels la colonne est désignée : formules, nom logique, nom d'affichage
     public IEnumerable<string> Names => new[] { Name, Logical, Display }.OfType<string>();

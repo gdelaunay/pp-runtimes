@@ -125,6 +125,15 @@ sealed partial class Runtime
             case "Revert" when args.Count > 0:
                 if (SourceName(args[0]) is { } source && _sourceErrors.Remove(source)) Invalidate("e:" + source);
                 return ok;
+            // Colonne de choix d'une liste SharePoint : ses valeurs lues par le connecteur, {Value} par choix (relevé)
+            case "__Choices" when args is [_, StringValue table, StringValue field] && returnType is TableType values
+                && Source(table.Value) is { } list && list.Columns?.FirstOrDefault(c => c.Names.Contains(field.Value)) is { Values: { } entity }
+                && StoreOf(list) is PpCanvas.Data.TabularStore store:
+                return FormulaValue.NewTable(values.ToRecord(), (await store.ValuesAsync(entity))
+                    .Select(v => FormulaValue.NewRecordFromFields(values.ToRecord(), new NamedValue("Value", FormulaValue.New(v)))));
+            case "__Choices" when args is [var column, _, _]:
+                // Hors connecteur (données en mémoire) : aucun choix connu
+                return await InvokeMoreAsync("Choices", [column], returnType) ?? (returnType is TableType empty ? FormulaValue.NewTable(empty.ToRecord()) : null);
             case "Choices" when returnType is TableType choices && choices.ToRecord().GetFieldType("Value") is OptionSetValueType os:
                 return FormulaValue.NewTable(choices.ToRecord(), os.LogicalNames
                     .Select(n => os.TryGetValue(n.Value, out var option) ? option : null).OfType<OptionSetValue>()

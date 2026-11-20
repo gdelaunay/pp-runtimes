@@ -21,7 +21,7 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
     readonly List<Column> _columns = [.. source.Columns!.Where(c => c.Type != ColumnType.Untyped &&!c.Name.StartsWith('{'))];
 
     // Adresse des lignes (ou d'une ligne) ; jeu de données encodé deux fois (EncodeDataset : SharePoint), sinon tel quel
-    async Task<string> ItemsAsync(object? key = null, string? options = null)
+    async Task<string> ItemsAsync(object? key = null, string? options = null, string path = "")
     {
         string connection;
         try { connection = await connections.UrlAsync(Table.Api, Table.Connection); }
@@ -29,7 +29,7 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
         var dataset = Table.Encode ? Uri.EscapeDataString(Uri.EscapeDataString(Table.Dataset)) : Table.Dataset;
         var query = string.Join("&", new[] { Table.KeyQuery, options }.OfType<string>());
         return $"{connection}{Table.BaseUrl.TrimEnd('/')}/datasets/{dataset}/tables/{Uri.EscapeDataString(Table.Table)}/items"
-            + (key == null ? "" : $"/{Id(key)}") + (query.Length > 0 ? $"?{query}" : "");
+            + (key == null ? "" : $"/{Id(key)}{path}") + (query.Length > 0 ? $"?{query}" : "");
     }
 
     static string Id(object key) => key is double n ? n.ToString("R", CultureInfo.InvariantCulture) : Uri.EscapeDataString(key.ToString()!);
@@ -41,11 +41,47 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
     public Task UnrelateAsync(string navigation, object key, object relatedKey) => throw Unsupported();
     static NotSupportedException Unsupported() => new(T($"relations N-N non prises en charge par un connecteur tabulaire"));
 
-    // Pièces jointes d'une liste : pas encore lues (aucune colonne {Attachments} sur une source tabulaire)
-    public IReadOnlyList<SourceAttachment> Attachments(object key) => throw NoAttachments();
-    public Task AttachAsync(object key, string name, string contentType, byte[] content) => throw NoAttachments();
-    public Task DetachAsync(string id) => throw NoAttachments();
-    static NotSupportedException NoAttachments() => new(T($"pièces jointes non prises en charge par un connecteur tabulaire"));
+    // Pièces jointes d'une liste SharePoint (relevé au player) : lues par GET …/items/<id>/attachments ; jointes par POST
+    // …/attachments?displayName=<nom>, corps = le fichier brut, à son type ; retirées par DELETE …/attachments/<Id encodé>
+    public IReadOnlyList<SourceAttachment> Attachments(object key) => AttachmentsAsync(key).GetAwaiter().GetResult();
+
+    async Task<IReadOnlyList<SourceAttachment>> AttachmentsAsync(object key)
+    {
+        var url = await ItemsAsync(key, path: "/attachments");
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
+        if (json == null) return [];
+        var root = json.RootElement;
+        var list = root.ValueKind == JsonValueKind.Array ? root : root.TryGetProperty("value", out var value) ? value : default;
+        var items = url.Split('?')[0];
+        return list.ValueKind != JsonValueKind.Array ? [] : [.. list.EnumerateArray().Select(a =>
+        {
+            var id = a.GetProperty("Id").GetString() ?? "";
+            return new SourceAttachment(id, a.GetProperty("DisplayName").GetString() ?? "", a.GetProperty("AbsoluteUri").GetString() ?? "",
+                $"{items}/{Uri.EscapeDataString(id)}/$value");
+        })];
+    }
+
+    // Choix d'une colonne de liste (opération GetEntityValues du connecteur : …/tables/<table>/entities/<id>/values)
+    public async Task<IReadOnlyList<string>> ValuesAsync(string entity)
+    {
+        var items = await ItemsAsync();
+        var url = $"{items.Split('?')[0][..^"/items".Length]}/entities/{Uri.EscapeDataString(entity)}/values";
+        using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
+        return json?.RootElement.TryGetProperty("value", out var list) == true && list.ValueKind == JsonValueKind.Array
+            ? [.. list.EnumerateArray().Select(v => v.TryGetProperty("Value", out var text) ? text.GetString() : null).OfType<string>()]
+            : [];
+    }
+
+    public async Task AttachAsync(object key, string name, string contentType, byte[] content)
+    {
+        var body = new ByteArrayContent(content);
+        body.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        var url = await ItemsAsync(key, path: "/attachments", options: $"displayName={Uri.EscapeDataString(name)}");
+        (await SendAsync(new HttpRequestMessage(HttpMethod.Post, url) { Content = body }))?.Dispose();
+    }
+
+    public async Task DetachAsync(object key, string id) =>
+        (await SendAsync(new HttpRequestMessage(HttpMethod.Delete, await ItemsAsync(key, path: $"/attachments/{Uri.EscapeDataString(id)}"))))?.Dispose();
 
 
     // Images d'une liste : en URL dans la valeur de la colonne, jamais de SourceImage

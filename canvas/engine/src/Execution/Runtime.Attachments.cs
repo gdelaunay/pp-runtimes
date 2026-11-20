@@ -1,4 +1,4 @@
-// Pièces jointes d'une ligne (colonne {Attachments}, Dataverse : notes avec document), relevé au player :
+// Pièces jointes d'une ligne (colonne {Attachments} : Dataverse, notes avec document ; liste SharePoint, par le connecteur), relevé au player :
 // - lecture : {AbsoluteUri, DisplayName, Id, Value}, Value en appres://datasources/<table>/table/<nom logique>/rows/<clé>/attachment/
 //   <AbsoluteUri encodé> ; lues une fois par ligne, relues après une écriture du runtime (le player garde sa lecture jusqu'au
 //   rechargement) ;
@@ -20,9 +20,11 @@ sealed partial class Runtime
         StoreOf(source) is { } store ? _attachments.GetOrAdd((source.Name, key), _ => store.Attachments(key)) : [];
 
     // Value d'une pièce, au format du player : `/` et `?` de l'adresse encodés, `%` doublé
+    // (liste SharePoint : …/table/<id de la liste>/rows/<clé>/reference/<adresse du contenu par le connecteur>, relevé)
     static string AttachmentValue(DataSource source, object key, SourceAttachment a) =>
-        $"appres://datasources/{Uri.EscapeDataString(source.Name)}/table/{source.LogicalName}/rows/{key}/attachment/"
-        + a.AbsoluteUri.Replace("%", "%25").Replace("/", "%2F").Replace("?", "%3F");
+        $"appres://datasources/{Uri.EscapeDataString(source.Name)}/table/{source.Tabular?.Table ?? source.LogicalName}/rows/{key}/"
+        + (a.Reference != null ? "reference/" : "attachment/")
+        + (a.Reference ?? a.AbsoluteUri).Replace("%", "%25").Replace("/", "%2F").Replace("?", "%3F");
 
     // Colonne {Attachments} d'une ligne, lue à l'énumération
     sealed class AttachmentTable(Runtime runtime, DataSource source, object key, RecordType type) : TableValue(type)
@@ -59,7 +61,7 @@ sealed partial class Runtime
         var known = current.Select(a => AttachmentValue(source, key, a)).ToHashSet(StringComparer.Ordinal);
         _attachments.TryRemove((source.Name, key), out _);
         foreach (var a in current.Where(a => !values.Contains(AttachmentValue(source, key, a))))
-            await store.DetachAsync(a.Id);
+            await store.DetachAsync(key, a.Id);
         foreach (var r in rows)
             if (Text(r, "Value") is { } value && !known.Contains(value) && _context.Blob?.Invoke(value) is { } file)
                 await store.AttachAsync(key, Text(r, "Name") ?? Text(r, "DisplayName") ?? file.Name, file.ContentType, file.Content);

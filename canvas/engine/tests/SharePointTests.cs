@@ -166,4 +166,35 @@ public class SharePointTests
             await live.EvalAsync(null, scripts[5], true, null);
         }
     }
+
+    // Pièces jointes : colonne {Attachments} (« Pièces jointes ») typée en table {AbsoluteUri, DisplayName, Id, Value} (relevé)
+    [Fact]
+    public async Task AttachmentsTyped()
+    {
+        var value = await Memory().EvalAsync(null, $"CountRows(First({List}).'Pièces jointes')", false, null);
+        Assert.Equal("0", Text(value));
+    }
+
+    // Choices d'une colonne de choix : table de {Value}, vide hors connecteur (valeurs lues par GetEntityValues)
+    [Fact]
+    public async Task ChoicesTyped()
+    {
+        var value = await Memory().EvalAsync(null, $"CountRows(Choices({List}.cr96f_moteur)) & First(Choices({List}.cr96f_moteur)).Value", false, null);
+        Assert.Equal("0", Text(value));
+    }
+
+    // Ligne 1 : deux pièces (relevé : la seconde est le fichier réservé de la colonne image), Value au format du player
+    [LiveFact(LiveFactAttribute.Connectors)]
+    public async Task AttachmentsRead()
+    {
+        var (live, _) = await Live();
+        var value = await live.EvalAsync(null,
+            $"With({{p: LookUp({List}, ID = 1).'Pièces jointes'}}, CountRows(p) & \"|\" & First(p).DisplayName & \"|\" & First(p).Value)", false, null);
+        var parts = Text(value).Split('|');
+        Assert.Equal("2", parts[0]);
+        Assert.Equal("business-central-logo-2026.png", parts[1]);
+        Assert.StartsWith($"appres://datasources/{List}/table/", parts[2]);
+        Assert.Contains("/rows/1/reference/https:%2F%2F", parts[2]);
+        Assert.EndsWith("%2F$value", parts[2]);
+    }
 }

@@ -23,7 +23,7 @@ public class FaultTests
         public Task UnrelateAsync(string navigation, object key, object relatedKey) => throw failure;
         public IReadOnlyList<SourceAttachment> Attachments(object key) => throw failure;
         public Task AttachAsync(object key, string name, string contentType, byte[] content) => throw failure;
-        public Task DetachAsync(string id) => throw failure;
+        public Task DetachAsync(object key, string id) => throw failure;
     }
 
     const string Formula = "IfError(CountRows(Filter('Projets pp', Nom = \"p1\")), -1)";

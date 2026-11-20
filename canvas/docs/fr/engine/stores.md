@@ -29,9 +29,9 @@ Fournissent les lignes d'une table typée et reçoivent ses écritures : mémoir
 | `RelateAsync(navigation, clé, cléLiée)` | associer deux lignes ; déjà associée : `RejectedException` (Dataverse 412) |
 | `UnrelateAsync(navigation, clé, cléLiée)` | dissocier ; non associée : sans effet |
 | `ImageAsync(clé, colonne, full)` | octets de l'image d'une ligne dont la colonne vaut `SourceImage` (miniature, ou format réel) ; `null` : pas d'image. Dataverse seulement |
-| `Attachments(clé)` | pièces jointes d'une ligne (`SourceAttachment` : `Id`, nom, `AbsoluteUri`), dans l'ordre de la source |
+| `Attachments(clé)` | pièces jointes d'une ligne (`SourceAttachment` : `Id`, nom, `AbsoluteUri`, `Reference` : adresse du contenu par le connecteur, liste SharePoint), dans l'ordre de la source |
 | `AttachAsync(clé, nom, type, octets)` | joindre un fichier à une ligne |
-| `DetachAsync(id)` | retirer une pièce jointe |
+| `DetachAsync(clé, id)` | retirer une pièce jointe d'une ligne |
 
 **Format des lignes** (aussi celui des données de test) : colonne (`Column.Name`) → `string`, `double`, `bool`, `DateTime`, `Guid`, liste de libellés (choix multiple), dictionnaire des champs (colonne record), liste de dictionnaires (colonne table). Choix en libellé, lookup en `Guid` de la ligne visée, colonne absente : vide. Clé : `Guid` (Dataverse), `double` (SharePoint), texte (Excel).
 
@@ -101,7 +101,8 @@ Notes (`annotation`) de la ligne qui portent un document, comme le player (relev
 - Écritures : `POST`, `PATCH`, `DELETE` de la ligne. Corps de taille connue (le service refuse un flux). Pas d'upsert : le `PATCH` d'une ligne absente rend l'erreur du service ; `DELETE` d'une ligne absente (404) : `false`.
 - Réponse en erreur : `RejectedException` (`<table> : <message du service>`).
 - Relations N-N : non prises en charge (aucune relation sur un connecteur tabulaire) ; une source tabulaire ne porte pas de colonne N-N, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` lèvent une erreur explicite.
-- Pièces jointes : pas encore lues ; une source tabulaire ne porte pas de colonne `{Attachments}`, `Attachments` / `AttachAsync` / `DetachAsync` lèvent une erreur explicite.
+- Pièces jointes (liste SharePoint, colonne `{Attachments}`) : `GET …/items/<id>/attachments`, `POST …/attachments?displayName=<nom>` (fichier brut, à son type), `DELETE …/attachments/<Id encodé>` ; `Reference` = `…/attachments/<Id encodé>/$value`.
+- Choix d'une colonne de liste (`ValuesAsync`, `Column.Values`) : `GET …/tables/<table>/entities/<id>/values`, `value[].Value`.
 
 ## Connections
 
