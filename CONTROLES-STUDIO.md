@@ -238,11 +238,13 @@ Au total : 12 catégories, 91 types distincts.
 
 **Types présents dans Studio, absents du catalogue (5)**, tous en Aperçu : `ModernCardGallery`, `Table`, `ModernMetricCard`, `ModernAvatarGroup`, `ModernPersona`.
 
-**Entrées du catalogue jamais vues dans le volet (27)**. Le classement ci-dessous est une hypothèse, à confirmer :
-- Enfants insérés avec leur parent, pas directement : `DataCard`, `TypedDataCard` (cartes de formulaire), `DataTableColumn`, `ModernDataGridColumn`. `Attachments`, `Lookup`, `FluidGrid` sont peut-être des contrôles de carte, à vérifier en ajoutant des champs à un formulaire.
-- Retirés ou derrière une option non activée : `Barcode`, `BarcodeScanner` (option « Legacy barcode scanner » de l'onglet Retiré, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-new-barcode-scanner)), `Classic/StreamVideo`, `DataGrid`, `EntityForm`, `FormsPro`, `SalesNavigatorAccount`, `SalesNavigatorLead`, `SpeechControl`.
-- `Hexagon` : aucune entrée du volet ne l'insère (la recherche « hexa » ne trouve rien).
-- Insérés par d'autres voies (Copilot, Copilot Studio, contrôles Fluent) : `Chatbot`, `Copilot`, `CopilotAnswer`, `PowerVirtualAgentsChat`, `ObjectDetector`, `IoTDeviceManager`, `Breadcrumb`, `InteractiveText`, `SpinButton`, `Switch`.
+**Entrées du catalogue jamais vues dans le volet (27)**, cherchées par un second relevé le même jour. Méthode : formulaires classique et moderne, grille de données et table de données sur la table Dataverse « Tâches pp » (`pptst_pptache`, 17 colonnes dont la recherche « Projet ») ; onglet « Mis hors service » des paramètres ; recherche dans le volet Insérer ; « Obtenir plus de composants ».
+- **Vus comme enfants** de leur parent : `TypedDataCard@1.0.8` (cartes des formulaires classique et moderne), `DataTableColumn@1.0.1` (table de données), `ModernDataGridColumn@1.2.0` (grille de données).
+- **Pas `Lookup`** : la colonne de recherche donne `Classic/ComboBox@2.4.0` dans le formulaire classique et `ModernCombobox@1.1.2` dans le moderne. Les deux formulaires sont des `Form@2.4.4` (variantes `Classic` et `Modern`), jamais `EntityForm`. Seul `TypedDataCard` apparaît, jamais `DataCard`. La grille de données est `ModernDataGrid`, pas `DataGrid`.
+- **Onglet « Mis hors service »** : 13 options, dont une seule nomme un contrôle (« Activer la sélection améliorée du contrôle table de données et la propriété Value »). L'option « Legacy barcode scanner » de la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-new-barcode-scanner) n'y figure pas.
+- **Recherche dans le volet** (copilot, chatbot, agent, assistant, virtual, parole, voix, speech, sales, linkedin, navigator, forms, iot, appareil, objet, détect, hexa, fil d, breadcrumb, interrupteur, switch, rotation, spin, texte interactif, recherche, lookup, pièce, attach) : aucune entrée nouvelle. Seules des icônes classiques et des entrées déjà relevées sortent.
+- **Non vus (24)** : `Attachments`, `Barcode`, `BarcodeScanner`, `Breadcrumb`, `Chatbot`, `Classic/StreamVideo`, `Copilot`, `CopilotAnswer`, `DataCard`, `DataGrid`, `EntityForm`, `FluidGrid`, `FormsPro`, `Hexagon`, `InteractiveText`, `IoTDeviceManager`, `Lookup`, `ObjectDetector`, `PowerVirtualAgentsChat`, `SalesNavigatorAccount`, `SalesNavigatorLead`, `SpeechControl`, `SpinButton`, `Switch`.
+- `Attachments` : carte de pièces jointes d'un formulaire SharePoint, déjà relevée et rendue ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; la table Dataverse utilisée ici n'a pas de pièces jointes.
 
 **Familles du catalogue démenties par le volet** :
 - La famille `MixedReality` mélange plusieurs catégories du volet. `AddressInput` est dans Entrée, `Map` et `BarcodeReader` dans Média, `BusinessCardReader`, `ReceiptProcessor`, `FormProcessor` et `TextRecognizer` dans Intelligence artificielle. `ViewIn3D` est dans Média. Seuls `ViewInMR`, `ViewShapeInMR`, `MeasureInMR` et `AnnotateInMR` sont dans Mixed Reality.
@@ -252,8 +254,9 @@ Au total : 12 catégories, 91 types distincts.
 ### Suites
 
 Déjà reporté dans le catalogue :
-- la version des 91 types relevés (champ `version`) ;
+- la version des 94 types relevés (champ `version`) ;
 - les familles corrigées (`Mobile`, `AIBuilder`, `Copilot`, `Geospatial`, et `MixedReality` réduit à 5) ;
 - les 5 types absents, amorcés par `describe_control` le 20/11/2026. `describe_control` n'en donne ni défauts ni variantes. `Table` n'est pas dans `list_controls` (appelé à part) et se dit à éviter au profit de `ModernDataGrid`.
-- Activer l'option « Legacy barcode scanner » et regarder quel type elle insère : `Barcode` ou `BarcodeScanner`.
+
+Reste à faire :
 - Mettre à jour [REMISES.md](REMISES.md) : la catégorie 1 s'appuie maintenant sur « Contrôles mobiles », et il faut y ajouter `Hexagon`, la famille IA et les 5 nouveaux types.

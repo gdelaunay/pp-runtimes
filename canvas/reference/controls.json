@@ -10974,6 +10974,7 @@
  },
  "DataTableColumn": {
   "name": "DataTableColumn",
+  "version": "1.0.1",
   "family": "Classic",
   "variant": {
    "required": true,
@@ -24094,6 +24095,7 @@
  },
  "ModernDataGridColumn": {
   "name": "ModernDataGridColumn",
+  "version": "1.2.0",
   "family": "React",
   "variant": {
    "required": true,
@@ -36173,6 +36175,7 @@
  },
  "TypedDataCard": {
   "name": "TypedDataCard",
+  "version": "1.0.8",
   "family": "Classic",
   "variant": {
    "required": true,
