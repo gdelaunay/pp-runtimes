@@ -131,7 +131,40 @@ Il s'agit de vérifier que la liste des contrôles est complète. Celle qu'on a 
 
 ## Relevé Studio à faire
 
-1. Dans l'app Relevés, ouvrir le volet **Insérer** et noter chaque entrée, avec sa catégorie dans le volet.
-2. Activer les fonctionnalités à venir, y compris les retirées (Paramètres > Fonctionnalités à venir : Préversion, Expérimental, Retiré), puis noter les entrées qui apparaissent en plus.
-3. Insérer chaque entrée absente du tableau et lire son type dans le YAML.
-4. Mettre à jour le tableau : ajouter les contrôles manquants, corriger les familles, signaler les entrées du catalogue absentes du volet.
+**But** : obtenir, pour **chaque** entrée du volet Insérer de Studio, son libellé, sa catégorie dans le volet et son type YAML (la valeur de `Control:`), puis comparer cette liste au tableau ci-dessus. On ne fait que relever : on ne touche ni au code, ni au catalogue.
+
+**Où**
+- Environnement « Développement » (`https://dev-gd.crm12.dynamics.com`), app canvas **« Relevés »**. C'est un bac à sable : on peut y insérer, supprimer et modifier librement. On ne crée pas d'autre app.
+- Studio s'ouvre dans Chrome. Le volet Insérer est la colonne de gauche, ouverte par l'icône **+ Insérer**.
+
+**Étapes**
+
+1. **Préparer l'app.**
+   - Ajouter un écran vide nommé `scrReleveControles` et travailler uniquement dedans.
+   - Activer tous les contrôles : **Paramètres > Mises à jour**, puis activer **tout** ce qui concerne des contrôles dans les onglets **Nouveau**, **Préversion**, **Expérimental** et **Retiré** (contrôles modernes, scanner de code-barres hérité, etc.).
+   - Noter dans la fiche le nom exact de chaque option activée.
+   - Enregistrer, puis recharger Studio.
+2. **Lister le volet.**
+   - Ouvrir **Insérer** et déplier chaque catégorie, une par une.
+   - Pour chaque entrée, noter le libellé affiché exactement tel qu'il apparaît (en français) et sa catégorie.
+   - Ignorer « Obtenir plus de composants » et les composants de code (PCF), qui sont hors périmètre.
+   - Faire une capture par catégorie, pour pouvoir prouver que rien n'a été sauté.
+3. **Obtenir le type YAML de chaque entrée.**
+   - Insérer l'entrée dans `scrReleveControles`, puis faire clic droit sur le contrôle dans l'arborescence > **Afficher le code**.
+   - Noter la valeur de `Control:`, version comprise (par exemple `Classic/Button@2.2.0`).
+   - Supprimer le contrôle avant de passer au suivant, pour garder l'écran vide.
+   - Si une entrée insère plusieurs contrôles (un formulaire et ses cartes, un graphique et sa légende…), noter tous les types obtenus.
+   - Si l'insertion échoue ou demande une source de données ou une connexion, noter le message exact et passer à la suite. Ne rien configurer.
+4. **Remplir la fiche** avec un tableau à ajouter sous celui-ci, nommé « Volet Insérer (relevé du JJ/MM/AAAA) » : libellé, catégorie du volet, type YAML, présent au catalogue (oui ou non).
+5. **Conclure en trois listes courtes**, sous le nouveau tableau :
+   - types relevés dans Studio mais absents du catalogue ;
+   - entrées du catalogue jamais vues dans le volet ;
+   - familles du catalogue démenties par la catégorie du volet.
+
+**Règles**
+- Rien n'est supposé : chaque ligne vient d'une observation (capture ou code affiché). Une valeur non lue s'écrit « non relevé ».
+- Ne modifier ni `canvas/reference/controls.json`, ni le code, ni la doc. Les corrections viendront après, par décision explicite.
+- Ne pas publier l'app ; l'enregistrer suffit.
+- À la fin : supprimer `scrReleveControles` et remettre les options de l'étape 1 dans leur état d'origine (noté avant de les changer).
+
+**Terminé quand** chaque catégorie du volet a sa capture, chaque entrée a une ligne dans le tableau, et les trois listes de l'étape 5 sont remplies, même vides (« aucun »).
