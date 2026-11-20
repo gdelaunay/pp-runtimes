@@ -432,6 +432,7 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
   };
   const searchFields = read('SearchFields');
   const listed = Array.isArray(fields) && fields.length > 0 ? ids : [];
+  const rowHover = { '--pp-h-bg': cssColor(read('HoverFill')), '--pp-h-color': cssColor(read('HoverColor')) } as CSSProperties;
   const visibleRows = listed.filter((row) => !searchable || !query || comboMatches(items[ids.indexOf(row)], searchFields, query));
   const toggleOpen = () => {
     setCursor(null);
@@ -542,7 +543,9 @@ export function ComboBoxView({ id, cell, read, box, rowsOf, selectedOf }: ViewPr
                   id={`${id}-row-${row}`}
                   role="option"
                   aria-selected={on}
-                  style={{ outline: row === cursor ? '1px dotted currentColor' : undefined, outlineOffset: -2, padding: '4px 10px', background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'nowrap', cursor: 'pointer' }}
+                  className="pp-hover"
+                  // Survol en `HoverFill`/`HoverColor` ; l'appui ne change rien (relevé : pas de `PressedFill`)
+                  style={{ outline: row === cursor ? '1px dotted currentColor' : undefined, outlineOffset: -2, padding: '4px 10px', background: on ? cssColor(read('SelectionFill')) : undefined, color: on ? cssColor(read('SelectionColor')) : undefined, whiteSpace: 'nowrap', cursor: 'pointer', ...rowHover }}
                   onClick={() => toggle(row)}
                 >
                   {textOfRow(row)}

@@ -412,7 +412,8 @@ describe('contrôles modernes', () => {
     store.apply({ ack: 0, busy: false, props: { 'hdrApp.IsLogoVisible': false, 'hdrApp.IsProfilePictureVisible': false, 'hdrApp.Style': 'Light' } });
     expect(header()).not.toContain('<img');
     expect(header()).not.toContain('fui-Avatar');
-    expect(header()).toContain('background:var(--colorNeutralBackground1)');
+    expect(header()).toContain('background:var(--colorBrandBackground2)'); // Light (relevé : 235,243,252)
+    expect(header()).toContain('color:var(--colorBrandForeground2)');
   });
 
   it('Toolbar : un bouton par ligne d Items, apparence, icône, désactivé', () => {

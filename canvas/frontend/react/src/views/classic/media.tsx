@@ -214,7 +214,7 @@ export function AttachmentsView({ id, read, box }: ViewProps) {
           style={{
             position: 'relative', marginTop: 6, height: ROW, display: 'flex', alignItems: 'center', cursor: inert ? 'default' : 'pointer',
             color: cssColor(read(focused ? 'ItemColor' : 'AddAttachmentColor')),
-            ...(focused ? { background: cssColor(read('ItemFill')), outline: `1px dotted ${cssColor(read('ItemColor')) ?? 'currentColor'}`, outlineOffset: -2 } : {}),
+            ...(focused ? { background: cssColor(read('ItemFill')), outline: `4px dotted ${cssColor(read('ItemColor')) ?? 'currentColor'}`, outlineOffset: -6 } : {}),
           }}
         >
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style={{ flex: 'none' }}>
@@ -265,7 +265,7 @@ export function AddMediaView({ id, read, box }: ViewProps) {
     boxSizing: 'border-box',
     cursor: inert ? 'default' : 'pointer',
     position: 'absolute',
-    ...(src ? { backgroundImage: `url("${src}")`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : {}),
+    ...(src ? { backgroundImage: `url("${src}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' } : {}),
   };
   const pick = async (file: File | undefined) => {
     if (!file) return;

@@ -17,14 +17,10 @@ Relevé des limites de [support.md](canvas/docs/fr/support.md), au 17/11/2026. U
 
 ## Supposé, non relevé
 
-- `Attachments` : propriétés du focus.
-- `AddMedia` : ajustement de l'image.
 - `ShowNavigation` des galeries : géométrie et look des boutons.
 - Pages d'une galerie sur SQL Server et Excel : même protocole que SharePoint (`$top`, `@odata.nextLink`).
-- `Header` : couleurs de `Style` `Light` et `Neutral`.
 - `DataTable` : `AutoWidth` d'une colonne qui n'est pas la dernière.
 - `Toolbar` : marges de `Padding` (celles de la Toolbar Fluent) et police des boutons (`Font*`).
 - `ModernDataGrid` : format français de `dateTimeColumn` (déduit de l'anglais relevé).
 - Messages de la source : plage `MinValue`/`MaxValue` dépassée à l'écriture d'une table, date Excel illisible (le runtime a ses propres textes).
-- `Classic/ComboBox` : couleurs de survol et d'appui des lignes du volet.
 - `ModernDatePicker` : nom accessible du champ et du bouton calendrier (placeholder, date).

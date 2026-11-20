@@ -524,7 +524,7 @@ describe('sous-fenêtre de l app', () => {
       // Focus rendu à « Joindre un fichier » : fond ItemFill, contour pointillé ItemColor
       const adder = () => att().querySelector('input[type="file"]')!.parentElement as HTMLElement;
       await until('focus visible', () => adder().style.background === 'rgb(15, 108, 189)');
-      expect(adder().style.outline).toBe('1px dotted rgb(255, 255, 255)');
+      expect(adder().style.outline).toBe('4px dotted rgb(255, 255, 255)');
 
       // Pièce enregistrée (venue d'Items) retirée : gardée barrée, « Annuler la suppression » la remet à sa place
       socket.emit({ ack: null, busy: false, props: { 'attPieces.Attachments': [{ Name: 'a.pdf', Value: 'https://x/a.pdf' }, { Name: 'b.pdf', Value: 'https://x/b.pdf' }] } });

@@ -12,11 +12,12 @@ import { bool, cssColor, modernFieldCursor, num, word } from '../style';
 
 // ─── Header (FluentV9) ───────────────────────────────────────────────────────────
 
-// `Style` : fond et texte. `Primary` relevé (marque du thème, texte blanc) ; `Light` et `Neutral` d'après les jetons Fluent
+// `Style` : fond et texte (relevé). `Primary` : marque du thème, texte blanc ; `Light` : fond et texte de marque clairs
+// (235,243,252 et 17,94,163 au thème par défaut) ; `Neutral` : blanc, texte neutre
 const HEADER_STYLE: Record<string, [string, string]> = {
   Primary: [tokens.colorBrandBackground, tokens.colorNeutralForegroundOnBrand],
-  Light: [tokens.colorNeutralBackground1, tokens.colorNeutralForeground1],
-  Neutral: [tokens.colorNeutralBackground3, tokens.colorNeutralForeground1],
+  Light: [tokens.colorBrandBackground2, tokens.colorBrandForeground2],
+  Neutral: [tokens.colorNeutralBackground1, tokens.colorNeutralForeground1],
 };
 
 // Comme au player (relevé) : à gauche le logo (40 de haut, bouton nommé par `LogoTooltip`, clic → `OnSelectLogo`) puis le titre
