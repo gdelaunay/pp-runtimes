@@ -102,7 +102,7 @@ Notes (`annotation`) de la ligne qui portent un document, comme le player (relev
 - Réponse en erreur : `RejectedException` (`<table> : <message du service>`).
 - Relations N-N : non prises en charge (aucune relation sur un connecteur tabulaire) ; une source tabulaire ne porte pas de colonne N-N, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` lèvent une erreur explicite.
 - Pièces jointes (liste SharePoint, colonne `{Attachments}`) : `GET …/items/<id>/attachments`, `POST …/attachments?displayName=<nom>` (fichier brut, à son type), `DELETE …/attachments/<Id encodé>` ; `Reference` = `…/attachments/<Id encodé>/$value`.
-- Choix d'une colonne de liste (`ValuesAsync`, `Column.Values`) : `GET …/tables/<table>/entities/<id>/values`, `value[].Value`.
+- Choix d'une colonne de liste (`ValuesAsync`, `Column.Values`) : `GET …/tables/<table>/entities/<id>`, `value[].Value`.
 
 ## Connections
 

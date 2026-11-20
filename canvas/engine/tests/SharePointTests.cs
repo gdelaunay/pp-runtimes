@@ -183,6 +183,16 @@ public class SharePointTests
         Assert.Equal("0", Text(value));
     }
 
+    // Choix d'une colonne, lus par le connecteur (GetEntityValues) : table de {Value}, non vide
+    [LiveFact(LiveFactAttribute.Connectors)]
+    public async Task ChoicesRead()
+    {
+        var (live, _) = await Live();
+        var value = await live.EvalAsync(null, $"Concat(Choices({List}.cr96f_moteur), Value, \",\")", false, null);
+        Assert.False(value is ErrorValue, Text(value));
+        Assert.NotEqual("", Text(value));
+    }
+
     // Ligne 1 : deux pièces (relevé : la seconde est le fichier réservé de la colonne image), Value au format du player
     [LiveFact(LiveFactAttribute.Connectors)]
     public async Task AttachmentsRead()

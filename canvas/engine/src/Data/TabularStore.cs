@@ -61,11 +61,11 @@ sealed class TabularStore(Connections connections, DataSource source) : ITableSt
         })];
     }
 
-    // Choix d'une colonne de liste (opération GetEntityValues du connecteur : …/tables/<table>/entities/<id>/values)
+    // Choix d'une colonne de liste (opération GetEntityValues du connecteur : …/tables/<table>/entities/<id>, vérifié en direct)
     public async Task<IReadOnlyList<string>> ValuesAsync(string entity)
     {
         var items = await ItemsAsync();
-        var url = $"{items.Split('?')[0][..^"/items".Length]}/entities/{Uri.EscapeDataString(entity)}/values";
+        var url = $"{items.Split('?')[0][..^"/items".Length]}/entities/{Uri.EscapeDataString(entity)}";
         using var json = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
         return json?.RootElement.TryGetProperty("value", out var list) == true && list.ValueKind == JsonValueKind.Array
             ? [.. list.EnumerateArray().Select(v => v.TryGetProperty("Value", out var text) ? text.GetString() : null).OfType<string>()]

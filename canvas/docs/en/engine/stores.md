@@ -102,7 +102,7 @@ Notes (`annotation`) of the row that carry a document, like the player (observed
 - Error response: `RejectedException` (`<table> : <service message>`).
 - N-N relationships: not supported (no relationship on a tabular connector); a tabular source carries no N-N column, `RelatedKeys` / `RelateAsync` / `UnrelateAsync` raise an explicit error.
 - Attachments (SharePoint list, `{Attachments}` column): `GET …/items/<id>/attachments`, `POST …/attachments?displayName=<name>` (raw file, with its type), `DELETE …/attachments/<encoded Id>`; `Reference` = `…/attachments/<encoded Id>/$value`.
-- Choices of a list column (`ValuesAsync`, `Column.Values`): `GET …/tables/<table>/entities/<id>/values`, `value[].Value`.
+- Choices of a list column (`ValuesAsync`, `Column.Values`): `GET …/tables/<table>/entities/<id>`, `value[].Value`.
 
 ## Connections
 

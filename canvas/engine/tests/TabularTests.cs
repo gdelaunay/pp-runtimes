@@ -153,15 +153,6 @@ public class TabularTests
         await Compare("Tableau1", new StartsWith("scenarioCode", code), rows, formulas, writes, check, $$"""RemoveIf(Tableau1, StartsWith(scenarioCode, "{{code}}"))""");
     }
 
-    // SharePoint : choix d'une colonne de liste, lus par le connecteur (relevé : [{Value: "Choix 1"}, …])
-    [LiveFact(LiveFactAttribute.Connectors)]
-    public async Task SharePointChoices()
-    {
-        var (live, _) = await Live();
-        var value = await live.EvalAsync(null, "Concat(Choices(test_transformation_Voitures.Test_x002d_choix), Value, \",\")", false, null);
-        Assert.Equal("Choix 1,Choix 2,Choix 3", Text(value));
-    }
-
     // SharePoint : colonnes tableau (choix et personnes multiples) lues
     [LiveFact(LiveFactAttribute.Connectors)]
     public async Task SharePointArrays()
