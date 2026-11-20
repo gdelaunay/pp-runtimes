@@ -58,11 +58,11 @@ Remarque : `SelectedDate` refusé par Studio ; b8 posé avec `DefaultDate: =Date
 |---|---|---|
 | repos | rgb(255, 255, 255) | rgb(0, 0, 0) |
 | survol | rgb(207, 228, 250) | rgb(0, 0, 0) |
-| appui | ⛔ clic maintenu impossible | ⛔ |
+| appui | rgb(207, 228, 250) (inchangé depuis le survol) | rgb(0, 0, 0) |
 
-`HoverFill` = `App.Theme.Colors.Lighter70` · `PressedFill` = `App.Theme.Colors.Darker30` (formules ; leurs rgb ne sont pas relevés) · Verdict : survol ≠ repos relevé ; égalité avec `HoverFill` non vérifiée (rgb de `Lighter70` non lu) ; appui ⛔.
+`HoverFill` = `App.Theme.Colors.Lighter70` · `PressedFill` = `App.Theme.Colors.Darker30` (formules ; leurs rgb ne sont pas relevés) · Verdict : survol ≠ repos ; égalité avec `HoverFill` non vérifiée (rgb de `Lighter70` non lu) ; à l'appui, ❌ la ligne ne prend pas `PressedFill` : aucun changement de style entre `mousedown` et `mouseup` (appui de 140 ms, style échantillonné à chaque image).
 
-Remarque : un `mousedown` synthétique ne change rien ; le survol a été relevé par un survol trusted.
+Remarques : le survol est relevé par un survol trusted, l'appui par `mousedown`/`mouseup` trusted (glisser-déposer sur la ligne) avec un échantillonneur de `getComputedStyle` ; un `mousedown` synthétique ne change rien. Appui relevé sur une ComboBox `Classic/ComboBox@2.4.0` collée dans « Relevés D » (GOULWEN-DEV), ligne non choisie d'index 1 (texte vide : `Items` non appliqué à cette copie), pas sur « Deux » de « Relevés parité ».
 
 ## C2. Attachments, focus
 
@@ -120,13 +120,15 @@ Liste `test_transformation_Voitures`, ligne 1, lue par `Copy(JSON(…))` en aper
 | Cas | Résultat exact |
 |---|---|
 | pièces (JSON) | `JSON(First(…).'Pièces jointes')` : tableau de 2 objets `{"AbsoluteUri","DisplayName","Id","Value"}`. 1er : `AbsoluteUri` `https://sydappsdata.sharepoint.com/sites/SharepointSandbox-Goulwen/Lists/test_transformation_Voitures/Attachments/1/business-central-logo-2026.png`, `DisplayName` `business-central-logo-2026.png`, `Id` `%252fLists%252ftest_transformation_Voitures%252fAttachments%252f1%252fbusiness-central-logo-2026.png`. 2e : le fichier réservé de l'image, `DisplayName` `Reserved_ImageAttachment_[10]_[test_image][32]_[4c418db519ad4ca0b6e65c161c682ac0][1]_[1].png`. `Value` : `appres://datasources/test_transformation_Voitures/table/<guid>/rows/1/reference/https:%2F%2F<environnement>.fd.environment.api.powerplatform.com%2Fconnectors%2Fruntime%2Finvoke%2F…%2Fsharepointonline%2Fconnections%2F<connexion>%2Fdatasets%2F…%2Ftables%2F<guid>%2Fitems%2F1%2Fattachments%2F<Id encodé>%2F$value` |
-| pièces (type Studio) | ⛔ non relevé |
+| pièces (type Studio) | `Table` (infobulle « Type de données : Table » de `First(test_transformation_Voitures).'Pièces jointes'` dans la barre de formule, sur une propriété `Items`) |
 | choix | `[{"Value":"Choix 1"},{"Value":"Choix 2"},{"Value":"Choix 3"}]` |
 | personne invalide | `L’opération demandée n’est pas valide.` (`Concat(Errors(…), Message, " \| ")`) |
 | image invalide | pas d'erreur : `Errors` vide ; la colonne `test_image` passe à `null` et sa pièce réservée est supprimée de la ligne |
-| écriture : requête d'ajout | ⛔ non relevé |
-| écriture : requête de retrait | ⛔ non relevé |
-| écriture : JSON relu | ⛔ non relevé |
+| écriture : requête d'ajout | `POST …/sharepointonline/connections/<connexion>/datasets/https%253A%252F%252Fsydappsdata.sharepoint.com%252Fsites%252FSharepointSandbox-Goulwen/tables/6bcbbe91-9097-4006-8d67-4a55edb76669/items/368/attachments?displayName=img100x400.png` ; `content-type: image/png`, corps = le fichier brut (1 044 octets, pas de base64) ; 200, réponse `{"Id":"%252fLists%252ftest_transformation_Voitures%252fAttachments%252f368%252fimg100x400.png","AbsoluteUri":"https://sydappsdata.sharepoint.com/sites/SharepointSandbox-Goulwen/Lists/test_transformation_Voitures/Attachments/368/img100x400.png","DisplayName":"img100x400.png","@odata.type":"#Microsoft.Azure.Connectors.SharePoint.SPListItemAttachment"}` |
+| écriture : requête de retrait | `DELETE …/datasets/…/tables/6bcbbe91-9097-4006-8d67-4a55edb76669/items/368/attachments/%25252fLists%25252ftest_transformation_Voitures%25252fAttachments%25252f368%25252fimg100x400.png` ; 200, corps vide, `content-length: 0` |
+| écriture : JSON relu | après l'ajout : tableau d'un objet `{"AbsoluteUri":".../Attachments/368/img100x400.png","DisplayName":"img100x400.png","Id":"%252fLists%252ftest_transformation_Voitures%252fAttachments%252f368%252fimg100x400.png","Value":"appres://datasources/test_transformation_Voitures/table/6bcbbe91-9097-4006-8d67-4a55edb76669/rows/368/reference/…"}` ; après le retrait et le rechargement du player : `[]` |
+
+Remarques écriture : élément de test `RS-test-pj` (ID 368), formulaire avec les cartes `Title` et `Pièces jointes`, app « Relevés D » au player (requêtes relevées par le panneau réseau du navigateur). L'ajout et le retrait ont été envoyés par deux « Envoyer » successifs (le retrait portait sur la pièce ajoutée à l'envoi précédent). Séquence de l'ajout : `GET …/items?$filter=ID eq 368&$select=ID,Title&$top=1`, `GET …/items/368/attachments`, puis le `POST` ci-dessus, puis relectures (`GET …/items/368`, `GET …/items?…`, `GET …/items/368/attachments`) ; aucun `PATCH` de l'élément (`Title` inchangé). L'élément de test a été mis à la corbeille SharePoint à la fin.
 
 Remarques :
 - `Test-personnes` est multi-valeurs : le `Patch` passe par `Table({Claims, DisplayName, Email, Department, JobTitle, Picture})` ; avec `Claims` et `DisplayName` seuls, Studio refuse la formule (« Colonne manquante »).
@@ -137,8 +139,10 @@ Remarques :
 
 | Cas | Message exact |
 |---|---|
-| plage (notification) | ⛔ non relevé (gd-dev) |
-| plage (FirstError.Message) | ⛔ non relevé (gd-dev) |
+| plage (notification) | `Erreur réseau lors de l’utilisation de la fonction Patch : [Projets pp] La valeur doit être de 0 à 20` |
+| plage (FirstError.Message) | `Erreur réseau lors de l’utilisation de la fonction Patch : [Projets pp] La valeur doit être de 0 à 20` (via `IfError(Patch(…), Copy(FirstError.Message))`, texte identique à la notification) |
+
+Remarque : `Patch('Projets pp', Defaults('Projets pp'), {pptst_nom: "R-plage", pptst_priorite: 99})` échoue : la ligne « R-plage » n'est pas créée. Relevé au player, app « Relevés » (gd-dev), écran `scrPJ`, boutons `plage` et `plageE`.
 | date Excel illisible | `Valeur attendue « 0 » pour être un format « date-heure » RFC 3339 valide. Format(s) ISO 8601 autorisé(s) : 'YYYY-MM-DDThh:mm:ssZ', 'YYYY-MM-DDThh:mm:ss±hh:mm', 'YYYY-MM-DDThh:mm:ss'.` (notification ; relevé par `Copy(JSON(First(Tableau1_1)))`, pas par `First(…).<colonne date>`) |
 
 ## Annexe : YAML des écrans
