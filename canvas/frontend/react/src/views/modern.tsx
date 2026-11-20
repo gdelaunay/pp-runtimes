@@ -441,7 +441,8 @@ export function ModernProgressBarView({ id, read, box }: ViewProps) {
 // ─── ModernBadge ─────────────────────────────────────────────────────────────────
 
 export function ModernBadgeView({ id, read, box }: ViewProps) {
-  const text = textOf(read('Text'));
+  // Texte du badge : `Content` (seule propriété de texte du catalogue)
+  const text = textOf(read('Content'));
   const style: CSSProperties = { ...box, display: 'flex', alignItems: 'center', justifyContent: 'center' };
   return <Badge id={id} {...nameProps(read)} style={style} appearance="tint">{text}</Badge>
 }

@@ -42,9 +42,7 @@ Remisés, **non exclus** : cette liste est un tri par usage (les apps visées d'
 
 ## À combler
 
-Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux :
-
-- Défaut de `Size` de `ModernBadge`, `ModernSpinner`, `ModernInformationButton` : 24 à l'extraction, non relevé (les autres modernes valent 14 au player).
+Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte explicitement, à prendre entre deux : aucun pour l'instant.
 
 ## Plus tard
 

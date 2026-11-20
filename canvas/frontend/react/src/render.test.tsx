@@ -346,6 +346,10 @@ describe('contrôles modernes', () => {
     expect(html()).not.toMatch(clear);
   });
 
+  it('ModernBadge : texte de Content', () => {
+    expect(/<[^>]*id="bdgModerne"[^>]*>([^<]*)</.exec(html())?.[1]).toBe('Nouveau');
+  });
+
   it('ModernDatePicker : date au Format, non saisissable par défaut', () => {
     const tag = /<input[^>]*id="dateModerne"[^>]*>/.exec(html())?.[0] ?? '';
     expect(tag).toContain(`value="${formatDate(fromIso('2025-06-15')!, undefined)}"`);

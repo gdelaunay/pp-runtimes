@@ -275,7 +275,7 @@ Common: position and size (`X`, `Y`, `Width`, `Height`, absolute in the parent),
 | `FluidGrid` | border (2 px black by default), children; as in the player (observed), neither `tabindex` nor role: not a tab stop, `FocusedBorderThickness` without effect | container separate from `Form`; `AcceptsFocus` true not rendered (not observed) |
 | `ModernSpinner` | `Label` | |
 | `ModernProgressBar` | `Value`, `Min`, `Max` (computed ratio) | |
-| `ModernBadge` | `Text` | |
+| `ModernBadge` | `Content` | |
 | `ModernRating` | `Value`, `Max`; change → `input` + `change` | |
 | `ModernTabList` | `Items`, `ItemDisplayText` (default `ThisItem.Value`), selection → `pick` | same as `ModernDropdown` |
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*`; reuses `CLASSIC_ICONS` (Fluent icons, 20 names) | |

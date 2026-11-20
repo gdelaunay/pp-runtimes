@@ -275,7 +275,7 @@ Communs : position et taille (`X`, `Y`, `Width`, `Height`, absolues dans le pare
 | `FluidGrid` | bordure (2 px noire par défaut), enfants ; comme au player (relevé), ni `tabindex` ni rôle : pas un arrêt de tabulation, `FocusedBorderThickness` sans effet | conteneur à part de `Form` ; `AcceptsFocus` vrai non rendu (non relevé) |
 | `ModernSpinner` | `Label` | |
 | `ModernProgressBar` | `Value`, `Min`, `Max` (ratio calculé) | |
-| `ModernBadge` | `Text` | |
+| `ModernBadge` | `Content` | |
 | `ModernRating` | `Value`, `Max` ; changement → `input` + `change` | |
 | `ModernTabList` | `Items`, `ItemDisplayText` (défaut `ThisItem.Value`), sélection → `pick` | idem `ModernDropdown` |
 | `ModernIcon` | `Icon`, `Color`, `Fill`, `Rotation`, `Padding*` ; réutilise `CLASSIC_ICONS` (icônes Fluent, 20 noms) | |

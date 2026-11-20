@@ -56,6 +56,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'numModerne', control: 'ModernNumberInput', parent: 'Accueil', component: null },
   { name: 'dateModerne', control: 'ModernDatePicker', parent: 'Accueil', component: null },
   { name: 'cardModerne', control: 'ModernCard', parent: 'Accueil', component: null },
+  { name: 'bdgModerne', control: 'ModernBadge', parent: 'Accueil', component: null },
   { name: 'swFamille', control: 'Switch', parent: 'Accueil', component: null },
   { name: 'hdrApp', control: 'Header', parent: 'Accueil', component: null },
   { name: 'lnkInteractif', control: 'InteractiveText', parent: 'Accueil', component: null },
@@ -71,7 +72,7 @@ export const ELEMENTS: ScreenElement[] = [
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'bdgModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -475,6 +476,9 @@ export const PROPS: Record<string, unknown> = {
   'dateModerne.SelectedDate': '2025-06-15',
   'dateModerne.DisplayMode': 'Edit',
   'dateModerne.Visible': true,
+  ...geometry('bdgModerne', 340, 1200, 80, 24),
+  'bdgModerne.Content': 'Nouveau',
+  'bdgModerne.Visible': true,
   ...geometry('cardModerne', 20, 1200, 300, 120),
   'cardModerne.Title': 'Compteur',
   'cardModerne.TitleColor': '#ff1a1a1a',

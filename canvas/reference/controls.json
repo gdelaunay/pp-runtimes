@@ -21617,7 +21617,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "0"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -24797,7 +24797,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "15"
    },
    "Strikethrough": {
     "type": "Boolean",
@@ -26813,7 +26813,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "0"
    },
    "SpinnerColor": {
     "type": "Color"
