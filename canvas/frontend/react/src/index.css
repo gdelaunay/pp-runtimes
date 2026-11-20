@@ -377,8 +377,9 @@ button.pp-hover:focus {
   min-width: 0;
 }
 
-/* Table de données classique : la dernière colonne prend le reste de la largeur, son `Width` est ignoré. */
-.pp-datatable :is(th, td):last-child {
+/* Table de données : la dernière colonne prend le reste de la largeur, son `Width` est ignoré, sauf si une colonne
+   `AutoWidth` du DataTable le prend. */
+.pp-datatable:not(.pp-autowidth) :is(th, td):last-child {
   width: auto !important;
 }
 

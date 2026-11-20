@@ -83,7 +83,7 @@ const TABLE: CSSProperties = { borderCollapse: 'collapse', tableLayout: 'fixed',
  * filet de 1 px entre colonnes ; lignes sans fond, la sélectionnée sur `SelectedFill`, la survolée sur `HoverFill`. La
  * première ligne est sélectionnée au chargement (moteur), un clic sélectionne la sienne. Comme au player : l'en-tête est une
  * `<table role="grid">` à part, pleine largeur, dont la ligne est seule en `role="row"` ; le corps défile dessous, 15 px plus
- * étroit (barre de défilement). Dans les deux, les colonnes ont leur `Width` sauf la dernière, qui prend le reste. Sélection
+ * étroit (barre de défilement). Dans les deux, les colonnes ont leur `Width` sauf la dernière, qui prend le reste (DataTable : sauf une colonne `AutoWidth`, qui le prend). Sélection
  * sans `aria-selected`, le clavier ne déplace rien. Toutes les lignes sont dans le DOM ; le défilement part au moteur
  * (`viewport`) pour les valeurs des lignes entrées.
  */
@@ -162,6 +162,8 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
     fontSize: pt(read('Size')),
     fontWeight: WEIGHTS[word(read('FontWeight')) ?? ''] ?? '400',
   };
+  // DataTable avec une colonne `AutoWidth` : elle prend le reste, la dernière garde son `Width`
+  const tableClass = !grid && widths.autos > 0 ? 'pp-datatable pp-autowidth' : 'pp-datatable';
   const colors = {
     selected: { background: cssColor(read('SelectedFill')), color: cssColor(read('SelectedColor')) },
     hover: { background: cssColor(read('HoverFill')), color: cssColor(read('HoverColor')) },
@@ -170,7 +172,7 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
   return (
     <WidthContext.Provider value={widths}>
     <div id={id} style={{ ...box, ...boxStyle(read), overflow: 'hidden' }} {...nameProps(read)}>
-      <table role="grid" className="pp-datatable" style={{ ...TABLE, ...body, background: heading.background }}>
+      <table role="grid" className={tableClass} style={{ ...TABLE, ...body, background: heading.background }}>
         <thead>
           <tr role="row" style={{ height: grid ? GRID_HEADER : HEADER }}>
             <ColumnContext.Provider value={{ header: true, heading: grid ? { ...heading, borderBottom: `1px solid ${cssColor(read('SelectedFill')) ?? 'transparent'}` } : heading, grid }}>
@@ -180,7 +182,7 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
         </thead>
       </table>
       <div ref={scroller} tabIndex={-1} onScroll={report} style={{ position: 'absolute', inset: 0, top: header, overflow: 'auto', outline: 'none' }}>
-        <table className="pp-datatable" style={{ ...TABLE, ...body, width: `calc(100% - ${SCROLLBAR}px)` }}>
+        <table className={tableClass} style={{ ...TABLE, ...body, width: `calc(100% - ${SCROLLBAR}px)` }}>
           <tbody>
             <ColumnContext.Provider value={grid ? BODY_GRID : BODY}>
               {rows.map((row) => (
@@ -234,11 +236,12 @@ export function DataTableColumnView({ id, name, read }: ViewProps) {
   const width = num(read('Width'));
   // DataGrid : une colonne `AutoWidth` vaut son `Width` plus une part égale de la place que laisse la somme des `Width`
   // (`_distributeTableWidth` du player, colonnes de même poids : texte) ; le corps, 15 px plus étroit, partage la même place
-  const auto = part?.grid === true && bool(read('AutoWidth')) === true;
-  const declare = part?.header && part.grid ? widths?.declare : undefined;
+  const auto = bool(read('AutoWidth')) === true;
+  const declare = part?.header ? widths?.declare : undefined;
   useLayoutEffect(() => declare?.(name, width ?? 0, auto), [declare, name, width, auto]);
   const room = `100% + ${part?.header ? 0 : SCROLLBAR}px - ${widths?.sum ?? 0}px`;
-  const share = auto && widths?.autos ? `calc(${width ?? 0}px + round(down, (${room}) / ${widths.autos}, 1px))` : width;
+  // DataTable : une colonne `AutoWidth` n'a pas de largeur, elle prend la place restante (relevé : a 394, b et c 100 sur 600)
+  const share = auto && !part?.grid ? undefined : auto && widths?.autos ? `calc(${width ?? 0}px + round(down, (${room}) / ${widths.autos}, 1px))` : width;
   const cell: CSSProperties = { width: resized ?? share, padding: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', verticalAlign: 'middle' };
   if (part?.header) {
     const title = textOf(read('FieldDisplayName'));

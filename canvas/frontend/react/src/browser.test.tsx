@@ -321,6 +321,14 @@ describe('montage dans le DOM', () => {
     expect(width('dtcNom#@1')).toBe('calc(198px + round(down, 100% - 283px, 1px))');
     expect(width('dtcDate')).toBe('100px');
   });
+
+  it('DataTable : une colonne AutoWidth prend la place restante, la dernière garde son Width', async () => {
+    const { root } = await mount({ ...START, props: { ...START.props, 'dtTaches.Visible': true, 'dtcNom.AutoWidth': true, 'dtcDate.Width': 100 } });
+    const cell = (id: string) => root.querySelector(`[id="${id}"]`) as HTMLElement | null;
+    await until('classe posée', () => cell('dtcNom')?.closest('table')?.classList.contains('pp-autowidth') === true);
+    expect(cell('dtcNom')?.style.width).toBe('');
+    expect(cell('dtcDate')?.style.width).toBe('100px');
+  });
 });
 
 describe('sous-fenêtre de l app', () => {
