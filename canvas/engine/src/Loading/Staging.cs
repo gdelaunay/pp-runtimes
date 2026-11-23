@@ -2,7 +2,8 @@
 // d'export n'ont pas de chemin durable — la voie ordinaire du registre veut un chemin. Les octets sont posés dans
 // <temp>/pp-canvas-msapp/<empreinte>/<nom> : le contenu s'identifie par empreinte SHA-256, il est immuable, donc
 // redéposer les mêmes octets retrouve le même chemin, la même app au registre, et un rechargement relit les mêmes
-// octets. Le nom traverse Path.GetFileName seul : ce qui ressemble à une traversée n'est que son dernier segment.
+// octets. Le nom est réduit à son dernier segment (Path.GetFileName, les deux séparateurs) : ce qui ressemble à une
+// traversée n'est que ce segment.
 using System.Security.Cryptography;
 
 namespace PpCanvas.Loading;
@@ -27,7 +28,7 @@ static class Staging
     {
         if (bytes.Length == 0) throw new InvalidDataException(T($"fichier vide"));
         var hash = Convert.ToHexString(SHA256.HashData(bytes))[..16].ToLowerInvariant();
-        var file = Path.Combine(Root, hash, Path.GetFileName(name));
+        var file = Path.Combine(Root, hash, Path.GetFileName(name.Replace('\\', '/')));
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         if (!File.Exists(file))
         {
