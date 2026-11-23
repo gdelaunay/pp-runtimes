@@ -1,13 +1,62 @@
 name: Release
 
-# Sur étiquette v* : binaires autonomes pp-canvas, front embarqué, publiés depuis Linux pour les trois cibles
+# Sur étiquette v* : gate (tag == version du csproj + tests) puis binaires autonomes pp-canvas, front embarqué,
+# publiés depuis Linux pour les trois cibles, attachés à la release du tag sur LES DEUX forges
+# (voir ci.yml pour le dossier unique et les runners).
+# Pas d'action d'upload/release : scripts/ci-release-asset.mjs parle à l'API de la forge courante
+# (GITHUB_SERVER_URL départage GitHub et Forgejo), le tag arrive sur GitHub via le push mirror.
+
 on:
   push:
     tags: ['v*']
 
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  publish:
+  gate:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: canvas/frontend/react/package-lock.json
+      - name: Gate — tag == version de PpCanvas.csproj
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          csproj_ver=$(sed -n 's/^[[:space:]]*<Version>\(.*\)<\/Version>.*/\1/p' canvas/engine/src/PpCanvas.csproj | head -1)
+          if [ "$ver" != "$csproj_ver" ]; then
+            echo "::error::tag $GITHUB_REF_NAME ≠ PpCanvas.csproj ($csproj_ver) — bumper la version avant de tagger."
+            exit 1
+          fi
+      # Même suite que la CI Linux : le front construit est embarqué, ses tests (WebAssetsTests) ne sont plus sautés
+      - name: Gate — tests
+        run: node scripts/i18n-test.mjs
+      - name: Front
+        working-directory: canvas/frontend/react
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Runtime canvas
+        run: dotnet test canvas/engine
+      - name: Dataworld
+        run: dotnet test database
+
+  publish:
+    needs: gate
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -21,10 +70,12 @@ jobs:
           for rid in win-x64 linux-x64 osx-arm64; do
             node canvas/publish.mjs -r "$rid"
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pp-canvas-${{ github.ref_name }}
-          path: |
-            canvas/engine/src/bin/Release/net10.0/*/publish/pp-canvas*
-            THIRD-PARTY-NOTICES.md
-          if-no-files-found: error
+      - name: Attacher à la release
+        run: |
+          for rid in win-x64 linux-x64 osx-arm64; do
+            exe=""; if [ "$rid" = win-x64 ]; then exe=".exe"; fi
+            node scripts/ci-release-asset.mjs \
+              --file "canvas/engine/src/bin/Release/net10.0/$rid/publish/pp-canvas$exe" \
+              --name "pp-canvas-${GITHUB_REF_NAME}-${rid}${exe}"
+          done
+          node scripts/ci-release-asset.mjs --file THIRD-PARTY-NOTICES.md --name THIRD-PARTY-NOTICES.md
