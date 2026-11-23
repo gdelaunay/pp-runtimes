@@ -58,6 +58,22 @@ Colonnes système renseignées par le service, si la table les a :
 
 Utilisateur du service : GUID fixe, celui de `WhoAmI`.
 
+## Notes (annotation)
+
+Table intégrée (`Schema/Annotation.cs`), hors `.msapr` : le jeu `annotations`, comme Dataverse — le runtime canvas y lit et écrit les pièces jointes des lignes (colonne `Attachments`). Lue et écrite comme toute table.
+
+| Colonne | Rôle |
+|---|---|
+| `annotationid` | clé |
+| `subject`, `filename`, `mimetype`, `documentbody` | sujet, nom du fichier, type, contenu (base64) |
+| `isdocument` | maintenu par le service : vrai quand `documentbody` est posé |
+| `objectid` (`_objectid_value`) | ligne visée, posée par `objectid_<table>@odata.bind` ; `objecttypecode` : nom logique de sa table |
+| `createdon`, `modifiedon`, `versionnumber` | colonnes système |
+
+- Regard vers chaque table connue (navigation `objectid_<table>`, `Cascade`) : supprimer une ligne supprime ses notes.
+- Documents d'une ligne : `GET annotations?$filter=_objectid_value eq <clé> and isdocument eq true&$orderby=createdon`.
+- Retrait d'un document : `PATCH annotations(<id>)` avec `documentbody` et `filename` à `null` — la note reste, `isdocument` faux (le player ne la supprime pas).
+
 ## Relations N-N
 
 Forme dans le `.msapr` et retenue par la base : [schema](schema.md#relations-n-n). Contrat pour le client : `<navigation>` est `Entity1NavigationPropertyName` (vu de la table 1) ou `Entity2NavigationPropertyName` (vu de la table 2) ; les lignes liées se lisent des deux côtés. `<autre>` et `<idAutre>` : jeu d'entités et clé d'une ligne de l'autre table.

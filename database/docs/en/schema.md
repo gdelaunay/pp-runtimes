@@ -9,6 +9,7 @@ Dataverse tables read from the apps' `.msapr`, kept in the Web API format. [Back
 | `Schema/Msapr.cs` | `.msapr` → `EntityMetadata` of each table |
 | `Schema/Metadata.cs` | `EntityMetadata` → `Table`; merge across apps |
 | `Schema/Table.cs` | model: `Table`, `Attribute`, `Relationship`, `ManyToMany`, `Option`, `Kind` |
+| `Schema/Annotation.cs` | built-in `annotation` table (notes, attachments): fixed schema, `objectid` lookups to known tables ([api](api.md#notes-annotation)) |
 
 ## Reading the `.msapr`
 

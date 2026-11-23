@@ -55,7 +55,7 @@ Limites :
 - **Pas une base CRM** : ni logique métier, processus, plug-ins, workflows, sécurité par ligne ni rôles. Une app qui dépend d'un traitement côté serveur ne s'y comporte pas pareil : attendu.
 - **Pas un contournement de licence** : quand la donnée est dans Dataworld, aucun service Microsoft n'est appelé ; conséquence du design, pas argument commercial ([ROADMAP du runtime](../../../canvas/ROADMAP.md), « Et autour »).
 
-Non pris en charge : tables des connecteurs tabulaires, vues comme sources (`CdsView`), actions et API personnalisées, colonnes calculées et cumuls (lues vides ; à évaluer plus tard par Power Fx), images et fichiers, modification du schéma, authentification.
+Non pris en charge : tables des connecteurs tabulaires, vues comme sources (`CdsView`), actions et API personnalisées, colonnes calculées et cumuls (lues vides ; à évaluer plus tard par Power Fx), images, modification du schéma, authentification.
 
 ## Tests
 

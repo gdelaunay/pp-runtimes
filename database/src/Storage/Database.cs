@@ -56,6 +56,7 @@ sealed class Database : IDisposable
         var database = new Database(db);
         database.Execute("CREATE TABLE IF NOT EXISTS _dataworld_tables (logical_name TEXT PRIMARY KEY, metadata TEXT NOT NULL)");
         database.Load();
+        database.OpenAnnotation();
         return database;
     }
 
@@ -70,6 +71,22 @@ sealed class Database : IDisposable
             _tables[table.LogicalName] = table;
             _metadata[table.LogicalName] = meta;
         }
+    }
+
+    // Table intégrée annotation (Schema/Annotation) : ses regards vers les tables connues sont rafraîchis à chaque import
+    void OpenAnnotation()
+    {
+        var table = Schema.Metadata.Parse(Annotation.Metadata([]));
+        Execute($"CREATE TABLE IF NOT EXISTS {Quote(Annotation.LogicalName)} ({string.Join(", ", table.Attributes.Select(a =>
+            $"{Quote(a.LogicalName)} {Type(a.Kind)}{(a.LogicalName == table.PrimaryId ? " PRIMARY KEY" : "")}"))})");
+        RefreshAnnotation();
+    }
+
+    void RefreshAnnotation()
+    {
+        var meta = Annotation.Metadata(_tables.Keys.Where(n => n != Annotation.LogicalName));
+        _tables[Annotation.LogicalName] = Schema.Metadata.Parse(meta);
+        _metadata[Annotation.LogicalName] = meta;
     }
 
     // Métadonnées d'une table (EntityMetadata) : ajoutées, ou fusionnées avec celles déjà connues (Schema/Metadata.Merge) ;
@@ -106,6 +123,7 @@ sealed class Database : IDisposable
         });
         _tables[logical] = table;
         _metadata[logical] = merged;
+        RefreshAnnotation();
         foreach (var r in ManyToMany)
             Execute($"CREATE TABLE IF NOT EXISTS {Quote(r.Intersect)} ({Quote(r.Attribute1)} BLOB NOT NULL, {Quote(r.Attribute2)} BLOB NOT NULL, "
                 + $"PRIMARY KEY ({Quote(r.Attribute1)}, {Quote(r.Attribute2)}))");

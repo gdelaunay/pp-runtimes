@@ -217,6 +217,38 @@ public sealed class WebApiTests : IAsyncLifetime
         Assert.Equal(all, (long)counts["Values"]![0]!);
     }
 
+    // Notes (annotation) : document lié à une ligne, lu et vidé comme le player, supprimé avec la ligne (cascade)
+    [Fact]
+    public async Task Annotations()
+    {
+        var row = await Create("pptst_ppprojets", new Dictionary<string, object?> { ["pptst_nom"] = "Notes" });
+        var body = Convert.ToBase64String("bonjour"u8.ToArray());
+        var note = await Create("annotations", new Dictionary<string, object?>
+        {
+            ["subject"] = "a.txt",
+            ["filename"] = "a.txt",
+            ["mimetype"] = "text/plain",
+            ["documentbody"] = body,
+            ["objectid_pptst_ppprojet@odata.bind"] = $"/pptst_ppprojets({row})",
+        });
+        var notes = (JsonArray)(await Get($"annotations?$select=annotationid,filename&$filter=_objectid_value eq {row} and isdocument eq true&$orderby=createdon"))["value"]!;
+        Assert.Single(notes);
+        Assert.Equal("a.txt", (string?)notes[0]!["filename"]);
+        var read = await Get($"annotations({note})?$select=documentbody,mimetype");
+        Assert.Equal(body, (string?)read["documentbody"]);
+        Assert.Equal("text/plain", (string?)read["mimetype"]);
+        // retrait : la note reste, vidée de son document (isdocument faux)
+        using var patch = await _http.PatchAsJsonAsync($"annotations({note})", new Dictionary<string, object?> { ["documentbody"] = null, ["filename"] = null });
+        Assert.Equal(HttpStatusCode.NoContent, patch.StatusCode);
+        Assert.False((bool)(await Get($"annotations({note})"))["isdocument"]!);
+        Assert.Empty((JsonArray)(await Get($"annotations?$filter=_objectid_value eq {row} and isdocument eq true"))["value"]!);
+        // suppression de la ligne : ses notes suivent
+        using var delete = await _http.DeleteAsync($"pptst_ppprojets({row})");
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        using var gone = await _http.GetAsync($"annotations({note})");
+        Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+    }
+
     [Fact]
     public async Task Errors()
     {

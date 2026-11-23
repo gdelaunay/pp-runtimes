@@ -9,6 +9,7 @@ Tables Dataverse lues dans le `.msapr` des apps, gardées au format de la Web AP
 | `Schema/Msapr.cs` | `.msapr` → `EntityMetadata` de chaque table |
 | `Schema/Metadata.cs` | `EntityMetadata` → `Table` ; fusion entre apps |
 | `Schema/Table.cs` | modèle : `Table`, `Attribute`, `Relationship`, `ManyToMany`, `Option`, `Kind` |
+| `Schema/Annotation.cs` | table intégrée `annotation` (notes, pièces jointes) : schéma fixe, regards `objectid` vers les tables connues ([api](api.md#notes-annotation)) |
 
 ## Lecture du `.msapr`
 

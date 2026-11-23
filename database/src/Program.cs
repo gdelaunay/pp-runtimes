@@ -38,7 +38,7 @@ try
     foreach (var file in paths.SelectMany(Msapr.Files))
         foreach (var table in Msapr.Tables(file))
             db.Import(table);
-    if (db.Tables.Count == 0) throw new InvalidDataException(T($"Aucune table Dataverse dans les .msapr donnés"));
+    if (db.Tables.All(t => t.LogicalName == Annotation.LogicalName)) throw new InvalidDataException(T($"Aucune table Dataverse dans les .msapr donnés"));
     if (options.TryGetValue("--data", out var data))
     {
         if (db.IsEmpty()) Console.WriteLine(T($"Données initiales : {Seed.Load(db, data)} ligne(s)"));

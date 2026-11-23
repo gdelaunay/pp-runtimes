@@ -172,6 +172,7 @@ sealed partial class Writes(Database db, Guid user)
                 if (value?.GetValueKind() != System.Text.Json.JsonValueKind.String)
                     throw ODataException.BadRequest($"{name}: reference expected (/<entity set>(<id>)).");
                 changes[lookup.Attribute] = Values.Guid(Target(lookup, value.GetValue<string>()));
+                if (table.LogicalName == Annotation.LogicalName) changes["objecttypecode"] = lookup.Target;
                 continue;
             }
             if (name.Contains('@')) continue;
@@ -187,6 +188,9 @@ sealed partial class Writes(Database db, Guid user)
             if (attribute.Computed || !(create ? attribute.ValidForCreate || attribute.LogicalName == table.PrimaryId : attribute.ValidForUpdate)) continue;
             changes[attribute.LogicalName] = Values.FromJson(table, attribute, value);
         }
+        // annotation : isdocument maintenu par le service — la note porte un document ou non
+        if (table.LogicalName == Annotation.LogicalName && changes.ContainsKey("documentbody"))
+            changes["isdocument"] = changes["documentbody"] != null ? 1L : 0L;
         return changes;
     }
 

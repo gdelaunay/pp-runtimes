@@ -58,6 +58,22 @@ System columns set by the service, if the table has them:
 
 Service user: fixed GUID, the one of `WhoAmI`.
 
+## Notes (annotation)
+
+Built-in table (`Schema/Annotation.cs`), outside the `.msapr`: the `annotations` set, like Dataverse — the canvas runtime reads and writes row attachments there (`Attachments` column). Read and written like any table.
+
+| Column | Role |
+|---|---|
+| `annotationid` | key |
+| `subject`, `filename`, `mimetype`, `documentbody` | subject, file name, type, content (base64) |
+| `isdocument` | maintained by the service: true when `documentbody` is set |
+| `objectid` (`_objectid_value`) | targeted row, set by `objectid_<table>@odata.bind`; `objecttypecode`: logical name of its table |
+| `createdon`, `modifiedon`, `versionnumber` | system columns |
+
+- Lookup to each known table (navigation `objectid_<table>`, `Cascade`): deleting a row deletes its notes.
+- Documents of a row: `GET annotations?$filter=_objectid_value eq <key> and isdocument eq true&$orderby=createdon`.
+- Removing a document: `PATCH annotations(<id>)` with `documentbody` and `filename` set to `null` — the note remains, `isdocument` false (the player does not delete it).
+
 ## N-N relationships
 
 Shape in the `.msapr` and kept by the database: [schema](schema.md#n-n-relationships). Contract for the client: `<navigation>` is `Entity1NavigationPropertyName` (seen from table 1) or `Entity2NavigationPropertyName` (seen from table 2); the linked rows are read from both sides. `<other>` and `<otherId>`: entity set and key of a row of the other table.

@@ -55,7 +55,7 @@ Limits:
 - **Not a CRM database**: no business logic, processes, plug-ins, workflows, row-level security or roles. An app that depends on server-side processing does not behave the same there: expected.
 - **Not a license workaround**: when the data is in Dataworld, no Microsoft service is called; a consequence of the design, not a commercial argument ([runtime ROADMAP](../../../canvas/ROADMAP.md), "Et autour", in French).
 
-Not supported: tabular connector tables, views as sources (`CdsView`), custom actions and APIs, calculated and rollup columns (read empty; to be evaluated later by Power Fx), images and files, schema changes, authentication.
+Not supported: tabular connector tables, views as sources (`CdsView`), custom actions and APIs, calculated and rollup columns (read empty; to be evaluated later by Power Fx), images, schema changes, authentication.
 
 ## Tests
 

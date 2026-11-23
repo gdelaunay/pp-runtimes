@@ -59,7 +59,7 @@ data/*.yaml|csv ──> dataworld (if database empty)  ·  pp-toolkit (pp data) 
 
 - **Dataverse tables only**: SharePoint lists, SQL Server, Excel and connectors remain mocked by the runtime.
 - **Schema fixed by the `.msapr` files**: read-only metadata (no `pp tables push`); tables targeted by a lookup but absent from the apps (`account`, `systemuser`…) unknown: their GUIDs are kept as is, and `pp data pull` drops the lookups that target them.
-- Not supported: `$count`, `$expand` other than lookups, alternate keys, views, custom actions and APIs, calculated columns (read empty), images and files.
+- Not supported: `$count`, `$expand` other than lookups, alternate keys, views, custom actions and APIs, calculated columns (read empty), images.
 - No authentication, no row-level or role security: one fixed user, owner of everything.
 - No server-side logic (plug-ins, workflows, business rules): an app that depends on it behaves differently.
 - One request at a time: designed for a workstation or CI, not for load.
