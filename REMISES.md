@@ -45,6 +45,8 @@ Ils fonctionnent dans le navigateur, sauf sur certaines plateformes. Chez nous, 
 
 Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)).
 
+- **`Table` avec source, et modernes rendus sur le pattern Fluent sans relevé** (`ModernPersona`, `ModernMetricCard`, `ModernAvatarGroup`, `ModernCardGallery`) — le rendu actuel est le pattern Fluent de la famille, pas un relevé du player. Restent à relever puis rendre : la grille OneGrid de `Table` **avec source** (aujourd'hui seul l'état vide est rendu ; moteur de lignes par champ à étendre) ; `ModernCardGallery` sélection (`Selectable`, `ShowSelector`, `SelectMultiple`, `SelectedCard*`), défilement, `IsLoading`/`LoadingStateText`, `MaxColumns`, `GroupBy` ; les tailles et espacements réels (`Gap` de `ModernAvatarGroup`, tailles des textes et liseré de `ModernMetricCard`, supposés). `ModernCardGallerySample` (défaut `Items` de `ModernCardGallery`) non défini au moteur.
+
 - **`PenInput` (« Entrée du stylo »), `PDFViewer`** et leurs natifs `NativePenInput`, `NativePdfViewer` — rendu du player non relevé. `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
 - **`Camera`, `Microphone`**, lecteurs de code-barres (`BarcodeReader`, `Barcode`, `BarcodeScanner`), **`Geolocation`** — rendu du player non relevé.
 - **`RichTextEditor`** — rendu du player non relevé.
