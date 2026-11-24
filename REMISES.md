@@ -1,6 +1,6 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 32 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
+Les 26 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
 - le player web, relevé le 20/11/2026 ([RAPPORT-PLAYER-WEB.md](RAPPORT-PLAYER-WEB.md)) : textes exacts des bandeaux et rendu des contrôles ;
@@ -8,13 +8,12 @@ Les 32 contrôles du catalogue (`canvas/reference/controls.json`) que le front n
 
 ## Ordre d'implémentation
 
-1. Formes, `Audio`, `Video`.
-2. `PenInput`, `PDFViewer`, et leurs natifs `NativePenInput`, `NativePdfViewer`.
-3. `Camera`, `Microphone`, lecteurs de code-barres, `Geolocation`.
-4. Modernes : défauts reportés au catalogue, puis rendu.
-5. `Table`, `RichTextEditor`.
-6. `ViewIn3D`, fonction `PDF`, `Import` et `Export`.
-7. Graphiques (catégorie 5), après une étude.
+1. `PenInput`, `PDFViewer`, et leurs natifs `NativePenInput`, `NativePdfViewer`.
+2. `Camera`, `Microphone`, lecteurs de code-barres, `Geolocation`.
+3. Modernes : défauts reportés au catalogue, puis rendu.
+4. `Table`, `RichTextEditor`.
+5. `ViewIn3D`, fonction `PDF`, `Import` et `Export`.
+6. Graphiques (catégorie 5), après une étude.
 
 ## 1. Natifs mobiles
 
@@ -46,9 +45,7 @@ Ils fonctionnent dans le navigateur, sauf sur certaines plateformes. Chez nous, 
 
 Rien ne les bloque, ils ont simplement été remis à plus tard.
 
-- Formes : `Triangle` (dont « Triangle rectangle »), `PartialCircle`, `Star`, `Octagon`, `Pentagon`, `Hexagon` (legacy : absent du volet, rendu sans relevé, comme les autres formes)
 - `PenInput` (« Entrée du stylo »), `RichTextEditor`
-- `Audio`, `Video`
 - `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64
 - `PDF` (fonction expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. Après `PDFViewer`
 - `Import`, `Export` ([doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-export-import)) : une collection écrite dans un `Data.zip`, relu par `Import` (`Data`). Le player web ne gère pas l'export ; on l'implémente quand même ([écart assumé](canvas/docs/fr/support.md#écarts-assumés)). À relever : le format d'un vrai `Data.zip`, exporté depuis l'app mobile, pour lire et écrire les mêmes fichiers
@@ -58,3 +55,9 @@ Rien ne les bloque, ils ont simplement été remis à plus tard.
 ## 5. Graphiques
 
 `BarChart` (« Histogramme »), `PieChart`, `LineChart`, `Legend`. Chaque entrée du volet insère un groupe titre (`Label`) + graphique + légende. À étudier avant de les rendre (bibliothèque ou SVG maison).
+
+## À relever
+
+Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)).
+
+- **`Audio`, `Video`** — comportement de lecture, pas seulement du rendu : `Time`, `Duration`, `Paused`, `AutoStart`, `Loop`, `ShowControls`, `Start` / `StartTime`, `OnStart` / `OnPause` / `OnEnd` ; rendu du lecteur (contrôles natifs ou dessin du player), `Image` en affiche, `ImagePosition`. `Video` a aussi `ClosedCaptionsUrl`.

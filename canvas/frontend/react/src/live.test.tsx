@@ -67,7 +67,7 @@ describe.skipIf(!url)('bout d essai avec le runtime de dev', () => {
     html = project(store, client);
     expect(html).toContain('Écran Detail');
     expect(html).toContain('Écrire'); // lblTache = tache, le contexte passé par Navigate
-    expect(html).toContain('tmrAuto · Timer'); // pas encore rendu : l'emprise le signale
+    expect(html).toContain('id="tmrAuto"'); // Timer rendu (bouton), plus l'emprise d'un type non rendu
 
     client.close();
   }, 30_000);

@@ -867,6 +867,68 @@ describe('choix et formes classiques', () => {
   });
 });
 
+// Formes à contour (relevé du player « scrShapes » : tracés SVG et source des contrôles) : polygone réduit
+// sous la bordure qui suit le contour, portions de cercle en arcs, variantes du YAML.
+describe('formes à contour', () => {
+  const svg = (id: string) => html().split(`id="${id}"`)[1]!.split('</svg>')[0]!;
+  const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';
+
+  it('triangle et triangle rectangle : SVG aria-hidden, points du player', () => {
+    expect(tag('shTriangle')).toContain('aria-hidden="true"');
+    expect(tag('shTriangle')).toContain('viewBox="0 0 100 100"');
+    expect(svg('shTriangle')).toContain('<polygon points="50,0 0,100 100,100" fill="rgb(56,96,178)">');
+    expect(svg('shTriangleDroit')).toContain('<polygon points="2,2 2,98 98,98" fill="rgb(56,96,178)">');
+  });
+
+  it('bordure : contour plein tracé, remplissage réduit de BT (décalé de BT/2), tirets « 5,2 »', () => {
+    const out = svg('shTriangleDroit');
+    expect(out).toContain('<polygon points="0,0 0,100 100,100" fill="transparent" stroke="rgb(0,18,107)" stroke-width="4" stroke-dasharray="5,2">');
+    // Octogone BT=2 : intérieur 0,3 × 98 + 1 = 30,4
+    expect(svg('shOctogone')).toContain('<polygon points="30.4,1 1,30.4 1,69.6 30.4,99 69.6,99 99,69.6 99,30.4 69.6,1" fill="rgb(56,96,178)">');
+    expect(svg('shOctogone')).toContain('<polygon points="30,0 0,30 0,70 30,100 70,100 100,70 100,30 70,0" fill="transparent" stroke="rgb(0,18,107)" stroke-width="2" stroke-dasharray="none">');
+  });
+
+  it('étoiles : une table de points par variante (5, 6, 8, 12 branches)', () => {
+    expect(svg('shEtoile5')).toContain('<polygon points="50,0 38,38 0,38 31,62 19,100 50,76 81,100 69,62 100,38 62,38" fill="rgb(56,96,178)">');
+    expect(svg('shEtoile6')).toContain('<polygon points="50,0 35,25 7.000000000000001,25 21,50 7.000000000000001,75 35,75 50,100 65,75 93,75 79,50 93,25 65,25" fill="rgb(56,96,178)">');
+    expect(svg('shEtoile8')).toContain('<polygon points="50,0 41,28.000000000000004 15,15 28.000000000000004,41 0,50 28.000000000000004,59 15,85 41,72 50,100 59,72 85,85 72,59 100,50 72,41 85,15 59,28.000000000000004" fill="rgb(56,96,178)">');
+    expect(svg('shEtoile12')).toContain('<polygon points="50,0 42,20 25,7.000000000000001 28.000000000000004,28.000000000000004 7.000000000000001,25 20,42 0,50 20,57.99999999999999 7.000000000000001,75 28.000000000000004,72 25,93 42,80 50,100 57.99999999999999,80 75,93 72,72 93,75 80,57.99999999999999 100,50 80,42 93,25 72,28.000000000000004 75,7.000000000000001 57.99999999999999,20" fill="rgb(56,96,178)">');
+  });
+
+  it('pentagone et hexagone (legacy) : points du player', () => {
+    expect(svg('shPentagone')).toContain('<polygon points="50,0 0,40 20,100 80,100 100,40" fill="rgb(56,96,178)">');
+    expect(svg('shHexagone')).toContain('<polygon points="25,0 0,50 25,100 75,100 100,50 75,0" fill="rgb(56,96,178)">');
+  });
+
+  it('portions de cercle : arcs elliptiques, quart haut-gauche, demi gauche, trois-quarts sans le quart haut-droit', () => {
+    expect(svg('shQuart')).toContain('<path d="M50,0 L50,50 L0,50 A 50,50 0 0,1 50,0 L50,0" fill="rgb(56,96,178)">');
+    expect(svg('shDemi')).toContain('<path d="M50,0 L50,100 A 50,50 0 0,1 50,0 L50,0" fill="rgb(56,96,178)">');
+    expect(svg('shTroisQuarts')).toContain('<path d="M50,0 L50,50 L100,50 A 50,50 0 1,1 50,0 L50,0" fill="rgb(56,96,178)">');
+  });
+
+  it('portions de cercle : le remplissage ne se réduit pas ; la bordure reprend le chemin avec un segment final L(W/2 + BT/2),0 (relevé)', () => {
+    store.apply({ ack: 0, busy: false, props: { 'shQuart.BorderThickness': 4 } });
+    const out = svg('shQuart');
+    expect(out).toContain('<path d="M50,0 L50,50 L0,50 A 50,50 0 0,1 50,0 L50,0" fill="rgb(56,96,178)">');
+    expect(out).toContain('<path d="M50,0 L50,50 L0,50 A 50,50 0 0,1 50,0 L52,0" fill="transparent" stroke="rgb(0,18,107)" stroke-width="4"');
+  });
+
+  it('Disabled : DisabledFill (défaut Self.Fill), bordure gardée ; View : couleurs normales', () => {
+    store.apply({ ack: 0, busy: false, props: { 'shPentagone.DisplayMode': 'Disabled', 'shTriangle.DisplayMode': 'Disabled' } });
+    expect(svg('shPentagone')).toMatch(/<polygon points="50,0 0,40 20,100 80,100 100,40" fill="rgba\(119,119,119,0\.50[0-9]*\)">/);
+    expect(svg('shTriangle')).toContain('fill="rgb(56,96,178)"'); // DisabledFill par défaut = Fill
+    store.apply({ ack: 0, busy: false, props: { 'shPentagone.DisplayMode': 'View' } });
+    expect(svg('shPentagone')).toContain('fill="rgb(56,96,178)"');
+  });
+
+  it('BorderStyle None : pas de bordure, remplissage plein', () => {
+    store.apply({ ack: 0, busy: false, props: { 'shTriangleDroit.BorderStyle': 'None' } });
+    const out = svg('shTriangleDroit');
+    expect(out).not.toContain('stroke=');
+    expect(out).toContain('<polygon points="0,0 0,100 100,100" fill="rgb(56,96,178)">');
+  });
+});
+
 // Radio, notation et liste à choix multiple classiques (relevé du player « Classiques restants »)
 describe('listes de choix classiques', () => {
   const tag = (id: string) => new RegExp(`<[^>]*id="${id}"[^>]*>`).exec(html())?.[0] ?? '';

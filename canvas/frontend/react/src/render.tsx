@@ -7,7 +7,7 @@ import { SliderView } from './views/classic/slider';
 import { AddMediaView, AttachmentsView, LookupView } from './views/classic/media';
 import { DatePickerView } from './views/classic/datepicker';
 import { ComboBoxView, DropDownView, ListBoxView, RadioView, RatingView } from './views/classic/choices';
-import { ArrowView, CircleView } from './views/classic/shapes';
+import { ArrowView, CircleView, HexagonView, OctagonView, PartialCircleView, PentagonView, StarView, TriangleView } from './views/classic/shapes';
 import { DataGridView, DataTableColumnView, DataTableView } from './views/classic/datatable';
 import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-grid';
 import { ButtonView, FluidGridView, GroupContainerView, HtmlViewerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, TimerView } from './views/classic';
@@ -73,6 +73,12 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   AddMedia: AddMediaView,
   Circle: CircleView,
   Arrow: ArrowView,
+  Triangle: TriangleView,
+  PartialCircle: PartialCircleView,
+  Star: StarView,
+  Octagon: OctagonView,
+  Pentagon: PentagonView,
+  Hexagon: HexagonView,
   GroupContainer: GroupContainerView,
   FluidGrid: FluidGridView,
   Gallery: GalleryView,
