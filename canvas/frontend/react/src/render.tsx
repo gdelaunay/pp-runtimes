@@ -36,7 +36,7 @@ import {
   ModernTextInputView,
   ModernToggleView,
 } from './views/modern';
-import { BreadcrumbView, HeaderView, InteractiveTextView, SpinButtonView, ToolbarView } from './views/fluent-v9';
+import { BreadcrumbView, HeaderView, InteractiveTextView, SpinButtonView, TableView, ToolbarView } from './views/fluent-v9';
 import { DataWedgeScannerView } from './views/mobile';
 import { AnnotateInMRView, MeasureInMRView, ViewInMRView, ViewShapeInMRView } from './views/mixed-reality';
 import { targetKey } from './keys';
@@ -120,6 +120,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   // famille FluentV9 : les briques Fluent importées telles quelles ; `Switch` reprend la vue de
   // `ModernToggle` (mêmes propriétés publiées : Checked, Label, DisplayMode)
   Switch: ModernToggleView,
+  Table: TableView,
   Header: HeaderView,
   InteractiveText: InteractiveTextView,
   Breadcrumb: BreadcrumbView,

@@ -247,9 +247,20 @@ sealed partial class Runtime : ICanvasHost, ITracer
             _overflow = true;
             return Error(T($"référence circulaire ou imbrication trop profonde"), expected);
         }
-        // Texte vide là où une énumération fermée est attendue : aucune option ne porte ce libellé, la valeur est vide.
-        // Le défaut « "" » des BorderStyle/FontWeight au catalogue (relevé dans Studio) ne doit pas publier une erreur.
-        if (expected is OptionSetValueType && text.Trim() == "\"\"") return FormulaValue.NewBlank(expected);
+        // Littéral texte constant là où une énumération fermée est attendue : le libellé vide donne vide, un libellé qui
+        // nomme une option donne cette option — pas une erreur de coercion. Défauts texte du catalogue relevés dans Studio :
+        // « "" » des BorderStyle/FontWeight, « "no" »/« "yes" »/« "Reflow" » de PowerAppsOneGrid (même coercion que l'entrée
+        // JSON, Hosting/JsonValues). Un libellé non vide qui ne nomme aucune option reste une formule invalide.
+        if (expected is OptionSetValueType options)
+        {
+            var literal = text.Trim();
+            if (literal.Length >= 2 && literal[0] == '"' && literal[^1] == '"')
+            {
+                var label = literal[1..^1].Replace("\"\"", "\"");
+                if (label == "") return FormulaValue.NewBlank(expected);
+                if (options.TryGetValue(new DName(label), out var option)) return option;
+            }
+        }
         // ThisItem : seulement pour une formule qui le lit (Studio n'expose pas les colonnes de la ligne sans ThisItem.)
         if (locals == null && text.Contains("ThisItem") && (rowScope ? owner?.ItemScope : owner?.OuterScope) is { } scope
             && await ThisItemAsync(scope, text.Contains("IsSelected")) is { } row)

@@ -56,7 +56,7 @@ Réinitialisé par `Reset()` (à chaque cas de test) : valeurs en cache, `_globa
 6. Écriture en échec non gérée dans une action de premier niveau : notification (`_notices`, première erreur seulement).
 7. Fin d'une évaluation de premier niveau (une action) : `SettleAsync` ([réactivité](#réactivité)).
 
-Texte vide (`""`) là où une énumération fermée est attendue : la valeur est vide, pas une erreur — aucune option ne porte ce libellé (défaut `""` des `BorderStyle`/`FontWeight` au catalogue, relevé dans Studio ; `Enum:Font` est du texte, voir [typing](typing.md)).
+Littéral texte constant là où une énumération fermée est attendue : le libellé vide donne vide, un libellé qui nomme une option donne cette option — pas une erreur (défauts texte du catalogue relevés dans Studio : `""` des `BorderStyle`/`FontWeight`, `"no"`/`"yes"`/`"Reflow"` de `PowerAppsOneGrid` ; `Enum:Font` est du texte, voir [typing](typing.md)).
 
 `owner = null` : script, sur l'écran courant.
 

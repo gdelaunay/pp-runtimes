@@ -56,7 +56,7 @@ Reset by `Reset()` (for each test case): cached values, `_globalValues` (variabl
 6. Unhandled failed write in a top-level action: notification (`_notices`, first error only).
 7. End of a top-level evaluation (an action): `SettleAsync` ([reactivity](#reactivity)).
 
-Empty text (`""`) where a closed enumeration is expected: the value is blank, not an error — no option bears that label (catalog default `""` of `BorderStyle`/`FontWeight`, observed in Studio; `Enum:Font` is text, see [typing](typing.md)).
+A constant text literal where a closed enumeration is expected: an empty label yields blank, a label naming an option yields that option — not an error (catalog text defaults observed in Studio: `""` of `BorderStyle`/`FontWeight`, `"no"`/`"yes"`/`"Reflow"` of `PowerAppsOneGrid`; `Enum:Font` is text, see [typing](typing.md)).
 
 `owner = null`: script, on the current screen.
 

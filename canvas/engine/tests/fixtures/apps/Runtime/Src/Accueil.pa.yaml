@@ -379,3 +379,12 @@ Screens:
           Properties:
             X: =20
             Y: =1760
+      # Table (PowerAppsOneGrid) sans source : Items vide, le contrôle affiche son état vide (relevé) ; géométrie
+      # explicite (les défauts Height/Width dépendent de Parent)
+      - oneGrid:
+          Control: Table@1.0.278
+          Properties:
+            X: =20
+            Y: =1990
+            Width: =600
+            Height: =300

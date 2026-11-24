@@ -1,6 +1,6 @@
-// Texte vide là où une énumération fermée est attendue : aucune option ne porte ce libellé, la valeur est vide, pas une
-// erreur. Le défaut « "" » des BorderStyle/FontWeight au catalogue (relevé dans Studio) doit se publier sans erreur —
-// comme le défaut StartOfWeek, mais ici le libellé vide ne correspond à aucune option (Enum:Font, lui, est du texte).
+// Littéral texte constant là où une énumération fermée est attendue : le libellé vide donne vide, un libellé qui nomme une
+// option donne cette option — pas une erreur. Défauts texte du catalogue relevés dans Studio : « "" » des
+// BorderStyle/FontWeight (Enum:Font, lui, est du texte), « "no" »/« "yes" »/« "Reflow" » de PowerAppsOneGrid.
 using Microsoft.PowerFx.Types;
 using PpCanvas.Execution;
 
@@ -19,5 +19,20 @@ public class EnumBlankTests
         };
         await runtime.StartAsync();
         Assert.IsType<BlankValue>(value);
+    }
+
+    [Fact]
+    public async Task TextLiteralDefaultNamingAnOptionPublishesThatOption()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        FormulaValue? selection = null, reflow = null;
+        runtime.OnUpdate = batch =>
+        {
+            if (batch.Props.TryGetValue("oneGrid.EnableMultipleSelection", out var s)) selection = s;
+            if (batch.Props.TryGetValue("oneGrid.ReflowBehavior", out var r)) reflow = r;
+        };
+        await runtime.StartAsync();
+        Assert.Equal("no", Assert.IsType<OptionSetValue>(selection).Option);
+        Assert.Equal("Reflow", Assert.IsType<OptionSetValue>(reflow).Option);
     }
 }

@@ -4,6 +4,7 @@
 import type { CSSProperties } from 'react';
 import { Avatar, Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, SpinButton, tokens } from '@fluentui/react-components';
 import { interaction, nameProps } from '../a11y';
+import { tr } from '../i18n';
 import { fluentIcon } from '../icons';
 import type { Value } from '../protocol';
 import { useRuntime } from '../runtime';
@@ -234,5 +235,25 @@ export function SpinButtonView({ id, cell, read, box }: ViewProps) {
       style={style}
       onChange={onChange}
     />
+  );
+}
+
+// ─── Table (FluentV9, PowerAppsOneGrid) ──────────────────────────────────────────
+
+// Table sans source (aucune ligne publiée) : état vide relevé, « Aucune donnée » / « Cette table n'est pas encore
+// connectée à des données. », centré. Avec source, la grille OneGrid demanderait le support moteur de lignes par champ
+// (pas encore implémenté) : emprise en attendant.
+export function TableView({ id, read, box, rowsOf }: ViewProps) {
+  const style: CSSProperties = { ...box, overflow: 'hidden' };
+  if (rowsOf() !== undefined) return <div id={id} style={style} {...nameProps(read)} />;
+  return (
+    <div
+      id={id}
+      style={{ ...style, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, textAlign: 'center' }}
+      {...nameProps(read)}
+    >
+      <div style={{ fontSize: 16, fontWeight: 600, color: tokens.colorNeutralForeground1 }}>{tr`Aucune donnée`}</div>
+      <div style={{ fontSize: 14, color: tokens.colorNeutralForeground3 }}>{tr`Cette table n'est pas encore connectée à des données.`}</div>
+    </div>
   );
 }

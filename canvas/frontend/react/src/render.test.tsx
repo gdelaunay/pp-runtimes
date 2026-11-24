@@ -585,6 +585,16 @@ describe('ModernMetricCard', () => {
   });
 });
 
+describe('Table (OneGrid)', () => {
+  const table = () => /id="oneGrid"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
+
+  it('sans source : état vide relevé, centré', () => {
+    const out = table();
+    expect(out).toContain('Aucune donnée');
+    expect(out).toContain("pas encore connectée à des données."); // apostrophe échappée &#x27; dans le markup
+  });
+});
+
 // ─── Focus, noms accessibles, annonces (rapport des relevés clavier) ───────────
 
 describe('focus et accessible', () => {

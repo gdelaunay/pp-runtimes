@@ -79,6 +79,8 @@
   "Non enregistré": "Unsaved",
   "Supprimer {0}": "Remove {0}",
   "Fichier trop volumineux. {0} Mo maximum": "File too large. {0} MB maximum",
+  "Aucune donnée": "No data",
+  "Cette table n'est pas encore connectée à des données.": "This table isn't connected to data yet.",
   "Rechercher": "Search",
   "{0} élément(s) trouvé(s)": "Found {0} item(s)",
   "{0} élément(s) sélectionné(s) non affiché(s)": "{0} selected item(s) not shown",
