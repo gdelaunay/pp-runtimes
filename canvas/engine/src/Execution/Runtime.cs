@@ -106,6 +106,13 @@ sealed partial class Runtime : ICanvasHost, ITracer
         Notifications.Add(text);
         _effects.Add(new Effect("notify", text, Type: type, Timeout: timeout));
     }
+    // Bandeau intégré du player (boutons MR, ReadNFC, ShowHostInfo) : reste jusqu'à la fermeture, et une fois fermé ne
+    // revient pas de la session (relevé au player web)
+    void NotifyOnce(string text, string type)
+    {
+        Notifications.Add(text);
+        _effects.Add(new Effect("notify", text, Type: type, Timeout: 0, Once: true));
+    }
     // Confirm : la question posée à l'utilisateur, la réponse de l'hôte (true : confirmé) ; sans hôte (tests), faux
     public Func<Confirmation, Task<bool>>? Confirm { get; init; }
     public List<string> AssertFailures { get; } = [];
@@ -436,6 +443,20 @@ sealed partial class Runtime : ICanvasHost, ITracer
             case "Notify" when args.Count > 0:
                 Notify(Text(args[0]), args.Count > 1 && args[1] is OptionSetValue type ? type.Option : "Information",
                     args.Count > 2 && args[2] is NumberValue or DecimalValue ? Math.Max(0, Convert.ToDouble(args[2].ToObject(), CultureInfo.InvariantCulture)) : 10000);
+                return ok;
+            // ReadNFC : fonction mobile, dans le navigateur elle échoue (relevé au player web). Gestion des erreurs active :
+            // l'erreur est rendue ; désactivée : bandeau rose et record vide (doc Microsoft)
+            case "ReadNFC":
+            {
+                var message = T($"Échec de ReadNFC : la lecture de la balise n’est pas prise en charge dans le navigateur Web.");
+                if (_app.ErrorHandling) return Error(message, returnType);
+                NotifyOnce(message, "Error");
+                return FormulaValue.NewBlank(returnType);
+            }
+            // ShowHostInfo(HostInfo.OfflineSync) : la page de statut hors connexion n'existe que sur mobile ou Windows ;
+            // dans le navigateur, bandeau gris quel que soit le réglage des erreurs (relevé au player web)
+            case "ShowHostInfo":
+                NotifyOnce(T($"La page de statut hors connexion s’applique uniquement lors de l’exécution de l’application sur un lecteur mobile ou Windows."), "Information");
                 return ok;
             case "Confirm" when args.Count > 0:
             {

@@ -27,9 +27,9 @@ sealed record Publication(string? Screen, Dictionary<string, string[]> Rows, Dic
 
 // Effet sur le navigateur : launch (URL ; Replace : la page même), copy (texte), download (URL), print, save (SaveData : nom
 // et lignes, Data), clear (ClearData : nom, null pour tout), notify (Notify : texte, Type de NotificationType, Timeout en ms,
-// 0 : jusqu'à la fermeture)
+// 0 : jusqu'à la fermeture ; Once : une fois par session, le bandeau fermé ne revient pas — bandeaux intégrés du player)
 sealed record Effect(string Kind, string? Value = null, bool Replace = false, TableValue? Data = null, string? Type = null,
-    double? Timeout = null);
+    double? Timeout = null, bool Once = false);
 
 sealed partial class Runtime
 {

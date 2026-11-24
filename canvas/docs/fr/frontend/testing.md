@@ -27,7 +27,7 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 
 ## Lancer
 
-- `npm test` : tout, `live.test.tsx` sauté sans `PP_DEV_WS`. La CI joue les suites (`.github/workflows/`, lu par les deux forges), pas encore jouée sur une forge ([ROADMAP](../../../ROADMAP.md#distribution)).
+- `npm test` : tout, `live.test.tsx` sauté sans `PP_DEV_WS`. La CI joue les suites (`.github/workflows/`, lu par les deux forges), vertes sur les deux runners self-hosted ([ROADMAP](../../../ROADMAP.md#distribution)).
 - `npm run test:live`, runtime de dev lancé sur `engine/tests/fixtures/apps/Runtime` :
 
   ```

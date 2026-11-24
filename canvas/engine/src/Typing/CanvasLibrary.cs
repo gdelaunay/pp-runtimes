@@ -22,7 +22,7 @@ interface ICanvasHost
 
 static class CanvasLibrary
 {
-    enum Ret { Bool, Text, Untyped, UntypedTable, TextTable, UserRecord, RowOfArg0, ChoicesOfArg0, SameAsArg0, SameAsLast, ErrorsOfArg0, InfoOfArg1, GroupedArg0, UngroupedArg0 }
+    enum Ret { Bool, Text, Untyped, UntypedTable, TextTable, UserRecord, NfcRecord, RowOfArg0, ChoicesOfArg0, SameAsArg0, SameAsLast, ErrorsOfArg0, InfoOfArg1, GroupedArg0, UngroupedArg0 }
 
     // Nom, arité min et max (-1 : illimitée), retour, fonction de comportement, arguments attendus.
     // Arguments, un caractère par position (le dernier vaut pour les suivants) :
@@ -36,6 +36,8 @@ static class CanvasLibrary
         ("Back", 0, 2, Ret.Bool, true, "S"),
         ("Navigate", 1, 3, Ret.Bool, true, "CSR"),
         ("Notify", 1, 3, Ret.Bool, true, "S"),
+        ("ReadNFC", 0, 0, Ret.NfcRecord, true, "*"),
+        ("ShowHostInfo", 1, 1, Ret.Bool, true, "S"),
         ("Confirm", 1, 2, Ret.Bool, true, "SR"),
         ("Launch", 1, -1, Ret.Bool, true, "S*"),
         ("Reset", 1, 1, Ret.Bool, true, "C"),
@@ -92,6 +94,7 @@ static class CanvasLibrary
     {
         ["ScreenTransition"] = ["Cover", "CoverRight", "Fade", "None", "UnCover", "UnCoverRight"],
         ["NotificationType"] = ["Error", "Information", "Success", "Warning"],
+        ["HostInfo"] = ["OfflineSync"],
         ["DataSourceInfo"] = ["AllowedValues", "CreatePermission", "DeletePermission", "DisplayName", "EditPermission", "MaxLength", "MaxValue", "MinValue", "ReadPermission", "Required"],
         ["RecordInfo"] = ["DeletePermission", "EditPermission", "ReadPermission"],
         ["ScreenSize"] = ["Small", "Medium", "Large", "ExtraLarge"],
@@ -152,6 +155,13 @@ static class CanvasLibrary
     public static readonly RecordType UserRecord = RecordType.Empty()
         .Add("FullName", FormulaType.String).Add("Email", FormulaType.String)
         .Add("Image", FormulaType.String).Add("EntraObjectId", FormulaType.Guid);
+
+    // ReadNFC() : identifiant de la balise et ses enregistrements NDEF (doc Microsoft). Fonction mobile : dans le navigateur,
+    // elle échoue toujours (erreur rendue, ou notifiée et blank selon la gestion des erreurs de l'app)
+    public static readonly RecordType NfcRecord = RecordType.Empty()
+        .Add("Identifier", FormulaType.String)
+        .Add("NDEFRecords", RecordType.Empty().Add("RTD", FormulaType.String).Add("TNF", FormulaType.Number)
+            .Add("Text", FormulaType.String).Add("URI", FormulaType.String).ToTable());
 
     // Objets globaux : signaux et Host. App est construit depuis le catalogue (propriétés de l'App), ScreenSize en plus.
     public static void AddGlobals(SymbolTable symbols)
@@ -228,6 +238,7 @@ static class CanvasLibrary
             Ret.UntypedTable or Ret.GroupedArg0 or Ret.UngroupedArg0 => DType.CreateTable(new TypedName(DType.UntypedObject, new DName("Value"))),
             Ret.TextTable => TextTable,
             Ret.UserRecord => UserRecord._type,
+            Ret.NfcRecord => NfcRecord._type,
             _ => DType.UntypedObject,
         };
 

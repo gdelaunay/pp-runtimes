@@ -35,6 +35,8 @@ import {
   ModernToggleView,
 } from './views/modern';
 import { BreadcrumbView, HeaderView, InteractiveTextView, SpinButtonView, ToolbarView } from './views/fluent-v9';
+import { DataWedgeScannerView } from './views/mobile';
+import { AnnotateInMRView, MeasureInMRView, ViewInMRView, ViewShapeInMRView } from './views/mixed-reality';
 import { targetKey } from './keys';
 import type { ViewProps } from './views/view';
 import { tr } from './i18n';
@@ -113,7 +115,25 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   Breadcrumb: BreadcrumbView,
   Toolbar: ToolbarView,
   SpinButton: SpinButtonView,
+  // famille Mobile : le comportement du player web relevé (DataWedgeScanner ne montre rien)
+  DataWedgeScanner: DataWedgeScannerView,
+  // famille MixedReality : boutons bleus, bandeau jaune au clic (posé par le moteur)
+  ViewInMR: ViewInMRView,
+  ViewShapeInMR: ViewShapeInMRView,
+  MeasureInMR: MeasureInMRView,
+  AnnotateInMR: AnnotateInMRView,
 };
+
+/**
+ * Contrôles gardés au catalogue pour typer les formules des apps qui en contiennent, sans rendu prévu
+ * (legacy que Studio n'insère plus, service externe ou licence premium — [support](../../docs/fr/support.md#non-rendu)).
+ * Exporté pour le test qui les vérifie face au catalogue, comme `REGISTRY`.
+ */
+export const UNSUPPORTED = new Set([
+  'Classic/StreamVideo', 'PowerVirtualAgentsChat', 'SalesNavigatorAccount', 'SalesNavigatorLead', 'FormsPro',
+  'IoTDeviceManager', 'ObjectDetector', 'Chatbot', 'Copilot', 'CopilotAnswer', 'SpeechControl', 'EntityForm',
+  'PowerBI', 'StreamVideo', 'Map', 'AddressInput', 'BusinessCardReader', 'ReceiptProcessor', 'FormProcessor', 'TextRecognizer',
+]);
 
 const NO_ROWS: string[] = [];
 const NO_CHILDREN: ScreenElement[] = [];
@@ -200,8 +220,9 @@ export const ControlNode = memo(function ControlNode({ el, tree, instance, rows 
   return <View id={id} name={el.name} box={box} children={children} metadataKey={el.metadataKey} variant={el.variant} {...target} />;
 });
 
-/** Contrôle pas encore rendu, ou type inconnu : son emprise, annotée. */
+/** Contrôle pas encore rendu, ou type inconnu : son emprise, annotée. Non supporté : un encart le dit. */
 function NotRendered({ el, id, box }: { el: ScreenElement; id: string; box: CSSProperties }): ReactElement {
+  const unsupported = el.control !== null && UNSUPPORTED.has(el.control);
   return (
     <div
       id={id}
@@ -216,7 +237,7 @@ function NotRendered({ el, id, box }: { el: ScreenElement; id: string; box: CSSP
         overflow: 'hidden',
       }}
     >
-      {el.name} · {el.control ?? tr`type inconnu`}
+      {unsupported ? tr`Le composant ${el.control} n’est pas supporté pour le moment` : <>{el.name} · {el.control ?? tr`type inconnu`}</>}
     </div>
   );
 }

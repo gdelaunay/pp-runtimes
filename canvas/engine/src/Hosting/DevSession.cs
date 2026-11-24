@@ -280,6 +280,7 @@ sealed class DevSession
         if (effect.Data != null) node["data"] = JsonValues.ToJson(effect.Data, 8);
         if (effect.Type != null) node["type"] = effect.Type;
         if (effect.Timeout is { } timeout) node["timeout"] = timeout;
+        if (effect.Once) node["once"] = true;
         return node;
     }
 

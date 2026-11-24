@@ -172,9 +172,21 @@ sealed partial class Runtime
             if (_running.ContainsKey(e.Name)) ResetTimer(e.Name);
             else if (await StartTimerAsync(e) is ErrorValue started) return started;
         }
+        // Bouton MR : dans le player web, le clic pose un bandeau jaune (relevé), puis OnSelect
+        if (MrMessage(e.Control) is { } mr) NotifyOnce(mr, "Warning");
         // Header : sans OnSelect, seul son logo réagit au clic
         return await RunAsync(e, e.Control == "Header" ? "OnSelectLogo" : "OnSelect");
     }
+
+    // Message du bandeau d'un bouton MR dans le player web (relevé) : l'app mobile Power Apps est requise, sur un appareil
+    // compatible avec la réalité mixte
+    static string? MrMessage(string? control) => control switch
+    {
+        "ViewInMR" or "ViewShapeInMR" => T($"Pour afficher cet objet dans votre espace, ouvrez cette application dans l’application mobile Power Apps d’un appareil compatible avec la réalité mixte. Cliquez ici pour afficher la configuration requise de l’appareil et obtenir plus d’informations."),
+        "MeasureInMR" => T($"Pour effectuer une mesure dans votre espace, ouvrez cette application dans l’application mobile Power Apps d’un appareil compatible avec la réalité mixte. Cliquez ici pour afficher la configuration requise de l’appareil et obtenir plus d’informations."),
+        "AnnotateInMR" => T($"Pour marquer votre espace, ouvrez cette application dans l’application mobile Power Apps sur un appareil compatible avec la réalité mixte. Cliquez ici pour afficher la configuration requise de l’appareil et obtenir plus d’informations."),
+        _ => null,
+    };
 
     async Task SelectRowAsync(Element g, int row)
     {

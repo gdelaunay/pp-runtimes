@@ -52,6 +52,11 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             Name:AppName());
     }
 
+    // Gestion des erreurs au niveau des formules (AppPreviewFlagsMap.errorhandling de Properties.json) : absente ou vraie,
+    // active (le défaut d'une app neuve) ; faux seulement quand Studio l'a écrit (réglage « Désactiver la gestion des
+    // erreurs au niveau des formules » activé)
+    public bool ErrorHandling() => Read("Properties.json")?["AppPreviewFlagsMap"]?["errorhandling"]?.GetValueKind() != JsonValueKind.False;
+
     // Nom d'affichage de l'app : `AppName` de Resources/PublishInfo.json (ce que Studio publie), sinon `Name` de
     // Properties.json — un nom de fichier encodé en base64 dans l'archive (« UFAtUl9EZW1v.msapp » pour « PP-R_Demo »),
     // décodé ; illisible, tel quel.

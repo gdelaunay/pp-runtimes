@@ -145,7 +145,7 @@ sealed class AppLoader
         loader.ApplyAppDefaults(layout.Screens);
         loader.OrderColumns();
         return new CanvasApp(loader._elements, ScreensOrder(editorState, screens), msapr?.Data() ?? AppData.Empty, loader._catalog.Enums(),
-            layout, msapr?.Media() ?? []);
+            layout, msapr?.Media() ?? [], msapr?.ErrorHandling() ?? true);
     }
 
     // Colonnes d'une `DataTable` dans leur ordre d'affichage (relevé du player) : `Order` croissant, −1 par défaut, égalités dans

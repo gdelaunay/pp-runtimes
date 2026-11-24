@@ -11,7 +11,10 @@ sealed record CanvasApp(
     AppData Data,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Enums,
     AppLayout Layout,
-    IReadOnlyList<Media> Media);
+    IReadOnlyList<Media> Media,
+    // Gestion des erreurs au niveau des formules (AppPreviewFlagsMap.errorhandling de Properties.json), active par défaut
+    // comme dans une app neuve ; désactivée, une fonction en échec notifie son erreur et rend blank (ReadNFC)
+    bool ErrorHandling = true);
 
 // Média image de l'app (References/Resources.json du .msapr, Content « Image ») : nom dans les formules, type de contenu
 // d'après l'extension, octets du fichier de l'archive. Content null : ressource sans fichier dans l'archive (ResourceKind
