@@ -1,5 +1,5 @@
 // Famille Mobile du catalogue : des contrôles qui ne marchent que dans l'app mobile. Dans le navigateur, le comportement
-// du player web relevé (RAPPORT-PLAYER-WEB.md) ; ceux qui ont un équivalent navigateur sont dans la fiche des remisés.
+// du player web relevé ; ceux qui ont un équivalent navigateur sont dans la fiche des remisés.
 import type { ViewProps } from './view';
 import { nameProps } from '../a11y';
 

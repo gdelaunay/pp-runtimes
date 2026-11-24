@@ -1,4 +1,4 @@
-# Contrôles et fonctions mobiles dans le player web (RAPPORT-PLAYER-WEB.md) : boutons MR (bandeau jaune au clic),
+# Contrôles et fonctions mobiles dans le player web : boutons MR (bandeau jaune au clic),
 # DataWedgeScanner (rien d'affiché), ReadNFC et ShowHostInfo. Sans .msapr : gestion des erreurs active (le défaut).
 Screens:
   scrMobile:

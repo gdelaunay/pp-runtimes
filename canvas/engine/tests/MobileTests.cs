@@ -1,4 +1,4 @@
-// Contrôles et fonctions mobiles dans le player web (RAPPORT-PLAYER-WEB.md, fixture Mobile) : ReadNFC échoue (erreur
+// Contrôles et fonctions mobiles dans le player web (fixture Mobile) : ReadNFC échoue (erreur
 // rendue si la gestion des erreurs est active, bandeau rose et blank sinon), ShowHostInfo pose un bandeau gris, le clic
 // d'un bouton MR un bandeau jaune — bandeaux intégrés : une fois par session (Once), jusqu'à la fermeture (Timeout 0).
 using Microsoft.PowerFx.Types;
