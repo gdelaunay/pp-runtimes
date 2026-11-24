@@ -78,6 +78,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'lnkModerne', control: 'ModernLink', parent: 'Accueil', component: null },
   { name: 'infoModerne', control: 'ModernInformationButton', parent: 'Accueil', component: null },
   { name: 'avtModerne', control: 'ModernAvatar', parent: 'Accueil', component: null },
+  { name: 'prsAna', control: 'ModernPersona', parent: 'Accueil', component: null },
   { name: 'imgDemo', control: 'Image', parent: 'Accueil', component: null },
   { name: 'tbOutils', control: 'Toolbar', parent: 'Accueil', component: null },
 ];
@@ -85,7 +86,7 @@ export const ELEMENTS: ScreenElement[] = [
 // Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
-// depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
+// depuis l'écran Accueil, comme `prsAna` (ModernPersona). Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
 export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'dwScanner', 'mrAffiche', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'bdgModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
@@ -610,6 +611,22 @@ export const PROPS: Record<string, unknown> = {
   'avtModerne.Appearance': 'Brand',
   'avtModerne.Shape': 'Circular',
   'avtModerne.Visible': true,
+  ...geometry('prsAna', 20, 1660, 220, 75),
+  'prsAna.Name': 'Ana Martin',
+  'prsAna.Caption': 'ana@contoso.com',
+  'prsAna.Details': 'Service client',
+  'prsAna.Image': '',
+  'prsAna.Appearance': 'Brand',
+  'prsAna.Shape': 'Circular',
+  'prsAna.Presence': 'Available',
+  'prsAna.OutOfOffice': false,
+  'prsAna.NameSize': 16,
+  'prsAna.CaptionSize': 14,
+  'prsAna.DetailsSize': 12,
+  'prsAna.TextPosition': 'After',
+  'prsAna.TextAlignment': 'Center',
+  'prsAna.DisplayMode': 'Edit',
+  'prsAna.Visible': true,
 };
 
 // Thème moderne de l'app, tel que le publie `pp-canvas dev` sur la fixture `Runtime` : aucune règle `Theme` dans

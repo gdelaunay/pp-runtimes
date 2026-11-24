@@ -21487,10 +21487,12 @@
   },
   "inputs": {
    "AccessibleLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Appearance": {
     "type": "Enum",
+    "default": "AvatarColor.Brand",
     "enum": "AvatarColor",
     "values": [
      "Anchor",
@@ -21527,7 +21529,8 @@
     ]
    },
    "AvatarSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "32"
    },
    "BasePaletteColor": {
     "type": "Color"
@@ -21537,6 +21540,7 @@
    },
    "BorderStyle": {
     "type": "Enum",
+    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -21549,13 +21553,15 @@
     "type": "Number"
    },
    "ContentLanguage": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Default": {
     "type": "Record"
    },
    "DisplayMode": {
     "type": "Enum",
+    "default": "DisplayMode.Edit",
     "enum": "DisplayMode",
     "values": [
      "Disabled",
@@ -21567,31 +21573,40 @@
     "type": "Number"
    },
    "Height": {
-    "type": "Number"
+    "type": "Number",
+    "default": "64"
    },
    "ItemColor": {
-    "type": "Text"
+    "type": "Text",
+    "default": "ThisItem.color"
    },
    "ItemImage": {
-    "type": "Text"
+    "type": "Text",
+    "default": "ThisItem.image"
    },
    "ItemInitials": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "ItemName": {
-    "type": "Text"
+    "type": "Text",
+    "default": "ThisItem.name"
    },
    "ItemPresence": {
-    "type": "Text"
+    "type": "Text",
+    "default": "ThisItem.presence"
    },
    "Items": {
-    "type": "Table"
+    "type": "Table",
+    "default": "Table({name:\"Ava Chen\";image:\"\";color:\"red\";presence:\"available\"};{name:\"Ben Ortiz\";image:\"\";color:\"blue\";presence:\"busy\"};{name:\"Cara Singh\";image:\"\";color:\"\";presence:\"away\"};{name:\"Dan Lee\";image:\"\";color:\"gold\";presence:\"do-not-disturb\"};{name:\"Eve Park\";image:\"\";color:\"pink\";presence:\"offline\"})"
    },
    "ItemTooltip": {
-    "type": "Text"
+    "type": "Text",
+    "default": "ThisItem.name"
    },
    "Layout": {
     "type": "Enum",
+    "default": "AvatarGroupLayout.Stack",
     "enum": "AvatarGroupLayout",
     "values": [
      "Spread",
@@ -21599,19 +21614,24 @@
     ]
    },
    "MaxInlineItems": {
-    "type": "Number"
+    "type": "Number",
+    "default": "5"
    },
    "OnChange": {
-    "type": "Behavior"
+    "type": "Behavior",
+    "default": "false"
    },
    "OnSelect": {
-    "type": "Behavior"
+    "type": "Behavior",
+    "default": "false"
    },
    "OverflowButtonLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "OverflowIndicator": {
     "type": "Enum",
+    "default": "AvatarGroupOverflowIndicator.Count",
     "enum": "AvatarGroupOverflowIndicator",
     "values": [
      "Auto",
@@ -21645,6 +21665,7 @@
    },
    "Shape": {
     "type": "Enum",
+    "default": "AvatarShape.Circular",
     "enum": "AvatarShape",
     "values": [
      "Circular",
@@ -21653,16 +21674,20 @@
     ]
    },
    "ShowPresence": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "Tooltip": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Visible": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "Width": {
-    "type": "Number"
+    "type": "Number",
+    "default": "300"
    },
    "X": {
     "type": "Number"
@@ -22894,13 +22919,16 @@
   },
   "inputs": {
    "AccessibleLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "CardBorderRadius": {
-    "type": "Number"
+    "type": "Number",
+    "default": "16"
    },
    "CardDropShadow": {
     "type": "Enum",
+    "default": "DropShadow.Regular",
     "enum": "DropShadow",
     "values": [
      "Bold",
@@ -22916,10 +22944,12 @@
     "type": "Color"
    },
    "CardHeight": {
-    "type": "Number"
+    "type": "Number",
+    "default": "200"
    },
    "CardImagePlacement": {
     "type": "Enum",
+    "default": "ImagePlacement.BeforeHeader",
     "enum": "ImagePlacement",
     "values": [
      "AfterHeader",
@@ -22928,6 +22958,7 @@
    },
    "CardImagePosition": {
     "type": "Enum",
+    "default": "ImagePosition.Fill",
     "enum": "ImagePosition",
     "values": [
      "Center",
@@ -22942,6 +22973,7 @@
    },
    "CardLayoutDirection": {
     "type": "Enum",
+    "default": "LayoutDirection.Vertical",
     "enum": "LayoutDirection",
     "values": [
      "Horizontal",
@@ -22949,22 +22981,26 @@
     ]
    },
    "ContentLanguage": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Default": {
     "type": "Record"
    },
    "Description": {
-    "type": "Text"
+    "type": "Text",
+    "default": "ThisItem.Body"
    },
    "DescriptionColor": {
     "type": "Color"
    },
    "DescriptionSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "12"
    },
    "DisplayMode": {
     "type": "Enum",
+    "default": "DisplayMode.Edit",
     "enum": "DisplayMode",
     "values": [
      "Disabled",
@@ -22973,52 +23009,67 @@
     ]
    },
    "EmptyStateText": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"Aucun élément\""
    },
    "Fill": {
     "type": "Color"
    },
    "Gap": {
-    "type": "Number"
+    "type": "Number",
+    "default": "16"
    },
    "GroupBy": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "HeaderImage": {
-    "type": "Image"
+    "type": "Image",
+    "default": "ThisItem.HeaderImage"
    },
    "HeaderImageAccessibleLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Height": {
-    "type": "Number"
+    "type": "Number",
+    "default": "600"
    },
    "Image": {
-    "type": "Image"
+    "type": "Image",
+    "default": "ThisItem.Image"
    },
    "ImageAccessibleLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "ItemAccessibleLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Items": {
-    "type": "Table"
+    "type": "Table",
+    "default": "ModernCardGallerySample"
    },
    "LoadingStateText": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"Chargement\""
    },
    "MaxColumns": {
-    "type": "Number"
+    "type": "Number",
+    "default": "0"
    },
    "MinCardWidth": {
-    "type": "Number"
+    "type": "Number",
+    "default": "240"
    },
    "OnChange": {
-    "type": "Behavior"
+    "type": "Behavior",
+    "default": "false"
    },
    "OnSelect": {
-    "type": "Behavior"
+    "type": "Behavior",
+    "default": "false"
    },
    "PaddingBottom": {
     "type": "Number"
@@ -23033,55 +23084,68 @@
     "type": "Number"
    },
    "Selectable": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "SelectedCardBorderColor": {
     "type": "Color"
    },
    "SelectedCardBorderThickness": {
-    "type": "Number"
+    "type": "Number",
+    "default": "2"
    },
    "SelectedCardFill": {
     "type": "Color"
    },
    "SelectMultiple": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "ShowScrollbar": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "ShowSelector": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "Subtitle": {
-    "type": "Text"
+    "type": "Text",
+    "default": "ThisItem.Subtitle"
    },
    "SubtitleColor": {
     "type": "Color"
    },
    "SubtitleSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "14"
    },
    "TabIndex": {
-    "type": "Number"
+    "type": "Number",
+    "default": "0"
    },
    "Title": {
-    "type": "Text"
+    "type": "Text",
+    "default": "ThisItem.Title"
    },
    "TitleColor": {
     "type": "Color"
    },
    "TitleSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "16"
    },
    "Tooltip": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Visible": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "Width": {
-    "type": "Number"
+    "type": "Number",
+    "default": "680"
    },
    "X": {
     "type": "Number"
@@ -26039,16 +26103,19 @@
   },
   "inputs": {
    "AccessibleLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "AutoHeight": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "BorderColor": {
     "type": "Color"
    },
    "BorderStyle": {
     "type": "Enum",
+    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -26061,10 +26128,12 @@
     "type": "Number"
    },
    "ContentLanguage": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Description": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"Septembre : Amérique du Nord\""
    },
    "DescriptionFont": {
     "type": "Enum",
@@ -26097,13 +26166,15 @@
     ]
    },
    "DescriptionItalic": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "DescriptionSize": {
     "type": "Number"
    },
    "DisplayMode": {
     "type": "Enum",
+    "default": "DisplayMode.Edit",
     "enum": "DisplayMode",
     "values": [
      "Disabled",
@@ -26112,7 +26183,8 @@
     ]
    },
    "DisplayText": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"128 450 $\""
    },
    "DisplayTextFont": {
     "type": "Enum",
@@ -26145,13 +26217,15 @@
     ]
    },
    "DisplayTextItalic": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "DisplayTextSize": {
     "type": "Number"
    },
    "DropShadow": {
     "type": "Enum",
+    "default": "DropShadow.Light",
     "enum": "DropShadow",
     "values": [
      "Bold",
@@ -26167,13 +26241,15 @@
     "type": "Color"
    },
    "Height": {
-    "type": "Number"
+    "type": "Number",
+    "default": "200"
    },
    "HighlightColor": {
     "type": "Color"
    },
    "HighlightPosition": {
     "type": "Enum",
+    "default": "MetricCardHighlightPosition.Top",
     "enum": "MetricCardHighlightPosition",
     "values": [
      "Bottom",
@@ -26184,10 +26260,12 @@
     ]
    },
    "OnSelect": {
-    "type": "Behavior"
+    "type": "Behavior",
+    "default": "false"
    },
    "Overflow": {
     "type": "Enum",
+    "default": "Overflow.Hidden",
     "enum": "Overflow",
     "values": [
      "Hidden",
@@ -26195,19 +26273,24 @@
     ]
    },
    "RadiusBottomLeft": {
-    "type": "Number"
+    "type": "Number",
+    "default": "16"
    },
    "RadiusBottomRight": {
-    "type": "Number"
+    "type": "Number",
+    "default": "16"
    },
    "RadiusTopLeft": {
-    "type": "Number"
+    "type": "Number",
+    "default": "16"
    },
    "RadiusTopRight": {
-    "type": "Number"
+    "type": "Number",
+    "default": "16"
    },
    "Title": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"Revenu mensuel\""
    },
    "TitleFont": {
     "type": "Enum",
@@ -26240,19 +26323,23 @@
     ]
    },
    "TitleItalic": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "TitleSize": {
     "type": "Number"
    },
    "Tooltip": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "TrendText": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\" % de plus que le mois dernier\""
    },
    "TrendType": {
     "type": "Enum",
+    "default": "MetricCardTrendType.Positive",
     "enum": "MetricCardTrendType",
     "values": [
      "Negative",
@@ -26261,13 +26348,16 @@
     ]
    },
    "TrendValue": {
-    "type": "Number"
+    "type": "Number",
+    "default": "18.6"
    },
    "Visible": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "Width": {
-    "type": "Number"
+    "type": "Number",
+    "default": "250"
    },
    "X": {
     "type": "Number"
@@ -26762,10 +26852,12 @@
   },
   "inputs": {
    "AccessibleLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Align": {
     "type": "Enum",
+    "default": "Align.Left",
     "enum": "Align",
     "values": [
      "Center",
@@ -26776,6 +26868,7 @@
    },
    "Appearance": {
     "type": "Enum",
+    "default": "AvatarColor.Brand",
     "enum": "AvatarColor",
     "values": [
      "Anchor",
@@ -26819,6 +26912,7 @@
    },
    "BorderStyle": {
     "type": "Enum",
+    "default": "\"\"",
     "enum": "BorderStyle",
     "values": [
      "Dashed",
@@ -26831,31 +26925,37 @@
     "type": "Number"
    },
    "Caption": {
-    "type": "Text"
+    "type": "Text",
+    "default": "User().Email"
    },
    "CaptionColor": {
     "type": "Color"
    },
    "CaptionSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "14"
    },
    "Color": {
     "type": "Color"
    },
    "ContentLanguage": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Details": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "DetailsColor": {
     "type": "Color"
    },
    "DetailsSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "12"
    },
    "DisplayMode": {
     "type": "Enum",
+    "default": "DisplayMode.Edit",
     "enum": "DisplayMode",
     "values": [
      "Disabled",
@@ -26865,6 +26965,7 @@
    },
    "Font": {
     "type": "Enum",
+    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -26894,46 +26995,58 @@
     ]
    },
    "Height": {
-    "type": "Number"
+    "type": "Number",
+    "default": "75"
    },
    "Image": {
-    "type": "Image"
+    "type": "Image",
+    "default": "User().Image"
    },
    "Italic": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "LineHeight": {
     "type": "Number"
    },
    "Name": {
-    "type": "Text"
+    "type": "Text",
+    "default": "User().FullName"
    },
    "NameColor": {
     "type": "Color"
    },
    "NameSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "16"
    },
    "OnSelect": {
-    "type": "Behavior"
+    "type": "Behavior",
+    "default": "false"
    },
    "OutOfOffice": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "PaddingBottom": {
-    "type": "Number"
+    "type": "Number",
+    "default": "8"
    },
    "PaddingLeft": {
-    "type": "Number"
+    "type": "Number",
+    "default": "8"
    },
    "PaddingRight": {
-    "type": "Number"
+    "type": "Number",
+    "default": "8"
    },
    "PaddingTop": {
-    "type": "Number"
+    "type": "Number",
+    "default": "8"
    },
    "Presence": {
     "type": "Enum",
+    "default": "PresenceBadge.None",
     "enum": "PresenceBadge",
     "values": [
      "Available",
@@ -26961,6 +27074,7 @@
    },
    "Shape": {
     "type": "Enum",
+    "default": "AvatarShape.Circular",
     "enum": "AvatarShape",
     "values": [
      "Circular",
@@ -26969,13 +27083,16 @@
     ]
    },
    "Size": {
-    "type": "Number"
+    "type": "Number",
+    "default": "0"
    },
    "Strikethrough": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "TextAlignment": {
     "type": "Enum",
+    "default": "PersonaTextAlignment.Center",
     "enum": "PersonaTextAlignment",
     "values": [
      "Center",
@@ -26984,6 +27101,7 @@
    },
    "TextPosition": {
     "type": "Enum",
+    "default": "PersonaTextPosition.After",
     "enum": "PersonaTextPosition",
     "values": [
      "After",
@@ -26992,13 +27110,16 @@
     ]
    },
    "Tooltip": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Underline": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "false"
    },
    "VerticalAlign": {
     "type": "Enum",
+    "default": "VerticalAlign.Middle",
     "enum": "VerticalAlign",
     "values": [
      "Bottom",
@@ -27007,10 +27128,12 @@
     ]
    },
    "Visible": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "Width": {
-    "type": "Number"
+    "type": "Number",
+    "default": "220"
    },
    "X": {
     "type": "Number"
@@ -34645,16 +34768,19 @@
   },
   "inputs": {
    "AccessibleLabel": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "BasePaletteColor": {
     "type": "Color"
    },
    "ContentLanguage": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "DateOnlyFormat": {
     "type": "Enum",
+    "default": "'PowerAppsOneGrid.DateOnlyFormat'.ShortDate",
     "enum": "PowerAppsOneGrid.DateOnlyFormat",
     "values": [
      "LongDate",
@@ -34664,6 +34790,7 @@
    },
    "DateTimeFormat": {
     "type": "Enum",
+    "default": "'PowerAppsOneGrid.DateTimeFormat'.ShortDateTime",
     "enum": "PowerAppsOneGrid.DateTimeFormat",
     "values": [
      "LongDate",
@@ -34674,6 +34801,7 @@
    },
    "DisplayMode": {
     "type": "Enum",
+    "default": "DisplayMode.Edit",
     "enum": "DisplayMode",
     "values": [
      "Disabled",
@@ -34683,30 +34811,34 @@
    },
    "EnableMultipleSelection": {
     "type": "Enum",
+    "default": "\"no\"",
     "enum": "PowerAppsOneGrid.EnableMultipleSelection",
     "values": [
-     "Disable",
-     "Enable"
+     "no",
+     "yes"
     ]
    },
    "EnableRangeSelection": {
     "type": "Enum",
+    "default": "\"yes\"",
     "enum": "PowerAppsOneGrid.EnableRangeSelection",
     "values": [
-     "Disable",
-     "Enable"
+     "no",
+     "yes"
     ]
    },
    "EnableSorting": {
     "type": "Enum",
+    "default": "\"yes\"",
     "enum": "PowerAppsOneGrid.EnableSorting",
     "values": [
-     "Disable",
-     "Enable"
+     "no",
+     "yes"
     ]
    },
    "Font": {
     "type": "Enum",
+    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -34729,10 +34861,12 @@
     "type": "Color"
    },
    "FontSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "0"
    },
    "FontWeight": {
     "type": "Enum",
+    "default": "\"\"",
     "enum": "FontWeight",
     "values": [
      "Bold",
@@ -34743,6 +34877,7 @@
    },
    "HeaderFont": {
     "type": "Enum",
+    "default": "\"\"",
     "enum": "Font",
     "values": [
      "Arial",
@@ -34765,10 +34900,12 @@
     "type": "Color"
    },
    "HeaderFontSize": {
-    "type": "Number"
+    "type": "Number",
+    "default": "0"
    },
    "HeaderFontWeight": {
     "type": "Enum",
+    "default": "\"\"",
     "enum": "FontWeight",
     "values": [
      "Bold",
@@ -34778,22 +34915,26 @@
     ]
    },
    "Height": {
-    "type": "Number"
+    "type": "Number",
+    "default": "If(Self.Y + 500 > Parent.Height; Parent.Height - Self.Y; 500)"
    },
    "Items": {
     "type": "Table"
    },
    "NoDataText": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "OnSelect": {
-    "type": "Behavior"
+    "type": "Behavior",
+    "default": "false"
    },
    "ParentId": {
     "type": "Text"
    },
    "ReflowBehavior": {
     "type": "Enum",
+    "default": "\"Reflow\"",
     "enum": "PowerAppsOneGrid.ReflowBehavior",
     "values": [
      "GridOnly",
@@ -34803,36 +34944,42 @@
    },
    "ShowAvatar": {
     "type": "Enum",
+    "default": "\"yes\"",
     "enum": "PowerAppsOneGrid.ShowAvatar",
     "values": [
-     "Disable",
-     "Enable"
+     "no",
+     "yes"
     ]
    },
    "ShowColumnHeaders": {
     "type": "Enum",
+    "default": "\"yes\"",
     "enum": "PowerAppsOneGrid.ShowColumnHeaders",
     "values": [
-     "Disable",
-     "Enable"
+     "no",
+     "yes"
     ]
    },
    "ShowFooter": {
     "type": "Enum",
+    "default": "\"yes\"",
     "enum": "PowerAppsOneGrid.ShowFooter",
     "values": [
-     "Disable",
-     "Enable"
+     "no",
+     "yes"
     ]
    },
    "Tooltip": {
-    "type": "Text"
+    "type": "Text",
+    "default": "\"\""
    },
    "Visible": {
-    "type": "Boolean"
+    "type": "Boolean",
+    "default": "true"
    },
    "Width": {
-    "type": "Number"
+    "type": "Number",
+    "default": "If(Self.X + 800 > Parent.Width; Parent.Width - Self.X; 800)"
    },
    "X": {
     "type": "Number"

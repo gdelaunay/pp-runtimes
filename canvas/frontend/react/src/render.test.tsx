@@ -521,6 +521,39 @@ describe('contrôles modernes', () => {
   });
 });
 
+describe('ModernPersona', () => {
+  const persona = () => /id="prsAna"[\s\S]*?(?=<[^>]*id="(?:imgDemo|tbOutils)"|$)/.exec(html())?.[0] ?? '';
+
+  it('texts Name/Caption/Details rendus, avatar aux initiales du nom', () => {
+    const out = persona();
+    expect(out).toContain('fui-Persona');
+    expect(out).toContain('Ana Martin'); // Name, texte principal
+    expect(out).toContain('ana@contoso.com'); // Caption, secondaire
+    expect(out).toContain('Service client'); // Details, tertiaire
+    expect(out).toContain('fui-Avatar');
+    expect(out).toMatch(/>AM</); // initiales de « Ana Martin » dans l'avatar
+  });
+
+  it('badge de présence : statut publié, None sans badge', () => {
+    expect(persona()).toContain('fui-PresenceBadge'); // Presence.Available
+    store.apply({ ack: 0, busy: false, props: { 'prsAna.Presence': 'None' } });
+    expect(persona()).not.toContain('fui-PresenceBadge');
+  });
+
+  it('avatar : Image en src', () => {
+    store.apply({ ack: 0, busy: false, props: { 'prsAna.Image': '/media/a/ana' } });
+    expect(persona()).toMatch(/src="\/media\/a\/ana"/);
+  });
+
+  it('Disabled/View : inerte, aria-disabled en View, jamais disabled', () => {
+    store.apply({ ack: 0, busy: false, props: { 'prsAna.DisplayMode': 'View' } });
+    expect(persona()).toContain('aria-disabled');
+    expect(persona()).not.toContain('disabled=""');
+    store.apply({ ack: 0, busy: false, props: { 'prsAna.DisplayMode': 'Disabled' } });
+    expect(persona()).not.toContain('disabled=""');
+  });
+});
+
 // ─── Focus, noms accessibles, annonces (rapport des relevés clavier) ───────────
 
 describe('focus et accessible', () => {

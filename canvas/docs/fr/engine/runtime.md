@@ -56,6 +56,8 @@ Réinitialisé par `Reset()` (à chaque cas de test) : valeurs en cache, `_globa
 6. Écriture en échec non gérée dans une action de premier niveau : notification (`_notices`, première erreur seulement).
 7. Fin d'une évaluation de premier niveau (une action) : `SettleAsync` ([réactivité](#réactivité)).
 
+Texte vide (`""`) là où une énumération fermée est attendue : la valeur est vide, pas une erreur — aucune option ne porte ce libellé (défaut `""` des `BorderStyle`/`FontWeight` au catalogue, relevé dans Studio ; `Enum:Font` est du texte, voir [typing](typing.md)).
+
 `owner = null` : script, sur l'écran courant.
 
 ## Propriétés d'un contrôle

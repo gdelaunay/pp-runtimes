@@ -362,3 +362,13 @@ Screens:
             BorderColor: =RGBA(0, 18, 107, 1)
             X: =140
             Y: =1540
+      # Persona : valeurs explicites (les défauts Name/Caption/Image dépendent de User(), donc de l'utilisateur de test)
+      - prsAna:
+          Control: ModernPersona@1.2.2
+          Properties:
+            Name: ="Ana Martin"
+            Caption: ="ana@contoso.com"
+            Details: ="Service client"
+            Presence: =PresenceBadge.Available
+            X: =20
+            Y: =1660

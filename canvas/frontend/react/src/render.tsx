@@ -24,6 +24,7 @@ import {
   ModernInformationButtonView,
   ModernLinkView,
   ModernNumberInputView,
+  ModernPersonaView,
   ModernProgressBarView,
   ModernRadioView,
   ModernRatingView,
@@ -113,6 +114,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   ModernLink: ModernLinkView,
   ModernInformationButton: ModernInformationButtonView,
   ModernAvatar: ModernAvatarView,
+  ModernPersona: ModernPersonaView,
   // famille FluentV9 : les briques Fluent importées telles quelles ; `Switch` reprend la vue de
   // `ModernToggle` (mêmes propriétés publiées : Checked, Label, DisplayMode)
   Switch: ModernToggleView,

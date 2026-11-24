@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
-import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens } from '@fluentui/react-components';
+import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, Persona, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens, type PresenceBadgeStatus } from '@fluentui/react-components';
 import { Dismiss20Regular } from '@fluentui/react-icons';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
@@ -22,6 +22,8 @@ import {
   modernFieldCursor,
   num,
   paddingStyle,
+  valignStyle,
+  WEIGHTS,
   word,
   type Read,
 } from '../style';
@@ -851,6 +853,66 @@ export function ModernAvatarView({ id, read, box }: ViewProps) {
       title={tooltip}
       aria-disabled={view || undefined}
       style={style}
+      onClick={inert ? undefined : () => client.select(id)}
+    />
+  );
+}
+
+// ─── ModernPersona ───────────────────────────────────────────────────────────────
+
+// `Presence` publié → statut du badge Fluent ; `None` (défaut) : pas de badge.
+const PRESENCE: Record<string, PresenceBadgeStatus> = {
+  Available: 'available',
+  Away: 'away',
+  Blocked: 'blocked',
+  Busy: 'busy',
+  'Do not disturb': 'do-not-disturb',
+  Offline: 'offline',
+  'Out of office': 'out-of-office',
+  Unknown: 'unknown',
+};
+
+// Persona Fluent : `Name` en texte principal (et nom de l'avatar), `Caption` en secondaire, `Details` en tertiaire ;
+// `Image`, `Appearance`, `Shape` sur l'avatar, `Presence`/`OutOfOffice` sur le badge. `Size` (0 par défaut) n'est pas
+// mappé : la taille de Fluent est un préréglage, comme sur `ModernAvatar`.
+export function ModernPersonaView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const { view, inert } = interaction(read);
+  const name = textOf(read('Name'));
+  const caption = textOf(read('Caption'));
+  const details = textOf(read('Details'));
+  const image = read('Image');
+  const src = typeof image === 'string' && image ? image : undefined;
+  const appearance = word(read('Appearance'));
+  const color = appearance === 'Brand' ? 'brand' : appearance === 'Anchor' ? 'neutral' : 'colorful';
+  const presence = PRESENCE[word(read('Presence')) ?? ''];
+  const textStyle = (colorProp: string, sizeProp: string, fallback: number): CSSProperties => ({
+    color: cssColor(read(colorProp)),
+    fontSize: num(read(sizeProp)) ?? fallback,
+  });
+  const style: CSSProperties = {
+    ...box,
+    ...paddingStyle(read),
+    ...valignStyle(read),
+    color: cssColor(read('Color')),
+    fontFamily: word(read('Font')) || undefined,
+    fontWeight: WEIGHTS[word(read('FontWeight')) ?? ''],
+    fontStyle: bool(read('Italic')) ? 'italic' : undefined,
+    lineHeight: num(read('LineHeight')),
+  };
+  return (
+    <Persona
+      id={id}
+      {...nameProps(read)}
+      primaryText={{ children: name, style: textStyle('NameColor', 'NameSize', 16) }}
+      secondaryText={caption ? { children: caption, style: textStyle('CaptionColor', 'CaptionSize', 14) } : undefined}
+      tertiaryText={details ? { children: details, style: textStyle('DetailsColor', 'DetailsSize', 12) } : undefined}
+      avatar={{ name: name || undefined, image: src ? { src } : undefined, color, shape: word(read('Shape')) === 'Square' ? 'square' : 'circular' }}
+      presence={presence ? { status: presence, outOfOffice: bool(read('OutOfOffice')) ?? false } : undefined}
+      textPosition={word(read('TextPosition')) === 'Before' ? 'before' : 'after'}
+      textAlignment={word(read('TextAlignment')) === 'Center' ? 'center' : 'start'}
+      style={style}
+      aria-disabled={view || undefined}
       onClick={inert ? undefined : () => client.select(id)}
     />
   );
