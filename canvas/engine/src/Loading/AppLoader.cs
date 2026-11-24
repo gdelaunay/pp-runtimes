@@ -416,7 +416,7 @@ sealed class AppLoader
         var items = inputs.ContainsKey("Items") ? "Items" : inputs.ContainsKey("DataSource") ? "DataSource" : null;
         // Galerie : ThisItem pour ses propres formules (sauf Items) et ses descendants ; formulaire : pour ses cartes.
         // Liste moderne (replicates faux) : ThisItem par ligne pour ses propres formules (ItemDisplayText), sans répliquer d'enfants
-        var perRow = replicates || inputs.ContainsKey("ItemDisplayText");
+        var perRow = replicates || inputs.ContainsKey("ItemDisplayText") || control?.Name is "ModernAvatarGroup" or "ModernCardGallery";
         var ownScope = perRow && items == "Items" ? name : parent.Scope;
         var childScope = replicates ? name : parent.Scope;
         // Galerie imbriquée : ses Items dans la portée de la galerie ou du formulaire qui l'englobe

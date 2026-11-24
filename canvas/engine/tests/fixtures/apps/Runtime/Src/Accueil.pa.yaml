@@ -388,3 +388,21 @@ Screens:
             Y: =1990
             Width: =600
             Height: =300
+      # Groupe d'avatars : défauts du catalogue (Items constant de 5 personnes, ItemName/ItemColor… en ThisItem.*),
+      # déterministes ; seul X/Y est posé, comme le contrôle inséré du relevé
+      - avgModerne:
+          Control: ModernAvatarGroup@1.3.0
+          Properties:
+            X: =20
+            Y: =2320
+      # Galerie de cartes : Items explicite (le défaut ModernCardGallerySample n'est pas défini au moteur) ; Title/Subtitle/
+      # Description/Image en ThisItem.*, évalués par ligne
+      - cdgModerne:
+          Control: ModernCardGallery@1.1.0
+          Properties:
+            Items: |-
+              =Table({Title:"Première",Subtitle:"Sous-titre 1",Body:"Corps 1",Image:"",HeaderImage:""},{Title:"Deuxième",Subtitle:"Sous-titre 2",Body:"Corps 2",Image:"",HeaderImage:""})
+            X: =20
+            Y: =2420
+            Width: =600
+            Height: =200

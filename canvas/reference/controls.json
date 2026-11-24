@@ -21598,7 +21598,7 @@
    },
    "Items": {
     "type": "Table",
-    "default": "Table({name:\"Ava Chen\";image:\"\";color:\"red\";presence:\"available\"};{name:\"Ben Ortiz\";image:\"\";color:\"blue\";presence:\"busy\"};{name:\"Cara Singh\";image:\"\";color:\"\";presence:\"away\"};{name:\"Dan Lee\";image:\"\";color:\"gold\";presence:\"do-not-disturb\"};{name:\"Eve Park\";image:\"\";color:\"pink\";presence:\"offline\"})"
+    "default": "Table({name:\"Ava Chen\",image:\"\",color:\"red\",presence:\"available\"},{name:\"Ben Ortiz\",image:\"\",color:\"blue\",presence:\"busy\"},{name:\"Cara Singh\",image:\"\",color:\"\",presence:\"away\"},{name:\"Dan Lee\",image:\"\",color:\"gold\",presence:\"do-not-disturb\"},{name:\"Eve Park\",image:\"\",color:\"pink\",presence:\"offline\"})"
    },
    "ItemTooltip": {
     "type": "Text",
@@ -34916,7 +34916,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "If(Self.Y + 500 > Parent.Height; Parent.Height - Self.Y; 500)"
+    "default": "If(Self.Y + 500 > Parent.Height, Parent.Height - Self.Y, 500)"
    },
    "Items": {
     "type": "Table"
@@ -34979,7 +34979,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "If(Self.X + 800 > Parent.Width; Parent.Width - Self.X; 800)"
+    "default": "If(Self.X + 800 > Parent.Width, Parent.Width - Self.X, 800)"
    },
    "X": {
     "type": "Number"

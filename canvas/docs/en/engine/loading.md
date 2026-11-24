@@ -39,7 +39,7 @@ An archived app carries neither `tests/` nor `libraries/`: the test data comes a
 
 **Control**: type = `Control` without `@version`. Component instance if `CanvasComponent` and `ComponentName` known (local component or from a loaded library); type absent from the catalog, component definition not found: `Control = null`. Inputs = those of the control, of its variant (`Variant`) and of its container (`GroupContainer` in `AutoLayout` or `GridLayout`).
 
-**Scopes**: a replicating control (`Nesting.Replicates`) opens a `ThisItem` scope for its descendants; a gallery also has it for its own formulas except `Items` (scope of the enclosing one: `OuterScope`). `Items` is the `Items` or `DataSource` property.
+**Scopes**: a replicating control (`Nesting.Replicates`) opens a `ThisItem` scope for its descendants; a gallery also has it for its own formulas except `Items` (scope of the enclosing one: `OuterScope`). `Items` is the `Items` or `DataSource` property. Row-template controls without YAML children (`ModernAvatarGroup`, `ModernCardGallery`) also open this scope for their own `ThisItem.*` formulas (`ItemName`, `Title`…), published per row like a gallery's template controls.
 
 **`Readable`**: readable properties = catalog inputs + outputs, excluding the `Behavior` / `Formulas` types. `Enum:<name>` from the catalog. A formula is a behavior formula if its property is `Behavior` in the catalog; on a control outside the catalog, if its name starts with `On…`.
 

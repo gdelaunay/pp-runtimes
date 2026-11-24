@@ -39,7 +39,7 @@ Une app en archive ne porte ni `tests/` ni `libraries/` : les données de test v
 
 **Contrôle** : type = `Control` sans `@version`. Instance de composant si `CanvasComponent` et `ComponentName` connu (composant local ou d'une bibliothèque chargée) ; type absent du catalogue, définition de composant introuvable : `Control = null`. Entrées = celles du contrôle, de sa variante (`Variant`) et de son conteneur (`GroupContainer` en `AutoLayout` ou `GridLayout`).
 
-**Portées** : un contrôle qui réplique (`Nesting.Replicates`) ouvre une portée `ThisItem` pour ses descendants ; une galerie l'a aussi pour ses propres formules sauf `Items` (portée de l'englobant : `OuterScope`). `Items` est la propriété `Items` ou `DataSource`.
+**Portées** : un contrôle qui réplique (`Nesting.Replicates`) ouvre une portée `ThisItem` pour ses descendants ; une galerie l'a aussi pour ses propres formules sauf `Items` (portée de l'englobant : `OuterScope`). `Items` est la propriété `Items` ou `DataSource`. Les contrôles à modèle de ligne sans enfant YAML (`ModernAvatarGroup`, `ModernCardGallery`) ouvrent aussi cette portée pour leurs propres formules en `ThisItem.*` (`ItemName`, `Title`…), publiées par ligne comme les contrôles d'un modèle de galerie.
 
 **`Readable`** : propriétés lisibles = entrées + sorties du catalogue, hors type `Behavior` / `Formulas`. `Enum:<nom>` d'après le catalogue. Une formule est d'action si sa propriété est `Behavior` au catalogue ; sur un contrôle hors catalogue, si son nom est en `On…`.
 

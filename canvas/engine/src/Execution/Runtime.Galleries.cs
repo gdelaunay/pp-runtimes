@@ -148,7 +148,7 @@ sealed partial class Runtime
     // composant : puis celles qui englobent l'instance en cours
     IEnumerable<Element> Enclosing(Element e, string property)
     {
-        for (var g = IsGallery(e) && OutsideRows(e, property) ? OuterGallery(e) : GalleryOf(e); g != null; g = OuterGallery(g))
+        for (var g = IsGallery(e) ? (OutsideRows(e, property) ? OuterGallery(e) : e) : GalleryOf(e); g != null; g = OuterGallery(g))
             yield return g;
         if (CurrentInstance(e) is { } instance)
             foreach (var g in Enclosing(instance, "")) yield return g;

@@ -522,7 +522,7 @@ describe('contrôles modernes', () => {
 });
 
 describe('ModernPersona', () => {
-  const persona = () => /id="prsAna"[\s\S]*?(?=<[^>]*id="(?:imgDemo|tbOutils)"|$)/.exec(html())?.[0] ?? '';
+  const persona = () => /id="prsAna"[\s\S]*?(?=<[^>]*id="mtrModerne"|$)/.exec(html())?.[0] ?? '';
 
   it('texts Name/Caption/Details rendus, avatar aux initiales du nom', () => {
     const out = persona();
@@ -555,7 +555,7 @@ describe('ModernPersona', () => {
 });
 
 describe('ModernMetricCard', () => {
-  const metric = () => /id="mtrModerne"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
+  const metric = () => /id="mtrModerne"[\s\S]*?(?=<[^>]*id="oneGrid"|$)/.exec(html())?.[0] ?? '';
 
   it('Title, DisplayText, Description et tendance rendus', () => {
     const out = metric();
@@ -592,6 +592,36 @@ describe('Table (OneGrid)', () => {
     const out = table();
     expect(out).toContain('Aucune donnée');
     expect(out).toContain("pas encore connectée à des données."); // apostrophe échappée &#x27; dans le markup
+  });
+});
+
+describe('ModernAvatarGroup', () => {
+  const group = () => /id="avgModerne"[\s\S]*?(?=<[^>]*id="cdgModerne"|$)/.exec(html())?.[0] ?? '';
+
+  it('un avatar par ligne de Items, noms et badge de présence', () => {
+    const out = group();
+    expect(out).toContain('fui-AvatarGroup');
+    expect(out).toContain('Ava Chen');
+    expect(out).toContain('Ben Ortiz');
+    expect(out).toContain('fui-PresenceBadge'); // ShowPresence vrai
+  });
+
+  it('ShowPresence faux : pas de badge', () => {
+    store.apply({ ack: 0, busy: false, props: { 'avgModerne.ShowPresence': false } });
+    expect(group()).not.toContain('fui-PresenceBadge');
+  });
+});
+
+describe('ModernCardGallery', () => {
+  const gallery = () => /id="cdgModerne"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
+
+  it('une Card par ligne, Title/Subtitle/Description par ligne', () => {
+    const out = gallery();
+    expect(out).toContain('fui-Card');
+    expect(out).toContain('Première');
+    expect(out).toContain('Deuxième');
+    expect(out).toContain('Sous-titre 1');
+    expect(out).toContain('Corps 1');
   });
 });
 

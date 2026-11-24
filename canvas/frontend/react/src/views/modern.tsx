@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
-import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, Persona, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens, type PresenceBadgeStatus } from '@fluentui/react-components';
+import { Avatar, AvatarGroup, AvatarGroupItem, AvatarGroupPopover, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, Persona, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens, type AvatarProps, type AvatarSize, type PresenceBadgeStatus } from '@fluentui/react-components';
 import { ArrowDownRegular, ArrowUpRegular, Dismiss20Regular, SubtractRegular } from '@fluentui/react-icons';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
@@ -10,7 +10,7 @@ import { locale, tr } from '../i18n';
 import { triggerDelay } from '../input';
 import { useAutoHeight } from '../measure';
 import { type Value } from '../protocol';
-import { useRuntime } from '../runtime';
+import { useRuntime, useTarget } from '../runtime';
 import { optionText, rowIndexOf, textOf, type ViewProps } from './view';
 import {
   ALIGN,
@@ -986,5 +986,148 @@ export function ModernMetricCardView({ id, read, box }: ViewProps) {
         )}
       </div>
     </Card>
+  );
+}
+
+// ─── ModernAvatarGroup ───────────────────────────────────────────────────────────
+
+// `ItemPresence` publié : statut Fluent déjà tel quel (« available »… du jeu de données) ou nom Power Apps (« Available »…)
+// via la table PRESENCE de ModernPersona.
+const presenceOf = (v: string | undefined): PresenceBadgeStatus | undefined =>
+  v ? PRESENCE[v] ?? ((Object.values(PRESENCE) as string[]).includes(v) ? (v as PresenceBadgeStatus) : undefined) : undefined;
+
+// `AvatarSize` → taille Fluent supportée la plus proche (préréglages).
+const AVATAR_SIZES = [16, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72, 96, 120, 128];
+const groupSize = (read: Read): AvatarSize => {
+  const n = num(read('AvatarSize')) ?? 32;
+  return AVATAR_SIZES.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a)) as AvatarSize;
+};
+
+// Une ligne du groupe : ses champs Item* publiés par ligne (cible `id#ligne`), rendus en AvatarGroupItem.
+function AvatarGroupRow({ target, shape, showPresence, appearance }: { target: string; shape: 'circular' | 'square'; showPresence: boolean; appearance: string }) {
+  const { read } = useTarget(target);
+  const name = textOf(read('ItemName')) || undefined;
+  const image = read('ItemImage');
+  const src = typeof image === 'string' && image ? image : undefined;
+  const itemColor = word(read('ItemColor'));
+  const color = (itemColor || (appearance === 'Brand' ? 'brand' : appearance === 'Anchor' ? 'neutral' : 'colorful')) as AvatarProps['color'];
+  const presence = showPresence ? presenceOf(word(read('ItemPresence'))) : undefined;
+  const initials = textOf(read('ItemInitials')) || undefined;
+  const tooltip = textOf(read('ItemTooltip')) || undefined;
+  return (
+    <AvatarGroupItem
+      title={tooltip}
+      avatar={{ name, image: src ? { src } : undefined, color, shape, initials, badge: presence ? { status: presence } : undefined }}
+    />
+  );
+}
+
+// Groupe d'avatars Fluent : une ligne de Items par AvatarGroupItem (champs Item* par ligne), `MaxInlineItems` en ligne,
+// le reste en AvatarGroupPopover (OverflowIndicator) ; `Layout`, `AvatarSize`, `Shape`, `ShowPresence`, `Appearance`
+// (couleur par défaut, ItemColor l'emporte par ligne).
+export function ModernAvatarGroupView({ id, read, box, rowsOf }: ViewProps) {
+  const { client } = useRuntime();
+  const { view, inert } = interaction(read);
+  const rows = rowsOf() ?? [];
+  const appearance = word(read('Appearance')) ?? 'Brand';
+  const shape = word(read('Shape')) === 'Square' ? 'square' : 'circular';
+  const showPresence = bool(read('ShowPresence')) ?? true;
+  const maxInline = num(read('MaxInlineItems')) ?? 5;
+  const inline = rows.slice(0, maxInline);
+  const overflow = rows.slice(maxInline);
+  const indicator = word(read('OverflowIndicator'));
+  const style: CSSProperties = { ...box, ...paddingStyle(read), ...valignStyle(read) };
+  return (
+    <AvatarGroup
+      id={id}
+      layout={word(read('Layout')) === 'Stack' ? 'stack' : 'spread'}
+      size={groupSize(read)}
+      style={style}
+      aria-disabled={view || undefined}
+      onClick={inert ? undefined : () => client.select(id)}
+      {...nameProps(read)}
+    >
+      {inline.map((row) => <AvatarGroupRow key={row} target={`${id}#${row}`} shape={shape} showPresence={showPresence} appearance={appearance} />)}
+      {overflow.length > 0 && (
+        <AvatarGroupPopover indicator={indicator === 'Icon' ? 'icon' : indicator === 'Count' ? 'count' : undefined} count={overflow.length}>
+          {overflow.map((row) => <AvatarGroupRow key={row} target={`${id}#${row}`} shape={shape} showPresence={showPresence} appearance={appearance} />)}
+        </AvatarGroupPopover>
+      )}
+    </AvatarGroup>
+  );
+}
+
+// ─── ModernCardGallery ───────────────────────────────────────────────────────────
+
+// Une ligne de la galerie : ses champs Title/Subtitle/Description/Image/HeaderImage publiés par ligne, rendus en Card
+// (même agencement que ModernCard) ; le style de carte (Card*…) et les couleurs/tailles de textes viennent du contrôle.
+function CardGalleryRow({ target, read }: { target: string; read: Read }) {
+  const { read: rowRead } = useTarget(target);
+  const title = textOf(rowRead('Title'));
+  const subtitle = textOf(rowRead('Subtitle'));
+  const description = textOf(rowRead('Description'));
+  const image = textOf(rowRead('Image'));
+  const headerImage = textOf(rowRead('HeaderImage'));
+  const preview = image && (
+    <CardPreview style={{ flex: '1 1 0', minHeight: 0 }}>
+      <div
+        role="img"
+        aria-label={textOf(read('ImageAccessibleLabel')) || undefined}
+        style={{ height: '100%', backgroundImage: `url("${image}")`, backgroundPosition: 'center', ...CARD_IMAGE[word(read('CardImagePosition')) ?? 'Fill'] }}
+      />
+    </CardPreview>
+  );
+  const after = word(read('CardImagePlacement')) === 'AfterHeader';
+  const style: CSSProperties = {
+    background: cssColor(read('CardFill')),
+    borderRadius: num(read('CardBorderRadius')) ?? 16,
+    boxShadow: SHADOWS[word(read('CardDropShadow')) ?? 'Regular'],
+    overflow: 'hidden',
+    width: '100%',
+    height: num(read('CardHeight')) ?? 200,
+  };
+  return (
+    <Card style={style} orientation={word(read('CardLayoutDirection')) === 'Horizontal' ? 'horizontal' : 'vertical'}>
+      {!after && preview}
+      {(title || subtitle || headerImage) && (
+        <CardHeader
+          image={headerImage ? <img src={headerImage} alt={textOf(read('HeaderImageAccessibleLabel'))} style={{ width: 32, height: 32 }} /> : undefined}
+          header={<span style={{ color: cssColor(read('TitleColor')), fontSize: num(read('TitleSize')) ?? 16 }}>{title}</span>}
+          description={<span style={{ color: cssColor(read('SubtitleColor')), fontSize: num(read('SubtitleSize')) ?? 14 }}>{subtitle}</span>}
+        />
+      )}
+      {description && <span style={{ color: cssColor(read('DescriptionColor')), fontSize: num(read('DescriptionSize')) ?? 12 }}>{description}</span>}
+      {after && preview}
+    </Card>
+  );
+}
+
+// Galerie de cartes Fluent : une Card par ligne de Items (champs par ligne), en grille (MinCardWidth, Gap) ; sans ligne,
+// EmptyStateText. Le défilement et la sélection de cartes ne sont pas rendus (chantier ultérieur).
+export function ModernCardGalleryView({ id, read, box, rowsOf }: ViewProps) {
+  const { client } = useRuntime();
+  const { view, inert } = interaction(read);
+  const rows = rowsOf() ?? [];
+  const gap = num(read('Gap')) ?? 16;
+  const minCardWidth = num(read('MinCardWidth')) ?? 240;
+  if (rows.length === 0) {
+    return (
+      <div id={id} style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }} {...nameProps(read)}>
+        {textOf(read('EmptyStateText'))}
+      </div>
+    );
+  }
+  const style: CSSProperties = {
+    ...box,
+    display: 'grid',
+    gridTemplateColumns: `repeat(auto-fill, minmax(${minCardWidth}px, 1fr))`,
+    gap,
+    overflow: 'auto',
+    ...paddingStyle(read),
+  };
+  return (
+    <div id={id} style={style} aria-disabled={view || undefined} onClick={inert ? undefined : () => client.select(id)} {...nameProps(read)}>
+      {rows.map((row) => <CardGalleryRow key={row} target={`${id}#${row}`} read={read} />)}
+    </div>
   );
 }

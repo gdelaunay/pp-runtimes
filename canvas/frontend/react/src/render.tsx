@@ -13,9 +13,11 @@ import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-gri
 import { ButtonView, FluidGridView, GroupContainerView, HtmlViewerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, TimerView } from './views/classic';
 import {
   ModernAvatarView,
+  ModernAvatarGroupView,
   ModernBadgeView,
   ModernButtonView,
   ModernCardView,
+  ModernCardGalleryView,
   ModernCheckboxView,
   ModernComboboxView,
   ModernDatePickerView,
@@ -112,10 +114,12 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   ModernNumberInput: ModernNumberInputView,
   ModernDatePicker: ModernDatePickerView,
   ModernCard: ModernCardView,
+  ModernCardGallery: ModernCardGalleryView,
   ModernMetricCard: ModernMetricCardView,
   ModernLink: ModernLinkView,
   ModernInformationButton: ModernInformationButtonView,
   ModernAvatar: ModernAvatarView,
+  ModernAvatarGroup: ModernAvatarGroupView,
   ModernPersona: ModernPersonaView,
   // famille FluentV9 : les briques Fluent importées telles quelles ; `Switch` reprend la vue de
   // `ModernToggle` (mêmes propriétés publiées : Checked, Label, DisplayMode)
