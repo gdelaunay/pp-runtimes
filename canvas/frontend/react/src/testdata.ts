@@ -79,6 +79,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'infoModerne', control: 'ModernInformationButton', parent: 'Accueil', component: null },
   { name: 'avtModerne', control: 'ModernAvatar', parent: 'Accueil', component: null },
   { name: 'prsAna', control: 'ModernPersona', parent: 'Accueil', component: null },
+  { name: 'mtrModerne', control: 'ModernMetricCard', parent: 'Accueil', component: null },
   { name: 'imgDemo', control: 'Image', parent: 'Accueil', component: null },
   { name: 'tbOutils', control: 'Toolbar', parent: 'Accueil', component: null },
 ];
@@ -86,7 +87,7 @@ export const ELEMENTS: ScreenElement[] = [
 // Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
-// depuis l'écran Accueil, comme `prsAna` (ModernPersona). Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
+// depuis l'écran Accueil, comme `prsAna` (ModernPersona) et `mtrModerne` (ModernMetricCard). Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
 export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'dwScanner', 'mrAffiche', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'bdgModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
@@ -627,6 +628,20 @@ export const PROPS: Record<string, unknown> = {
   'prsAna.TextAlignment': 'Center',
   'prsAna.DisplayMode': 'Edit',
   'prsAna.Visible': true,
+  ...geometry('mtrModerne', 20, 1760, 250, 200),
+  'mtrModerne.Title': 'Revenu mensuel',
+  'mtrModerne.DisplayText': '128 450 $',
+  'mtrModerne.Description': 'Septembre : Amérique du Nord',
+  'mtrModerne.TrendText': ' % de plus que le mois dernier',
+  'mtrModerne.TrendType': 'Positive',
+  'mtrModerne.TrendValue': 18.6,
+  'mtrModerne.DropShadow': 'Light',
+  'mtrModerne.HighlightPosition': 'Top',
+  'mtrModerne.Overflow': 'Hidden',
+  'mtrModerne.RadiusTopLeft': 16,
+  'mtrModerne.AutoHeight': false,
+  'mtrModerne.DisplayMode': 'Edit',
+  'mtrModerne.Visible': true,
 };
 
 // Thème moderne de l'app, tel que le publie `pp-canvas dev` sur la fixture `Runtime` : aucune règle `Theme` dans

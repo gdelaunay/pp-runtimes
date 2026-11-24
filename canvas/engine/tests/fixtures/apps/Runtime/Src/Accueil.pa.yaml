@@ -372,3 +372,10 @@ Screens:
             Presence: =PresenceBadge.Available
             X: =20
             Y: =1660
+      # Carte de mesures : défauts du catalogue (Title/DisplayText/Description/Trend… constants), déterministes ;
+      # seul X/Y est posé, comme le contrôle inséré du relevé
+      - mtrModerne:
+          Control: ModernMetricCard@1.0.0
+          Properties:
+            X: =20
+            Y: =1760

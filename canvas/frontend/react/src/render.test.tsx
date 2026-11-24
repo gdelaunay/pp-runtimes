@@ -554,6 +554,37 @@ describe('ModernPersona', () => {
   });
 });
 
+describe('ModernMetricCard', () => {
+  const metric = () => /id="mtrModerne"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
+
+  it('Title, DisplayText, Description et tendance rendus', () => {
+    const out = metric();
+    expect(out).toContain('fui-Card');
+    expect(out).toContain('Revenu mensuel');
+    expect(out).toContain('128 450 $');
+    expect(out).toContain('Septembre : Amérique du Nord');
+    expect(out).toContain('18,6'); // TrendValue à la locale fr-FR
+    expect(out).toContain(' % de plus que le mois dernier');
+    expect(out).toContain('var(--colorPaletteGreenForeground1)'); // TrendType.Positive
+  });
+
+  it('TrendType Negative : tendance rouge', () => {
+    store.apply({ ack: 0, busy: false, props: { 'mtrModerne.TrendType': 'Negative' } });
+    expect(metric()).toContain('var(--colorPaletteRedForeground1)');
+  });
+
+  it('HighlightColor en liseré sur le bord HighlightPosition', () => {
+    store.apply({ ack: 0, busy: false, props: { 'mtrModerne.HighlightColor': '#ff0000ff', 'mtrModerne.HighlightPosition': 'Bottom' } });
+    expect(metric()).toContain('border-bottom:4px solid rgb(255,0,0)');
+  });
+
+  it('View : aria-disabled, jamais disabled natif', () => {
+    store.apply({ ack: 0, busy: false, props: { 'mtrModerne.DisplayMode': 'View' } });
+    expect(metric()).toContain('aria-disabled');
+    expect(metric()).not.toContain('disabled=""');
+  });
+});
+
 // ─── Focus, noms accessibles, annonces (rapport des relevés clavier) ───────────
 
 describe('focus et accessible', () => {

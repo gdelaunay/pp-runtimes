@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { Avatar, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, Persona, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens, type PresenceBadgeStatus } from '@fluentui/react-components';
-import { Dismiss20Regular } from '@fluentui/react-icons';
+import { ArrowDownRegular, ArrowUpRegular, Dismiss20Regular, SubtractRegular } from '@fluentui/react-icons';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
 import { CLASSIC_ICONS, fluentIcon } from '../icons';
 import { useField } from '../field';
-import { tr } from '../i18n';
+import { locale, tr } from '../i18n';
 import { triggerDelay } from '../input';
 import { useAutoHeight } from '../measure';
 import { type Value } from '../protocol';
@@ -915,5 +915,76 @@ export function ModernPersonaView({ id, read, box }: ViewProps) {
       aria-disabled={view || undefined}
       onClick={inert ? undefined : () => client.select(id)}
     />
+  );
+}
+
+// ─── ModernMetricCard ────────────────────────────────────────────────────────────
+
+// Tendance : colorée selon TrendType (montée verte, descente rouge, trait neutre).
+const TREND_COLOR: Record<string, string> = {
+  Positive: tokens.colorPaletteGreenForeground1,
+  Negative: tokens.colorPaletteRedForeground1,
+  Neutral: tokens.colorNeutralForeground3,
+};
+
+// Police d'un texte de la carte : `{préfixe}Font`/`FontWeight`/`Italic`/`Size` (Title, DisplayText, Description).
+const metricText = (read: Read, prefix: string, fallback: number): CSSProperties => ({
+  fontFamily: word(read(`${prefix}Font`)) || undefined,
+  fontWeight: WEIGHTS[word(read(`${prefix}FontWeight`)) ?? ''],
+  fontStyle: bool(read(`${prefix}Italic`)) ? 'italic' : undefined,
+  fontSize: num(read(`${prefix}Size`)) ?? fallback,
+});
+
+// Carte de mesures : pas de composant Fluent dédié, `Card` + textes comme `ModernCard` — `Title`, `DisplayText` (la
+// valeur), `Description`, puis la tendance (`TrendValue` + `TrendText`, flèche et couleur de `TrendType`) ;
+// `HighlightColor` en liseré sur le bord `HighlightPosition`. Tailles par défaut supposées (14/32/12), non relevées.
+export function ModernMetricCardView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const { disabled, view, inert } = interaction(read);
+  const title = textOf(read('Title'));
+  const displayText = textOf(read('DisplayText'));
+  const description = textOf(read('Description'));
+  const trendText = textOf(read('TrendText'));
+  const trendValue = num(read('TrendValue'));
+  const trendType = word(read('TrendType')) ?? 'Neutral';
+  const TrendIcon = trendType === 'Positive' ? ArrowUpRegular : trendType === 'Negative' ? ArrowDownRegular : SubtractRegular;
+  const auto = bool(read('AutoHeight')) === true;
+  const ref = useAutoHeight<HTMLDivElement>(id, read, auto);
+  const highlight = cssColor(read('HighlightColor'));
+  const position = word(read('HighlightPosition')) ?? 'Top';
+  const edge: CSSProperties = highlight && position !== 'None' ? { [`border${position}`]: `4px solid ${highlight}` } : {};
+  const style: CSSProperties = {
+    ...box,
+    height: auto ? undefined : box.height,
+    boxSizing: 'border-box',
+    background: cssColor(read('Fill')),
+    borderRadius: `${num(read('RadiusTopLeft')) ?? 16}px ${num(read('RadiusTopRight')) ?? 16}px ${num(read('RadiusBottomRight')) ?? 16}px ${num(read('RadiusBottomLeft')) ?? 16}px`,
+    boxShadow: SHADOWS[word(read('DropShadow')) ?? 'Light'],
+    overflow: word(read('Overflow')) === 'Scroll' ? 'auto' : 'hidden',
+    ...edge,
+  };
+  return (
+    <Card
+      ref={ref}
+      id={id}
+      {...nameProps(read)}
+      title={textOf(read('Tooltip')) || undefined}
+      style={style}
+      disabled={disabled}
+      aria-disabled={view || undefined}
+      onClick={inert ? undefined : () => client.select(id)}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6, height: '100%', padding: 16, boxSizing: 'border-box' }}>
+        {title && <span style={metricText(read, 'Title', 14)}>{title}</span>}
+        {displayText && <span style={metricText(read, 'DisplayText', 32)}>{displayText}</span>}
+        {description && <span style={{ ...metricText(read, 'Description', 12), color: tokens.colorNeutralForeground3 }}>{description}</span>}
+        {(trendValue !== undefined || trendText) && (
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: TREND_COLOR[trendType] ?? tokens.colorNeutralForeground3 }}>
+            <TrendIcon />
+            {trendValue !== undefined ? trendValue.toLocaleString(locale()) : ''}{trendText}
+          </span>
+        )}
+      </div>
+    </Card>
   );
 }
