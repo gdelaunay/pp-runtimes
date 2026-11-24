@@ -37,6 +37,22 @@ describe('bandeaux de Notify', () => {
       vi.useRealTimers();
     }
   });
+
+  // Bandeaux intégrés du player (MR, ReadNFC, ShowHostInfo) : une fois par session, le bandeau fermé ne revient pas (relevé)
+  it('bandeau « once » : pas de doublon affiché, et fermé il ne revient pas de la session', () => {
+    const store = new Store();
+    const id = store.addNotice('texte', 'Warning', 0, true);
+    expect(id).toBeGreaterThan(0);
+    expect(store.addNotice('texte', 'Warning', 0, true)).toBe(0); // déjà affiché
+    expect(store.getStatus().notices).toHaveLength(1);
+    store.dismissNotice(id);
+    expect(store.addNotice('texte', 'Warning', 0, true)).toBe(0); // fermé : ne revient pas
+    expect(store.getStatus().notices).toEqual([]);
+    // Un autre texte passe ; un Notify ordinaire (sans once) n'est pas dédoublonné
+    expect(store.addNotice('autre', 'Warning', 0, true)).toBeGreaterThan(0);
+    store.addNotice('texte', 'Warning', 0);
+    expect(store.getStatus().notices.map((n) => n.text)).toEqual(['autre', 'texte']);
+  });
 });
 
 describe('store miroir', () => {

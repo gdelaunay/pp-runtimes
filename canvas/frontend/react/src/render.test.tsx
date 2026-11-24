@@ -88,6 +88,46 @@ describe('projection d un lot du runtime', () => {
     expect(html()).toContain('micNote · Microphone');
   });
 
+  it('contrôle non supporté : un encart le dit, à la place de l emprise annotée', () => {
+    store.apply({
+      ack: 0,
+      busy: false,
+      screen: {
+        name: 'Accueil',
+        elements: [...ELEMENTS, { name: 'pbi', control: 'PowerBI', parent: 'Accueil', component: null }],
+        components: {},
+      },
+      props: { 'pbi.X': 0, 'pbi.Y': 0, 'pbi.Visible': true },
+    });
+    expect(html()).toContain('Le composant PowerBI n’est pas supporté pour le moment');
+    expect(html()).not.toContain('pbi · PowerBI');
+  });
+
+  it('DataWedgeScanner : emprise transparente, div vide aria-hidden, rien au clic (relevé)', () => {
+    const tag = /<div[^>]*id="dwScanner"[^>]*>/.exec(html())?.[0] ?? '';
+    expect(tag).toContain('aria-hidden="true"');
+    expect(tag).not.toContain('background');
+    expect(tag).not.toContain('border');
+    expect(html()).toMatch(/id="dwScanner"[^>]*><\/div>/);
+  });
+
+  it('bouton MR : bleu, icône et texte ; DisplayType choisit ce qui paraît (relevé)', () => {
+    const button = () => /<button[^>]*id="mrAffiche"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
+    expect(button()).toContain('background:rgb(56,96,178)');
+    expect(button()).toContain('color:rgb(255,255,255)');
+    expect(button()).toContain('border-radius:10px');
+    expect(button()).toMatch(/<svg[\s\S]*Afficher en MR/);
+    store.apply({ ack: 0, busy: false, props: { 'mrAffiche.DisplayType': 'ARV_Text' } });
+    expect(button()).not.toMatch(/<svg/);
+    expect(button()).toContain('Afficher en MR');
+    store.apply({ ack: 0, busy: false, props: { 'mrAffiche.DisplayType': 'ARV_Icon' } });
+    expect(button()).toMatch(/<svg/);
+    expect(button()).not.toContain('Afficher en MR');
+    store.apply({ ack: 0, busy: false, props: { 'mrAffiche.DisplayType': 'ARV_IconText', 'mrAffiche.Disabled': true } });
+    expect(button()).toContain('disabled');
+    expect(button()).toContain('background:rgb(244,244,244)'); // DisabledFillColor
+  });
+
   it('type inconnu : signalé de la même façon', () => {
     store.apply({
       ack: 0,

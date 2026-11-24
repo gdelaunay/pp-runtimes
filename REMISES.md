@@ -1,6 +1,6 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 36 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
+Les 32 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
 - le player web, relevé le 20/11/2026 ([RAPPORT-PLAYER-WEB.md](RAPPORT-PLAYER-WEB.md)) : textes exacts des bandeaux et rendu des contrôles ;
@@ -8,23 +8,17 @@ Les 36 contrôles du catalogue (`canvas/reference/controls.json`) que le front n
 
 ## Ordre d'implémentation
 
-1. Encart des non supportés (catégorie 0), puis composant bandeau du player (gris, rose, jaune, avec croix de fermeture), commun aux catégories 1 et 3.
-2. Comportements relevés : boutons MR, `DataWedgeScanner`, `ReadNFC`, `ShowHostInfo`.
-3. Formes, `Audio`, `Video`.
-4. `PenInput`, `PDFViewer`, et leurs natifs `NativePenInput`, `NativePdfViewer`.
-5. `Camera`, `Microphone`, lecteurs de code-barres, `Geolocation`.
-6. Modernes : défauts reportés au catalogue, puis rendu.
-7. `Table`, `RichTextEditor`.
-8. `ViewIn3D`, fonction `PDF`, `Import` et `Export`.
-9. Graphiques (catégorie 5), après une étude.
-
-## 0. Encart des non supportés
-
-Un contrôle non supporté s'affiche aujourd'hui comme un type inconnu (emprise annotée `nom · type`). À remplacer par un encart « Le composant <type> n'est pas supporté pour le moment » (message traduit, `en.json`).
+1. Formes, `Audio`, `Video`.
+2. `PenInput`, `PDFViewer`, et leurs natifs `NativePenInput`, `NativePdfViewer`.
+3. `Camera`, `Microphone`, lecteurs de code-barres, `Geolocation`.
+4. Modernes : défauts reportés au catalogue, puis rendu.
+5. `Table`, `RichTextEditor`.
+6. `ViewIn3D`, fonction `PDF`, `Import` et `Export`.
+7. Graphiques (catégorie 5), après une étude.
 
 ## 1. Natifs mobiles
 
-Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navigateur, on les fait marcher (écart assumé, à documenter dans [support](canvas/docs/fr/support.md#écarts-assumés)) ; les autres, on reproduit le comportement du player web.
+Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navigateur, on les fait marcher (écart assumé, à documenter dans [support](canvas/docs/fr/support.md#écarts-assumés)).
 
 ### Implémentés dans le navigateur
 
@@ -34,14 +28,6 @@ Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navig
 | `Geolocation` (« Géolocalisation », Contrôles mobiles, Aperçu) | API de géolocalisation du navigateur | volet Insérer |
 | `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` (catégorie 4) | volet Insérer |
 | `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (catégorie 4) | volet Insérer |
-
-### Comportement du player web reproduit
-
-| Élément | Comportement relevé sur le player web |
-|---|---|
-| `DataWedgeScanner` (« Scanner DataWedge », Contrôles mobiles, Aperçu) | Rien d'affiché : emprise transparente, aucun message, rien au clic |
-| `ReadNFC` (fonction) | Gestion des erreurs active : erreur « Échec de ReadNFC : la lecture de la balise n’est pas prise en charge dans le navigateur Web. », sans bandeau. Désactivée : même texte dans un bandeau rose d'erreur, retour vide |
-| `ShowHostInfo(HostInfo.OfflineSync)` (fonction) | Bandeau gris avec croix : « La page de statut hors connexion s’applique uniquement lors de l’exécution de l’application sur un lecteur mobile ou Windows. », quel que soit le réglage des erreurs |
 
 ## 2. Navigateur, avec des conditions
 
@@ -54,16 +40,7 @@ Ils fonctionnent dans le navigateur, sauf sur certaines plateformes. Chez nous, 
 
 ## 3. Réalité mixte
 
-Ils demandent un appareil de réalité augmentée. Comportement du player web relevé :
-
-| Élément | Rendu | Au clic : bandeau jaune avec croix |
-|---|---|---|
-| `ViewInMR` (« Afficher dans MR ») | Bouton bleu, icône de cube, « Afficher en MR » | « Pour afficher cet objet dans votre espace, ouvrez cette application dans l’application mobile Power Apps d’un appareil compatible avec la réalité mixte. Cliquez ici pour afficher la configuration requise de l’appareil et obtenir plus d’informations. » |
-| `ViewShapeInMR` (« Afficher la forme dans MR ») | Bouton bleu, icône de cube, « Placer un cube » | Même texte que `ViewInMR` |
-| `MeasureInMR` (« Mesurer en MR ») | Bouton bleu, icône de mesure, « Mesure en MR » | « Pour effectuer une mesure dans votre espace, ouvrez cette application dans l’application mobile Power Apps d’un appareil compatible avec la réalité mixte. Cliquez ici pour afficher la configuration requise de l’appareil et obtenir plus d’informations. » |
-| `AnnotateInMR` (« Notation dans MR ») | Bouton bleu, icône, « Majoration dans MR » | « Pour marquer votre espace, ouvrez cette application dans l’application mobile Power Apps sur un appareil compatible avec la réalité mixte. Cliquez ici pour afficher la configuration requise de l’appareil et obtenir plus d’informations. » |
-
-`ViewIn3D` (« Objet 3D », Média) marche dans le player web : modèle 3D qui tourne au glisser, boutons pivoter, zoom, déplacer, « Réinitialiser » ; sans source, carré gris-bleu avec un cube filaire.
+`ViewIn3D` (« Objet 3D », Média) marche dans le player web : modèle 3D qui tourne au glisser, boutons pivoter, zoom, déplacer, « Réinitialiser » ; sans source, carré gris-bleu avec un cube filaire. Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont rendus : bouton bleu, bandeau jaune au clic ([support](canvas/docs/fr/support.md#contrôles-rendus)).
 
 ## 4. Rendu local, à implémenter
 

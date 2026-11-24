@@ -4,7 +4,7 @@
 // silencieux : le contrôle part en emprise pointillée, comme un type non rendu.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { REGISTRY } from './render';
+import { REGISTRY, UNSUPPORTED } from './render';
 import * as classic from './views/classic';
 import * as gallery from './views/classic/gallery';
 import * as form from './views/classic/form';
@@ -35,6 +35,14 @@ describe('REGISTRY face au catalogue', () => {
 
   it('une vue par clé, pas de trou', () => {
     for (const [type, view] of Object.entries(REGISTRY)) expect(typeof view, type).toBe('function');
+  });
+
+  it('les non supportés sont des types du catalogue, sans vue', () => {
+    expect(UNSUPPORTED.size).toBeGreaterThan(0);
+    for (const type of UNSUPPORTED) {
+      expect(catalog[type], type).toBeTruthy();
+      expect(REGISTRY[type], type).toBeUndefined();
+    }
   });
 
   // La famille dit dans quel fichier la vue a sa place (rendering.md) : une vue rangée dans la mauvaise

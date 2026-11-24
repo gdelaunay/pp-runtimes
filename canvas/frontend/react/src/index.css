@@ -239,6 +239,13 @@ button.pp-hover:focus {
   text-overflow: ellipsis;
 }
 
+/* Bandeau d'erreur du chrome : même taille de texte que les bandeaux de Notify — le `MessageBar` du player est en 12 px
+   (relevé), pas le 14 px par défaut de Fluent v9. Tokens surchargés localement, le corps du MessageBar les lit. */
+.errorbar {
+  --fontSizeBase300: 12px;
+  --lineHeightBase300: 16px;
+}
+
 .pair {
   display: flex;
   gap: var(--spacingHorizontalXS);

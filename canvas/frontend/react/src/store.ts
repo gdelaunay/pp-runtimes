@@ -1,11 +1,12 @@
 import { targetOfCellKey } from './keys';
 import type { AppTheme, Batch, Confirmation, Layout, NotificationType, ScreenTree, Value } from './protocol';
 
-/** Bandeau de `Notify` affiché, dans l'ordre des appels. */
+/** Bandeau de `Notify` affiché, dans l'ordre des appels. `once` : bandeau intégré du player, une fois par session. */
 export interface Notice {
   id: number;
   text: string;
   type: NotificationType;
+  once?: boolean;
 }
 
 /** Cible de `SetFocus` d'un lot : la cible et le numéro du lot qui l'apporte (deux lots sur la même cible : deux focus). */
@@ -47,6 +48,8 @@ export class Store {
     notices: [],
   };
   private noticeIds = 0;
+  // Bandeaux intégrés (`once`) fermés dans la session : ils ne reviennent pas (relevé au player web)
+  private onceDismissed = new Set<string>();
   private props = new Map<string, Value>();
   private rows = new Map<string, string[]>();
   private selected = new Map<string, string[]>();
@@ -81,11 +84,13 @@ export class Store {
 
   /**
    * Pose un bandeau de `Notify` sous les autres (pas de dédoublonnage : relevé au player) ; retiré après `timeout` ms, 0 : à
-   * sa fermeture seulement. Rend son numéro.
+   * sa fermeture seulement. `once` : bandeau intégré du player — affiché tant qu'il n'a pas été fermé, et une fois fermé ne
+   * revient pas de la session (relevé). Rend son numéro (0 : rien posé).
    */
-  addNotice(text: string, type: NotificationType, timeout: number): number {
+  addNotice(text: string, type: NotificationType, timeout: number, once = false): number {
+    if (once && (this.onceDismissed.has(text) || this.status.notices.some((n) => n.once && n.text === text))) return 0;
     const id = ++this.noticeIds;
-    this.status = { ...this.status, notices: [...this.status.notices, { id, text, type }] };
+    this.status = { ...this.status, notices: [...this.status.notices, { id, text, type, ...(once ? { once: true } : {}) }] };
     this.notify();
     if (timeout > 0) setTimeout(() => this.dismissNotice(id), timeout);
     return id;
@@ -93,7 +98,9 @@ export class Store {
 
   /** Retire un bandeau (fermé, ou son délai écoulé) ; les suivants remontent. */
   dismissNotice(id: number): void {
-    if (!this.status.notices.some((n) => n.id === id)) return;
+    const notice = this.status.notices.find((n) => n.id === id);
+    if (!notice) return;
+    if (notice.once) this.onceDismissed.add(notice.text);
     this.status = { ...this.status, notices: this.status.notices.filter((n) => n.id !== id) };
     this.notify();
   }

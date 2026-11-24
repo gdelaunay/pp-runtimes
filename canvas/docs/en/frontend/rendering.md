@@ -6,12 +6,14 @@ Builds the tree of the current screen and renders each control from its publishe
 
 | File | Role |
 |---|---|
-| `src/render.tsx` | `REGISTRY`, `CurrentScreen`, `ControlNode`, footprint of non-rendered controls |
+| `src/render.tsx` | `REGISTRY`, `UNSUPPORTED` (notice of unsupported controls), `CurrentScreen`, `ControlNode`, footprint of non-rendered controls |
 | `src/views/view.ts` | the views' contract: `ViewProps` (target, name, box, children, and the accessors bounded to the target), `textOf`, `optionText` (published label of a modern list option), `itemText` (label derived from a row, for `Breadcrumb`) |
 | `src/views/classic/` | `Classic` catalog family, without Fluent: `index.tsx` (`ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView`, `ImageView`, `GroupContainerView`), `gallery.tsx` (`GalleryView`: virtualized rows, `viewport`, position on `VisibleIndex`, flexible height measured per row), `form.tsx` (`FormView`, `DataCardView`), `slider.tsx` (`SliderView`), `choices.tsx` (`RadioView`, `RatingView`, `ListBoxView`), `toggles.tsx` (`CheckBoxView`, `ToggleView`: native `input` covering the visual box), `shapes.tsx` (`CircleView`, `ArrowView`: stretched SVGs), `datatable.tsx` (`DataTableView`, `DataTableColumnView`: columns rendered as headers then per row) |
 | `src/views/modern-grid.tsx` | `ModernDataGridView`, `ModernDataGridColumnView`: Fluent grid, columns in reverse YAML order, checkboxes, sort (`sort`), `viewport` |
 | `src/views/modern.tsx` | `React` family, the `Modern*` controls mapped onto Fluent v9: button, input, checkbox, toggle, dropdown, combobox, radio, slider, text, spinner, progressbar, badge, rating, tablist, icon, number, date, card, link, information-button, avatar |
 | `src/views/fluent-v9.tsx` | `FluentV9` family: `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` (`Switch` renders through `ModernToggleView`) |
+| `src/views/mobile.tsx` | `Mobile` family: `DataWedgeScannerView` (transparent footprint, nothing on click — observed in the web player) |
+| `src/views/mixed-reality.tsx` | `MixedReality` family: `ViewInMRView`, `ViewShapeInMRView`, `MeasureInMRView`, `AnnotateInMRView` (blue button, icon and text per `DisplayType`; the yellow banner on click is notified by the engine) |
 | `src/style.ts` | published properties → CSS: conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, `ALIGN`, `iconSize`, classic and modern cursors |
 | `src/a11y.ts` | focus, accessible names and `DisplayMode` from the published properties: `tabIndex`, `nameProps` (`aria-label`, `lang`), `interaction` (`disabled` / `aria-disabled` / `readOnly` / `inert` of the modern controls), `focusRing` (ring variables), `classicFocus` (class) |
 | `src/icons.ts` | icon name → Fluent icon, outlined (`CLASSIC_ICONS`) or filled (`fluentIcon(name, true)`), for `ModernIcon`, `ModernButton`, the `Toolbar` and the modern grid columns; `classic-icons.ts` + `classic-icons.json`: the atlas of the 180 `Classic/Icon` icons (observed SVGs) |
@@ -66,7 +68,7 @@ The front end knows neither the catalog nor the controls here: it reads publishe
 
 ## Extending
 
-One file per catalog family (`reference/controls.json`): `Classic`, `React`, `FluentV9`. A family becomes a folder when it passes ~700 lines or when a group of its controls shares code beyond the simple common helper — the first case is `classic/`, with the galleries, forms and tables the [ROADMAP](../../../ROADMAP.md#frontend-à-rendre) carries (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). The `React` family is the only one already close to the limit.
+One file per catalog family (`reference/controls.json`): `Classic`, `React`, `FluentV9`, `Mobile`, `MixedReality`. A family becomes a folder when it passes ~700 lines or when a group of its controls shares code beyond the simple common helper — the first case is `classic/`, with the galleries, forms and tables the [ROADMAP](../../../ROADMAP.md#frontend-à-rendre) carries (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). The `React` family is the only one already close to the limit.
 
 - **Classic control**: a view in `views/classic/` (styles through `style.ts`), an entry `'Catalog/Type': View` in `REGISTRY`, a row in [support](../support.md#rendering).
 - **Modern control**: a view in `views/modern.tsx` (`React` family) or `views/fluent-v9.tsx` (`FluentV9` family), a Fluent v9 component wired to the published properties and its interaction modes through `interaction` (`a11y.ts`), an entry in `REGISTRY`, a row in [support](../support.md#rendering).

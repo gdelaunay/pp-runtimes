@@ -1,0 +1,45 @@
+# Contrôles et fonctions mobiles dans le player web (RAPPORT-PLAYER-WEB.md) : boutons MR (bandeau jaune au clic),
+# DataWedgeScanner (rien d'affiché), ReadNFC et ShowHostInfo. Sans .msapr : gestion des erreurs active (le défaut).
+Screens:
+  scrMobile:
+    Children:
+      - dwScanner:
+          Control: DataWedgeScanner
+          Properties:
+            X: =20
+            Y: =20
+      - mrAffiche:
+          Control: ViewInMR
+          Properties:
+            X: =20
+            Y: =80
+            OnSelect: =Set(gClics, Coalesce(gClics, 0) + 1)
+      - mrForme:
+          Control: ViewShapeInMR
+          Properties:
+            X: =20
+            Y: =160
+      - mrMesure:
+          Control: MeasureInMR
+          Properties:
+            X: =20
+            Y: =240
+      - mrNote:
+          Control: AnnotateInMR
+          Properties:
+            X: =20
+            Y: =320
+      - btnNFC:
+          Control: Classic/Button
+          Properties:
+            Text: ="Lire NFC"
+            X: =20
+            Y: =400
+            OnSelect: =Set(vNFC, ReadNFC())
+      - btnHost:
+          Control: Classic/Button
+          Properties:
+            Text: ="Statut"
+            X: =20
+            Y: =460
+            OnSelect: =ShowHostInfo(HostInfo.OfflineSync)

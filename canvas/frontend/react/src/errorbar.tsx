@@ -14,7 +14,7 @@ export function ErrorBar({ message, singleLine = false }: { message: string; sin
   const [hidden, setHidden] = useState(false);
   if (hidden) return null;
   return (
-    <MessageBar intent="error" icon={<ErrorCircle20Filled />}>
+    <MessageBar intent="error" icon={<ErrorCircle20Filled />} className="errorbar">
       <MessageBarBody className={singleLine ? 'error' : undefined} title={message}>
         {message}
       </MessageBarBody>

@@ -78,7 +78,8 @@ export interface Batch {
  * Effet sur le navigateur : `launch` ouvre `value` dans un nouvel onglet (`replace` : à la place de la page), `copy` copie
  * `value` dans le presse-papiers, `download` télécharge `value`, `print` imprime la page ; `save` garde les lignes `data` de
  * `SaveData` sous le nom `value`, `clear` efface celles du nom `value` (absent : toutes celles de l'app) ; `notify` pose un
- * bandeau de texte `value`, de type `type`, retiré après `timeout` ms (0 : à sa fermeture).
+ * bandeau de texte `value`, de type `type`, retiré après `timeout` ms (0 : à sa fermeture) ; `once` : bandeau intégré du
+ * player, une fois par session (fermé, il ne revient pas).
  */
 export interface Effect {
   kind: 'launch' | 'copy' | 'download' | 'print' | 'save' | 'clear' | 'notify';
@@ -87,6 +88,7 @@ export interface Effect {
   data?: unknown;
   type?: NotificationType;
   timeout?: number;
+  once?: boolean;
 }
 
 /** Type d'un bandeau de `Notify` (`NotificationType`). */

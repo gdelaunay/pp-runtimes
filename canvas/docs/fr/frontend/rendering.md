@@ -6,12 +6,14 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 
 | Fichier | Rôle |
 |---|---|
-| `src/render.tsx` | `REGISTRY`, `CurrentScreen`, `ControlNode`, emprise des contrôles non rendus |
+| `src/render.tsx` | `REGISTRY`, `UNSUPPORTED` (encart des non supportés), `CurrentScreen`, `ControlNode`, emprise des contrôles non rendus |
 | `src/views/view.ts` | le contrat des vues : `ViewProps` (cible, nom, boîte, enfants, et les accesseurs bornés à la cible), `textOf`, `optionText` (libellé publié d'une option de liste moderne), `itemText` (libellé dérivé d'une ligne, pour `Breadcrumb`) |
 | `src/views/classic/` | famille `Classic` du catalogue, sans Fluent : `index.tsx` (`ScreenView`, `LabelView`, `ButtonView`, `TextView`, `RectangleView`, `IconView`, `ImageView`, `GroupContainerView`), `gallery.tsx` (`GalleryView` : lignes virtualisées, `viewport`, position sur `VisibleIndex`, hauteur flexible mesurée par ligne), `form.tsx` (`FormView`, `DataCardView`), `slider.tsx` (`SliderView`), `choices.tsx` (`RadioView`, `RatingView`, `ListBoxView`), `toggles.tsx` (`CheckBoxView`, `ToggleView` : `input` natif recouvrant la boîte visuelle), `shapes.tsx` (`CircleView`, `ArrowView` : SVG étirés), `datatable.tsx` (`DataTableView`, `DataTableColumnView` : colonnes rendues en en-têtes puis par ligne) |
 | `src/views/modern-grid.tsx` | `ModernDataGridView`, `ModernDataGridColumnView` : grille Fluent, colonnes à l'envers du YAML, cases, tri (`sort`), `viewport` |
 | `src/views/modern.tsx` | famille `React`, les contrôles `Modern*` mappés sur Fluent v9 : bouton, saisie, checkbox, toggle, dropdown, combobox, radio, slider, text, spinner, progressbar, badge, rating, tablist, icon, number, date, card, link, information-button, avatar |
 | `src/views/fluent-v9.tsx` | famille `FluentV9` : `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView` (`Switch` se rend par `ModernToggleView`) |
+| `src/views/mobile.tsx` | famille `Mobile` : `DataWedgeScannerView` (emprise transparente, rien au clic — relevé au player web) |
+| `src/views/mixed-reality.tsx` | famille `MixedReality` : `ViewInMRView`, `ViewShapeInMRView`, `MeasureInMRView`, `AnnotateInMRView` (bouton bleu, icône et texte selon `DisplayType` ; le bandeau jaune du clic est notifié par le moteur) |
 | `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, `ALIGN`, `iconSize`, curseurs classiques et modernes |
 | `src/a11y.ts` | focus, noms accessibles et `DisplayMode` d'après les propriétés publiées : `tabIndex`, `nameProps` (`aria-label`, `lang`), `interaction` (`disabled` / `aria-disabled` / `readOnly` / `inert` des modernes), `focusRing` (variables de l'anneau), `classicFocus` (classe) |
 | `src/icons.ts` | nom d'icône → icône Fluent, en trait (`CLASSIC_ICONS`) ou pleine (`fluentIcon(nom, true)`), pour `ModernIcon`, `ModernButton`, la `Toolbar` et les colonnes de grille moderne ; `classic-icons.ts` + `classic-icons.json` : l'atlas des 180 icônes de `Classic/Icon` (SVG relevés) |
@@ -66,7 +68,7 @@ Le front ne connaît ni le catalogue ni les contrôles ici : il lit des valeurs 
 
 ## Étendre
 
-Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `React`, `FluentV9`. Une famille devient un dossier quand elle passe ~700 lignes ou quand un groupe de ses contrôles partage du code au-delà du simple helper commun — le premier cas est `classic/`, avec les galeries, formulaires et tables que le [ROADMAP](../../../ROADMAP.md#frontend-à-rendre) porte (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). La famille `React` est la seule déjà proche de la borne.
+Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `React`, `FluentV9`, `Mobile`, `MixedReality`. Une famille devient un dossier quand elle passe ~700 lignes ou quand un groupe de ses contrôles partage du code au-delà du simple helper commun — le premier cas est `classic/`, avec les galeries, formulaires et tables que le [ROADMAP](../../../ROADMAP.md#frontend-à-rendre) porte (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). La famille `React` est la seule déjà proche de la borne.
 
 - **Contrôle classique** : une vue dans `views/classic/` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
 - **Contrôle moderne** : une vue dans `views/modern.tsx` (famille `React`) ou `views/fluent-v9.tsx` (famille `FluentV9`), un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).

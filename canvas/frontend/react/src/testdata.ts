@@ -23,6 +23,8 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'mdgcNom', control: 'ModernDataGridColumn', parent: 'mdgGrille', component: null },
   { name: 'mdgcNum', control: 'ModernDataGridColumn', parent: 'mdgGrille', component: null },
   { name: 'micNote', control: 'Microphone', parent: 'Accueil', component: null },
+  { name: 'dwScanner', control: 'DataWedgeScanner', parent: 'Accueil', component: null },
+  { name: 'mrAffiche', control: 'ViewInMR', parent: 'Accueil', component: null },
   { name: 'chkOption', control: 'Classic/CheckBox', parent: 'Accueil', component: null },
   { name: 'tglActif', control: 'Classic/Toggle', parent: 'Accueil', component: null },
   { name: 'ciRond', control: 'Circle', parent: 'Accueil', component: null },
@@ -72,7 +74,7 @@ export const ELEMENTS: ScreenElement[] = [
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil. Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'bdgModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'dwScanner', 'mrAffiche', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'bdgModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -375,6 +377,24 @@ export const PROPS: Record<string, unknown> = {
   'arFleche.DisplayMode': 'Edit',
   ...geometry('micNote', 20, 870, 100, 40),
   'micNote.Visible': true,
+  ...geometry('dwScanner', 20, 920, 40, 40),
+  'dwScanner.Visible': true,
+  ...geometry('mrAffiche', 20, 970, 280, 70),
+  'mrAffiche.Visible': true,
+  'mrAffiche.Text': 'Afficher en MR',
+  'mrAffiche.DisplayType': 'ARV_IconText',
+  'mrAffiche.FillColor': '#3860b2ff',
+  'mrAffiche.TextColor': '#ffffffff',
+  'mrAffiche.FontSize': 20,
+  'mrAffiche.BorderRadius': 10,
+  'mrAffiche.BorderThickness': 2,
+  'mrAffiche.BorderFillColor': '#2f5197ff',
+  'mrAffiche.DisabledFillColor': '#f4f4f4ff',
+  'mrAffiche.DisabledContentColor': '#a6a6a6ff',
+  'mrAffiche.BorderStyle': 'solid',
+  'mrAffiche.Disabled': false,
+  'mrAffiche.DisplayMode': 'Edit',
+  'mrAffiche.TabIndex': 0,
   ...geometry('cmpA', 20, 250, 290, 90),
   'cmpA.Visible': null, // une instance de composant publie Visible à null (non faux : rendu)
   ...geometry('cmpA/lblValeur', 0, 0, 170, 40),
