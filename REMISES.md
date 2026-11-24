@@ -1,6 +1,6 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 26 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
+Les 21 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
 - le player web, relevé le 20/11/2026 ([RAPPORT-PLAYER-WEB.md](RAPPORT-PLAYER-WEB.md)) : textes exacts des bandeaux et rendu des contrôles ;
@@ -8,9 +8,8 @@ Les 26 contrôles du catalogue (`canvas/reference/controls.json`) que le front n
 
 ## Ordre d'implémentation
 
-1. Modernes aux défauts relevés (`ModernCardGallery`, `ModernMetricCard`, `ModernAvatarGroup`, `ModernPersona`) et `Table` : défauts reportés au catalogue, puis rendu.
-2. `ViewIn3D`.
-3. Graphiques (catégorie 5), après une étude.
+1. `ViewIn3D`.
+2. Graphiques (catégorie 4), après une étude.
 
 ## 1. Natifs mobiles
 
@@ -22,8 +21,8 @@ Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navig
 |---|---|---|
 | `BarcodeReader` (« Lecteur de code-barres », Média), `Barcode`, `BarcodeScanner` (legacy, absents du volet) | Caméra et API `BarcodeDetector` (Chrome, Edge). Le player web n'en scanne pas : avertissement « some features of the app won't work » | [barcode reader](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-barcodereader), [limitations](https://learn.microsoft.com/power-apps/maker/canvas-apps/control-limitations) |
 | `Geolocation` (« Géolocalisation », Contrôles mobiles, Aperçu) | API de géolocalisation du navigateur | volet Insérer |
-| `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` (catégorie 4) | volet Insérer |
-| `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (catégorie 4) | volet Insérer |
+| `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` (« À relever ») | volet Insérer |
+| `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (« À relever ») | volet Insérer |
 
 ## 2. Navigateur, avec des conditions
 
@@ -38,14 +37,7 @@ Ils fonctionnent dans le navigateur, sauf sur certaines plateformes. Chez nous, 
 
 `ViewIn3D` (« Objet 3D », Média) marche dans le player web : modèle 3D qui tourne au glisser, boutons pivoter, zoom, déplacer, « Réinitialiser » ; sans source, carré gris-bleu avec un cube filaire. Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont rendus : bouton bleu, bandeau jaune au clic ([support](canvas/docs/fr/support.md#contrôles-rendus)).
 
-## 4. Rendu local, à implémenter
-
-Rien ne les bloque, ils ont simplement été remis à plus tard.
-
-- Modernes : `ModernCardGallery` (« Galerie de cartes », Aperçu), `ModernMetricCard` (« Carte de mesures », Aperçu), `ModernAvatarGroup` (« Groupe d'avatars », Aperçu), `ModernPersona` (« Persona », Aperçu). Défauts relevés, à reporter au catalogue avant de les rendre.
-- `Table` (« Table », Disposition, Aperçu), défauts relevés.
-
-## 5. Graphiques
+## 4. Graphiques
 
 `BarChart` (« Histogramme »), `PieChart`, `LineChart`, `Legend`. Chaque entrée du volet insère un groupe titre (`Label`) + graphique + légende. À étudier avant de les rendre (bibliothèque ou SVG maison).
 
