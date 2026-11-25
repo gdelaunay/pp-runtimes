@@ -115,6 +115,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 { "seq": 46, "viewport": "galItems", "from": 0, "count": 60 }
 { "seq": 47, "resize": { "width": 800, "height": 600 } }
 { "seq": 48, "heights": { "lblTexte": 51.6, "lblNom#@3": 93.2 } }
+{ "seq": 49, "playback": "audLecteur", "time": 2.1, "duration": 12.02, "paused": false, "event": "Start" }
 ```
 
 | Message | Effet | Cible |
@@ -128,6 +129,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 | `sort` + `column` + `descending` | tri d'une grille moderne sur une colonne ; `column` `null` : l'ordre de `Items` ; `rows` arrive réordonné | clé de grille ; `column` : nom du contrôle colonne |
 | `search` + `text` | recherche d'une grille moderne `Searchable` : `rows` n'arrive qu'avec les lignes qui contiennent le texte (sous-chaîne, sans la casse, toutes les colonnes) ; `text` vide : toutes | clé de grille |
 | `files` + `items` | fichiers d'un dépôt, chacun `{ name, value }` (`value` : l'URI `appres://blobmanager/…` rendue par `POST /blob`) : `AddMedia` prend le dernier (`Media`, `FileName`, puis `OnChange`) ; `Camera` aussi, sa photo en data URI PNG (`Photo`, puis `OnSelect` ; aucun fichier : photo vide) ; `Attachments` prend la liste entière (`Attachments`, puis `OnAddFile` si un fichier est apparu, `OnUndoRemoveFile` si une pièce enregistrée est revenue, `OnRemoveFile` si un a disparu) | contrôle et lignes |
+| `playback` + `time` + `duration` + `paused` (+ `event`) | état d'un lecteur `Audio`/`Video` rapporté par le navigateur : `Time`, `Duration`, `Paused` ; `event` (`Start`, `Pause`, `End`) joue `OnStart`, `OnPause`, `OnEnd`. À chaque avancée de la lecture (`timeupdate`), aux métadonnées et à chaque événement | contrôle |
 | `viewport` | lignes visibles d'une galerie : `from` (0 = la première), `count` | clé de galerie |
 | `resize` | taille de la sous-fenêtre de l'app : alimente `App.Width/Height`, dont `Screen.Width/Height` dérivent ; sans effet en `Fixed` | — |
 | `heights` | hauteurs rendues des contrôles à `AutoHeight` vrai, en px de l'app : `Height` les vaut, arrondies à l'entier | cibles de contrôles (`AutoHeight` posé par l'app) |

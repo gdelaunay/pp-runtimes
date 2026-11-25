@@ -61,7 +61,7 @@ What the page does before and around the protocol ([hosting](../engine/hosting.m
 
 - `start()`: opens the socket; `onopen` / `onclose`: `connected`. After a disconnection: new attempt after `retryMs` (1 s), except after `close()`.
 - `height(target, px)`: rendered height of a control with `AutoHeight` true (`useAutoHeight`, `measure.ts`); those of one task go in one `heights` message.
-- `select`, `input`, `change`, `pick`, `viewport`, `resize`: a numbered message (increasing `seq`, never reset), returns its `seq`. Socket closed: event lost, warning in the console.
+- `select`, `input`, `change`, `pick`, `playback`, `viewport`, `resize`: a numbered message (increasing `seq`, never reset), returns its `seq`. Socket closed: event lost, warning in the console.
 - Unreadable runtime message: error in the console, ignored.
 - Injectable socket factory (4th parameter) for the tests.
 

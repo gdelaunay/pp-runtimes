@@ -885,3 +885,35 @@ describe('sous-fenêtre de l app', () => {
     expect(root.querySelector('#btnModerne')?.hasAttribute('tabindex')).toBe(false);
   });
 });
+
+// Lecteur Audio : l'état natif rapporté au moteur (Time, Duration, Paused) et les événements Power Apps (relevé du player)
+describe('lecteur audio', () => {
+  it('rapporte métadonnées, lecture, pause et fin ; à la fin, pas de Pause et Paused reste faux', async () => {
+    const { socket } = await mount(START);
+    await until('lecteur rendu', () => document.querySelector('#audLecteur audio') !== null);
+    await wait(); // effets passifs : les écouteurs du lecteur
+    const audio = document.querySelector('#audLecteur audio') as HTMLAudioElement;
+    const state = { currentTime: 0, duration: 12, paused: true, ended: false };
+    for (const key of Object.keys(state) as (keyof typeof state)[]) Object.defineProperty(audio, key, { get: () => state[key] });
+    const fire = (type: string, change: Partial<typeof state>) => {
+      Object.assign(state, change);
+      audio.dispatchEvent(new Event(type));
+    };
+    const playback = () => socket.sent.filter((m) => 'playback' in m).map(({ seq: _, ...m }) => m);
+
+    fire('loadedmetadata', {});
+    fire('play', { paused: false });
+    fire('pause', { currentTime: 3, paused: true });
+    fire('play', { paused: false });
+    fire('pause', { currentTime: 12, paused: true, ended: true });
+    fire('ended', {});
+    await until('cinq messages', () => playback().length === 5);
+    expect(playback()).toEqual([
+      { playback: 'audLecteur', time: 0, duration: 12, paused: true },
+      { playback: 'audLecteur', time: 0, duration: 12, paused: false, event: 'Start' },
+      { playback: 'audLecteur', time: 3, duration: 12, paused: true, event: 'Pause' },
+      { playback: 'audLecteur', time: 3, duration: 12, paused: false, event: 'Start' },
+      { playback: 'audLecteur', time: 12, duration: 12, paused: false, event: 'End' },
+    ]);
+  });
+});

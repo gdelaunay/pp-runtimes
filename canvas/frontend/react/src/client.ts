@@ -111,6 +111,11 @@ export class Client {
     return this.send({ change: target });
   }
 
+  /** État d'un lecteur `Audio`/`Video` (`Time`, `Duration`, `Paused`) et l'événement qui l'accompagne. */
+  playback(target: string, state: { time: number; duration: number; paused: boolean }, event?: 'Start' | 'Pause' | 'End'): number {
+    return this.send({ playback: target, ...state, ...(event && { event }) });
+  }
+
   pick(list: string, ids: string[]): number {
     return this.send({ pick: list, ids });
   }

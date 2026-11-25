@@ -83,6 +83,7 @@ sealed partial class Runtime
         _items.Clear();
         _heights.Clear();
         ResetTimers();
+        _playback.Clear();
     }
 
     // Valeur de la propriété dans le contexte courant (lignes des galeries, instance de composant) : une cellule (Runtime.Recalc)
@@ -115,6 +116,7 @@ sealed partial class Runtime
     {
         if (await ComponentPropertyAsync(e, property, type) is { } c) return c;
         if (TimerProperty(e, property) is { } timer) return timer;
+        if (PlaybackProperty(e, property) is { } playback) return playback;
         if (e.Kind == ElementKind.App && property == "ActiveScreen")
         {
             Track("screen");

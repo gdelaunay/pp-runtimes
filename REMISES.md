@@ -53,7 +53,7 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **`Camera`, flux continu** (`StreamRate`, `Stream`, `OnStream`) et `AvailableDevices` — `Camera` est rendue (photo au clic), ces propriétés non relevées : `Stream` mis à jour tous les `StreamRate` ms (100 au moins, d'après la doc), format de l'image, rythme d'`OnStream` ; forme de la table `AvailableDevices`.
 - **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. Après `PDFViewer`.
 - **`Import`, `Export`** ([doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-export-import)) : une collection écrite dans un `Data.zip`, relu par `Import` (`Data`). Le player web ne gère pas l'export ; on l'implémente quand même ([écart assumé](canvas/docs/fr/support.md#écarts-assumés)). À relever : le format d'un vrai `Data.zip`, exporté depuis l'app mobile, pour lire et écrire les mêmes fichiers.
-- **`Audio`, `Video`** — lecteur rendu ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; relevés (RELEVES-STUDIO-3), reste à rendre : `Time`, `Duration`, `Paused`, `OnStart` / `OnPause` / `OnEnd`, `Start` / `StartTime`, `AutoStart`, `Loop` ; `Video` : `Image` en affiche, `ImagePosition`, `ClosedCaptionsUrl`.
+- **`Audio`, `Video`** — lecteur rendu ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; relevés (RELEVES-STUDIO-3), reste à rendre : `Start` / `StartTime`, `AutoStart`, `Loop` ; `Video` : `Image` en affiche, `ImagePosition`, `ClosedCaptionsUrl`.
 
 ## Table OneGrid : à relever
 

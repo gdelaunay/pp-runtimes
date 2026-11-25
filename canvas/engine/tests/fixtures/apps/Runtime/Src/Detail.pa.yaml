@@ -60,6 +60,9 @@ Screens:
       - audLecteur:
           Control: Audio@2.3.1
           Properties:
+            OnStart: =Set(gLectures, gLectures + 1)
+            OnPause: =Set(gPauses, gPauses + 1)
+            OnEnd: =Set(gFinsLecture, gFinsLecture + 1)
             X: =20
             Y: =180
       - vidLecteur:

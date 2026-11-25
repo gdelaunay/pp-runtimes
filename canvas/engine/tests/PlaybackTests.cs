@@ -34,4 +34,28 @@ public class PlaybackTests
             Assert.IsType<BlankValue>(props["vidLecteur.Media"]);
         }
     }
+
+    static async Task<string> State(Runtime runtime) =>
+        Assert.IsType<StringValue>(await runtime.EvalAsync(null,
+            "JSON({T: audLecteur.Time, D: audLecteur.Duration, P: audLecteur.Paused, s: gLectures, p: gPauses, e: gFinsLecture})", false, null)).Value;
+
+    // Relevé au player (RELEVES-STUDIO-3, Audio 3 à 6) : avant lecture Time 0 et Paused vrai ; OnStart à chaque lancement, reprise
+    // comprise ; OnPause sur une pause seulement ; à la fin, OnEnd et Paused reste faux (le navigateur n'envoie pas d'OnPause)
+    [Fact]
+    public async Task OutputsAndEvents()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartAsync();
+        await runtime.EvalAsync(null, "Navigate(Detail)", true, null);
+        Assert.Equal("""{"D":0,"P":true,"T":0,"e":null,"p":null,"s":null}""", await State(runtime));
+        Assert.Null(await runtime.PlaybackAsync("audLecteur", 0, 12.02, true, null));
+        Assert.Equal("""{"D":12.02,"P":true,"T":0,"e":null,"p":null,"s":null}""", await State(runtime));
+        await runtime.PlaybackAsync("audLecteur", 0, 12.02, false, Runtime.PlaybackEvent.Start);
+        await runtime.PlaybackAsync("audLecteur", 1.5, 12.02, false, null);
+        Assert.Equal("""{"D":12.02,"P":false,"T":1.5,"e":null,"p":null,"s":1}""", await State(runtime));
+        await runtime.PlaybackAsync("audLecteur", 2, 12.02, true, Runtime.PlaybackEvent.Pause);
+        await runtime.PlaybackAsync("audLecteur", 2, 12.02, false, Runtime.PlaybackEvent.Start);
+        await runtime.PlaybackAsync("audLecteur", 12.02, 12.02, false, Runtime.PlaybackEvent.End);
+        Assert.Equal("""{"D":12.02,"P":false,"T":12.02,"e":1,"p":1,"s":2}""", await State(runtime));
+    }
 }

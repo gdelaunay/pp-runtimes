@@ -11,6 +11,7 @@ Comportement des contrôles : saisie, listes de choix, galeries, formulaires, co
 | `Runtime.Forms.cs` | mode, cartes, validation, `SubmitForm` |
 | `Runtime.Components.cs` | composants locaux |
 | `Runtime.Timers.cs` | horloge virtuelle, timers |
+| `Runtime.Playback.cs` | lecteurs `Audio`/`Video` : état rapporté par le navigateur (`Time`, `Duration`, `Paused`), `OnStart`/`OnPause`/`OnEnd` |
 
 ## Saisie
 

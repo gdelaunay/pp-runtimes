@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
+import { useRuntime } from '../../runtime';
 import { bool, boxStyle, cssColor, type Read } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
@@ -18,7 +19,12 @@ interface Playback {
   seek: (t: number) => void;
 }
 
-function usePlayback(ref: RefObject<Media | null>): Playback {
+// Événement natif → événement Power Apps. La pause qui précède `ended` n'en est pas un : à la fin, OnEnd seul et `Paused`
+// reste faux (relevé)
+const EVENTS: Record<string, 'Start' | 'Pause' | 'End' | undefined> = { play: 'Start', pause: 'Pause', ended: 'End' };
+
+function usePlayback(id: string, ref: RefObject<Media | null>): Playback {
+  const { client } = useRuntime();
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -26,16 +32,19 @@ function usePlayback(ref: RefObject<Media | null>): Playback {
     const m = ref.current;
     if (!m) return;
     m.volume = 0.5;
-    const sync = () => {
+    const sync = (e?: Event) => {
+      const length = Number.isFinite(m.duration) ? m.duration : 0;
       setPlaying(!m.paused);
       setTime(m.currentTime);
-      setDuration(Number.isFinite(m.duration) ? m.duration : 0);
+      setDuration(length);
+      if (!e || (e.type === 'pause' && m.ended)) return;
+      client.playback(id, { time: m.currentTime, duration: length, paused: m.paused && !m.ended }, EVENTS[e.type]);
     };
-    const events = ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'durationchange', 'seeked', 'emptied'];
+    const events = ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'seeked'];
     for (const e of events) m.addEventListener(e, sync);
     sync();
     return () => { for (const e of events) m.removeEventListener(e, sync); };
-  }, [ref]);
+  }, [id, ref, client]);
   return {
     playing,
     time,
@@ -129,7 +138,7 @@ function frame(read: Read, box: CSSProperties): CSSProperties {
 
 export function AudioView({ id, read, box }: ViewProps) {
   const ref = useRef<HTMLAudioElement>(null);
-  const p = usePlayback(ref);
+  const p = usePlayback(id, ref);
   const label = playLabel(p.playing);
   return (
     <div id={id} className="appmagic-audio-playback" style={{ ...frame(read, box), display: 'flex', alignItems: 'center' }} {...nameProps(read)}>
@@ -157,7 +166,7 @@ export function AudioView({ id, read, box }: ViewProps) {
 
 export function VideoView({ id, read, box }: ViewProps) {
   const ref = useRef<HTMLVideoElement>(null);
-  const p = usePlayback(ref);
+  const p = usePlayback(id, ref);
   const label = playLabel(p.playing);
   const controls: ReactNode = bool(read('ShowControls')) !== false && (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', ...(p.playing && { opacity: 0 }) }}>

@@ -61,7 +61,7 @@ Ce que la page fait avant et autour du protocole ([hosting](../engine/hosting.md
 
 - `start()` : ouvre le socket ; `onopen` / `onclose` : `connected`. Après une coupure : nouvelle tentative au bout de `retryMs` (1 s), sauf après `close()`.
 - `height(cible, px)` : hauteur rendue d'un contrôle à `AutoHeight` vrai (`useAutoHeight`, `measure.ts`) ; celles d'une même tâche partent en un message `heights`.
-- `select`, `input`, `change`, `pick`, `viewport`, `resize` : un message numéroté (`seq` croissant, jamais remis à zéro), renvoie son `seq`. Socket fermé : événement perdu, avertissement en console.
+- `select`, `input`, `change`, `pick`, `playback`, `viewport`, `resize` : un message numéroté (`seq` croissant, jamais remis à zéro), renvoie son `seq`. Socket fermé : événement perdu, avertissement en console.
 - Message illisible du runtime : erreur en console, ignoré.
 - Fabrique de socket injectable (4ᵉ paramètre) pour les tests.
 

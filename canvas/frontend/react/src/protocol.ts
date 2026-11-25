@@ -127,6 +127,7 @@ export type EventFields =
   | { pick: string; ids: string[] }
   | { scan: string; codes: { value: string; type: string }[] }
   | { locate: string; values: Record<string, Value> }
+  | { playback: string; time: number; duration: number; paused: boolean; event?: 'Start' | 'Pause' | 'End' }
   | { viewport: string; from: number; count: number }
   | { sort: string; column: string | null; descending: boolean }
   | { search: string; text: string }

@@ -11,6 +11,7 @@ Behavior of the controls: input, choice lists, galleries, forms, local component
 | `Runtime.Forms.cs` | mode, cards, validation, `SubmitForm` |
 | `Runtime.Components.cs` | local components |
 | `Runtime.Timers.cs` | virtual clock, timers |
+| `Runtime.Playback.cs` | `Audio`/`Video` players: state reported by the browser (`Time`, `Duration`, `Paused`), `OnStart`/`OnPause`/`OnEnd` |
 
 ## Input
 
