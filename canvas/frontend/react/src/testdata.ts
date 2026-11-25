@@ -719,11 +719,12 @@ export const PROPS: Record<string, unknown> = {
 };
 
 // Une ligne de ModernCardGallerySample (défaut de Items) : images servies par le serveur de dev au chemin du player
-// (/ctrllib/modernCard/images/…), Body null
+// (/ctrllib/modernCard/images/…), Body null ; GroupBy : la technique, avant « · » du sous-titre
 function sampleCard(row: string, title: string, subtitle: string, image: string, header: string): Record<string, unknown> {
   const url = (name: string) => `http://localhost:5180/ctrllib/modernCard/images/${name}.svg`;
   return {
     [`cdgModerne.Description#${row}`]: null,
+    [`cdgModerne.GroupBy#${row}`]: subtitle.slice(0, subtitle.indexOf(' ·')),
     [`cdgModerne.HeaderImage#${row}`]: url(`SampleCardHeaderImage${header}`),
     [`cdgModerne.Image#${row}`]: url(image),
     [`cdgModerne.Subtitle#${row}`]: subtitle,

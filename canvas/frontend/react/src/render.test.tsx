@@ -658,6 +658,21 @@ describe('ModernCardGallery', () => {
     expect(gallery()).toContain('rotate(45deg)'); // coche de la carte choisie
   });
 
+  it('GroupBy : un en-tête par valeur, dans l ordre de première apparition, les cartes regroupées dans leur ordre', () => {
+    const out = gallery();
+    const headings = [...out.matchAll(/role="heading"[^>]*>([^<]*)<\/span><span[^>]*>\((\d+)\)/g)].map((m) => `${m[1]} (${m[2]})`);
+    expect(headings).toEqual(['Watercolor (2)', 'Digital (2)', 'Acrylic (1)', 'Mixed media (1)']);
+    const titles = [...out.matchAll(/font-weight:700;line-height:22px">([^<]*)</g)].map((m) => m[1]);
+    expect(titles).toEqual(['Watercolor Wonders', 'Studio Collection', 'Sketch &amp; Story', 'Live Demo Piece', 'Abstract Study', 'Gallery Highlights']);
+    expect(out).toMatch(/role="row" style="grid-column:1 \/ -1;height:32px/);
+    expect(out.match(/aria-expanded="true"/g)).toHaveLength(4);
+  });
+
+  it('GroupBy vide : pas d en-tête', () => {
+    store.apply({ ack: 0, busy: false, props: Object.fromEntries(['@16', '@17', '@18', '@19', '@20', '@21'].map((r) => [`cdgModerne.GroupBy#${r}`, ''])) });
+    expect(gallery()).not.toContain('role="heading"');
+  });
+
   it('sans ligne : EmptyStateText', () => {
     store.apply({ ack: 0, busy: false, rows: { cdgModerne: [] } });
     expect(gallery()).toMatch(/role="status"[^>]*>Aucun élément</);

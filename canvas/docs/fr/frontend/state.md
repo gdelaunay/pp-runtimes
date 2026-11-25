@@ -12,7 +12,7 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 | `src/protocol.ts` | types des messages : `Batch` (descendant), `EventFields` / `Event` (montant), `Layout`, `ScreenTree`, `Value` |
 | `src/keys.ts` | clés de cellule et cibles d'événement : formatage, lecture, et construction d'une clé depuis sa cible (`cellOfTarget`) |
 | `src/store.ts` | `Store` : miroir de l'état, `Status` |
-| `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget` |
+| `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget`, `useRowTexts` |
 | `src/client.ts` | `Client` : WebSocket, `seq`, reconnexion ; envoie les données de `SaveData` gardées à la connexion, joue les `effects` d'un lot après l'avoir appliqué ; options (`ClientOptions`) : délai de reconnexion, fabrique de socket, joueur d'effets, données gardées |
 | `src/savedata.ts` | `SavedData` : données de `SaveData` d'une app, dans le `localStorage` (`browserSavedData`, une entrée par chemin d'app) ou en mémoire |
 | `src/effects.ts` | `playEffect` : `Launch`, `Copy`, `Download`, `Print` sur le navigateur ([protocole](../protocol.md#ce-que-lui-doit-faire)) |
@@ -54,7 +54,7 @@ Ce que la page fait avant et autour du protocole ([hosting](../engine/hosting.md
 - `useStatus(sélecteur)` : re-rend quand la valeur sélectionnée change (comparaison par référence : sélectionner un champ, pas construire un objet).
 - `useTarget(cible)` : re-rend quand un lot touche la cible, et rend les valeurs **bornées à cette cible** — `read(propriété)`, `cell(propriété)` pour la clé de cellule (cible d'un `input`), `rowsOf()`, `selectedOf()`. Ces quatre accesseurs sont tout ce qu'une vue peut atteindre du store : pas de clé construite à la main, donc pas de moyen d'aller lire une autre cible par accident (`keys.cellOfTarget` fait l'inverse de `targetOfCellKey` : la propriété se glisse dans la cible, avant ses lignes).
 - **Pourquoi cette borne** : les valeurs se lisent pendant le rendu, hors du snapshot de `useSyncExternalStore` ; la fraîcheur ne tient qu'à l'abonnement. Lire la cible d'à côté afficherait un état périmé, sans erreur ni signe visible — le typage et la structure l'interdisent plutôt qu'une règle à relire.
-- **Besoin d'une autre cible** (un `Form` qui regarde l'`Item` de sa galerie, une carte qui lit le `Selected` d'un parent) : s'y abonner aussi, par un second `useTarget` posé en haut du composant. Un nombre de cibles variable — une par ligne d'une galerie — ne se boucle pas (règle des hooks) : c'est alors un composant enfant par cible, comme `ControlNode`.
+- **Besoin d'une autre cible** (un `Form` qui regarde l'`Item` de sa galerie, une carte qui lit le `Selected` d'un parent) : s'y abonner aussi, par un second `useTarget` posé en haut du composant. Un nombre de cibles variable — une par ligne d'une galerie — ne se boucle pas (règle des hooks) : c'est alors un composant enfant par cible, comme `ControlNode`. Exception : une propriété dont le contrôle a besoin sur toutes ses lignes pour les disposer (`GroupBy` de `ModernCardGallery`) se lit par `useRowTexts(cible, lignes, propriété)`, en texte, en un seul abonnement.
 - Store et client viennent du `RuntimeProvider` : un test monte un couple frais, rien n'est global.
 
 ## Client

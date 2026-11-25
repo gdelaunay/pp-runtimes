@@ -49,6 +49,22 @@ export function useStatus<T>(select: (status: Status) => T): T {
 }
 
 /**
+ * Une propriété lue sur chaque ligne d'une galerie (`cdg.GroupBy#@3`, sinon la valeur commune `cdg.GroupBy`), en texte ;
+ * re-rend quand l'une change. Pour un contrôle qui dispose ses lignes d'après leurs valeurs (regroupement).
+ */
+export function useRowTexts(target: string, rows: readonly string[], property: string): string[] {
+  const { store } = useRuntime();
+  const text = (row: string) => {
+    const value = store.get(cellOfTarget(`${target}#${row}`, property)) ?? store.get(`${target}.${property}`);
+    return value == null ? '' : String(value);
+  };
+  // instantané comparable par valeur : les textes joints
+  const snapshot = () => rows.map(text).join('\u0000');
+  const joined = useSyncExternalStore(store.subscribe, snapshot, snapshot);
+  return useMemo(() => (rows.length ? joined.split('\u0000') : []), [joined, rows.length]);
+}
+
+/**
  * Abonnement à une cible : re-rend quand un lot la touche (contrôle ou galerie, avec ses lignes), et
  * donne les accesseurs bornés à cette cible. Les valeurs se lisent là, pas en s'abonnant à tout.
  *

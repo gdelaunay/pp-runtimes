@@ -12,7 +12,7 @@ Holds the mirror of the state published by the runtime, and sends the UI's event
 | `src/protocol.ts` | message types: `Batch` (incoming), `EventFields` / `Event` (outgoing), `Layout`, `ScreenTree`, `Value` |
 | `src/keys.ts` | cell keys and event targets: formatting, parsing, and building a key from its target (`cellOfTarget`) |
 | `src/store.ts` | `Store`: mirror of the state, `Status` |
-| `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget` |
+| `src/runtime.tsx` | `RuntimeProvider`, `useRuntime`, `useStatus`, `useTarget`, `useRowTexts` |
 | `src/client.ts` | `Client`: WebSocket, `seq`, reconnection; sends the kept `SaveData` data on connection, plays a batch's `effects` after applying it; options (`ClientOptions`): reconnection delay, socket factory, effect player, kept data |
 | `src/savedata.ts` | `SavedData`: an app's `SaveData` data, in `localStorage` (`browserSavedData`, one entry per app path) or in memory |
 | `src/effects.ts` | `playEffect`: `Launch`, `Copy`, `Download`, `Print` on the browser ([protocol](../protocol.md#what-the-ui-must-do)) |
@@ -54,7 +54,7 @@ What the page does before and around the protocol ([hosting](../engine/hosting.m
 - `useStatus(selector)`: re-renders when the selected value changes (comparison by reference: select a field, do not build an object).
 - `useTarget(target)`: re-renders when a batch touches the target, and returns the values **bounded to this target** — `read(property)`, `cell(property)` for the cell key (target of an `input`), `rowsOf()`, `selectedOf()`. These four accessors are all a view can reach of the store: no key built by hand, so no way to read another target by accident (`keys.cellOfTarget` does the reverse of `targetOfCellKey`: the property slips into the target, before its rows).
 - **Why this bound**: the values are read during rendering, outside the `useSyncExternalStore` snapshot; freshness only comes from the subscription. Reading the neighbouring target would display a stale state, without error or visible sign — typing and structure forbid it rather than a rule to reread.
-- **Need for another target** (a `Form` watching its gallery's `Item`, a card reading a parent's `Selected`): subscribe to it too, with a second `useTarget` at the top of the component. A variable number of targets — one per gallery row — cannot be looped (rules of hooks): it is then one child component per target, like `ControlNode`.
+- **Need for another target** (a `Form` watching its gallery's `Item`, a card reading a parent's `Selected`): subscribe to it too, with a second `useTarget` at the top of the component. A variable number of targets — one per gallery row — cannot be looped (rules of hooks): it is then one child component per target, like `ControlNode`. Exception: a property the control needs on all its rows to lay them out (`GroupBy` of `ModernCardGallery`) is read with `useRowTexts(target, rows, property)`, as text, in a single subscription.
 - Store and client come from the `RuntimeProvider`: a test mounts a fresh pair, nothing is global.
 
 ## Client

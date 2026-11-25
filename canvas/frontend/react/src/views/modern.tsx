@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { Avatar, AvatarGroup, AvatarGroupItem, AvatarGroupPopover, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, Persona, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens, type AvatarProps, type AvatarSize, type PresenceBadgeStatus } from '@fluentui/react-components';
-import { Dismiss20Regular } from '@fluentui/react-icons';
+import { ChevronDown16Regular, ChevronRight16Regular, Dismiss20Regular } from '@fluentui/react-icons';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
@@ -10,7 +10,7 @@ import { locale, tr } from '../i18n';
 import { triggerDelay } from '../input';
 import { useAutoHeight } from '../measure';
 import { type Value } from '../protocol';
-import { useRuntime, useTarget } from '../runtime';
+import { useRowTexts, useRuntime, useTarget } from '../runtime';
 import { optionText, rowIndexOf, textOf, type ViewProps } from './view';
 import {
   ALIGN,
@@ -1195,10 +1195,14 @@ function CardGalleryRow({ target, read, selection }: { target: string; read: Rea
 // MinCardWidth au moins que la largeur en tient, au plus MaxColumns (0 : sans limite), écart Gap en ligne et en colonne.
 // Sans ligne, EmptyStateText en 14/400 #616161. Sélection (Selectable) : un clic choisit la carte (re-clic : gardée) ; en
 // SelectMultiple, il la bascule, et la sélection simple faite avant est gardée. L'ensemble choisi part au moteur (pick).
+// GroupBy (une valeur par carte, "" : sans groupe) : un groupe par valeur, dans l'ordre de première apparition, les cartes
+// dans leur ordre ; chaque groupe ouvre une rangée par son en-tête, repliable au clic.
 export function ModernCardGalleryView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const { client } = useRuntime();
   const { view, inert } = interaction(read);
   const rows = rowsOf() ?? [];
+  const groupOf = useRowTexts(id, rows, 'GroupBy');
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const picked = selectedOf() ?? [];
   const selectable = !inert && bool(read('Selectable')) !== false;
   const multiple = bool(read('SelectMultiple')) === true;
@@ -1229,14 +1233,58 @@ export function ModernCardGalleryView({ id, read, box, rowsOf, selectedOf }: Vie
         aria-multiselectable={selectable && multiple ? true : undefined}
         style={{ height: '100%', overflowX: 'hidden', overflowY: 'auto', display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${column}, 1fr))`, gap, alignContent: 'start' }}
       >
-        {rows.map((row) => (
-          <CardGalleryRow
-            key={row}
-            target={`${id}#${row}`}
-            read={read}
-            selection={{ selected: picked.includes(row), multiple, selector, pick: selectable ? () => pick(row) : undefined }}
-          />
+        {groups(rows, groupOf).map(({ label, rows: members }) => (
+          <Fragment key={label ?? ''}>
+            {label !== null && (
+              <CardGroupHeader
+                label={label}
+                count={members.length}
+                expanded={!collapsed.has(label)}
+                toggle={() => setCollapsed((s) => (s.has(label) ? new Set([...s].filter((l) => l !== label)) : new Set([...s, label])))}
+              />
+            )}
+            {(label === null || !collapsed.has(label)) && members.map((row) => (
+              <CardGalleryRow
+                key={row}
+                target={`${id}#${row}`}
+                read={read}
+                selection={{ selected: picked.includes(row), multiple, selector, pick: selectable ? () => pick(row) : undefined }}
+              />
+            ))}
+          </Fragment>
         ))}
+      </div>
+    </div>
+  );
+}
+
+// Lignes par valeur de GroupBy, dans l'ordre de première apparition ; aucune valeur : un seul bloc sans en-tête (label null)
+function groups(rows: readonly string[], values: readonly string[]): { label: string | null; rows: string[] }[] {
+  if (values.every((v) => v === '')) return [{ label: null, rows: [...rows] }];
+  const byLabel = new Map<string, string[]>();
+  rows.forEach((row, i) => {
+    const label = values[i] ?? '';
+    byLabel.set(label, [...(byLabel.get(label) ?? []), row]);
+  });
+  return [...byLabel].map(([label, members]) => ({ label, rows: members }));
+}
+
+// En-tête d'un groupe (relevé) : rangée de 32 sur toute la largeur, bouton aria-expanded — chevron 16 #242424, écart 4,
+// libellé 16/600 #242424 (heading), compte « (n) » 16/400 #616161. Sens du chevron replié supposé (droite), non relevé.
+function CardGroupHeader({ label, count, expanded, toggle }: { label: string; count: number; expanded: boolean; toggle: () => void }) {
+  return (
+    <div role="row" style={{ gridColumn: '1 / -1', height: 32, display: 'flex', alignItems: 'center' }}>
+      <div role="columnheader">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={toggle}
+          style={{ display: 'flex', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: tokens.colorNeutralForeground1, fontFamily: 'inherit' }}
+        >
+          {expanded ? <ChevronDown16Regular /> : <ChevronRight16Regular />}
+          <span role="heading" aria-level={3} style={{ fontSize: 16, fontWeight: 600 }}>{label}</span>
+          <span style={{ fontSize: 16, color: tokens.colorNeutralForeground3 }}>({count})</span>
+        </button>
       </div>
     </div>
   );

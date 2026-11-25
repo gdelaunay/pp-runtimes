@@ -396,10 +396,12 @@ Screens:
             X: =20
             Y: =2320
       # Galerie de cartes : Items par défaut, ModernCardGallerySample (données d'exemple du .msapr, relevées d'un export
-      # Studio : six lignes, images en chemins /ctrllib/…) ; Title/Subtitle/Description/Image en ThisItem.*, évalués par ligne
+      # Studio : six lignes, images en chemins /ctrllib/…) ; Title/Subtitle/Description/Image en ThisItem.*, évalués par ligne ;
+      # GroupBy du relevé (la technique avant « · ») : quatre groupes, Watercolor (2), Digital (2), Acrylic, Mixed media
       - cdgModerne:
           Control: ModernCardGallery@1.1.0
           Properties:
+            GroupBy: =Left(ThisItem.Subtitle, Find(" ·", ThisItem.Subtitle) - 1)
             X: =20
             Y: =2420
             Width: =600

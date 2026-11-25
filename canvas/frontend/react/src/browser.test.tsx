@@ -469,19 +469,32 @@ describe('sous-fenêtre de l app', () => {
     await until('cartes rendues', () => cells().length === 6);
     const cell = (i: number) => cells()[i]!;
     const picks = () => socket.sent.filter((m) => m.pick === 'cdgModerne').map((m) => m.ids);
+    // cartes groupées (GroupBy de la fixture) : Watercolor Wonders (@16) puis Studio Collection (@21) en tête
     cell(1).dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await until('choix simple', () => picks().length === 1);
-    expect(picks()[0]).toEqual(['@17']);
-    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, props: { 'cdgModerne.SelectMultiple': true }, selected: { cdgModerne: ['@17'] } });
+    expect(picks()[0]).toEqual(['@21']);
+    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, props: { 'cdgModerne.SelectMultiple': true }, selected: { cdgModerne: ['@21'] } });
     await until('sélecteur carré', () => document.querySelector('#cdgModerne [data-affordance="checkbox"]') !== null);
     cell(0).dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await until('ajout', () => picks().length === 2);
-    expect(picks()[1]).toEqual(['@17', '@16']);
-    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, selected: { cdgModerne: ['@17', '@16'] } });
+    expect(picks()[1]).toEqual(['@21', '@16']);
+    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, selected: { cdgModerne: ['@21', '@16'] } });
     await until('deux choisies', () => cell(0).getAttribute('aria-selected') === 'true');
     cell(1).dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await until('retrait', () => picks().length === 3);
     expect(picks()[2]).toEqual(['@16']);
+  });
+
+  // GroupBy (relevé) : un clic sur l'en-tête replie le groupe (cartes retirées), un autre le rouvre
+  it('ModernCardGallery : groupe replié puis rouvert', async () => {
+    await mount(START);
+    const cells = () => document.querySelectorAll('#cdgModerne [role="gridcell"]').length;
+    const header = () => document.querySelector('#cdgModerne button[aria-expanded]') as HTMLButtonElement;
+    await until('cartes rendues', () => cells() === 6);
+    header().click();
+    await until('Watercolor replié', () => cells() === 4 && header().getAttribute('aria-expanded') === 'false');
+    header().click();
+    await until('rouvert', () => cells() === 6);
   });
 
   // ComboBox classique (relevé) : ↓ déplace le curseur du volet, Entrée bascule sa ligne ; choix unique : texte simple

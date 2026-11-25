@@ -24,6 +24,23 @@ public class RowTemplateTests
         Assert.Equal("Watercolor Wonders", Assert.IsType<StringValue>(title).Value); // ModernCardGallerySample, défaut de Items
     }
 
+    // GroupBy de la galerie de cartes : une formule en ThisItem, évaluée et publiée par carte
+    [Fact]
+    public async Task CardGalleryGroupByPerRow()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        var groups = new List<string>();
+        runtime.OnUpdate = batch =>
+        {
+            if (!batch.Rows.TryGetValue("cdgModerne", out var rows)) return;
+            groups.Clear();
+            foreach (var row in rows)
+                if (batch.Props.TryGetValue($"cdgModerne.GroupBy#{row}", out var g)) groups.Add(((StringValue)g).Value);
+        };
+        await runtime.StartAsync();
+        Assert.Equal(["Watercolor", "Digital", "Acrylic", "Mixed media", "Digital", "Watercolor"], groups);
+    }
+
     // Galerie de cartes (relevé) : Selected et SelectedItems blank avant tout choix ; ensuite SelectedItems dans l'ordre des
     // clics (l'UI envoie l'ensemble choisi), Selected la dernière ajoutée, gardée quand une autre est retirée
     [Fact]
