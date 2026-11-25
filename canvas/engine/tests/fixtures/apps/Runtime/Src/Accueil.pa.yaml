@@ -395,13 +395,11 @@ Screens:
           Properties:
             X: =20
             Y: =2320
-      # Galerie de cartes : Items explicite (le défaut ModernCardGallerySample n'est pas défini au moteur) ; Title/Subtitle/
-      # Description/Image en ThisItem.*, évalués par ligne
+      # Galerie de cartes : Items par défaut, ModernCardGallerySample (données d'exemple du .msapr, relevées d'un export
+      # Studio : six lignes, images en chemins /ctrllib/…) ; Title/Subtitle/Description/Image en ThisItem.*, évalués par ligne
       - cdgModerne:
           Control: ModernCardGallery@1.1.0
           Properties:
-            Items: |-
-              =Table({Title:"Première",Subtitle:"Sous-titre 1",Body:"Corps 1",Image:"",HeaderImage:""},{Title:"Deuxième",Subtitle:"Sous-titre 2",Body:"Corps 2",Image:"",HeaderImage:""})
             X: =20
             Y: =2420
             Width: =600

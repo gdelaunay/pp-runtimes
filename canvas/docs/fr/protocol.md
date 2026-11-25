@@ -95,7 +95,7 @@ Puis, après `{"seq": 2, "select": "btnAjouter"}` :
 | date / date-heure / heure | `"yyyy-MM-dd"` / ISO 8601 / `"hh:mm:ss"` |
 | enum, choix | sa valeur (`"Left"`, `"Edit"`) |
 | contrôle, écran | son nom |
-| image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<id>/<nom>` en dev), `null` pour un média sans fichier (`SampleImage`) ; sans hôte, son nom |
+| image d'un média de l'app | l'URL que l'hôte lui donne (`/media/<id>/<nom>` en dev), `null` pour un média sans fichier ; ressource d'exemple du player (`SampleImage`, `/ctrllib/…`) : l'image de remplacement de l'hôte, `null` sans elle ; sans hôte, son nom |
 | image d'un fichier déposé | l'URL que l'hôte lui donne (`/blob/<id>/<n>` en dev) ; les autres valeurs gardent l'URI `appres://blobmanager/<id>/<n>`, que l'UI résout de même pour l'image d'un `AddMedia` |
 | record / table | objet / tableau (profondeur 3) |
 

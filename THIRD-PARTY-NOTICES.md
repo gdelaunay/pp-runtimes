@@ -10,6 +10,31 @@ The canvas runtime front end (`canvas/frontend/react/dist/`, embedded in the `pp
 
 https://github.com/microsoft/fluentui — `canvas/reference/hue-snapping.json` (from `packages/react-components/theme-designer/src/colors/hueMap.ts`) and `canvas/engine/src/Typing/BrandPalette.cs` (port of `packages/react-components/theme-designer/src/{colors,utils}`), both in the `pp-canvas` binary. MIT License, Copyright (c) Microsoft Corporation (text below).
 
+## microsoft/fluentui-system-icons
+
+https://github.com/microsoft/fluentui-system-icons — Color icons (`PaintBrush`, `Image`, `Toolbox`, `DesignIdeas`, `SearchVisual`) drawn in `canvas/frontend/react/public/ctrllib/modernCard/images/SampleCardHeaderImage*.svg`, from the `@fluentui/react-icons` package. MIT License, Copyright (c) 2020 Microsoft Corporation.
+
+## Unsplash images
+
+`canvas/frontend/react/public/placeholders/abstract-*.webp`, placeholder images bundled in the front end, resized to 810×360; some are embedded in `public/ctrllib/modernCard/images/SampleCardImage*.svg`. Used under the Unsplash License (https://unsplash.com/license).
+
+| File | Author | Source |
+|---|---|---|
+| `abstract-01.webp` | Sebastian Svenson | https://unsplash.com/photos/LpbyDENbQQg |
+| `abstract-02.webp` | Milad Fakurian | https://unsplash.com/photos/PGdW_bHDbpI |
+| `abstract-03.webp` | Nigel Hoare | https://unsplash.com/photos/cbEch2nTBp4 |
+| `abstract-04.webp` | Milad Fakurian | https://unsplash.com/photos/bMSA5-tLFao |
+| `abstract-05.webp` | Pawel Czerwinski | https://unsplash.com/photos/GFqo8rVmH30 |
+| `abstract-06.webp` | Steve A Johnson | https://unsplash.com/photos/etqllC5kMHI |
+| `abstract-07.webp` | SIMON LEE | https://unsplash.com/photos/fyZOY0HiF9A |
+| `abstract-08.webp` | Shubham Dhage | https://unsplash.com/photos/Iw3iq3wukdg |
+| `abstract-09.webp` | Vasilis Chatzopoulos | https://unsplash.com/photos/6lwyzronth8 |
+| `abstract-10.webp` | Designerachit | https://unsplash.com/photos/Sd0tg9L6Qk0 |
+| `abstract-11.webp` | Milad Fakurian | https://unsplash.com/photos/tUF--C9oOuE |
+| `abstract-12.webp` | YUFEI LIN | https://unsplash.com/photos/gdZ8e1DgOJs |
+| `abstract-13.webp` | Yue Ma | https://unsplash.com/photos/mQEjK67BCTA |
+| `abstract-14.webp` | Milad Fakurian | https://unsplash.com/photos/rPdxh2xl2-E |
+
 ## .NET packages in the `pp-canvas` binary
 
 The self-contained `pp-canvas` binary includes the following NuGet packages, all under the MIT License.

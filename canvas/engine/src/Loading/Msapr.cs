@@ -71,8 +71,8 @@ sealed class Msapr(ZipArchive zip) : IDisposable
 
     // Médias image de l'app : les entrées de References/Resources.json à Content « Image ». Name : le nom dans les formules ;
     // ResourceKind « LocalFile » : fichier de l'archive à Path (relatif au dossier msapp, séparateurs \), lu en octets ;
-    // « Uri » (SampleImage, l'image d'exemple du contrôle Image) : nom seul. Fichier absent de l'archive : nom seul aussi.
-    // Type de contenu d'après l'extension de Path.
+    // « Uri » (SampleImage, l'image d'exemple du contrôle Image) : son chemin chez le player, sans octets. Fichier absent de
+    // l'archive : nom seul. Type de contenu d'après l'extension de Path.
     public IReadOnlyList<Media> Media()
     {
         var media = new List<Media>();
@@ -82,8 +82,9 @@ sealed class Msapr(ZipArchive zip) : IDisposable
             var path = Str(r?["Path"])?.Replace('\\', '/').TrimStart('/');
             // suffixe sans barre tête : le chemin relatif tombe sur « msapp/Assets/… » d'un .msapr comme sur
             // « Assets/… » d'un .msapp, qui n'ont pas de préfixe commun
-            var file = Str(r?["ResourceKind"]) == "LocalFile" && path != null ? Entry(path) : null;
-            media.Add(new Media(name, ContentType(path), file == null ? null : Bytes(file)));
+            var kind = Str(r?["ResourceKind"]);
+            var file = kind == "LocalFile" && path != null ? Entry(path) : null;
+            media.Add(new Media(name, ContentType(path), file == null ? null : Bytes(file), kind == "Uri" && path != null ? "/" + path : null));
         }
         return media;
     }

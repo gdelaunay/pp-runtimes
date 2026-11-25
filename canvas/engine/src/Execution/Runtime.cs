@@ -28,7 +28,9 @@ sealed record Trace(string Message, DateTime Timestamp);
 // Dataverse), que l'hôte sert en la demandant au store (ITableStore.ImageAsync) ; sans elle, le moteur la nomme lui-même (ImageLink).
 // Download : téléchargement d'une image par son URL externe (http, https), pour les mesures du contrôle Image ; null : échec ; sans
 // lui, rien n'est téléchargé (mesures blank). Le moteur n'accède pas au réseau lui-même. Blob : l'URL pour l'UI, le nom, le type et les octets
-// d'un fichier déposé (AddMedia, Attachments) par son URI appres://blobmanager/… ; null : inconnu
+// d'un fichier déposé (AddMedia, Attachments) par son URI appres://blobmanager/… ; null : inconnu. SampleUrl : l'image de
+// remplacement d'une ressource d'exemple du player, par son chemin (« /ctrllib/modernCard/images/SampleCardImage.svg ») ;
+// null : l'hôte n'en a pas, l'image est blank
 sealed record RunContext(
     IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>> Data,
     IReadOnlyDictionary<string, string> User,
@@ -39,7 +41,8 @@ sealed record RunContext(
     IReadOnlyList<SeedAssociation>? Associations = null,
     Func<ImageLink, string>? ImageUrl = null,
     Func<Uri, Task<byte[]?>>? Download = null,
-    Func<string, (string Url, string Name, string ContentType, byte[] Content)?>? Blob = null)
+    Func<string, (string Url, string Name, string ContentType, byte[] Content)?>? Blob = null,
+    Func<string, string?>? SampleUrl = null)
 {
     public static readonly RunContext Empty = new(new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, object>>>(),
         new Dictionary<string, string>(), new Dictionary<string, string>());

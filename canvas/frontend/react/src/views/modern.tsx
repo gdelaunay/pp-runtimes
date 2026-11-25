@@ -1103,17 +1103,20 @@ export function ModernAvatarGroupView({ id, read, box, rowsOf }: ViewProps) {
 
 // ─── ModernCardGallery ───────────────────────────────────────────────────────────
 
-// Une ligne de la galerie : ses champs Title/Subtitle/Description/Image/HeaderImage publiés par ligne, rendus en Card
-// (même agencement que ModernCard) ; le style de carte (Card*…) et les couleurs/tailles de textes viennent du contrôle.
+// Une ligne de la galerie : ses champs Title/Subtitle/Description/Image/HeaderImage publiés par ligne, rendus en Card ;
+// le style de carte (Card*…) et les couleurs/tailles de textes viennent du contrôle. Relevé (carte de 200) : aperçu de 134
+// pleine largeur (−12 sous l'image), en-tête de 78 (padding 0 12, image 36 à 12 du titre), titre 16/700 sur 22, sous-titre
+// 14/400 sur 20, tous deux #242424 ; fond #F5F5F5 au survol.
 function CardGalleryRow({ target, read }: { target: string; read: Read }) {
   const { read: rowRead } = useTarget(target);
+  const [hover, setHover] = useState(false);
   const title = textOf(rowRead('Title'));
   const subtitle = textOf(rowRead('Subtitle'));
   const description = textOf(rowRead('Description'));
   const image = textOf(rowRead('Image'));
   const headerImage = textOf(rowRead('HeaderImage'));
   const preview = image && (
-    <CardPreview style={{ flex: '1 1 0', minHeight: 0 }}>
+    <CardPreview style={{ flex: '0 0 134px', marginBottom: -12 }}>
       <div
         role="img"
         aria-label={textOf(read('ImageAccessibleLabel')) || undefined}
@@ -1123,55 +1126,70 @@ function CardGalleryRow({ target, read }: { target: string; read: Read }) {
   );
   const after = word(read('CardImagePlacement')) === 'AfterHeader';
   const style: CSSProperties = {
-    background: cssColor(read('CardFill')),
+    background: hover ? tokens.colorNeutralBackground1Hover : cssColor(read('CardFill')),
     borderRadius: num(read('CardBorderRadius')) ?? 16,
     boxShadow: SHADOWS[word(read('CardDropShadow')) ?? 'Regular'],
     overflow: 'hidden',
     width: '100%',
     height: num(read('CardHeight')) ?? 200,
+    padding: 0,
+    gap: 0,
   };
   return (
-    <Card style={style} orientation={word(read('CardLayoutDirection')) === 'Horizontal' ? 'horizontal' : 'vertical'}>
+    <Card
+      style={style}
+      orientation={word(read('CardLayoutDirection')) === 'Horizontal' ? 'horizontal' : 'vertical'}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
       {!after && preview}
       {(title || subtitle || headerImage) && (
         <CardHeader
-          image={headerImage ? <img src={headerImage} alt={textOf(read('HeaderImageAccessibleLabel'))} style={{ width: 32, height: 32 }} /> : undefined}
-          header={<span style={{ color: cssColor(read('TitleColor')), fontSize: num(read('TitleSize')) ?? 16 }}>{title}</span>}
-          description={<span style={{ color: cssColor(read('SubtitleColor')), fontSize: num(read('SubtitleSize')) ?? 14 }}>{subtitle}</span>}
+          style={{ flex: '0 0 78px', padding: '0 12px', alignItems: 'center', alignContent: 'center' }}
+          image={headerImage ? <img src={headerImage} alt={textOf(read('HeaderImageAccessibleLabel'))} style={{ width: 36, height: 36, marginRight: 12 }} /> : undefined}
+          header={<span style={{ color: cssColor(read('TitleColor')) ?? tokens.colorNeutralForeground1, fontSize: num(read('TitleSize')) ?? 16, fontWeight: 700, lineHeight: '22px' }}>{title}</span>}
+          description={<span style={{ color: cssColor(read('SubtitleColor')) ?? tokens.colorNeutralForeground1, fontSize: num(read('SubtitleSize')) ?? 14, lineHeight: '20px' }}>{subtitle}</span>}
         />
       )}
-      {description && <span style={{ color: cssColor(read('DescriptionColor')), fontSize: num(read('DescriptionSize')) ?? 12 }}>{description}</span>}
+      {description && <span style={{ color: cssColor(read('DescriptionColor')), fontSize: num(read('DescriptionSize')) ?? 12, padding: '0 12px' }}>{description}</span>}
       {after && preview}
     </Card>
   );
 }
 
-// Galerie de cartes Fluent : une Card par ligne de Items (champs par ligne), en grille (MinCardWidth, Gap) ; sans ligne,
-// EmptyStateText. Le défilement et la sélection de cartes ne sont pas rendus (chantier ultérieur).
+// Galerie de cartes Fluent (relevé) : padding 8, puis la grille qui défile en vertical (role=grid) ; autant de colonnes de
+// MinCardWidth au moins que la largeur en tient, au plus MaxColumns (0 : sans limite), écart Gap en ligne et en colonne.
+// Sans ligne, EmptyStateText en 14/400 #616161. La sélection n'est pas rendue (lot suivant).
 export function ModernCardGalleryView({ id, read, box, rowsOf }: ViewProps) {
   const { client } = useRuntime();
   const { view, inert } = interaction(read);
   const rows = rowsOf() ?? [];
   const gap = num(read('Gap')) ?? 16;
   const minCardWidth = num(read('MinCardWidth')) ?? 240;
+  const maxColumns = num(read('MaxColumns')) ?? 0;
   if (rows.length === 0) {
     return (
-      <div id={id} style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }} {...nameProps(read)}>
+      <div
+        id={id}
+        role="status"
+        style={{ ...box, boxSizing: 'border-box', padding: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', fontSize: 14, color: tokens.colorNeutralForeground3 }}
+        {...nameProps(read)}
+      >
         {textOf(read('EmptyStateText'))}
       </div>
     );
   }
-  const style: CSSProperties = {
-    ...box,
-    display: 'grid',
-    gridTemplateColumns: `repeat(auto-fill, minmax(${minCardWidth}px, 1fr))`,
-    gap,
-    overflow: 'auto',
-    ...paddingStyle(read),
-  };
+  // Colonne au moins MinCardWidth, et au moins la part d'une ligne de MaxColumns cartes : la grille n'en place pas plus
+  const column = maxColumns > 0 ? `max(${minCardWidth}px, (100% - ${(maxColumns - 1) * gap}px) / ${maxColumns})` : `${minCardWidth}px`;
   return (
-    <div id={id} style={style} aria-disabled={view || undefined} onClick={inert ? undefined : () => client.select(id)} {...nameProps(read)}>
-      {rows.map((row) => <CardGalleryRow key={row} target={`${id}#${row}`} read={read} />)}
+    <div id={id} style={{ ...box, boxSizing: 'border-box', padding: 8 }} aria-disabled={view || undefined} onClick={inert ? undefined : () => client.select(id)} {...nameProps(read)}>
+      <div
+        role="grid"
+        aria-label={tr`Galerie de cartes`}
+        style={{ height: '100%', overflowX: 'hidden', overflowY: 'auto', display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${column}, 1fr))`, gap, alignContent: 'start' }}
+      >
+        {rows.map((row) => <CardGalleryRow key={row} target={`${id}#${row}`} read={read} />)}
+      </div>
     </div>
   );
 }

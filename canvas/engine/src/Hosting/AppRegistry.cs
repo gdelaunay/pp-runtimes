@@ -11,11 +11,12 @@ using PpCanvas.Typing;
 
 namespace PpCanvas.Hosting;
 
-sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaUrl, Func<string, ImageLink, string> imageUrl, Func<string, int, string> blobUrl)
+sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaUrl, Func<string, ImageLink, string> imageUrl, Func<string, int, string> blobUrl, Func<string, string?>? sampleUrl = null)
 {
     // Une app ouverte : son id, le chemin d'où elle vient, ce que le moteur en a fait, et l'heure d'ouverture.
     // Context : celui du chargement, avec l'URL des médias, des images et des fichiers déposés de cette app (RunContext.MediaUrl,
-    // ImageUrl, Blob, portées par l'id) et le téléchargement des images externes (Download).
+    // ImageUrl, Blob, portées par l'id), les images de remplacement des ressources d'exemple (SampleUrl) et le téléchargement
+    // des images externes (Download).
     // Name : le nom d'affichage de l'archive (Properties.json), sinon le nom du dossier.
     // Blobs : les fichiers déposés (AddMedia, Attachments), gardés au rechargement.
     // Types : typés une fois au chargement, partagés par les sessions.
@@ -85,7 +86,7 @@ sealed class AppRegistry(AppOptions options, Func<string, string, string> mediaU
         (string, string, string, byte[])? Blob(string text) =>
             (blobs.Number(text) ?? blobs.Numbers.Cast<int?>().FirstOrDefault(n => blobUrl(id, n!.Value) == text)) is { } n
                 ? (blobUrl(id, n), blobs.Find(n)!.Name, blobs.Find(n)!.ContentType, blobs.Find(n)!.Content) : null;
-        var context = app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link), Blob = Blob, Download = ImageDownload.FetchAsync };
+        var context = app.Context with { MediaUrl = name => mediaUrl(id, name), ImageUrl = link => imageUrl(id, link), Blob = Blob, Download = ImageDownload.FetchAsync, SampleUrl = sampleUrl };
         var entry = new Entry(id, path, app.App, new AppTypes(app.App), context, DateTime.UtcNow, app.App.Layout.Name ?? DisplayName(path), blobs);
         _entries[id] = entry;
         _ids[path] = id;

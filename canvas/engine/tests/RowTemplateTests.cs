@@ -21,6 +21,30 @@ public class RowTemplateTests
         };
         await runtime.StartAsync();
         Assert.Equal("Ava Chen", Assert.IsType<StringValue>(name).Value);
-        Assert.Equal("Première", Assert.IsType<StringValue>(title).Value);
+        Assert.Equal("Watercolor Wonders", Assert.IsType<StringValue>(title).Value); // ModernCardGallerySample, défaut de Items
+    }
+
+    // Images des données d'exemple (chemins /ctrllib/… de ModernCardGallerySample) : l'image de remplacement de l'hôte
+    // (RunContext.SampleUrl), blank s'il n'en a pas ; sans hôte (pas de MediaUrl), le chemin tel quel
+    [Theory]
+    [InlineData(true, "http://hote/ctrllib/modernCard/images/SampleCardImage.svg")]
+    [InlineData(false, null)]
+    public async Task SampleImagesFromHost(bool known, string? expected)
+    {
+        var context = RunContext.Empty with
+        {
+            MediaUrl = name => $"http://hote/media/{name}",
+            SampleUrl = path => known ? $"http://hote{path}" : null,
+        };
+        var runtime = new Runtime(Fixtures.Load("Runtime"), context: context);
+        FormulaValue? image = null;
+        runtime.OnUpdate = batch =>
+        {
+            if (batch.Rows.TryGetValue("cdgModerne", out var cdg) && cdg.Length > 0)
+                batch.Props.TryGetValue($"cdgModerne.Image#{cdg[0]}", out image);
+        };
+        await runtime.StartAsync();
+        if (expected == null) Assert.IsType<BlankValue>(image);
+        else Assert.Equal(expected, Assert.IsType<StringValue>(image).Value);
     }
 }

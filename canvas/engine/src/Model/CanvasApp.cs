@@ -17,10 +17,10 @@ sealed record CanvasApp(
     bool ErrorHandling = true);
 
 // Média image de l'app (References/Resources.json du .msapr, Content « Image ») : nom dans les formules, type de contenu
-// d'après l'extension, octets du fichier de l'archive. Content null : ressource sans fichier dans l'archive (ResourceKind
-// « Uri », comme SampleImage, l'image d'exemple du contrôle Image). Le moteur les expose ; l'hôte sert les octets et leur donne
-// une URL (RunContext.MediaUrl).
-sealed record Media(string Name, string ContentType, byte[]? Content);
+// d'après l'extension, octets du fichier de l'archive. Content null : ressource sans fichier dans l'archive. Uri : le chemin
+// d'une ressource d'exemple du player (ResourceKind « Uri », comme SampleImage : « /ctrllib/image/images/SampleImage.svg »).
+// Le moteur les expose ; l'hôte sert les octets et leur donne une URL (RunContext.MediaUrl, SampleUrl).
+sealed record Media(string Name, string ContentType, byte[]? Content, string? Uri = null);
 
 // Layout de l'app (msapp/Properties.json du .msapr, correspondance Studio : pp-toolkit reference/app-settings.md).
 // Responsive : disposition Réactive, les dimensions de l'app suivent la fenêtre de l'hôte ; sinon Fixe, ce sont les dimensions

@@ -710,17 +710,26 @@ export const PROPS: Record<string, unknown> = {
   'cdgModerne.EmptyStateText': 'Aucun élément',
   'cdgModerne.DisplayMode': 'Edit',
   'cdgModerne.Visible': true,
-  'cdgModerne.Description#@16': 'Corps 1',
-  'cdgModerne.HeaderImage#@16': '',
-  'cdgModerne.Image#@16': '',
-  'cdgModerne.Subtitle#@16': 'Sous-titre 1',
-  'cdgModerne.Title#@16': 'Première',
-  'cdgModerne.Description#@17': 'Corps 2',
-  'cdgModerne.HeaderImage#@17': '',
-  'cdgModerne.Image#@17': '',
-  'cdgModerne.Subtitle#@17': 'Sous-titre 2',
-  'cdgModerne.Title#@17': 'Deuxième',
+  ...sampleCard('@16', 'Watercolor Wonders', 'Watercolor · Emma Carter', 'SampleCardImage', 'Workshop'),
+  ...sampleCard('@17', 'Sketch & Story', 'Digital · Liam Brooks', 'SampleCardImageShapes3D', 'Gallery'),
+  ...sampleCard('@18', 'Abstract Study', 'Acrylic · Ava Mitchell', 'SampleCardImageFluidTexture', 'Demo'),
+  ...sampleCard('@19', 'Gallery Highlights', 'Mixed media · Noah Bennett', 'SampleCardImageGalleryHighlights', 'Designer'),
+  ...sampleCard('@20', 'Live Demo Piece', 'Digital · Sophia Reed', 'SampleCardImageLiveDemo', 'M365'),
+  ...sampleCard('@21', 'Studio Collection', 'Watercolor · Mason Clark', 'SampleCardImageStudioCollection', 'Workshop'),
 };
+
+// Une ligne de ModernCardGallerySample (défaut de Items) : images servies par le serveur de dev au chemin du player
+// (/ctrllib/modernCard/images/…), Body null
+function sampleCard(row: string, title: string, subtitle: string, image: string, header: string): Record<string, unknown> {
+  const url = (name: string) => `http://localhost:5180/ctrllib/modernCard/images/${name}.svg`;
+  return {
+    [`cdgModerne.Description#${row}`]: null,
+    [`cdgModerne.HeaderImage#${row}`]: url(`SampleCardHeaderImage${header}`),
+    [`cdgModerne.Image#${row}`]: url(image),
+    [`cdgModerne.Subtitle#${row}`]: subtitle,
+    [`cdgModerne.Title#${row}`]: title,
+  };
+}
 
 // Thème moderne de l'app, tel que le publie `pp-canvas dev` sur la fixture `Runtime` : aucune règle `Theme` dans
 // l'archive, donc `PowerAppsTheme` et sa rampe statique de Fluent (`docs/fr/support.md`).
@@ -756,7 +765,7 @@ export const START: Batch = {
   focus: 'txtNom',
   theme: THEME,
   screen: { name: 'Accueil', elements: ELEMENTS, components: COMPONENTS },
-  rows: { galItems: ['@10', '@11', '@12'], dtTaches: ['@1', '@2'], mdgGrille: ['@1', '@2'], rdoChoix: ['@1', '@2', '@3'], lbxListe: ['@1', '@2', '@3'], ddClassique: ['@1', '@2', '@3'], cbClassique: ['@1', '@2', '@3'], galFlex: ['@1', '@2', '@3', '@4'], ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'], tbOutils: ['@20', '@21'], avgModerne: ["@11","@12","@13","@14","@15"], cdgModerne: ["@16","@17"] },
+  rows: { galItems: ['@10', '@11', '@12'], dtTaches: ['@1', '@2'], mdgGrille: ['@1', '@2'], rdoChoix: ['@1', '@2', '@3'], lbxListe: ['@1', '@2', '@3'], ddClassique: ['@1', '@2', '@3'], cbClassique: ['@1', '@2', '@3'], galFlex: ['@1', '@2', '@3', '@4'], ddModerne: ['@1', '@2', '@3'], cmbModerne: ['@4', '@5'], radModerne: ['@6', '@7'], tabModerne: ['@8', '@9'], tbOutils: ['@20', '@21'], avgModerne: ["@11","@12","@13","@14","@15"], cdgModerne: ["@16","@17","@18","@19","@20","@21"] },
   selected: { galItems: ['@11'], dtTaches: ['@1'], rdoChoix: ['@2'], lbxListe: ['@2', '@3'], ddClassique: ['@2'], cbClassique: ['@1', '@3'], ddModerne: ['@2'], cmbModerne: ['@4', '@5'], radModerne: ['@7'], tabModerne: ['@8'] },
   texts: { ddModerne: ['[Rouge]', '[Bleu]', '[Vert]'], cmbModerne: ['Pommes', 'Poires'], radModerne: ['Oui', 'Non'], tabModerne: ['Onglet 1', 'Onglet 2'] },
   props: PROPS as Batch['props'],

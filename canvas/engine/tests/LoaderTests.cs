@@ -77,21 +77,25 @@ public class LoaderTests
     }
 
     // Médias de l'app : les images de References/Resources.json du .msapr. Fichier local : ses octets, lus à Path (relatif au
-    // dossier msapp, Assets\Images\<guid>.png) ; ressource Uri (SampleImage) : son nom seul. Le nom garde espaces et accents.
-    // Un export sans image ajoutée n'a que SampleImage ; une app sans Resources.json n'a aucun média
+    // dossier msapp, Assets\Images\<guid>.png) ; ressource Uri (SampleImage, SampleCardImage) : sans octets, son chemin chez
+    // le player. Le nom garde espaces et accents. Un export sans image ajoutée n'a que SampleImage ; une app sans
+    // Resources.json n'a aucun média
     [Fact]
     public void Media()
     {
         var media = Fixtures.Load("Runtime").Media;
-        Assert.Equal(["SampleImage", "logo", "Mon Logo été", "banniere"], media.Select(m => m.Name));
-        Assert.NotNull(media[2].Content);
+        Assert.Equal(["SampleImage", "SampleCardImage", "SampleCardHeaderImage", "logo", "Mon Logo été", "banniere"], media.Select(m => m.Name));
+        Assert.NotNull(media[4].Content);
         // banniere : PNG 8×4 ajouté pour les mesures du contrôle Image (ImageTests)
-        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, media[3].Content![..4]);
-        var logo = media[1];
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, media[5].Content![..4]);
+        var logo = media[3];
         Assert.Equal("image/png", logo.ContentType);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, logo.Content![..4]);
+        Assert.Null(logo.Uri);
         Assert.Null(media[0].Content);
         Assert.Equal("image/svg+xml", media[0].ContentType);
+        Assert.Equal("/ctrllib/image/images/SampleImage.svg", media[0].Uri);
+        Assert.Equal("/ctrllib/modernCard/images/SampleCardImage.svg", media[1].Uri);
 
         var sample = Assert.Single(Fixtures.Load("SharePoint").Media);
         Assert.Equal("SampleImage", sample.Name);

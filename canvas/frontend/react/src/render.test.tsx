@@ -421,7 +421,8 @@ describe('contrôles modernes', () => {
     expect(out).toContain('Deux ouvertes');
     expect(out).toContain('border-radius:12px');
     expect(out).toContain('box-shadow:var(--shadow8)'); // DropShadow.Regular
-    expect(out).not.toContain('fui-CardPreview'); // Image blank : rien
+    // Image blank : rien (extrait de la carte seule, la galerie de cartes en a)
+    expect(/id="cardModerne"[\s\S]*?(?=<[^>]*id="bdgModerne")/.exec(out)?.[0]).not.toContain('fui-CardPreview');
   });
 
   it('ModernCard : Image en aperçu, HeaderImage dans l en-tête, ImagePlacement', () => {
@@ -624,13 +625,25 @@ describe('ModernAvatarGroup', () => {
 describe('ModernCardGallery', () => {
   const gallery = () => /id="cdgModerne"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
 
-  it('une Card par ligne, Title/Subtitle/Description par ligne', () => {
+  it('ModernCardGallerySample : une Card par ligne, textes et images de remplacement par ligne', () => {
     const out = gallery();
-    expect(out).toContain('fui-Card');
-    expect(out).toContain('Première');
-    expect(out).toContain('Deuxième');
-    expect(out).toContain('Sous-titre 1');
-    expect(out).toContain('Corps 1');
+    expect(out.match(/fui-Card /g)?.length).toBe(6);
+    expect(out).toContain('Watercolor Wonders');
+    expect(out).toContain('Sketch &amp; Story');
+    expect(out).toContain('Watercolor · Emma Carter');
+    expect(out).toContain('/ctrllib/modernCard/images/SampleCardImageShapes3D.svg'); // aperçu
+    expect(out).toContain('/ctrllib/modernCard/images/SampleCardHeaderImageGallery.svg'); // en-tête
+  });
+
+  it('grille dans un padding de 8, colonnes de MinCardWidth, MaxColumns en plafond', () => {
+    expect(gallery()).toMatch(/role="grid"[^>]*overflow-y:auto;display:grid;grid-template-columns:repeat\(auto-fill, minmax\(240px, 1fr\)\);gap:16px/);
+    store.apply({ ack: 0, busy: false, props: { 'cdgModerne.MaxColumns': 1 } });
+    expect(gallery()).toContain('minmax(max(240px, (100% - 0px) / 1), 1fr)');
+  });
+
+  it('sans ligne : EmptyStateText', () => {
+    store.apply({ ack: 0, busy: false, rows: { cdgModerne: [] } });
+    expect(gallery()).toMatch(/role="status"[^>]*>Aucun élément</);
   });
 });
 
@@ -716,7 +729,7 @@ describe('focus et accessible', () => {
 
 describe('contrôle image', () => {
   // L'image est la seule valeur qui compte : le média servi par l'hôte, placé dans la boîte du contrôle
-  const img = () => /<img[^>]*>/.exec(html())?.[0] ?? '';
+  const img = () => /id="imgDemo"[\s\S]*?(<img[^>]*>)/.exec(html())?.[1] ?? '';
 
   it('rend le média publié, à la place qui lui est donnée', () => {
     expect(html()).toContain('src="http://localhost:5180/media/demo/logo"');

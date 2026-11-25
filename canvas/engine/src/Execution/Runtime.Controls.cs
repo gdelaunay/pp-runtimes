@@ -82,15 +82,20 @@ sealed partial class Runtime
     }
 
     // Image d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
-    // média sans fichier (SampleImage) ; une URL ou une data URI reste telle quelle, et sans hôte le nom est publié tel quel.
+    // média sans fichier ; une URL ou une data URI reste telle quelle, et sans hôte le nom est publié tel quel.
     // Les noms sont déclarés en texte (Typing/AppTypes) : un texte égal au nom d'un média, d'où qu'il vienne, est pris pour lui.
+    // Une ressource d'exemple du player (média « Uri » comme SampleCardImage, ou chemin « /ctrllib/… » des données d'exemple
+    // comme ModernCardGallerySample) devient l'image de remplacement de l'hôte (RunContext.SampleUrl), blank s'il n'en a pas.
     // Un fichier déposé (appres://blobmanager/…, RunContext.Blob) devient de même l'URL que l'hôte lui donne
     FormulaValue Media(FormulaValue value, FormulaType type)
     {
         if (type != Types.Image || value is not StringValue text) return value;
         if (_context.Blob?.Invoke(text.Value) is { } blob) return FormulaValue.New(blob.Url);
-        return _context.MediaUrl is { } url && _media.TryGetValue(text.Value, out var media)
-            ? media.Content != null ? FormulaValue.New(url(media.Name)) : FormulaValue.NewBlank(type) : value;
+        if (_context.MediaUrl is not { } url) return value;
+        var sample = _media.TryGetValue(text.Value, out var media) ? media.Content == null ? media.Uri : null
+            : text.Value.StartsWith("/ctrllib/", StringComparison.Ordinal) ? text.Value : null;
+        if (sample != null) return _context.SampleUrl?.Invoke(sample) is { } placeholder ? FormulaValue.New(placeholder) : FormulaValue.NewBlank(type);
+        return media == null ? value : media.Content != null ? FormulaValue.New(url(media.Name)) : FormulaValue.NewBlank(type);
     }
 
     // Calculée (composant, timer, écran courant, galerie, formulaire, carte, sélection), sinon valeur saisie, formule, entrée

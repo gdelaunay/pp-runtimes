@@ -233,6 +233,11 @@ static class DevServer
     // URL d'un fichier déposé sur ce serveur : le chemin que sert GET /blob/<id>/<n>
     public static string BlobUrl(int port, string id, int n) => $"http://localhost:{port}/blob/{id}/{n}";
 
+    // Image de remplacement d'une ressource d'exemple du player (« /ctrllib/… ») : le fichier du front au même chemin
+    // (frontend/react/public/ctrllib/), servi à la racine ; null si le front n'en a pas
+    public static string? SampleUrl(int port, string path) =>
+        WebAssets.Find(path.TrimStart('/')) != null ? $"http://localhost:{port}{path}" : null;
+
     // URL d'un média sur ce serveur : le chemin que sert GET /media/<id>/<nom> (nom encodé)
     public static string MediaUrl(int port, string id, string name) =>
         $"http://localhost:{port}/media/{id}/{Uri.EscapeDataString(name)}";

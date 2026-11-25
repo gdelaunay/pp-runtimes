@@ -33,7 +33,7 @@ Representation of a loaded app. No logic: `Loading` produces it, all read it. [B
 
 **`AppLayout`**: display settings read from `msapp/Properties.json` — `Responsive`, design dimensions `Width`/`Height`, `MaintainAspectRatio`, `ShowStatusBar`, and `Screens` (`ScreenRules`): depending on the app type (`DocumentAppType`), `MinWidth`/`MinHeight` and `SizeBreakpoints`, which the loader stores as defaults of `App.MinScreenWidth/Height` and `App.SizeBreakpoints`, where the catalog's default formulas read them.
 
-**`Media`** (an app media): `Name` (in the formulas, from `References/Resources.json`), `ContentType`, `Content` (bytes; null for a resource without a file, like `SampleImage`). The engine produces no URL: the host serves the bytes and gives the name a URL (`Hosting/DevServer`, `RunContext.MediaUrl`).
+**`Media`** (an app media): `Name` (in the formulas, from `References/Resources.json`), `ContentType`, `Content` (bytes; null for a resource without a file, like `SampleImage`), `Uri` (path of a player sample resource, "/ctrllib/…"; the host replaces it, `RunContext.SampleUrl`). The engine produces no URL: the host serves the bytes and gives the name a URL (`Hosting/DevServer`, `RunContext.MediaUrl`).
 
 **`AppData`**: `Sources`, `Connectors`, `OptionSets` (name → labels), `OptionValues` (name → value → label), `BooleanOptionSets` (Yes/No choices), `Themes` (modern themes: `Name`, `Key`, `HueTorsion`, `Vibrancy`, `PrimaryLocked`, `Font`, `Overrides` — shades adjusted by hand: 16 slots aligned on the ramp indices, as `rrggbb`, null for an empty or malformed slot), `RowLimit` (the app's data row limit, 1 to 10,000: rows of a non-delegated read).
 

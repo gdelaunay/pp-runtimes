@@ -95,7 +95,7 @@ Then, after `{"seq": 2, "select": "btnAjouter"}`:
 | date / date and time / time | `"yyyy-MM-dd"` / ISO 8601 / `"hh:mm:ss"` |
 | enum, choice | its value (`"Left"`, `"Edit"`) |
 | control, screen | its name |
-| image of an app media | the URL the host gives it (`/media/<id>/<name>` in dev), `null` for a media without a file (`SampleImage`); without a host, its name |
+| image of an app media | the URL the host gives it (`/media/<id>/<name>` in dev), `null` for a media without a file; player sample resource (`SampleImage`, `/ctrllib/…`): the host's replacement image, `null` without one; without a host, its name |
 | image of a dropped file | the URL the host gives it (`/blob/<id>/<n>` in dev); the other values keep the `appres://blobmanager/<id>/<n>` URI, which the UI resolves the same way for an `AddMedia` image |
 | record / table | object / array (depth 3) |
 
