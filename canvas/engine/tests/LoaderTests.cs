@@ -76,7 +76,7 @@ public class LoaderTests
         Assert.Equal("[300, 500, 640]", Fixtures.Load("Runtime").Element("App").Formulas["SizeBreakpoints"].Text);
     }
 
-    // Médias de l'app : les images de References/Resources.json du .msapr. Fichier local : ses octets, lus à Path (relatif au
+    // Médias de l'app : les images, sons et vidéos de References/Resources.json du .msapr. Fichier local : ses octets, lus à Path (relatif au
     // dossier msapp, Assets\Images\<guid>.png) ; ressource Uri (SampleImage, SampleCardImage) : sans octets, son chemin chez
     // le player. Le nom garde espaces et accents. Un export sans image ajoutée n'a que SampleImage ; une app sans
     // Resources.json n'a aucun média
@@ -84,18 +84,21 @@ public class LoaderTests
     public void Media()
     {
         var media = Fixtures.Load("Runtime").Media;
-        Assert.Equal(["SampleImage", "SampleCardImage", "SampleCardHeaderImage", "logo", "Mon Logo été", "banniere"], media.Select(m => m.Name));
-        Assert.NotNull(media[4].Content);
+        Assert.Equal(["SampleImage", "SampleAudio", "SampleVideo", "SampleCardImage", "SampleCardHeaderImage", "logo", "Mon Logo été", "banniere"], media.Select(m => m.Name));
+        Assert.NotNull(media[6].Content);
         // banniere : PNG 8×4 ajouté pour les mesures du contrôle Image (ImageTests)
-        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, media[5].Content![..4]);
-        var logo = media[3];
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, media[7].Content![..4]);
+        var logo = media[5];
         Assert.Equal("image/png", logo.ContentType);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, logo.Content![..4]);
         Assert.Null(logo.Uri);
         Assert.Null(media[0].Content);
         Assert.Equal("image/svg+xml", media[0].ContentType);
         Assert.Equal("/ctrllib/image/images/SampleImage.svg", media[0].Uri);
-        Assert.Equal("/ctrllib/modernCard/images/SampleCardImage.svg", media[1].Uri);
+        Assert.Equal("/ctrllib/modernCard/images/SampleCardImage.svg", media[3].Uri);
+        // Audio et vidéo d'exemple (Content « Audio », « Video ») : même forme que SampleImage
+        Assert.Equal(("/ctrllib/audioPlayback/media/SampleAudio.mp3", "audio/mpeg"), (media[1].Uri, media[1].ContentType));
+        Assert.Equal(("/ctrllib/videoPlayback/media/SampleVideo.mp4", "video/mp4"), (media[2].Uri, media[2].ContentType));
 
         var sample = Assert.Single(Fixtures.Load("SharePoint").Media);
         Assert.Equal("SampleImage", sample.Name);

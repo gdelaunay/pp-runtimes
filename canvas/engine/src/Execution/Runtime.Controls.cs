@@ -92,7 +92,7 @@ sealed partial class Runtime
         return Media(await CellAsync(key, type, ScopedRows(e, property), () => ComputePropertyAsync(e, property, type, key)), type);
     }
 
-    // Image d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
+    // Image ou média (Audio, Video) d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
     // média sans fichier ; une URL ou une data URI reste telle quelle, et sans hôte le nom est publié tel quel.
     // Les noms sont déclarés en texte (Typing/AppTypes) : un texte égal au nom d'un média, d'où qu'il vienne, est pris pour lui.
     // Une ressource d'exemple du player (média « Uri » comme SampleCardImage, ou chemin « /ctrllib/… » des données d'exemple
@@ -100,7 +100,7 @@ sealed partial class Runtime
     // Un fichier déposé (appres://blobmanager/…, RunContext.Blob) devient de même l'URL que l'hôte lui donne
     FormulaValue Media(FormulaValue value, FormulaType type)
     {
-        if (type != Types.Image || value is not StringValue text) return value;
+        if ((type != Types.Image && type != Types.Media) || value is not StringValue text) return value;
         if (_context.Blob?.Invoke(text.Value) is { } blob) return FormulaValue.New(blob.Url);
         if (_context.MediaUrl is not { } url) return value;
         var sample = _media.TryGetValue(text.Value, out var media) ? media.Content == null ? media.Uri : null

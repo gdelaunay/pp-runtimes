@@ -15,6 +15,7 @@ static class Types
     public static readonly FormulaType Opaque = FormulaType.UntypedObject;
 
     public static FormulaType Image => FormulaType.Build(DType.Image);
+    public static FormulaType Media => FormulaType.Build(DType.Media);
 
     // Sortie Attachments du contrôle Attachments : une ligne par fichier
     public static readonly TableType AttachmentsType = TableType.Empty().Add("Name", FormulaType.String).Add("Value", FormulaType.String);
@@ -37,7 +38,7 @@ static class Types
         "DateTime" => FormulaType.DateTime,
         "Date" => FormulaType.Date,
         "Image" or "PenImage" => Image,
-        "Media" => FormulaType.Build(DType.Media),
+        "Media" => Media,
         "Hyperlink" => FormulaType.Hyperlink,
         "Blob" => FormulaType.Blob,
         // Police : le catalogue la déclare en énumération (les familles du menu) mais la valeur que porte le thème est une

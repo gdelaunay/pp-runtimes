@@ -51,7 +51,7 @@ static class DevServer
         web.MapGet("/{**path}", (HttpContext http) => ServeAsset(http));
         web.MapGet("/media/{id}/{name}", (HttpContext http, string id, string name) =>
             registry.Find(id) is { } entry && Find(entry.App, name) is { } media
-                ? Untrusted(http, Results.File(media.Content!, media.ContentType)) : Results.NotFound());
+                ? Untrusted(http, Results.File(media.Content!, media.ContentType, enableRangeProcessing: true)) : Results.NotFound());
         web.MapGet("/image/{id}/{source}/{key}/{column}", async Task<IResult> (string id, string source, string key, string column, string? size) =>
             registry.Find(id) is { } entry && await ImageAsync(entry, source, key, column, size == "full") is { } image
                 ? Results.File(image, ImageInfo.Mime(image)) : Results.NotFound());
@@ -106,7 +106,8 @@ static class DevServer
         var path = http.Request.Path.Value!.TrimStart('/');
         if (WebAssets.Find(path) is not { } asset) { http.Response.StatusCode = StatusCodes.Status404NotFound; return; }
         http.Response.Headers.CacheControl = "no-cache"; // noms stables : le navigateur revalide à chaque page
-        await Write(http, asset);
+        // Range : un <audio>/<video> ne se positionne (currentTime) que sur une ressource servie par plages
+        await Results.Bytes(asset.Content, asset.ContentType, enableRangeProcessing: true).ExecuteAsync(http);
     }
 
     static async Task Write(HttpContext http, WebAssets.Asset asset)

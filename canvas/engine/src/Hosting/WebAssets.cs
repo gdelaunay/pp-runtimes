@@ -57,6 +57,8 @@ static class WebAssets
         "ttf" => "font/ttf",
         // module WebAssembly (lecture des codes-barres) : compilé en flux par le navigateur avec ce type seulement
         "wasm" => "application/wasm",
+        "mp3" => "audio/mpeg",
+        "mp4" => "video/mp4",
         _ => "text/plain; charset=utf-8",
     };
 }

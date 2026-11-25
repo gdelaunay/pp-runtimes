@@ -1370,6 +1370,41 @@ describe('curseur et minuteur classiques', () => {
   });
 });
 
+// Lecteurs Audio et Video (relevé du player, RELEVES-STUDIO-3) : élément natif sans contrôles, barre dessinée en HTML
+describe('lecteurs audio et vidéo', () => {
+  const part = (id: string) => html().split(`id="${id}"`)[1]!.split(/id="(?!aud|vid)/)[0]!;
+
+  it('audio : <audio> masqué, preload metadata, sans controls ; bouton Lire, temps, barre, volume sur le Fill', () => {
+    const out = part('audLecteur');
+    expect(out).toMatch(/<audio [^>]*src="http:\/\/localhost:5180\/ctrllib\/audioPlayback\/media\/SampleAudio.mp3"/);
+    expect(out).toContain('preload="metadata"');
+    expect(out).not.toMatch(/<audio[^>]*(controls|autoplay|loop)/);
+    expect(html()).toMatch(/id="audLecteur"[^>]*style="[^"]*background:rgb\(15, ?108, ?189\)/);
+    expect(out).toContain('aria-label="Lire"');
+    expect(out).toContain('Temps écoulé</span>00:00:00');
+    expect(out).toContain('Heure totale</span>00:00:00');
+    expect(out).toContain('type="range"');
+    expect(out).toContain('aria-label="Activer/désactiver le contrôle du volume"');
+  });
+
+  it('vidéo : <video> playsinline en contain ; gros bouton Lire, barre du bas, volume et plein écran', () => {
+    const out = part('vidLecteur');
+    expect(out).toMatch(/<video [^>]*src="http:\/\/localhost:5180\/ctrllib\/videoPlayback\/media\/SampleVideo.mp4"/);
+    expect(out).toContain('playsInline=""');
+    expect(out).toContain('object-fit:contain');
+    expect(out).toContain('aria-label="Lire"');
+    expect(out).toContain('background:rgba(0, 0, 0, 0.5)');
+    expect(out).toContain('aria-label="Plein écran"');
+  });
+
+  it('ShowControls faux : plus de bouton, le fond (audio) ou la vidéo seule reste', () => {
+    store.apply({ ack: 0, busy: false, props: { 'audLecteur.ShowControls': false, 'vidLecteur.ShowControls': false } });
+    expect(part('audLecteur')).not.toContain('<button');
+    expect(part('vidLecteur')).not.toContain('<button');
+    expect(part('vidLecteur')).toContain('<video');
+  });
+});
+
 // Grille moderne (relevé du player « ModernDataGrid ») : grid, colonnes à l'envers, cases, tri, sélection
 describe('grille moderne', () => {
   const visible = { 'mdgGrille.Visible': true };

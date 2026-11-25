@@ -30,6 +30,8 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'ciRond', control: 'Circle', parent: 'Accueil', component: null },
   { name: 'sldCurseur', control: 'Classic/Slider', parent: 'Accueil', component: null },
   { name: 'tmrMinuteur', control: 'Timer', parent: 'Accueil', component: null },
+  { name: 'audLecteur', control: 'Audio', parent: 'Accueil', component: null },
+  { name: 'vidLecteur', control: 'Video', parent: 'Accueil', component: null },
   { name: 'rdoChoix', control: 'Classic/Radio', parent: 'Accueil', component: null },
   { name: 'rtgNote', control: 'Rating', parent: 'Accueil', component: null },
   { name: 'lbxListe', control: 'ListBox', parent: 'Accueil', component: null },
@@ -98,7 +100,7 @@ export const ELEMENTS: ScreenElement[] = [
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
 // vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil, comme `prsAna` (ModernPersona), `mtrModerne` (ModernMetricCard), `oneGrid` (Table), `avgModerne` (ModernAvatarGroup) et `cdgModerne` (ModernCardGallery). Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
-export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'dwScanner', 'mrAffiche', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'bdgModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
+export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'dwScanner', 'mrAffiche', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'audLecteur', 'vidLecteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'bdgModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
 
 export const COMPONENTS: Record<string, ScreenElement[]> = {
   cmpCompteur: [{ name: 'lblValeur', control: 'Label', parent: 'cmpCompteur', component: null }],
@@ -392,6 +394,14 @@ export const PROPS: Record<string, unknown> = {
   'tmrMinuteur.DisabledColor': '#a6a6a6ff',
   'tmrMinuteur.DisabledBorderColor': '#f4f4f4ff',
   'tmrMinuteur.DisplayMode': 'Edit',
+  ...geometry('audLecteur', 20, 1160, 485, 65),
+  'audLecteur.Media': 'http://localhost:5180/ctrllib/audioPlayback/media/SampleAudio.mp3',
+  'audLecteur.Fill': '#0f6cbdff',
+  'audLecteur.ShowControls': true,
+  ...geometry('vidLecteur', 20, 1240, 484, 272),
+  'vidLecteur.Media': 'http://localhost:5180/ctrllib/videoPlayback/media/SampleVideo.mp4',
+  'vidLecteur.Fill': '#0f6cbdff',
+  'vidLecteur.ShowControls': true,
   ...geometry('ciRond', 200, 930, 100, 100),
   'ciRond.Fill': '#796618ff',
   'ciRond.DisplayMode': 'Edit',

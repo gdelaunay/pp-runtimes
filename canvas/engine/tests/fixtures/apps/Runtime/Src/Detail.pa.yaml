@@ -56,3 +56,16 @@ Screens:
             Start: =gPas
             Duration: =1000
             Repeat: =true
+      # Lecteurs : défauts du catalogue (Media SampleAudio / SampleVideo, ressources « Uri » du .msapr), comme insérés
+      - audLecteur:
+          Control: Audio@2.3.1
+          Properties:
+            X: =20
+            Y: =180
+      - vidLecteur:
+          Control: Video@2.4.2
+          Properties:
+            X: =20
+            Y: =260
+            Width: =484
+            Height: =272
