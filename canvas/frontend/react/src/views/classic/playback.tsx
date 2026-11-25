@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
-import { bool, boxStyle, cssColor, type Read } from '../../style';
+import { bool, boxStyle, cssColor, num, type Read } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
 // Lecteurs `Audio` et `Video` du player (relevé) : l'élément natif sans `controls`, `preload` metadata, volume 0.5 au
@@ -23,30 +23,74 @@ interface Playback {
 // reste faux (relevé)
 const EVENTS: Record<string, 'Start' | 'Pause' | 'End' | undefined> = { play: 'Start', pause: 'Pause', ended: 'End' };
 
-function usePlayback(id: string, ref: RefObject<Media | null>): Playback {
+// Pilotage, par JS comme au player (les attributs natifs `autoplay` et `loop` restent faux) : `StartTime` place la tête aux
+// métadonnées ; `AutoStart` lance la lecture ensuite ; `Loop` repart de 0 à la fin (OnEnd puis OnStart, pas d'OnPause) ;
+// `Start` lance la lecture en passant à vrai (depuis 0 si le média est fini) et la met en pause en passant à faux.
+// Lecture automatique bloquée par le navigateur : aucun message, le bouton affiche « Interrompre », `Paused` vaut faux sans
+// OnStart ; un clic sur le bouton du lecteur la lance (relevé).
+function usePlayback(id: string, read: Read, ref: RefObject<Media | null>): Playback {
   const { client } = useRuntime();
   const [playing, setPlaying] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const startTime = num(read('StartTime')) ?? 0;
+  const autoStart = bool(read('AutoStart')) === true;
+  const loop = bool(read('Loop')) === true;
+  // Lus par les écouteurs natifs, posés une fois : la dernière valeur publiée
+  const settings = useRef({ startTime, autoStart, loop });
+  useEffect(() => { settings.current = { startTime, autoStart, loop }; }, [startTime, autoStart, loop]);
   useEffect(() => {
     const m = ref.current;
     if (!m) return;
     m.volume = 0.5;
+    const length = () => (Number.isFinite(m.duration) ? m.duration : 0);
     const sync = (e?: Event) => {
-      const length = Number.isFinite(m.duration) ? m.duration : 0;
       setPlaying(!m.paused);
       setTime(m.currentTime);
-      setDuration(length);
+      setDuration(length());
       if (!e || (e.type === 'pause' && m.ended)) return;
-      client.playback(id, { time: m.currentTime, duration: length, paused: m.paused && !m.ended }, EVENTS[e.type]);
+      if (e.type === 'play') setBlocked(false);
+      client.playback(id, { time: m.currentTime, duration: length(), paused: m.paused && !m.ended }, EVENTS[e.type]);
+    };
+    const loaded = () => {
+      const { startTime, autoStart } = settings.current;
+      if (startTime > 0) m.currentTime = startTime;
+      if (!autoStart) return;
+      m.play().catch(() => {
+        setBlocked(true);
+        client.playback(id, { time: m.currentTime, duration: length(), paused: false });
+      });
+    };
+    const ended = () => {
+      if (!settings.current.loop) return;
+      m.currentTime = 0;
+      void m.play().catch(() => {});
     };
     const events = ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'seeked'];
     for (const e of events) m.addEventListener(e, sync);
+    m.addEventListener('loadedmetadata', loaded);
+    m.addEventListener('ended', ended);
     sync();
-    return () => { for (const e of events) m.removeEventListener(e, sync); };
+    if (m.readyState >= HTMLMediaElement.HAVE_METADATA) loaded(); // métadonnées arrivées avant les écouteurs
+    return () => {
+      for (const e of events) m.removeEventListener(e, sync);
+      m.removeEventListener('loadedmetadata', loaded);
+      m.removeEventListener('ended', ended);
+    };
   }, [id, ref, client]);
+  // Start : ses passages seulement, pas sa valeur au chargement
+  const start = bool(read('Start')) === true;
+  const previous = useRef(start);
+  useEffect(() => {
+    const m = ref.current;
+    if (!m || previous.current === start) return;
+    previous.current = start;
+    if (start) void m.play().catch(() => {});
+    else m.pause();
+  }, [start, ref]);
   return {
-    playing,
+    playing: playing || blocked,
     time,
     duration,
     toggle: () => {
@@ -138,7 +182,7 @@ function frame(read: Read, box: CSSProperties): CSSProperties {
 
 export function AudioView({ id, read, box }: ViewProps) {
   const ref = useRef<HTMLAudioElement>(null);
-  const p = usePlayback(id, ref);
+  const p = usePlayback(id, read, ref);
   const label = playLabel(p.playing);
   return (
     <div id={id} className="appmagic-audio-playback" style={{ ...frame(read, box), display: 'flex', alignItems: 'center' }} {...nameProps(read)}>
@@ -166,7 +210,7 @@ export function AudioView({ id, read, box }: ViewProps) {
 
 export function VideoView({ id, read, box }: ViewProps) {
   const ref = useRef<HTMLVideoElement>(null);
-  const p = usePlayback(id, ref);
+  const p = usePlayback(id, read, ref);
   const label = playLabel(p.playing);
   const controls: ReactNode = bool(read('ShowControls')) !== false && (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', ...(p.playing && { opacity: 0 }) }}>

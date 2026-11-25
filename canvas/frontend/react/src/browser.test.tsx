@@ -917,3 +917,56 @@ describe('lecteur audio', () => {
     ]);
   });
 });
+
+// Pilotage du lecteur Audio par JS (relevé du player) : StartTime, AutoStart (et son blocage), Loop, Start
+describe('pilotage du lecteur audio', () => {
+  async function player(props: Record<string, unknown>, play: () => Promise<void> = async () => {}) {
+    const { root, socket } = await mount({ ...START, props: { ...START.props, ...props } } as Batch);
+    await until('lecteur rendu', () => document.querySelector('#audLecteur audio') !== null);
+    await wait(); // effets passifs : les écouteurs du lecteur
+    const audio = document.querySelector('#audLecteur audio') as HTMLAudioElement;
+    const state = { currentTime: 0, duration: 12, paused: true, ended: false };
+    for (const key of Object.keys(state) as (keyof typeof state)[])
+      Object.defineProperty(audio, key, { get: () => state[key], set: (v) => { (state as Record<string, unknown>)[key] = v; } });
+    const calls: string[] = [];
+    audio.play = () => { calls.push('play'); return play(); };
+    audio.pause = () => { calls.push('pause'); };
+    const fire = (type: string) => audio.dispatchEvent(new Event(type));
+    const playback = () => socket.sent.filter((m) => 'playback' in m).map(({ seq: _, ...m }) => m);
+    return { root, socket, state, calls, fire, playback };
+  }
+
+  it('StartTime : la tête à 2 s dès les métadonnées ; AutoStart : la lecture lancée ensuite', async () => {
+    const { state, calls, fire } = await player({ 'audLecteur.StartTime': 2, 'audLecteur.AutoStart': true });
+    fire('loadedmetadata');
+    expect(state.currentTime).toBe(2);
+    expect(calls).toEqual(['play']);
+  });
+
+  it('AutoStart bloqué : aucun événement, Paused faux, le bouton dit Interrompre', async () => {
+    const { calls, fire, playback } = await player({ 'audLecteur.AutoStart': true }, () => Promise.reject(new Error('NotAllowedError')));
+    fire('loadedmetadata');
+    await until('blocage rapporté', () => playback().length === 2);
+    expect(playback()[1]).toEqual({ playback: 'audLecteur', time: 0, duration: 12, paused: false });
+    await until('bouton Interrompre', () => document.querySelector('#audLecteur button')?.getAttribute('aria-label') === 'Interrompre');
+    (document.querySelector('#audLecteur button') as HTMLButtonElement).click();
+    expect(calls).toEqual(['play', 'play']);
+  });
+
+  it('Loop : à la fin, retour à 0 et relance', async () => {
+    const { state, calls, fire } = await player({ 'audLecteur.Loop': true });
+    Object.assign(state, { currentTime: 12, ended: true });
+    fire('ended');
+    expect(state.currentTime).toBe(0);
+    expect(calls).toEqual(['play']);
+  });
+
+  it('Start : passage à vrai lance, passage à faux met en pause ; sa valeur au chargement ne fait rien', async () => {
+    const { socket, calls } = await player({ 'audLecteur.Start': false });
+    socket.emit({ ack: 0, busy: false, props: { 'audLecteur.Start': true } });
+    await until('lecture', () => calls.length === 1);
+    socket.emit({ ack: 0, busy: false, props: { 'audLecteur.Start': false } });
+    await until('pause', () => calls.length === 2);
+    expect(calls).toEqual(['play', 'pause']);
+  });
+});
