@@ -295,6 +295,7 @@ sealed class AppTypes
                 ("SelectedItems" or "AllItems", not null) => items,
                 // Pièces jointes : nom et URI de chaque fichier (relevé : Name, et Value dont Len vaut 55)
                 ("Attachments", _) when e.Control == "Attachments" => Types.AttachmentsType,
+                ("Barcodes", _) when e.Control == "BarcodeReader" => Types.BarcodesType,
                 _ => type is "Table" or "Record" ? TableProperty(e, prop, items, final) : Types.Property(type, _enums),
             };
             // Type différé : le champ est absent du record pendant l'inférence (le moteur refuse un champ Deferred) —

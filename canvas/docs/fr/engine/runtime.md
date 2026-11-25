@@ -56,7 +56,7 @@ Réinitialisé par `Reset()` (à chaque cas de test) : valeurs en cache, `_globa
 6. Écriture en échec non gérée dans une action de premier niveau : notification (`_notices`, première erreur seulement).
 7. Fin d'une évaluation de premier niveau (une action) : `SettleAsync` ([réactivité](#réactivité)).
 
-Littéral texte constant là où une énumération fermée est attendue : le libellé vide donne vide, un libellé qui nomme une option donne cette option — pas une erreur (défauts texte du catalogue relevés dans Studio : `""` des `BorderStyle`/`FontWeight`, `"no"`/`"yes"`/`"Reflow"` de `PowerAppsOneGrid` ; `Enum:Font` est du texte, voir [typing](typing.md)).
+Littéral texte constant là où une énumération fermée est attendue : le libellé vide donne vide, un libellé qui nomme une option donne cette option — pas une erreur (défauts texte du catalogue relevés dans Studio : `""` des `BorderStyle`/`FontWeight`, `"no"`/`"yes"`/`"Reflow"` de `PowerAppsOneGrid` ; `Enum:Font` est du texte, voir [typing](typing.md)). Ceux du composant de code `BarcodeReader`, en minuscules ou en mots (`"solid"`, `"Select to scan"`) et en graisse CSS (`"600"`), donnent l'option de même nom sans casse ni espaces, la graisse par son poids (300 Lighter, 400 Normal, 600 Semibold, 700 Bold).
 
 `owner = null` : script, sur l'écran courant.
 

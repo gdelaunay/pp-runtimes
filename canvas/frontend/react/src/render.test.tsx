@@ -588,6 +588,24 @@ describe('ModernMetricCard', () => {
   });
 });
 
+describe('BarcodeReader', () => {
+  const reader = () => /id="bcrLecteur"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
+
+  it('bouton relevé : fond, bordure 2 px, rayon 10, texte en points, graisse 600', () => {
+    const out = reader();
+    expect(out).toMatch(/background:rgb\(56,96,178\);border:2px solid rgb\(47,81,151\);border-radius:10px/);
+    expect(out).toContain('font-size:20pt');
+    expect(out).toContain('font-weight:600');
+    expect(out).toContain('>Lecteur de code-barres</button>');
+  });
+
+  it('Disabled : couleurs Disabled*, bouton désactivé', () => {
+    store.apply({ ack: 0, busy: false, props: { 'bcrLecteur.DisplayMode': 'Disabled' } });
+    expect(reader()).toMatch(/background:rgb\(244,244,244\);border:2px solid rgb\(166,166,166\)/);
+    expect(reader()).toContain('disabled=""');
+  });
+});
+
 describe('Table (OneGrid)', () => {
   const table = () => /id="oneGrid"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
 

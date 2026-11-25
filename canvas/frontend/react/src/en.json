@@ -1,4 +1,8 @@
 {
+  "Caméra indisponible : autorisez l'accès à la caméra, ou branchez-en une.": "Camera unavailable: allow camera access, or plug one in.",
+  "Lecture des codes-barres impossible dans ce navigateur.": "Barcode reading is not possible in this browser.",
+  "Lecture de code-barres": "Barcode scanning",
+  "Annuler": "Cancel",
   "État du runtime": "Runtime status",
   "Changer d'app": "Change app",
   "Explorer les dossiers pour ouvrir une app": "Browse folders to open an app",
@@ -20,7 +24,6 @@
   "dépôt refusé : {0}": "upload refused: {0}",
   "WebSocket fermé, événement ignoré": "WebSocket closed, event ignored",
   "Confirmer": "Confirm",
-  "Annuler": "Cancel",
   "Copy : presse-papiers refusé": "Copy: clipboard refused",
   "Fermer le message": "Close the message",
   "Chemin exploré": "Browsed path",

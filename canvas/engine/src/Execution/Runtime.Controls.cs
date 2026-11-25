@@ -23,10 +23,11 @@ sealed partial class Runtime
         ["Attachments"] = ("Attachments", "Items"),
     };
 
-    // Sorties des contrôles de dépôt de fichiers (FilesAsync) : rien d'autre ne les écrit
+    // Sorties des contrôles de dépôt de fichiers (FilesAsync) et des lecteurs de codes-barres (ScanAsync) : rien d'autre ne
+    // les écrit
     static readonly Dictionary<string, string[]> FileOutputs = new(StringComparer.Ordinal)
     {
-        ["AddMedia"] = ["Media", "FileName"], ["Attachments"] = ["Attachments"],
+        ["AddMedia"] = ["Media", "FileName"], ["Attachments"] = ["Attachments"], ["BarcodeReader"] = ["Barcodes"],
     };
 
     static bool IsFileOutput(Element e, string property) =>

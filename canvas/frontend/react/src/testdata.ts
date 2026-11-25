@@ -88,6 +88,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'oneGridSource', control: 'Table', parent: 'Accueil', component: null },
   { name: 'colNom', control: 'DataTableColumn', parent: 'oneGridSource', component: null },
   { name: 'colBudget', control: 'DataTableColumn', parent: 'oneGridSource', component: null },
+  { name: 'bcrLecteur', control: 'BarcodeReader', parent: 'Accueil', component: null },
 ];
 
 // Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
@@ -680,6 +681,24 @@ export const PROPS: Record<string, unknown> = {
   'colBudget.Text#@22': '1200',
   'colBudget.Text#@23': '850',
   'colBudget.Text#@24': null,
+  // Lecteur de codes-barres : défauts du catalogue
+  ...geometry('bcrLecteur', 20, 2860, 280, 70),
+  'bcrLecteur.Text': 'Lecteur de code-barres',
+  'bcrLecteur.FillColor': '#3860b2ff',
+  'bcrLecteur.BorderFillColor': '#2f5197ff',
+  'bcrLecteur.TextColor': '#ffffffff',
+  'bcrLecteur.DisabledFillColor': '#f4f4f4ff',
+  'bcrLecteur.DisabledBorderColor': '#a6a6a6ff',
+  'bcrLecteur.DisabledContentColor': '#a6a6a6ff',
+  'bcrLecteur.BorderThickness': 2,
+  'bcrLecteur.BorderRadius': 10,
+  'bcrLecteur.BorderStyle': 'Solid',
+  'bcrLecteur.FontSize': 20,
+  'bcrLecteur.FontWeight': 'Semibold',
+  'bcrLecteur.Font': "'Open Sans', sans-serif",
+  'bcrLecteur.BarcodeType': 'Auto',
+  'bcrLecteur.DisplayMode': 'Edit',
+  'bcrLecteur.Visible': true,
   ...geometry('avgModerne', 20, 2320, 300, 64),
   'avgModerne.Appearance': 'Brand',
   'avgModerne.AvatarSize': 32,

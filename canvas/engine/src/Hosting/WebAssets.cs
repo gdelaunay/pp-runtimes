@@ -55,6 +55,8 @@ static class WebAssets
         "woff2" => "font/woff2",
         "woff" => "font/woff",
         "ttf" => "font/ttf",
+        // module WebAssembly (lecture des codes-barres) : compilé en flux par le navigateur avec ce type seulement
+        "wasm" => "application/wasm",
         _ => "text/plain; charset=utf-8",
     };
 }

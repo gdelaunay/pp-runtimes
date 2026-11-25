@@ -125,6 +125,7 @@ export type EventFields =
   | { change: string }
   | { select: string }
   | { pick: string; ids: string[] }
+  | { scan: string; codes: { value: string; type: string }[] }
   | { viewport: string; from: number; count: number }
   | { sort: string; column: string | null; descending: boolean }
   | { search: string; text: string }

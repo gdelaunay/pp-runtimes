@@ -115,6 +115,11 @@ export class Client {
     return this.send({ pick: list, ids });
   }
 
+  /** Codes lus par un lecteur de codes-barres (`value`, `type`) ; aucun : scan annulé (`OnCancel`). */
+  scan(reader: string, codes: { value: string; type: string }[]): number {
+    return this.send({ scan: reader, codes });
+  }
+
   /** Tri d'une grille moderne sur une colonne (son nom) ; `null` : l'ordre de `Items`. */
   sort(grid: string, column: string | null, descending: boolean): number {
     return this.send({ sort: grid, column, descending });

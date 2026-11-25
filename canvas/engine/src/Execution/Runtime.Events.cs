@@ -4,6 +4,7 @@
 using System.Globalization;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
+using PpCanvas.Typing;
 
 namespace PpCanvas.Execution;
 
@@ -45,6 +46,20 @@ sealed partial class Runtime
     // OnChange ; Attachments prend la liste entière (Attachments, dans l'ordre) puis joue OnAddFile si un fichier est
     // apparu, OnUndoRemoveFile si une pièce enregistrée (d'Items) revient, OnRemoveFile si un a disparu (le × : retiré sans
     // confirmation, relevé)
+    // Codes lus par un lecteur de codes-barres (l'UI scanne avec la caméra du navigateur, écart assumé : le player web ne scanne
+    // pas) : BarcodeReader écrit Barcodes (Value, Type de chaque code), puis OnScan et OnChange (doc Microsoft) ; aucun code :
+    // scan annulé, OnCancel
+    public Task<string?> ScanAsync(string target, IReadOnlyList<(string Value, string Type)> codes) => ActAsync(target, false, async (e, _) =>
+    {
+        if (e.Control != "BarcodeReader") return Error(T($"{target} : pas un lecteur de codes-barres"), null);
+        if (await InFormViewAsync(e)) return FormulaValue.New(true);
+        if (codes.Count == 0) return await RunAsync(e, "OnCancel");
+        var record = Types.BarcodesType.ToRecord();
+        var rows = codes.Select(c => FormulaValue.NewRecordFromFields(record, new NamedValue("Value", FormulaValue.New(c.Value)), new NamedValue("Type", FormulaValue.New(c.Type))));
+        await SetInputAsync(e, "Barcodes", await KeyAsync(e, "Barcodes"), FormulaValue.NewTable(record, rows));
+        return await RunAsync(e, "OnScan") is ErrorValue error ? error : await RunAsync(e, "OnChange");
+    });
+
     public Task<string?> FilesAsync(string target, IReadOnlyList<(string Name, string Value)> files) => ActAsync(target, false, async (e, _) =>
     {
         if (await InFormViewAsync(e)) return FormulaValue.New(true);

@@ -56,7 +56,7 @@ Reset by `Reset()` (for each test case): cached values, `_globalValues` (variabl
 6. Unhandled failed write in a top-level action: notification (`_notices`, first error only).
 7. End of a top-level evaluation (an action): `SettleAsync` ([reactivity](#reactivity)).
 
-A constant text literal where a closed enumeration is expected: an empty label yields blank, a label naming an option yields that option — not an error (catalog text defaults observed in Studio: `""` of `BorderStyle`/`FontWeight`, `"no"`/`"yes"`/`"Reflow"` of `PowerAppsOneGrid`; `Enum:Font` is text, see [typing](typing.md)).
+A constant text literal where a closed enumeration is expected: an empty label yields blank, a label naming an option yields that option — not an error (catalog text defaults observed in Studio: `""` of `BorderStyle`/`FontWeight`, `"no"`/`"yes"`/`"Reflow"` of `PowerAppsOneGrid`; `Enum:Font` is text, see [typing](typing.md)). Those of the `BarcodeReader` code component, in lower case or in words (`"solid"`, `"Select to scan"`) and as a CSS weight (`"600"`), give the option of the same name ignoring case and spaces, the weight by its value (300 Lighter, 400 Normal, 600 Semibold, 700 Bold).
 
 `owner = null`: script, on the current screen.
 

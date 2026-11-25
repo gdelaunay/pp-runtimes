@@ -62,6 +62,11 @@ sealed partial class Runtime : ICanvasHost, ITracer
     // Locale de l'app, celle du navigateur au player : Language(), Text, Value, Calendar.*, valeurs converties en texte
     public CultureInfo Culture { get; init; } = DefaultCulture;
     const int MaxDepth = 64;
+    // Graisse CSS d'un défaut texte → option FontWeight (EvalAsync, littéral d'énumération)
+    static readonly Dictionary<string, string> CssWeights = new(StringComparer.Ordinal)
+    {
+        ["300"] = "Lighter", ["400"] = "Normal", ["600"] = "Semibold", ["700"] = "Bold",
+    };
     // Garde-fou d'une action : au-delà, c'est une boucle de formules, pas une app complexe ; l'action rend une erreur au
     // lieu de laisser le process gonfler sans fin. Réglable pour les tests
     public int MaxEvaluations { get; set; } = 100_000;
@@ -253,7 +258,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
         // Littéral texte constant là où une énumération fermée est attendue : le libellé vide donne vide, un libellé qui
         // nomme une option donne cette option — pas une erreur de coercion. Défauts texte du catalogue relevés dans Studio :
         // « "" » des BorderStyle/FontWeight, « "no" »/« "yes" »/« "Reflow" » de PowerAppsOneGrid (même coercion que l'entrée
-        // JSON, Hosting/JsonValues). Un libellé non vide qui ne nomme aucune option reste une formule invalide.
+        // JSON, Hosting/JsonValues) ; ceux du composant de code BarcodeReader, en minuscules ou en mots (« "solid" »,
+        // « "Select to scan" ») et en graisse CSS (« "600" ») : l'option de même nom sans casse ni espaces, la graisse par son
+        // poids. Un libellé non vide qui ne nomme aucune option reste une formule invalide.
         if (expected is OptionSetValueType options)
         {
             var literal = text.Trim();
@@ -262,6 +269,9 @@ sealed partial class Runtime : ICanvasHost, ITracer
                 var label = literal[1..^1].Replace("\"\"", "\"");
                 if (label == "") return FormulaValue.NewBlank(expected);
                 if (options.TryGetValue(new DName(label), out var option)) return option;
+                var name = CssWeights.GetValueOrDefault(label, label.Replace(" ", ""));
+                if (options.LogicalNames.FirstOrDefault(o => string.Equals(o, name, StringComparison.OrdinalIgnoreCase)) is { } match
+                    && options.TryGetValue(match, out var loose)) return loose;
             }
         }
         // ThisItem : seulement pour une formule qui le lit (Studio n'expose pas les colonnes de la ligne sans ThisItem.)

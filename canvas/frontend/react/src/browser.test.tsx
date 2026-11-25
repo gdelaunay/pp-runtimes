@@ -485,6 +485,21 @@ describe('sous-fenêtre de l app', () => {
     expect(picks()[2]).toEqual(['@16']);
   });
 
+  // Lecteur de codes-barres : un clic ouvre le calque de scan ; sans caméra, le message ; « Annuler » ferme et envoie un
+  // scan sans code (OnCancel)
+  it('BarcodeReader : calque de scan, annulation', async () => {
+    const { socket } = await mount(START);
+    const button = () => document.querySelector('#bcrLecteur button') as HTMLButtonElement;
+    await until('bouton rendu', () => button() !== null);
+    button().click();
+    const dialog = () => document.querySelector('[role="dialog"][aria-label="Lecture de code-barres"]') as HTMLElement | null;
+    await until('calque sans caméra', () => dialog()?.textContent?.includes('Caméra indisponible') === true);
+    (dialog()!.querySelector('button') as HTMLButtonElement).click();
+    await until('scan annulé', () => socket.sent.some((m) => m.scan === 'bcrLecteur'));
+    expect(socket.sent.find((m) => m.scan === 'bcrLecteur')!.codes).toEqual([]);
+    expect(dialog()).toBeNull();
+  });
+
   // GroupBy (relevé) : un clic sur l'en-tête replie le groupe (cartes retirées), un autre le rouvre
   it('ModernCardGallery : groupe replié puis rouvert', async () => {
     await mount(START);

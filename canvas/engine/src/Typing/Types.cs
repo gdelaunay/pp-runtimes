@@ -19,6 +19,10 @@ static class Types
     // Sortie Attachments du contrôle Attachments : une ligne par fichier
     public static readonly TableType AttachmentsType = TableType.Empty().Add("Name", FormulaType.String).Add("Value", FormulaType.String);
 
+    // Sortie Barcodes du lecteur de codes-barres : une ligne par code lu, Value (texte du code) et Type (doc Microsoft ; le
+    // catalogue la déclare en Record)
+    public static readonly TableType BarcodesType = TableType.Empty().Add("Value", FormulaType.String).Add("Type", FormulaType.String);
+
     // Colonne {Attachments} d'une table (relevé Studio, Dataverse) : une ligne par pièce jointe
     public static readonly TableType SourceAttachmentsType = TableType.Empty().Add("AbsoluteUri", FormulaType.String)
         .Add("DisplayName", FormulaType.String).Add("Id", FormulaType.String).Add("Value", FormulaType.String);

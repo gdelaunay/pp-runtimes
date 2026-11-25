@@ -49,6 +49,24 @@ public class RowTemplateTests
         Assert.Equal("rel_002", ((StringValue)await runtime.EvalAsync(null, "oneGridSource.Selected.Nom", false, null)).Value);
     }
 
+    // Lecteur de codes-barres : Barcodes vide avant tout scan ; codes lus → Barcodes (Value, Type), OnScan puis OnChange ;
+    // aucun code (annulé) → OnCancel, Barcodes inchangé
+    [Fact]
+    public async Task BarcodeReaderScan()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartAsync();
+        async Task<FormulaValue> Eval(string formula) => await runtime.EvalAsync(null, formula, false, null);
+        Assert.Equal(0d, (await Eval("CountRows(bcrLecteur.Barcodes)")).ToObject());
+        Assert.Null(await runtime.ScanAsync("bcrLecteur", [("4006381333931", "Ean")]));
+        Assert.Equal("4006381333931/Ean", ((StringValue)await Eval("varScan")).Value);
+        Assert.Equal(1d, (await Eval("varScanChange")).ToObject());
+        Assert.Equal(1d, (await Eval("CountRows(bcrLecteur.Barcodes)")).ToObject());
+        Assert.Null(await runtime.ScanAsync("bcrLecteur", []));
+        Assert.Equal(true, (await Eval("varScanAnnule")).ToObject());
+        Assert.Equal("4006381333931", ((StringValue)await Eval("First(bcrLecteur.Barcodes).Value")).Value);
+    }
+
     // GroupBy de la galerie de cartes : une formule en ThisItem, évaluée et publiée par carte
     [Fact]
     public async Task CardGalleryGroupByPerRow()

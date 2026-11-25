@@ -436,3 +436,12 @@ Screens:
                   FieldName: ="Budget"
                   FieldType: ="n"
                   Order: =2
+      # Lecteur de codes-barres : défauts du volet Insérer (280 × 70) ; OnScan lit Barcodes, OnChange compte, OnCancel marque
+      - bcrLecteur:
+          Control: BarcodeReader@1.0.25
+          Properties:
+            OnCancel: =Set(varScanAnnule, true)
+            OnChange: =Set(varScanChange, varScanChange + 1)
+            OnScan: =Set(varScan, First(Self.Barcodes).Value & "/" & First(Self.Barcodes).Type)
+            X: =20
+            Y: =2860
