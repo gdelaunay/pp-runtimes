@@ -2,6 +2,7 @@
 // (Spot) garde la cellule dont elle vient : seules celles dont la cellule a été invalidée sont relues, pas tout l'écran. Lignes
 // de galerie par identité d'enregistrement ; seules celles de la fenêtre de la galerie (ViewportAsync) sont publiées. Nouvel
 // écran : tout est envoyé. Verify : la publication incrémentale est comparée à celle de tout l'écran
+using System.Globalization;
 using Microsoft.PowerFx.Syntax;
 using Microsoft.PowerFx.Types;
 using PpCanvas.Model;
@@ -223,10 +224,10 @@ sealed partial class Runtime
         selected.Text = string.Join('\u0001', ids);
         batch?.Selected[key] = ids;
 
-        // Liste moderne : texte d'affichage par ligne (ItemDisplayText, ThisItem par ligne)
-        if (IsList(g))
+        // Liste moderne : texte d'affichage par ligne (ItemDisplayText, ThisItem par ligne) ; Table OneGrid : son total de lignes
+        if (IsList(g) || g.Control == "Table")
         {
-            var texts = await ListTextsAsync(g, lines);
+            var texts = IsList(g) ? await ListTextsAsync(g, lines) : await RowCountAsync(g, lines);
             rows.Texts = texts;
             if (batch != null) batch.Texts[key] = texts;
         }
@@ -475,6 +476,15 @@ sealed partial class Runtime
         if (!found) _published.Remove((spot.Part, spot.Key));
     }
 
+    // Total de lignes d'une Table OneGrid, pour son pied (relevé : « Nb de lignes : 307 » avec 26 lignes chargées) : CountRows
+    // de Items, délégué à la source d'une table paginée ; sinon les lignes. Publié en texte unique de la table
+    async Task<string[]> RowCountAsync(Element g, Lines lines)
+    {
+        var count = Paged(g) && Formula(g, "Items") is { } items
+            && await EvalAsync(g, $"CountRows({items})", false, null, rowScope: false) is NumberValue n ? n.Value : lines.Count;
+        return [count.ToString(CultureInfo.InvariantCulture)];
+    }
+
     // Lignes d'une galerie ou d'une liste : nouvel ordre publié ; galerie : lignes sorties de la fenêtre retirées avec leurs
     // valeurs, lignes entrées parcourues
     async Task RefreshRowsAsync(Spot spot, Publication batch)
@@ -490,9 +500,9 @@ sealed partial class Runtime
                 spot.Text = text;
                 batch.Rows[spot.Key] = lines.Ids;
             }
-            if (IsList(g))
+            if (IsList(g) || g.Control == "Table")
             {
-                var texts = await ListTextsAsync(g, lines);
+                var texts = IsList(g) ? await ListTextsAsync(g, lines) : await RowCountAsync(g, lines);
                 if (!texts.SequenceEqual(spot.Texts))
                 {
                     spot.Texts = texts;

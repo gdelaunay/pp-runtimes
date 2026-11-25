@@ -395,6 +395,11 @@ button.pp-hover:focus {
   background-color: rgba(0, 0, 0, 0.1);
 }
 
+/* Cellule cliquée : encadrée de 2 px noirs (relevé : ag-cell-focus). */
+.pp-onegrid tbody td:focus {
+  box-shadow: inset 0 0 0 2px #000;
+}
+
 /* Grille moderne : le survol (gris) l'emporte sur la ligne cochée. */
 .pp-grid-row:hover {
   background-color: var(--colorSubtleBackgroundHover) !important;

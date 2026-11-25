@@ -215,12 +215,15 @@ const ONE_GRID_BODY: ColumnPart = { header: false, oneGrid: true };
  * Table OneGrid avec source (relevé du player : grille ag-grid sous `div.pcf-grid`) : en-tête et lignes de 42, colonne d'état
  * de ligne de 20 en tête, sans libellé ni filet ; colonnes de largeur fixe (`DataTableColumnView`), filets horizontaux
  * seulement. Ligne survolée sur #F5F5F5 (cellule survolée assombrie de 10 %), un clic choisit la ligne (`pick`) :
- * `aria-selected`, fond #EBF3FC. Le corps défile en vertical sous l'en-tête ; pied (`ShowFooter`) de 46 : « Nb de lignes : n »
- * en 14/400 #424242, n les lignes chargées. Sans ligne : `NoDataText`.
+ * `aria-selected`, fond #EBF3FC, la cellule cliquée encadrée de 2 px noirs (focus). Le corps défile en vertical sous
+ * l'en-tête ; pied (`ShowFooter`) de 46 : « Nb de lignes : n » en 14/400 #424242, n le total de la source. Sans ligne :
+ * `NoDataText`.
  */
-export function OneGridView({ id, read, rowsOf, selectedOf, box, template, children }: ViewProps) {
+export function OneGridView({ id, read, rowsOf, selectedOf, textsOf, box, template, children }: ViewProps) {
   const { client } = useRuntime();
   const rows = rowsOf() ?? NO_ROWS;
+  // total publié par le moteur (CountRows de la source, pas seulement les lignes chargées)
+  const total = textsOf()?.[0] ?? String(rows.length);
   const selected = selectedOf()?.[0];
   const header = word(read('ShowColumnHeaders')) !== 'no';
   const footer = word(read('ShowFooter')) !== 'no';
@@ -253,7 +256,7 @@ export function OneGridView({ id, read, rowsOf, selectedOf, box, template, child
       </div>
       {footer && (
         <div style={{ height: ONE_GRID_FOOTER, flex: 'none', display: 'flex', alignItems: 'center', padding: '0 12px', color: tokens.colorNeutralForeground2 }}>
-          {tr`Nb de lignes : ${rows.length}`}
+          {tr`Nb de lignes : ${total}`}
         </div>
       )}
     </div>
@@ -326,7 +329,7 @@ export function DataTableColumnView({ id, name, read }: ViewProps) {
     };
     return part.header
       ? <th id={id} style={{ ...style, padding: '0 0 0 12px', fontWeight: 600 }} {...nameProps(read)}>{textOf(read('FieldDisplayName'))}</th>
-      : <td id={id} style={{ ...style, padding: '0 10px' }} {...nameProps(read)}>{textOf(read('Text'))}</td>;
+      : <td id={id} tabIndex={-1} style={{ ...style, padding: '0 10px', outline: 'none' }} {...nameProps(read)}>{textOf(read('Text'))}</td>;
   }
   const room = `100% + ${part?.header ? 0 : SCROLLBAR}px - ${widths?.sum ?? 0}px`;
   // DataTable : une colonne `AutoWidth` n'a pas de largeur, elle prend la place restante (relevé : a 394, b et c 100 sur 600)

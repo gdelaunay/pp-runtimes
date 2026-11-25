@@ -53,3 +53,14 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. Après `PDFViewer`.
 - **`Import`, `Export`** ([doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-export-import)) : une collection écrite dans un `Data.zip`, relu par `Import` (`Data`). Le player web ne gère pas l'export ; on l'implémente quand même ([écart assumé](canvas/docs/fr/support.md#écarts-assumés)). À relever : le format d'un vrai `Data.zip`, exporté depuis l'app mobile, pour lire et écrire les mêmes fichiers.
 - **`Audio`, `Video`** — comportement de lecture, pas seulement du rendu : `Time`, `Duration`, `Paused`, `AutoStart`, `Loop`, `ShowControls`, `Start` / `StartTime`, `OnStart` / `OnPause` / `OnEnd` ; rendu du lecteur (contrôles natifs ou dessin du player), `Image` en affiche, `ImagePosition`. `Video` a aussi `ClosedCaptionsUrl`.
+
+## Table OneGrid : à relever
+
+`Table` avec source est rendue ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; ces comportements n'ont pas été relevés au player (rapport 1 §5), donc pas rendus :
+
+- **Largeur des colonnes** : 89 fixe chez nous ; au player 90 pour la première, 89 pour les sept autres (8 colonnes, 733 en tout sur une table de 800). La règle (largeur par défaut, partage de la place, `TableDataField` sans largeur) reste à mesurer, avec un autre nombre de colonnes et une autre largeur de table.
+- **Mise en forme par `FieldType`** : date (`D`, `d`), option (`l`), nombre, devise, booléen ; seul le libellé d'une option sans fond (`padding` 4px 8px, `border-radius` 2px) a été vu. Chez nous, `Text` du champ.
+- **Tri** (`EnableSorting`, chevron de l'en-tête) : effet du clic, ordre, indicateur.
+- **Sélection multiple** (`EnableMultipleSelection`, `SelectedItems`), sélection de plage (`EnableRangeSelection`).
+- **Polices** : `Font`, `FontSize`, `FontColor`, `FontWeight`, `HeaderFont*` (défauts « 0 » / « "" »).
+- **`Selected` avant tout clic** : blank chez nous, non vu au player.

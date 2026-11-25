@@ -1,0 +1,17 @@
+Screens:
+  Tableau:
+    Children:
+      # Table OneGrid sur une table de l'app : lignes chargées par pages, pied au total de la source (CountRows délégué)
+      - tblProjets:
+          Control: Table@1.0.278
+          Properties:
+            Items: ='Projets pp'
+          Children:
+            - colProjetNom:
+                Control: TableDataField@1.5.0
+                Variant: textualColumn
+                Properties:
+                  FieldDisplayName: ="Nom"
+                  FieldName: ="pptst_nom"
+                  FieldType: ="s"
+                  Order: =1

@@ -608,6 +608,12 @@ describe('Table (OneGrid)', () => {
     expect(out).toContain('Nb de lignes : 3');
   });
 
+  it('pied : le total publié par le moteur, pas les lignes chargées ; cellules focalisables (cadre au clic)', () => {
+    store.apply({ ack: 0, busy: false, texts: { oneGridSource: ['307'] } });
+    expect(grid()).toContain('Nb de lignes : 307');
+    expect(grid()).toMatch(/<td id="colNom[^"]*" tabindex="-1"/);
+  });
+
   it('ligne choisie : aria-selected et fond #EBF3FC ; ShowFooter "no" : sans pied', () => {
     store.apply({ ack: 0, busy: false, selected: { oneGridSource: ['@23'] }, props: { 'oneGridSource.ShowFooter': 'no' } });
     expect(grid()).toContain('aria-selected="true" style="height:42px;background:#EBF3FC"');

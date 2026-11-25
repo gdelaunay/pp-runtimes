@@ -30,15 +30,17 @@ public class RowTemplateTests
     public async Task OneGridColumnsAndSelection()
     {
         var runtime = new Runtime(Fixtures.Load("Runtime"));
-        string[] rows = [];
+        string[] rows = [], total = [];
         var props = new Dictionary<string, FormulaValue>();
         runtime.OnUpdate = batch =>
         {
             if (batch.Rows.TryGetValue("oneGridSource", out var r)) rows = r;
+            if (batch.Texts.TryGetValue("oneGridSource", out var t)) total = t;
             foreach (var (k, v) in batch.Props) props[k] = v;
         };
         await runtime.StartAsync();
         Assert.Equal(3, rows.Length);
+        Assert.Equal(["3"], total); // total de lignes, pour le pied
         Assert.Equal("Budget", ((StringValue)props["colBudget.FieldDisplayName"]).Value);
         Assert.Equal("rel_002", ((StringValue)props[$"colNom.Text#{rows[1]}"]).Value);
         Assert.Equal("850", ((StringValue)props[$"colBudget.Text#{rows[1]}"]).Value);

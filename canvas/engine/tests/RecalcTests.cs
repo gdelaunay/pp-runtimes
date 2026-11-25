@@ -358,6 +358,19 @@ public class RecalcTests
         { Verify = true };
     }
 
+    // Table OneGrid sur une table de l'app : 100 lignes chargées, mais son pied compte toute la source (relevé : 307 lignes
+    // affichées au pied, 26 chargées)
+    [Fact]
+    public async Task OneGridFooterCountsSource()
+    {
+        var runtime = Tables(150);
+        await runtime.StartAsync();
+        var shown = await Batches(runtime, () => runtime.EvalAsync(null, "Navigate(Tableau)", true, null));
+        var screen = Assert.Single(shown, b => b.Screen == "Tableau");
+        Assert.Equal(100, screen.Rows["tblProjets"].Length);
+        Assert.Equal(["150"], screen.Texts["tblProjets"]);
+    }
+
     // Galerie sur une table : 100 lignes chargées, puis 100 de plus quand la fenêtre approche de la fin (relevé dans Studio).
     // La table, elle, garde toutes ses lignes
     [Fact]
