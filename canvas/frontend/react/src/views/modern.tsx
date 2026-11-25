@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { Avatar, AvatarGroup, AvatarGroupItem, AvatarGroupPopover, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, Persona, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens, type AvatarProps, type AvatarSize, type PresenceBadgeStatus } from '@fluentui/react-components';
-import { ArrowDownRegular, ArrowUpRegular, Dismiss20Regular, SubtractRegular } from '@fluentui/react-icons';
+import { Dismiss20Regular } from '@fluentui/react-icons';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';
@@ -886,9 +886,11 @@ export function ModernPersonaView({ id, read, box }: ViewProps) {
   const appearance = word(read('Appearance'));
   const color = appearance === 'Brand' ? 'brand' : appearance === 'Anchor' ? 'neutral' : 'colorful';
   const presence = PRESENCE[word(read('Presence')) ?? ''];
+  // Relevé : lignes empilées sans écart, hauteur de ligne 1,4 × la taille (22,4 / 19,6 / 16,8 aux défauts 16/14/12).
   const textStyle = (colorProp: string, sizeProp: string, fallback: number): CSSProperties => ({
     color: cssColor(read(colorProp)),
     fontSize: num(read(sizeProp)) ?? fallback,
+    lineHeight: num(read('LineHeight')) ?? 1.4,
   });
   const style: CSSProperties = {
     ...box,
@@ -898,7 +900,6 @@ export function ModernPersonaView({ id, read, box }: ViewProps) {
     fontFamily: word(read('Font')) || undefined,
     fontWeight: WEIGHTS[word(read('FontWeight')) ?? ''],
     fontStyle: bool(read('Italic')) ? 'italic' : undefined,
-    lineHeight: num(read('LineHeight')),
   };
   return (
     <Persona
@@ -920,48 +921,59 @@ export function ModernPersonaView({ id, read, box }: ViewProps) {
 
 // ─── ModernMetricCard ────────────────────────────────────────────────────────────
 
-// Tendance : colorée selon TrendType (montée verte, descente rouge, trait neutre).
-const TREND_COLOR: Record<string, string> = {
-  Positive: tokens.colorPaletteGreenForeground1,
-  Negative: tokens.colorPaletteRedForeground1,
-  Neutral: tokens.colorNeutralForeground3,
+// Pastille de tendance selon TrendType (relevé, sans flèche) : texte, fond, bordure.
+const TREND_PILL: Record<string, CSSProperties> = {
+  Positive: { color: tokens.colorPaletteGreenForeground1, background: tokens.colorPaletteGreenBackground1, borderColor: tokens.colorPaletteGreenBorder1 },
+  Negative: { color: tokens.colorPaletteRedForeground1, background: tokens.colorPaletteRedBackground1, borderColor: tokens.colorPaletteRedBorder1 },
+  Neutral: { color: tokens.colorNeutralForeground3, background: tokens.colorNeutralBackground1, borderColor: tokens.colorNeutralStroke2 },
 };
 
-// Police d'un texte de la carte : `{préfixe}Font`/`FontWeight`/`Italic`/`Size` (Title, DisplayText, Description).
-const metricText = (read: Read, prefix: string, fallback: number): CSSProperties => ({
+// Police d'un texte de la carte : `{préfixe}Font`/`FontWeight`/`Italic`/`Size` (Title, DisplayText, Description) ;
+// graisse et hauteur de ligne par défaut relevées.
+const metricText = (read: Read, prefix: string, size: number, weight: number, lineHeight: number): CSSProperties => ({
   fontFamily: word(read(`${prefix}Font`)) || undefined,
-  fontWeight: WEIGHTS[word(read(`${prefix}FontWeight`)) ?? ''],
+  fontWeight: WEIGHTS[word(read(`${prefix}FontWeight`)) ?? ''] ?? weight,
   fontStyle: bool(read(`${prefix}Italic`)) ? 'italic' : undefined,
-  fontSize: num(read(`${prefix}Size`)) ?? fallback,
+  fontSize: num(read(`${prefix}Size`)) ?? size,
+  lineHeight: `${lineHeight}px`,
 });
 
-// Carte de mesures : pas de composant Fluent dédié, `Card` + textes comme `ModernCard` — `Title`, `DisplayText` (la
-// valeur), `Description`, puis la tendance (`TrendValue` + `TrendText`, flèche et couleur de `TrendType`) ;
-// `HighlightColor` en liseré sur le bord `HighlightPosition`. Tailles par défaut supposées (14/32/12), non relevées.
+// Liseré de `HighlightColor` : bande de 4px posée sur le bord `HighlightPosition`, sans décaler le contenu.
+const HIGHLIGHT_EDGE: Record<string, CSSProperties> = {
+  Top: { top: 0, left: 0, right: 0, height: 4 },
+  Bottom: { bottom: 0, left: 0, right: 0, height: 4 },
+  Left: { top: 0, bottom: 0, left: 0, width: 4 },
+  Right: { top: 0, bottom: 0, right: 0, width: 4 },
+};
+
+// Carte de mesures (relevé) : `Card` en colonne, padding 20, écart 8 — `Title`, `DisplayText` (la valeur),
+// `Description`, puis la tendance : pastille `TrendValue` signée, colorée par `TrendType`, et `TrendText` dessous.
 export function ModernMetricCardView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
   const { disabled, view, inert } = interaction(read);
   const title = textOf(read('Title'));
   const displayText = textOf(read('DisplayText'));
   const description = textOf(read('Description'));
-  const trendText = textOf(read('TrendText'));
+  const trendText = textOf(read('TrendText')).trim();
   const trendValue = num(read('TrendValue'));
   const trendType = word(read('TrendType')) ?? 'Neutral';
-  const TrendIcon = trendType === 'Positive' ? ArrowUpRegular : trendType === 'Negative' ? ArrowDownRegular : SubtractRegular;
   const auto = bool(read('AutoHeight')) === true;
   const ref = useAutoHeight<HTMLDivElement>(id, read, auto);
-  const highlight = cssColor(read('HighlightColor'));
-  const position = word(read('HighlightPosition')) ?? 'Top';
-  const edge: CSSProperties = highlight && position !== 'None' ? { [`border${position}`]: `4px solid ${highlight}` } : {};
+  const highlight = cssColor(read('HighlightColor')) ?? tokens.colorBrandBackground;
+  const edge = HIGHLIGHT_EDGE[word(read('HighlightPosition')) ?? 'Top'];
+  const shadow = word(read('DropShadow')) ?? 'Light';
   const style: CSSProperties = {
     ...box,
     height: auto ? undefined : box.height,
     boxSizing: 'border-box',
+    padding: 20,
+    gap: 8,
+    justifyContent: 'flex-start',
     background: cssColor(read('Fill')),
     borderRadius: `${num(read('RadiusTopLeft')) ?? 16}px ${num(read('RadiusTopRight')) ?? 16}px ${num(read('RadiusBottomRight')) ?? 16}px ${num(read('RadiusBottomLeft')) ?? 16}px`,
-    boxShadow: SHADOWS[word(read('DropShadow')) ?? 'Light'],
+    // relevé : l'ombre par défaut (Light) est shadow2 sur cette carte
+    boxShadow: shadow === 'Light' ? tokens.shadow2 : SHADOWS[shadow],
     overflow: word(read('Overflow')) === 'Scroll' ? 'auto' : 'hidden',
-    ...edge,
   };
   return (
     <Card
@@ -974,17 +986,20 @@ export function ModernMetricCardView({ id, read, box }: ViewProps) {
       aria-disabled={view || undefined}
       onClick={inert ? undefined : () => client.select(id)}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6, height: '100%', padding: 16, boxSizing: 'border-box' }}>
-        {title && <span style={metricText(read, 'Title', 14)}>{title}</span>}
-        {displayText && <span style={metricText(read, 'DisplayText', 32)}>{displayText}</span>}
-        {description && <span style={{ ...metricText(read, 'Description', 12), color: tokens.colorNeutralForeground3 }}>{description}</span>}
-        {(trendValue !== undefined || trendText) && (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: TREND_COLOR[trendType] ?? tokens.colorNeutralForeground3 }}>
-            <TrendIcon />
-            {trendValue !== undefined ? trendValue.toLocaleString(locale()) : ''}{trendText}
-          </span>
-        )}
-      </div>
+      {edge && <span aria-hidden style={{ position: 'absolute', ...edge, background: highlight }} />}
+      {title && <span style={{ ...metricText(read, 'Title', 14, 600, 20), color: tokens.colorNeutralForeground1 }}>{title}</span>}
+      {displayText && <span style={{ ...metricText(read, 'DisplayText', 32, 600, 40), color: tokens.colorNeutralForeground1 }}>{displayText}</span>}
+      {description && <span style={{ ...metricText(read, 'Description', 12, 400, 18), color: tokens.colorNeutralForeground2 }}>{description}</span>}
+      {trendValue !== undefined && (
+        <Badge
+          appearance="outline"
+          shape="rounded"
+          style={{ ...(TREND_PILL[trendType] ?? TREND_PILL.Neutral), alignSelf: 'flex-start', height: 'auto', padding: '3px 8px', borderRadius: 14, fontSize: 14, fontWeight: 600, lineHeight: '20px' }}
+        >
+          {`${trendValue > 0 ? '+' : ''}${trendValue.toLocaleString(locale())}`}
+        </Badge>
+      )}
+      {trendText && <span style={{ fontSize: 14, lineHeight: '20px', color: tokens.colorNeutralForeground2 }}>{trendText}</span>}
     </Card>
   );
 }
@@ -1003,8 +1018,12 @@ const groupSize = (read: Read): AvatarSize => {
   return AVATAR_SIZES.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a)) as AvatarSize;
 };
 
+// Relevé en « Pile » (taille 32) : chaque avatar dans une case 44 × 44 (avatar en haut à gauche, décalé de 6 en
+// hauteur), les cases suivantes à −16 px — pas de 28 px, recouvrement de 4 px. `Gap` est sans effet en pile.
+const stackItem = (first: boolean): CSSProperties => ({ width: 44, height: 44, boxSizing: 'border-box', padding: '6px 12px 6px 0', marginLeft: first ? 0 : -16 });
+
 // Une ligne du groupe : ses champs Item* publiés par ligne (cible `id#ligne`), rendus en AvatarGroupItem.
-function AvatarGroupRow({ target, shape, showPresence, appearance }: { target: string; shape: 'circular' | 'square'; showPresence: boolean; appearance: string }) {
+function AvatarGroupRow({ target, shape, showPresence, appearance, style }: { target: string; shape: 'circular' | 'square'; showPresence: boolean; appearance: string; style?: CSSProperties }) {
   const { read } = useTarget(target);
   const name = textOf(read('ItemName')) || undefined;
   const image = read('ItemImage');
@@ -1017,6 +1036,8 @@ function AvatarGroupRow({ target, shape, showPresence, appearance }: { target: s
   return (
     <AvatarGroupItem
       title={tooltip}
+      style={style}
+      overflowLabel={{ style: { fontWeight: 600, color: tokens.colorNeutralForeground2 } }}
       avatar={{ name, image: src ? { src } : undefined, color, shape, initials, badge: presence ? { status: presence } : undefined }}
     />
   );
@@ -1036,20 +1057,43 @@ export function ModernAvatarGroupView({ id, read, box, rowsOf }: ViewProps) {
   const inline = rows.slice(0, maxInline);
   const overflow = rows.slice(maxInline);
   const indicator = word(read('OverflowIndicator'));
+  const stack = word(read('Layout')) === 'Stack';
   const style: CSSProperties = { ...box, ...paddingStyle(read), ...valignStyle(read) };
   return (
     <AvatarGroup
       id={id}
-      layout={word(read('Layout')) === 'Stack' ? 'stack' : 'spread'}
+      layout={stack ? 'stack' : 'spread'}
       size={groupSize(read)}
       style={style}
       aria-disabled={view || undefined}
       onClick={inert ? undefined : () => client.select(id)}
       {...nameProps(read)}
     >
-      {inline.map((row) => <AvatarGroupRow key={row} target={`${id}#${row}`} shape={shape} showPresence={showPresence} appearance={appearance} />)}
+      {inline.map((row, i) => <AvatarGroupRow key={row} target={`${id}#${row}`} shape={shape} showPresence={showPresence} appearance={appearance} style={stack ? stackItem(i === 0) : undefined} />)}
       {overflow.length > 0 && (
-        <AvatarGroupPopover indicator={indicator === 'Icon' ? 'icon' : indicator === 'Count' ? 'count' : undefined} count={overflow.length}>
+        // Relevé : bouton « +N » au pas des avatars, pastille 32 blanche, bordure #D1D1D1, texte 14/600 #424242 ;
+        // fenêtre 260 de large, 320 au plus, une ligne de 44 par personne cachée, nom en 14/600.
+        <AvatarGroupPopover
+          indicator={indicator === 'Icon' ? 'icon' : indicator === 'Count' ? 'count' : undefined}
+          count={overflow.length}
+          triggerButton={{
+            style: {
+              marginLeft: stack ? -16 : undefined,
+              width: 32,
+              height: 32,
+              minWidth: 32,
+              padding: 0,
+              borderRadius: '50%',
+              background: tokens.colorNeutralBackground1,
+              border: `1px solid ${tokens.colorNeutralStroke1}`,
+              color: tokens.colorNeutralForeground2,
+              fontSize: 14,
+              fontWeight: 600,
+              lineHeight: '14px',
+            },
+          }}
+          content={{ style: { width: 260, maxHeight: 320, boxSizing: 'border-box', padding: 4, gap: 2 } }}
+        >
           {overflow.map((row) => <AvatarGroupRow key={row} target={`${id}#${row}`} shape={shape} showPresence={showPresence} appearance={appearance} />)}
         </AvatarGroupPopover>
       )}

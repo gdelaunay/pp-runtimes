@@ -563,19 +563,21 @@ describe('ModernMetricCard', () => {
     expect(out).toContain('Revenu mensuel');
     expect(out).toContain('128 450 $');
     expect(out).toContain('Septembre : Amérique du Nord');
-    expect(out).toContain('18,6'); // TrendValue à la locale fr-FR
-    expect(out).toContain(' % de plus que le mois dernier');
+    expect(out).toContain('+18,6'); // TrendValue signée, à la locale fr-FR, en pastille
+    expect(out).toContain('>% de plus que le mois dernier<'); // TrendText sous la pastille
     expect(out).toContain('var(--colorPaletteGreenForeground1)'); // TrendType.Positive
+    expect(out).not.toContain('<svg'); // relevé : pas de flèche
   });
 
-  it('TrendType Negative : tendance rouge', () => {
+  it('TrendType Negative : pastille rouge, valeur inchangée', () => {
     store.apply({ ack: 0, busy: false, props: { 'mtrModerne.TrendType': 'Negative' } });
-    expect(metric()).toContain('var(--colorPaletteRedForeground1)');
+    expect(metric()).toContain('var(--colorPaletteRedBackground1)');
+    expect(metric()).toContain('+18,6');
   });
 
-  it('HighlightColor en liseré sur le bord HighlightPosition', () => {
+  it('HighlightColor en bande de 4px sur le bord HighlightPosition', () => {
     store.apply({ ack: 0, busy: false, props: { 'mtrModerne.HighlightColor': '#ff0000ff', 'mtrModerne.HighlightPosition': 'Bottom' } });
-    expect(metric()).toContain('border-bottom:4px solid rgb(255,0,0)');
+    expect(metric()).toMatch(/position:absolute;bottom:0;left:0;right:0;height:4px;background:rgb\(255,0,0\)/);
   });
 
   it('View : aria-disabled, jamais disabled natif', () => {
@@ -604,6 +606,13 @@ describe('ModernAvatarGroup', () => {
     expect(out).toContain('Ava Chen');
     expect(out).toContain('Ben Ortiz');
     expect(out).toContain('fui-PresenceBadge'); // ShowPresence vrai
+  });
+
+  it('pile : cases de 44, pas de 28 (−16 dès la deuxième)', () => {
+    store.apply({ ack: 0, busy: false, props: { 'avgModerne.Layout': 'Stack' } });
+    const out = group();
+    expect(out).toMatch(/width:44px;height:44px;[^"]*margin-left:0/);
+    expect(out).toMatch(/margin-left:-16px/);
   });
 
   it('ShowPresence faux : pas de badge', () => {
