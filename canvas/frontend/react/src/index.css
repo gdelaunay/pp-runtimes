@@ -390,6 +390,11 @@ button.pp-hover:focus {
   width: auto !important;
 }
 
+/* Table OneGrid (relevé) : la cellule survolée s'assombrit de 10 % en plus du fond de sa ligne. */
+.pp-onegrid tbody td:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
 /* Grille moderne : le survol (gris) l'emporte sur la ligne cochée. */
 .pp-grid-row:hover {
   background-color: var(--colorSubtleBackgroundHover) !important;

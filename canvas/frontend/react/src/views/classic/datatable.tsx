@@ -1,4 +1,5 @@
 import { createContext, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { tokens } from '@fluentui/react-components';
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
@@ -23,6 +24,8 @@ interface ColumnPart {
   heading?: CSSProperties;
   /** DataGrid : en-tête en bloc en marge, tronqué, nommé par `title` ; colonnes `AutoWidth` qui se partagent la place restante. */
   grid?: boolean;
+  /** Table OneGrid : look Fluent relevé (`OneGridView`), largeur fixe par colonne, filets horizontaux seulement. */
+  oneGrid?: boolean;
 }
 const ColumnContext = createContext<ColumnPart | null>(null);
 const BODY: ColumnPart = { header: false };
@@ -199,6 +202,81 @@ function Table({ id, read, rowsOf, selectedOf, box, template, children, grid }: 
   );
 }
 
+// ─── Table OneGrid (FluentV9, PowerAppsOneGrid) ─────────────────────────────────
+
+const ONE_GRID_ROW = 42;
+const ONE_GRID_COLUMN = 89;
+const ONE_GRID_STATE = 20;
+const ONE_GRID_FOOTER = 46;
+const ONE_GRID_HEADER: ColumnPart = { header: true, oneGrid: true };
+const ONE_GRID_BODY: ColumnPart = { header: false, oneGrid: true };
+
+/**
+ * Table OneGrid avec source (relevé du player : grille ag-grid sous `div.pcf-grid`) : en-tête et lignes de 42, colonne d'état
+ * de ligne de 20 en tête, sans libellé ni filet ; colonnes de largeur fixe (`DataTableColumnView`), filets horizontaux
+ * seulement. Ligne survolée sur #F5F5F5 (cellule survolée assombrie de 10 %), un clic choisit la ligne (`pick`) :
+ * `aria-selected`, fond #EBF3FC. Le corps défile en vertical sous l'en-tête ; pied (`ShowFooter`) de 46 : « Nb de lignes : n »
+ * en 14/400 #424242, n les lignes chargées. Sans ligne : `NoDataText`.
+ */
+export function OneGridView({ id, read, rowsOf, selectedOf, box, template, children }: ViewProps) {
+  const { client } = useRuntime();
+  const rows = rowsOf() ?? NO_ROWS;
+  const selected = selectedOf()?.[0];
+  const header = word(read('ShowColumnHeaders')) !== 'no';
+  const footer = word(read('ShowFooter')) !== 'no';
+  const font: CSSProperties = { fontSize: 14, lineHeight: '20px', color: tokens.colorNeutralForeground1, background: tokens.colorNeutralBackground1 };
+  const table: CSSProperties = { borderCollapse: 'collapse', tableLayout: 'fixed', width: 'max-content' };
+  const state = <td aria-hidden style={{ width: ONE_GRID_STATE, padding: 0 }} />;
+  return (
+    <div id={id} className="pp-onegrid" style={{ ...box, ...font, overflow: 'hidden', display: 'flex', flexDirection: 'column' }} {...nameProps(read)}>
+      {header && (
+        <table role="grid" style={table}>
+          <thead>
+            <tr role="row" style={{ height: ONE_GRID_ROW }}>
+              <th aria-hidden style={{ width: ONE_GRID_STATE, padding: 0 }} />
+              <ColumnContext.Provider value={ONE_GRID_HEADER}>{children}</ColumnContext.Provider>
+            </tr>
+          </thead>
+        </table>
+      )}
+      <div style={{ flex: '1 1 0', minHeight: 0, overflowX: 'hidden', overflowY: 'auto' }}>
+        <table style={table}>
+          <tbody>
+            <ColumnContext.Provider value={ONE_GRID_BODY}>
+              {rows.map((row) => (
+                <OneGridRow key={row} row={row} selected={row === selected} state={state} template={template} pick={() => client.pick(id, [row])} />
+              ))}
+            </ColumnContext.Provider>
+          </tbody>
+        </table>
+        {rows.length === 0 && <div style={{ padding: 12, textAlign: 'center' }}>{textOf(read('NoDataText'))}</div>}
+      </div>
+      {footer && (
+        <div style={{ height: ONE_GRID_FOOTER, flex: 'none', display: 'flex', alignItems: 'center', padding: '0 12px', color: tokens.colorNeutralForeground2 }}>
+          {tr`Nb de lignes : ${rows.length}`}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const OneGridRow = memo(function OneGridRow({ row, selected, state, template, pick }: { row: string; selected: boolean; state: ReactNode; template?: (row: string) => ReactNode; pick: () => void }) {
+  const [hover, setHover] = useState(false);
+  const background = selected ? '#EBF3FC' : hover ? tokens.colorNeutralBackground1Hover : undefined;
+  return (
+    <tr
+      aria-selected={selected}
+      style={{ height: ONE_GRID_ROW, background }}
+      onClick={pick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
+      {state}
+      {template?.(row)}
+    </tr>
+  );
+});
+
 interface RowProps {
   table: string;
   row: string;
@@ -239,6 +317,17 @@ export function DataTableColumnView({ id, name, read }: ViewProps) {
   const auto = bool(read('AutoWidth')) === true;
   const declare = part?.header ? widths?.declare : undefined;
   useLayoutEffect(() => declare?.(name, width ?? 0, auto), [declare, name, width, auto]);
+  if (part?.oneGrid) {
+    // OneGrid (relevé) : colonnes de 89 (90 la première ; règle de largeur non relevée), filet bas #E0E0E0 ; en-tête 14/600
+    // à 12 du bord, cellule 14/400 en marge 0 10, centrée verticalement ; texte tronqué
+    const style: CSSProperties = {
+      width: ONE_GRID_COLUMN, boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+      textAlign: 'left', verticalAlign: 'middle', borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+    };
+    return part.header
+      ? <th id={id} style={{ ...style, padding: '0 0 0 12px', fontWeight: 600 }} {...nameProps(read)}>{textOf(read('FieldDisplayName'))}</th>
+      : <td id={id} style={{ ...style, padding: '0 10px' }} {...nameProps(read)}>{textOf(read('Text'))}</td>;
+  }
   const room = `100% + ${part?.header ? 0 : SCROLLBAR}px - ${widths?.sum ?? 0}px`;
   // DataTable : une colonne `AutoWidth` n'a pas de largeur, elle prend la place restante (relevé : a 394, b et c 100 sur 600)
   const share = auto && !part?.grid ? undefined : auto && widths?.autos ? `calc(${width ?? 0}px + round(down, (${room}) / ${widths.autos}, 1px))` : width;

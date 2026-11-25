@@ -397,6 +397,12 @@ sealed class AppLoader
                 Get(node, "Properties"), component.InstanceInputs, component: componentName);
             return;
         }
+        // Colonne d'une Table OneGrid : gabarit interne absent du catalogue, chargée en colonne de table de données
+        if (typeName == "TableDataField" && parent.Control?.Name == "Table")
+        {
+            TableField(name, Get(node, "Properties"), parent);
+            return;
+        }
         var control = _catalog.Controls.GetValueOrDefault(typeName);
         var variant = Scalar(Get(node, "Variant"));
         var inputs = new Dictionary<string, PropertyDef>();
@@ -411,8 +417,9 @@ sealed class AppLoader
                 foreach (var (k, v) in group ?? []) inputs[k] = v;
             props = Readable(inputs, control.Outputs);
         }
-        // DataGrid : ses colonnes (de l'archive) sont son modèle, répété par ligne, comme une DataTable
-        var replicates = control?.Nesting?.Replicates == true || typeName == "DataGrid";
+        // DataGrid (colonnes de l'archive) et Table OneGrid (enfants TableDataField) : leurs colonnes sont leur modèle, répété
+        // par ligne, comme une DataTable
+        var replicates = control?.Nesting?.Replicates == true || typeName is "DataGrid" or "Table";
         var items = inputs.ContainsKey("Items") ? "Items" : inputs.ContainsKey("DataSource") ? "DataSource" : null;
         // Galerie : ThisItem pour ses propres formules (sauf Items) et ses descendants ; formulaire : pour ses cartes.
         // Liste moderne (replicates faux) : ThisItem par ligne pour ses propres formules (ItemDisplayText), sans répliquer d'enfants
@@ -447,6 +454,22 @@ sealed class AppLoader
             Add(name, ElementKind.Control, column.Name, grid, screen, grid, null, Readable(column.Inputs, column.Outputs), NoFunctions, properties,
                 column.Inputs ?? NoInputs, column.Outputs);
         }
+    }
+
+    // Colonne d'une Table OneGrid (TableDataField, relevé : FieldDisplayName, FieldName, FieldType, Order) : une colonne de
+    // table de données, en-tête FieldDisplayName, cellule Text(ThisItem.<FieldName>) ; sans FieldName, ignorée
+    void TableField(string name, YamlNode? properties, Container table)
+    {
+        if (_catalog.Controls.GetValueOrDefault("DataTableColumn") is not { } column
+            || properties is not YamlMappingNode map || Scalar(Get(map, "FieldName")) is not { } rule
+            || Unquote(rule.TrimStart('=')) is not { } field) return;
+        var cell = new YamlMappingNode
+        {
+            { "FieldDisplayName", Scalar(Get(map, "FieldDisplayName")) ?? "=" + rule.TrimStart('=') },
+            { "Text", $"=Text(ThisItem.'{field.Replace("'", "''")}')" },
+        };
+        Add(name, ElementKind.Control, column.Name, table.Name, table.Screen, table.Scope, null, Readable(column.Inputs, column.Outputs), NoFunctions, cell,
+            column.Inputs ?? NoInputs, column.Outputs);
     }
 
     // Colonne date-heure d'une ModernDataGrid : le player ignore son Text et affiche le champ FieldName à son format (relevé) ;

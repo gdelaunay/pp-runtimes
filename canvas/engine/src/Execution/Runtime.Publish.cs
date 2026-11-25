@@ -208,8 +208,8 @@ sealed partial class Runtime
     // Lignes d'une galerie ou d'une liste, lignes sélectionnées ; galerie : puis le contenu des lignes visibles
     async Task DiscoverLinesAsync(Element g, List<Element> elements, Dictionary<(Part, string), Spot> into, Publication? batch)
     {
-        // DataGrid sans Items : aucune ligne publiée, l'UI affiche « Cette table n'est connectée à aucunes données » (relevé)
-        if (g.Control == "DataGrid" && Formula(g, "Items") == null) return;
+        // DataGrid et Table OneGrid sans Items : aucune ligne publiée, l'UI affiche l'état « non connectée » (relevé)
+        if (g.Control is "DataGrid" or "Table" && Formula(g, "Items") == null) return;
         var lines = await LinesAsync(g);
         var key = await LinesKeyAsync(g);
         var rows = Add(into, new Spot(Part.Rows, g, "Items", null, [.. _walk], [.. _instances], key, "=" + await KeyAsync(g, "Items")));

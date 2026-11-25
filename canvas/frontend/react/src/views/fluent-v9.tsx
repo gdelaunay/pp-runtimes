@@ -9,6 +9,7 @@ import { fluentIcon } from '../icons';
 import type { Value } from '../protocol';
 import { useRuntime } from '../runtime';
 import { itemText, textOf, type ViewProps } from './view';
+import { OneGridView } from './classic/datatable';
 import { bool, cssColor, modernFieldCursor, num, word } from '../style';
 
 // ─── Header (FluentV9) ───────────────────────────────────────────────────────────
@@ -241,11 +242,11 @@ export function SpinButtonView({ id, cell, read, box }: ViewProps) {
 // ─── Table (FluentV9, PowerAppsOneGrid) ──────────────────────────────────────────
 
 // Table sans source (aucune ligne publiée) : état vide relevé, « Aucune donnée » / « Cette table n'est pas encore
-// connectée à des données. », centré. Avec source, la grille OneGrid demanderait le support moteur de lignes par champ
-// (pas encore implémenté) : emprise en attendant.
-export function TableView({ id, read, box, rowsOf }: ViewProps) {
+// connectée à des données. », centré. Avec source : la grille OneGrid (`OneGridView`), une colonne par TableDataField.
+export function TableView(props: ViewProps) {
+  const { id, read, box, rowsOf } = props;
   const style: CSSProperties = { ...box, overflow: 'hidden' };
-  if (rowsOf() !== undefined) return <div id={id} style={style} {...nameProps(read)} />;
+  if (rowsOf() !== undefined) return <OneGridView {...props} />;
   return (
     <div
       id={id}

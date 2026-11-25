@@ -24,6 +24,29 @@ public class RowTemplateTests
         Assert.Equal("Watercolor Wonders", Assert.IsType<StringValue>(title).Value); // ModernCardGallerySample, défaut de Items
     }
 
+    // Table OneGrid avec source : ses TableDataField sont des colonnes (en-tête FieldDisplayName, cellule Text du champ par
+    // ligne) ; Selected blank avant tout clic, la ligne choisie ensuite
+    [Fact]
+    public async Task OneGridColumnsAndSelection()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        string[] rows = [];
+        var props = new Dictionary<string, FormulaValue>();
+        runtime.OnUpdate = batch =>
+        {
+            if (batch.Rows.TryGetValue("oneGridSource", out var r)) rows = r;
+            foreach (var (k, v) in batch.Props) props[k] = v;
+        };
+        await runtime.StartAsync();
+        Assert.Equal(3, rows.Length);
+        Assert.Equal("Budget", ((StringValue)props["colBudget.FieldDisplayName"]).Value);
+        Assert.Equal("rel_002", ((StringValue)props[$"colNom.Text#{rows[1]}"]).Value);
+        Assert.Equal("850", ((StringValue)props[$"colBudget.Text#{rows[1]}"]).Value);
+        Assert.IsType<BlankValue>(await runtime.EvalAsync(null, "oneGridSource.Selected", false, null));
+        Assert.Null(await runtime.PickAsync("oneGridSource", [rows[1]]));
+        Assert.Equal("rel_002", ((StringValue)await runtime.EvalAsync(null, "oneGridSource.Selected.Nom", false, null)).Value);
+    }
+
     // GroupBy de la galerie de cartes : une formule en ThisItem, évaluée et publiée par carte
     [Fact]
     public async Task CardGalleryGroupByPerRow()

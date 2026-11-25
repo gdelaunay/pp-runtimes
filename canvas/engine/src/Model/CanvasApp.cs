@@ -79,10 +79,10 @@ sealed record Element(
     // Nom dans les formules
     public string Symbol => Kind == ElementKind.App ? "App" : Name;
 
-    // Galerie, ou table de données (DataTable, DataGrid, ModernDataGrid : ses colonnes sont son modèle, répété par ligne),
+    // Galerie, ou table de données (DataTable, DataGrid, ModernDataGrid, Table : ses colonnes sont son modèle, répété par ligne),
     // ou contrôle à modèle de ligne sans enfant YAML (ModernAvatarGroup, ModernCardGallery : leurs formules Item*/Title… en
     // ThisItem.* sont le modèle, évalué par ligne)
-    public bool IsGallery => Control is "Gallery" or "DataTable" or "DataGrid" or "ModernDataGrid" or "ModernAvatarGroup" or "ModernCardGallery";
+    public bool IsGallery => Control is "Gallery" or "DataTable" or "DataGrid" or "ModernDataGrid" or "ModernAvatarGroup" or "ModernCardGallery" or "Table";
 }
 
 // Formule d'une propriété, sans le '=' initial. Behavior : propriété d'action (OnSelect…).

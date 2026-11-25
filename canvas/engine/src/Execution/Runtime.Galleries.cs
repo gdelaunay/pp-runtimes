@@ -22,9 +22,10 @@ sealed partial class Runtime
 
     // Grille moderne : lignes cochées (plusieurs, dans l'ordre des coches ; Selected : la dernière cochée) et tri par colonne
     static bool IsDataGrid(Element e) => e.Control == "ModernDataGrid";
-    // Sélection par lignes cochées, sans ligne par défaut (blank avant le premier choix) : la grille moderne et la galerie de
-    // cartes (relevé : SelectedItems dans l'ordre des clics, Selected la dernière ajoutée ; l'UI envoie l'ensemble choisi)
-    static bool Checks(Element e) => e.Control is "ModernDataGrid" or "ModernCardGallery";
+    // Sélection par lignes cochées, sans ligne par défaut (blank avant le premier choix) : la grille moderne, la galerie de
+    // cartes (relevé : SelectedItems dans l'ordre des clics, Selected la dernière ajoutée ; l'UI envoie l'ensemble choisi) et
+    // la Table OneGrid (un clic choisit sa ligne ; avant tout clic, non relevé)
+    static bool Checks(Element e) => e.Control is "ModernDataGrid" or "ModernCardGallery" or "Table";
     readonly Dictionary<string, List<string>> _checked = new(StringComparer.Ordinal);
     // Tri : colonne, sens, et comparaison du texte (colonne de devise : tri textuel, relevé au player)
     readonly Dictionary<string, (string Column, bool Descending, bool Textual)> _sort = new(StringComparer.Ordinal);

@@ -596,6 +596,23 @@ describe('Table (OneGrid)', () => {
     expect(out).toContain('Aucune donnée');
     expect(out).toContain("pas encore connectée à des données."); // apostrophe échappée &#x27; dans le markup
   });
+
+  const grid = () => /id="oneGridSource"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
+
+  it('avec source : en-têtes FieldDisplayName, une ligne de 42 par enregistrement, cellules Text, pied', () => {
+    const out = grid();
+    expect(out).toMatch(/<th id="colNom"[^>]*font-weight:600[^>]*>Nom</);
+    expect(out).toContain('>Budget</th>');
+    expect(out.match(/<tr aria-selected="false" style="height:42px/g)).toHaveLength(3);
+    expect(out).toMatch(/<td id="colNom[^"]*"[^>]*padding:0 10px[^>]*>rel_002</);
+    expect(out).toContain('Nb de lignes : 3');
+  });
+
+  it('ligne choisie : aria-selected et fond #EBF3FC ; ShowFooter "no" : sans pied', () => {
+    store.apply({ ack: 0, busy: false, selected: { oneGridSource: ['@23'] }, props: { 'oneGridSource.ShowFooter': 'no' } });
+    expect(grid()).toContain('aria-selected="true" style="height:42px;background:#EBF3FC"');
+    expect(grid()).not.toContain('Nb de lignes');
+  });
 });
 
 describe('ModernAvatarGroup', () => {
