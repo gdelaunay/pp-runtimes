@@ -30,7 +30,7 @@ Behavior of the controls: input, choice lists, galleries, forms, local component
 
 ## Galleries
 
-A data table (`DataTable`) and a modern grid (`ModernDataGrid`) are galleries for the engine (`Element.IsGallery`): their columns are their template. The grid has a multiple selection: rows checked by `pick` (`_checked`, in checking order; `Selected`: the last, `SelectedItems`: all, blank without check) and a sort by column (`SortAsync`, `_sort`) applied in `LinesAsync`.
+A data table (`DataTable`) and a modern grid (`ModernDataGrid`) are galleries for the engine (`Element.IsGallery`): their columns are their template. The grid has a multiple selection: rows checked by `pick` (`_checked`, in checking order; `Selected`: the last, `SelectedItems`: all, blank without check) and a sort by column (`SortAsync`, `_sort`) applied in `LinesAsync`. The card gallery (`ModernCardGallery`) shares this selection (`Checks`), without sort or search: the UI sends one card in single choice, the toggled set in multiple.
 
 State: `_rows` (row being evaluated, 1 = first), `_selected` (chosen row: identity, last position, counts `_writes` and `_ops` of its source at the last reading; key = gallery + rows of the enclosing galleries: `SelectionKeyAsync`).
 

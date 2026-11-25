@@ -76,7 +76,7 @@ sealed partial class Runtime
     // SelectedItems pour une liste à choix multiple), puis OnChange si la sélection a changé
     public Task<string?> PickAsync(string target, IReadOnlyList<string> ids) => ActAsync(target, false, true, async (e, _) =>
     {
-        if (IsDataGrid(e))
+        if (Checks(e))
         {
             var rows = await LinesAsync(e);
             if (ids.FirstOrDefault(id => rows.IndexOf(id) == 0) is { } absent) return Error(T($"{target} : ligne {absent} introuvable"), null);

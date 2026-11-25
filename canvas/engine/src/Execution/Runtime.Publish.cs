@@ -263,7 +263,7 @@ sealed partial class Runtime
     // Identités des lignes sélectionnées : celle d'une galerie ; celles d'une liste (ligne de Items de même valeur)
     async Task<string[]> SelectedIdsAsync(Element e)
     {
-        if (IsDataGrid(e)) return await CheckedIdsAsync(e);
+        if (Checks(e)) return await CheckedIdsAsync(e);
         var lines = await LinesAsync(e);
         if (IsGallery(e)) return lines.IdAt(await SelectedRowAsync(e)) is { } id ? [id] : [];
         return [.. (await SelectionAsync(e))

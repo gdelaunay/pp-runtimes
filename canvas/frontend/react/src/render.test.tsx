@@ -641,6 +641,23 @@ describe('ModernCardGallery', () => {
     expect(gallery()).toContain('minmax(max(240px, (100% - 0px) / 1), 1fr)');
   });
 
+  it('sélection : rien au chargement, puis anneau et sélecteur rond rempli ; Selectable faux : ni choix ni sélecteur', () => {
+    expect(gallery()).not.toContain('aria-selected="true"');
+    expect(gallery().match(/data-affordance="radio"/g)).toHaveLength(6);
+    store.apply({ ack: 0, busy: false, selected: { cdgModerne: ['@17'] } });
+    expect(gallery()).toMatch(/aria-selected="true" style="[^"]*box-shadow:0 0 0 2px var\(--colorBrandBackground\)/);
+    store.apply({ ack: 0, busy: false, props: { 'cdgModerne.Selectable': false } });
+    expect(gallery()).not.toContain('aria-selected');
+    expect(gallery()).not.toContain('data-affordance');
+  });
+
+  it('SelectMultiple : grille multisélection, sélecteur carré coché', () => {
+    store.apply({ ack: 0, busy: false, props: { 'cdgModerne.SelectMultiple': true }, selected: { cdgModerne: ['@16'] } });
+    expect(gallery()).toContain('aria-multiselectable="true"');
+    expect(gallery().match(/data-affordance="checkbox"/g)).toHaveLength(6);
+    expect(gallery()).toContain('rotate(45deg)'); // coche de la carte choisie
+  });
+
   it('sans ligne : EmptyStateText', () => {
     store.apply({ ack: 0, busy: false, rows: { cdgModerne: [] } });
     expect(gallery()).toMatch(/role="status"[^>]*>Aucun élément</);

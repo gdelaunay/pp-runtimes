@@ -22,6 +22,9 @@ sealed partial class Runtime
 
     // Grille moderne : lignes cochées (plusieurs, dans l'ordre des coches ; Selected : la dernière cochée) et tri par colonne
     static bool IsDataGrid(Element e) => e.Control == "ModernDataGrid";
+    // Sélection par lignes cochées, sans ligne par défaut (blank avant le premier choix) : la grille moderne et la galerie de
+    // cartes (relevé : SelectedItems dans l'ordre des clics, Selected la dernière ajoutée ; l'UI envoie l'ensemble choisi)
+    static bool Checks(Element e) => e.Control is "ModernDataGrid" or "ModernCardGallery";
     readonly Dictionary<string, List<string>> _checked = new(StringComparer.Ordinal);
     // Tri : colonne, sens, et comparaison du texte (colonne de devise : tri textuel, relevé au player)
     readonly Dictionary<string, (string Column, bool Descending, bool Textual)> _sort = new(StringComparer.Ordinal);
@@ -71,7 +74,7 @@ sealed partial class Runtime
 
     // Lignes où se lisent la sélection : celles de la grille avant recherche (les cochées masquées restent sélectionnées), sinon
     // celles de la galerie
-    async Task<Lines> SelectionLinesAsync(Element g) => IsDataGrid(g) ? await OrderedLinesAsync(g) : await LinesAsync(g);
+    async Task<Lines> SelectionLinesAsync(Element g) => Checks(g) ? await OrderedLinesAsync(g) : await LinesAsync(g);
 
     // Lignes qui contiennent le texte recherché dans une colonne (sous-chaîne, sans tenir compte de la casse) ; sans recherche, toutes
     async Task<Lines> SearchedAsync(Element g, Lines lines)
@@ -219,7 +222,7 @@ sealed partial class Runtime
     async Task<int> SelectedRowAsync(Element g)
     {
         Track("s:" + g.Name);
-        if (IsDataGrid(g)) return (await CheckedIdsAsync(g)) is [.., var last] ? (await OrderedLinesAsync(g)).IndexOf(last) : 0;
+        if (Checks(g)) return (await CheckedIdsAsync(g)) is [.., var last] ? (await OrderedLinesAsync(g)).IndexOf(last) : 0;
         var lines = await LinesAsync(g);
         var key = await SelectionKeyAsync(g);
         if (_selected.TryGetValue(key, out var selected))
@@ -316,7 +319,7 @@ sealed partial class Runtime
                 var rows = (await SelectionLinesAsync(g)).Records;
                 var index = await SelectedRowAsync(g);
                 return index > 0 ? SelectedRecord(g, rows[index - 1], index, type) : FormulaValue.NewBlank(type);
-            case "SelectedItems" when IsDataGrid(g) && type is TableType checkedType:
+            case "SelectedItems" when Checks(g) && type is TableType checkedType:
                 var picked = await CheckedIdsAsync(g);
                 var all2 = await SelectionLinesAsync(g);
                 // Blank tant que rien n'a été coché ; une table vide une fois la dernière case décochée (relevé)

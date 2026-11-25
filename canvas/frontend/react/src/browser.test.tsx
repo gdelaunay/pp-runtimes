@@ -461,6 +461,29 @@ describe('sous-fenêtre de l app', () => {
     expect(dates()[4]).toBe('2025-03-25');
   });
 
+  // Galerie de cartes (relevé) : un clic choisit la carte, re-clic la garde ; en SelectMultiple, il la bascule et garde
+  // le choix simple fait avant
+  it('ModernCardGallery : choix simple, puis multiple', async () => {
+    const { socket } = await mount(START);
+    const cells = () => [...document.querySelectorAll('#cdgModerne [role="gridcell"]')] as HTMLElement[];
+    await until('cartes rendues', () => cells().length === 6);
+    const cell = (i: number) => cells()[i]!;
+    const picks = () => socket.sent.filter((m) => m.pick === 'cdgModerne').map((m) => m.ids);
+    cell(1).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('choix simple', () => picks().length === 1);
+    expect(picks()[0]).toEqual(['@17']);
+    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, props: { 'cdgModerne.SelectMultiple': true }, selected: { cdgModerne: ['@17'] } });
+    await until('sélecteur carré', () => document.querySelector('#cdgModerne [data-affordance="checkbox"]') !== null);
+    cell(0).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('ajout', () => picks().length === 2);
+    expect(picks()[1]).toEqual(['@17', '@16']);
+    socket.emit({ ack: socket.sent.at(-1)!.seq as number, busy: false, selected: { cdgModerne: ['@17', '@16'] } });
+    await until('deux choisies', () => cell(0).getAttribute('aria-selected') === 'true');
+    cell(1).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await until('retrait', () => picks().length === 3);
+    expect(picks()[2]).toEqual(['@16']);
+  });
+
   // ComboBox classique (relevé) : ↓ déplace le curseur du volet, Entrée bascule sa ligne ; choix unique : texte simple
   // volet fermé, un choix remplace la sélection et ferme
   it('ComboBox classique : clavier du volet, choix unique', async () => {

@@ -1106,10 +1106,34 @@ export function ModernAvatarGroupView({ id, read, box, rowsOf }: ViewProps) {
 // Une ligne de la galerie : ses champs Title/Subtitle/Description/Image/HeaderImage publiés par ligne, rendus en Card ;
 // le style de carte (Card*…) et les couleurs/tailles de textes viennent du contrôle. Relevé (carte de 200) : aperçu de 134
 // pleine largeur (−12 sous l'image), en-tête de 78 (padding 0 12, image 36 à 12 du titre), titre 16/700 sur 22, sous-titre
-// 14/400 sur 20, tous deux #242424 ; fond #F5F5F5 au survol.
-function CardGalleryRow({ target, read }: { target: string; read: Read }) {
+// 14/400 sur 20, tous deux #242424 ; fond #F5F5F5 au survol. Sélectionnée : anneau SelectedCardBorderColor (marque) de
+// SelectedCardBorderThickness, fond SelectedCardFill. Sélecteur (ShowSelector) de 18 à 8 du coin haut droit : rond en
+// sélection simple, rempli de la marque une fois choisi ; carré (radius 2) en multiple, coché d'une marque blanche.
+type CardSelection = { selected: boolean; multiple: boolean; selector: boolean; pick?: () => void };
+
+function CardSelector({ selected, multiple }: { selected: boolean; multiple: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-affordance={multiple ? 'checkbox' : 'radio'}
+      style={{
+        position: 'absolute', top: 8, right: 8, width: 18, height: 18, boxSizing: 'border-box',
+        borderRadius: multiple ? 2 : '50%',
+        border: `1px solid ${selected ? tokens.colorBrandBackground : tokens.colorNeutralStroke1}`,
+        background: selected ? tokens.colorBrandBackground : tokens.colorNeutralBackground1,
+      }}
+    >
+      {multiple && selected && (
+        <span style={{ position: 'absolute', left: 5, top: 1, width: 5, height: 9, boxSizing: 'border-box', borderRight: '2px solid white', borderBottom: '2px solid white', transform: 'rotate(45deg)' }} />
+      )}
+    </span>
+  );
+}
+
+function CardGalleryRow({ target, read, selection }: { target: string; read: Read; selection: CardSelection }) {
   const { read: rowRead } = useTarget(target);
   const [hover, setHover] = useState(false);
+  const { selected, multiple, selector, pick } = selection;
   const title = textOf(rowRead('Title'));
   const subtitle = textOf(rowRead('Subtitle'));
   const description = textOf(rowRead('Description'));
@@ -1125,9 +1149,10 @@ function CardGalleryRow({ target, read }: { target: string; read: Read }) {
     </CardPreview>
   );
   const after = word(read('CardImagePlacement')) === 'AfterHeader';
+  const radius = num(read('CardBorderRadius')) ?? 16;
   const style: CSSProperties = {
-    background: hover ? tokens.colorNeutralBackground1Hover : cssColor(read('CardFill')),
-    borderRadius: num(read('CardBorderRadius')) ?? 16,
+    background: hover ? tokens.colorNeutralBackground1Hover : (selected && cssColor(read('SelectedCardFill'))) || cssColor(read('CardFill')),
+    borderRadius: radius,
     boxShadow: SHADOWS[word(read('CardDropShadow')) ?? 'Regular'],
     overflow: 'hidden',
     width: '100%',
@@ -1135,7 +1160,14 @@ function CardGalleryRow({ target, read }: { target: string; read: Read }) {
     padding: 0,
     gap: 0,
   };
+  const ring = cssColor(read('SelectedCardBorderColor')) ?? tokens.colorBrandBackground;
   return (
+    <div
+      role="gridcell"
+      aria-selected={pick ? selected : undefined}
+      style={{ position: 'relative', borderRadius: radius, boxShadow: selected ? `0 0 0 ${num(read('SelectedCardBorderThickness')) ?? 2}px ${ring}` : undefined }}
+      onClick={pick}
+    >
     <Card
       style={style}
       orientation={word(read('CardLayoutDirection')) === 'Horizontal' ? 'horizontal' : 'vertical'}
@@ -1154,16 +1186,24 @@ function CardGalleryRow({ target, read }: { target: string; read: Read }) {
       {description && <span style={{ color: cssColor(read('DescriptionColor')), fontSize: num(read('DescriptionSize')) ?? 12, padding: '0 12px' }}>{description}</span>}
       {after && preview}
     </Card>
+    {pick && selector && <CardSelector selected={selected} multiple={multiple} />}
+    </div>
   );
 }
 
 // Galerie de cartes Fluent (relevé) : padding 8, puis la grille qui défile en vertical (role=grid) ; autant de colonnes de
 // MinCardWidth au moins que la largeur en tient, au plus MaxColumns (0 : sans limite), écart Gap en ligne et en colonne.
-// Sans ligne, EmptyStateText en 14/400 #616161. La sélection n'est pas rendue (lot suivant).
-export function ModernCardGalleryView({ id, read, box, rowsOf }: ViewProps) {
+// Sans ligne, EmptyStateText en 14/400 #616161. Sélection (Selectable) : un clic choisit la carte (re-clic : gardée) ; en
+// SelectMultiple, il la bascule, et la sélection simple faite avant est gardée. L'ensemble choisi part au moteur (pick).
+export function ModernCardGalleryView({ id, read, box, rowsOf, selectedOf }: ViewProps) {
   const { client } = useRuntime();
   const { view, inert } = interaction(read);
   const rows = rowsOf() ?? [];
+  const picked = selectedOf() ?? [];
+  const selectable = !inert && bool(read('Selectable')) !== false;
+  const multiple = bool(read('SelectMultiple')) === true;
+  const selector = bool(read('ShowSelector')) !== false;
+  const pick = (row: string) => client.pick(id, !multiple ? [row] : picked.includes(row) ? picked.filter((r) => r !== row) : [...picked, row]);
   const gap = num(read('Gap')) ?? 16;
   const minCardWidth = num(read('MinCardWidth')) ?? 240;
   const maxColumns = num(read('MaxColumns')) ?? 0;
@@ -1182,13 +1222,21 @@ export function ModernCardGalleryView({ id, read, box, rowsOf }: ViewProps) {
   // Colonne au moins MinCardWidth, et au moins la part d'une ligne de MaxColumns cartes : la grille n'en place pas plus
   const column = maxColumns > 0 ? `max(${minCardWidth}px, (100% - ${(maxColumns - 1) * gap}px) / ${maxColumns})` : `${minCardWidth}px`;
   return (
-    <div id={id} style={{ ...box, boxSizing: 'border-box', padding: 8 }} aria-disabled={view || undefined} onClick={inert ? undefined : () => client.select(id)} {...nameProps(read)}>
+    <div id={id} style={{ ...box, boxSizing: 'border-box', padding: 8 }} aria-disabled={view || undefined} {...nameProps(read)}>
       <div
         role="grid"
         aria-label={tr`Galerie de cartes`}
+        aria-multiselectable={selectable && multiple ? true : undefined}
         style={{ height: '100%', overflowX: 'hidden', overflowY: 'auto', display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${column}, 1fr))`, gap, alignContent: 'start' }}
       >
-        {rows.map((row) => <CardGalleryRow key={row} target={`${id}#${row}`} read={read} />)}
+        {rows.map((row) => (
+          <CardGalleryRow
+            key={row}
+            target={`${id}#${row}`}
+            read={read}
+            selection={{ selected: picked.includes(row), multiple, selector, pick: selectable ? () => pick(row) : undefined }}
+          />
+        ))}
       </div>
     </div>
   );

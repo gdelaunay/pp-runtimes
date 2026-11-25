@@ -24,6 +24,28 @@ public class RowTemplateTests
         Assert.Equal("Watercolor Wonders", Assert.IsType<StringValue>(title).Value); // ModernCardGallerySample, défaut de Items
     }
 
+    // Galerie de cartes (relevé) : Selected et SelectedItems blank avant tout choix ; ensuite SelectedItems dans l'ordre des
+    // clics (l'UI envoie l'ensemble choisi), Selected la dernière ajoutée, gardée quand une autre est retirée
+    [Fact]
+    public async Task CardGallerySelection()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        string[] rows = [];
+        runtime.OnUpdate = batch => { if (batch.Rows.TryGetValue("cdgModerne", out var r)) rows = r; };
+        await runtime.StartAsync();
+        async Task<FormulaValue> Eval(string formula) => await runtime.EvalAsync(null, formula, false, null);
+        Assert.IsType<BlankValue>(await Eval("cdgModerne.Selected"));
+        Assert.IsType<BlankValue>(await Eval("cdgModerne.SelectedItems"));
+
+        Assert.Null(await runtime.PickAsync("cdgModerne", [rows[1]]));
+        Assert.Equal("Sketch & Story", ((StringValue)await Eval("cdgModerne.Selected.Title")).Value);
+        Assert.Null(await runtime.PickAsync("cdgModerne", [rows[1], rows[0], rows[2]]));
+        Assert.Equal("Sketch & Story;Watercolor Wonders;Abstract Study;", ((StringValue)await Eval("Concat(cdgModerne.SelectedItems, Title & \";\")")).Value);
+        Assert.Equal("Abstract Study", ((StringValue)await Eval("cdgModerne.Selected.Title")).Value);
+        Assert.Null(await runtime.PickAsync("cdgModerne", [rows[1], rows[2]]));
+        Assert.Equal("Abstract Study", ((StringValue)await Eval("cdgModerne.Selected.Title")).Value);
+    }
+
     // Images des données d'exemple (chemins /ctrllib/… de ModernCardGallerySample) : l'image de remplacement de l'hôte
     // (RunContext.SampleUrl), blank s'il n'en a pas ; sans hôte (pas de MediaUrl), le chemin tel quel
     [Theory]
