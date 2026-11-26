@@ -31,7 +31,17 @@ sealed partial class Runtime
     };
 
     static bool IsFileOutput(Element e, string property) =>
-        e.Control != null && FileOutputs.TryGetValue(e.Control, out var outputs) && outputs.Contains(property);
+        e.Control != null && (FileOutputs.TryGetValue(e.Control, out var outputs) && outputs.Contains(property)
+            || e.Control == "Geolocation" && GeoOutputs.ContainsKey(property));
+
+    // Sorties de Geolocation (LocateAsync) et leur valeur avant tout suivi : la forme relevée au player web (nombres à 0,
+    // permissions blank, textes vides), trackingStatus « stopped » (valeur supposée : le player web ne fait qu'échouer)
+    static readonly Dictionary<string, object?> GeoOutputs = new(StringComparer.Ordinal)
+    {
+        ["accuracy"] = 0d, ["altitude"] = 0d, ["heading"] = 0d, ["latitude"] = 0d, ["longitude"] = 0d, ["speed"] = 0d,
+        ["backgroundPermission"] = null, ["foregroundPermission"] = null, ["notificationPermission"] = null,
+        ["errorCode"] = "", ["errorMessage"] = "", ["timestampMs"] = "", ["isTracking"] = false, ["trackingStatus"] = "stopped",
+    };
 
     // Sélection dans Items : entrée par défaut (Text : valeur de la colonne Value ou de la première colonne ; Record ; Table),
     // première ligne sélectionnée à défaut
@@ -143,6 +153,14 @@ sealed partial class Runtime
         // Scanneur legacy sans scan : texte vide (relevé : JSON(Barcode1.Text) vaut "") ; caméra sans photo : de même (relevé
         // après un clic sans flux)
         if ((e.Control, property) is ("Barcode", "Text") or ("Camera", "Photo")) return Coerce(FormulaValue.New(""), type);
+        if (e.Control == "Geolocation" && GeoOutputs.TryGetValue(property, out var initial))
+            return initial switch
+            {
+                double n => FormulaValue.New(n),
+                bool b => FormulaValue.New(b),
+                string s => FormulaValue.New(s),
+                _ => FormulaValue.NewBlank(type),
+            };
         return FormulaValue.NewBlank(type);
     }
 

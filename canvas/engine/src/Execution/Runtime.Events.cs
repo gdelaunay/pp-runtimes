@@ -65,6 +65,17 @@ sealed partial class Runtime
         return await RunAsync(e, "OnScan") is ErrorValue error ? error : await RunAsync(e, "OnChange");
     });
 
+    // Position et état du suivi d'un contrôle Geolocation (l'UI suit la position du navigateur, écart assumé : le player web
+    // échoue) : les sorties données (latitude, isTracking, trackingStatus…), converties à leur type ; aucune autre n'est écrite
+    public Task<string?> LocateAsync(string target, IReadOnlyDictionary<string, FormulaValue> values) => ActAsync(target, false, async (e, _) =>
+    {
+        if (e.Control != "Geolocation") return Error(T($"{target} : pas un contrôle de géolocalisation"), null);
+        foreach (var (property, value) in values)
+            if (GeoOutputs.ContainsKey(property) && PropertyType(e, property) is { } type)
+                await SetInputAsync(e, property, await KeyAsync(e, property), Coerce(FromInput(value, type), type));
+        return FormulaValue.New(true);
+    });
+
     public Task<string?> FilesAsync(string target, IReadOnlyList<(string Name, string Value)> files) => ActAsync(target, false, async (e, _) =>
     {
         if (await InFormViewAsync(e)) return FormulaValue.New(true);

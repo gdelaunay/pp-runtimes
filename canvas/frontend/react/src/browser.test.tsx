@@ -510,6 +510,26 @@ describe('sous-fenêtre de l app', () => {
     expect(socket.sent.find((m) => m.files === 'camPhoto')!.items).toEqual([]);
   });
 
+  // Géolocalisation : un clic démarre le suivi (position du navigateur, envoyée au moteur), un autre l'arrête
+  it('Geolocation : suivi démarré, position envoyée, suivi arrêté', async () => {
+    let success: PositionCallback | undefined;
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { watchPosition: (ok: PositionCallback) => { success = ok; return 7; }, clearWatch: () => {} },
+    });
+    const { socket } = await mount(START);
+    const button = () => document.querySelector('#geoSuivi button') as HTMLButtonElement;
+    await until('bouton rendu', () => button() !== null);
+    const sent = () => socket.sent.filter((m) => m.locate === 'geoSuivi').map((m) => m.values as Record<string, unknown>);
+    button().click();
+    await until('suivi démarré', () => sent().some((v) => v.trackingStatus === 'tracking'));
+    expect(button().getAttribute('aria-pressed')).toBe('true');
+    success!({ coords: { latitude: 48.1, longitude: -1.6, accuracy: 5, altitude: null, heading: null, speed: null }, timestamp: 1000 } as unknown as GeolocationPosition);
+    await until('position envoyée', () => sent().some((v) => v.latitude === 48.1));
+    button().click();
+    await until('suivi arrêté', () => sent().some((v) => v.trackingStatus === 'stopped'));
+  });
+
   // GroupBy (relevé) : un clic sur l'en-tête replie le groupe (cartes retirées), un autre le rouvre
   it('ModernCardGallery : groupe replié puis rouvert', async () => {
     await mount(START);

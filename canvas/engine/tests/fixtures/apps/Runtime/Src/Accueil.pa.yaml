@@ -452,6 +452,12 @@ Screens:
             OnSelect: =Set(varPhotos, varPhotos + 1)
             X: =20
             Y: =3080
+      # Géolocalisation : défauts du volet Insérer (200 × 64)
+      - geoSuivi:
+          Control: Geolocation@1.0.0
+          Properties:
+            X: =440
+            Y: =3080
       # Scanneur de codes-barres legacy (relevé : collé en YAML, Control Barcode@2.2.0) ; géométrie réduite
       - bcdLegacy:
           Control: Barcode@2.2.0

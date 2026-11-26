@@ -69,8 +69,8 @@ describe('projection d un lot du runtime', () => {
     const out = html();
     expect(out).toContain('border-style:hidden');
     expect(out).not.toContain('not-allowed');
-    // Pas de grisage (la coche SVG porte l'attribut opacity, et les inputs transparents opacity:0, hors sujet)
-    expect(out).not.toMatch(/opacity:(?!0[;"])/);
+    // Pas de grisage du bouton (les inputs transparents ont opacity:0, hors sujet)
+    expect(/id="btnDetail"[\s\S]*?<\/button>/.exec(out)?.[0]).not.toMatch(/opacity:(?!0[;"])/);
   });
 
   it('champ en View : non éditable sans être disabled ; curseurs relevés', () => {
@@ -619,6 +619,23 @@ describe('Camera', () => {
     expect(camera()).toContain('disabled=""');
     expect(camera()).toMatch(/aria-label="Votre caméra n’est pas configurée/);
     expect(camera()).not.toContain('<video');
+  });
+});
+
+describe('Geolocation', () => {
+  const geo = () => /id="geoSuivi"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
+
+  it('bouton relevé : bordure 1 px #8A8886, rayon 4, padding 4 10 ; arrêté au chargement', () => {
+    expect(geo()).toMatch(/padding:4px 10px;border:1px solid rgb\(138, 136, 134\);border-radius:4px;background:#FFFFFF/);
+    expect(geo()).toContain('aria-pressed="false"');
+    expect(geo()).toContain('Suivi arrêté');
+    expect(geo()).toContain('Appuyez pour démarrer.');
+  });
+
+  it('Disabled : bouton désactivé, opacité 0,72, curseur d attente (relevé)', () => {
+    store.apply({ ack: 0, busy: false, props: { 'geoSuivi.DisplayMode': 'Disabled' } });
+    expect(geo()).toContain('disabled=""');
+    expect(geo()).toMatch(/cursor:wait;opacity:0.72/);
   });
 });
 

@@ -93,6 +93,28 @@ public class RowTemplateTests
         Assert.Equal("", (await Eval("camPhoto.Photo")).ToObject());
     }
 
+    // Géolocalisation : sorties initiales (forme relevée, trackingStatus « stopped ») ; une position reçue de l'UI les remplace,
+    // convertie au type de chaque sortie ; une clé inconnue est ignorée
+    [Fact]
+    public async Task GeolocationOutputs()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartAsync();
+        async Task<object?> Eval(string formula) => (await runtime.EvalAsync(null, formula, false, null)).ToObject();
+        Assert.Equal(0d, await Eval("geoSuivi.latitude"));
+        Assert.Equal(false, await Eval("geoSuivi.isTracking"));
+        Assert.Equal("stopped", await Eval("geoSuivi.trackingStatus"));
+        Assert.Null(await Eval("geoSuivi.foregroundPermission"));
+        Assert.Null(await runtime.LocateAsync("geoSuivi", new Dictionary<string, FormulaValue>
+        {
+            ["latitude"] = FormulaValue.New(48.1173), ["longitude"] = FormulaValue.New(-1.6778), ["isTracking"] = FormulaValue.New(true),
+            ["trackingStatus"] = FormulaValue.New("tracking"), ["foregroundPermission"] = FormulaValue.New(true), ["inconnue"] = FormulaValue.New(1),
+        }));
+        Assert.Equal(48.1173, await Eval("geoSuivi.latitude"));
+        Assert.Equal(true, await Eval("geoSuivi.isTracking"));
+        Assert.Equal("tracking", await Eval("geoSuivi.trackingStatus"));
+    }
+
     // GroupBy de la galerie de cartes : une formule en ThisItem, évaluée et publiée par carte
     [Fact]
     public async Task CardGalleryGroupByPerRow()

@@ -123,6 +123,7 @@ The front end uses the published values for focus and accessible names: `TabInde
 | `change` | `OnChange`, then `OnCheck` / `OnUncheck` if the output is boolean | control and rows, without property |
 | `select` | click: the control's `OnSelect`, which selects its row; gallery (`galItems#@3`): selects the row, then its `OnSelect` | control and rows |
 | `pick` + `ids` | choice in a list: `Selected` (the first), `SelectedItems` for a multiple choice; then `OnChange` if the selection changed. Modern grid and card gallery: checked rows (the last one added is `Selected`) | list or grid key; `ids`: identities of its `rows` |
+| `locate` + `values` | position and tracking state of a `Geolocation` control: its outputs (`latitude`, `isTracking`, `trackingStatus`…), converted to their type; an unknown key is ignored | control key; `values`: `{ output: value }` |
 | `scan` + `codes` | codes read by a barcode reader: `BarcodeReader`, `Barcodes` then `OnScan` and `OnChange`, empty `codes`: scan cancelled, `OnCancel`; `Barcode` (legacy), `Text`: the last code | reader key; `codes`: `[{value, type}]` |
 | `sort` + `column` + `descending` | sort of a modern grid on a column; `column` `null`: `Items` order; `rows` arrives reordered | grid key; `column`: name of the column control |
 | `search` + `text` | search of a `Searchable` modern grid: `rows` only arrives with the rows containing the text (substring, case ignored, all columns); empty `text`: all | grid key |

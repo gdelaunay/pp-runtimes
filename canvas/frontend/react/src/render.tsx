@@ -40,6 +40,7 @@ import {
   ModernToggleView,
 } from './views/modern';
 import { BreadcrumbView, HeaderView, InteractiveTextView, SpinButtonView, TableView, ToolbarView } from './views/fluent-v9';
+import { GeolocationView } from './views/geolocation';
 import { DataWedgeScannerView } from './views/mobile';
 import { AnnotateInMRView, MeasureInMRView, ViewInMRView, ViewShapeInMRView } from './views/mixed-reality';
 import { targetKey } from './keys';
@@ -78,6 +79,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   AddMedia: AddMediaView,
   BarcodeReader: BarcodeReaderView,
   Camera: CameraView,
+  Geolocation: GeolocationView,
   Barcode: BarcodeView,
   Circle: CircleView,
   Arrow: ArrowView,

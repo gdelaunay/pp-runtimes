@@ -115,6 +115,11 @@ export class Client {
     return this.send({ pick: list, ids });
   }
 
+  /** Position et état du suivi d'un contrôle Geolocation : ses sorties (`latitude`, `isTracking`, `trackingStatus`…). */
+  locate(target: string, values: Record<string, Value>): number {
+    return this.send({ locate: target, values });
+  }
+
   /** Codes lus par un lecteur de codes-barres (`value`, `type`) ; aucun : scan annulé (`OnCancel`). */
   scan(reader: string, codes: { value: string; type: string }[]): number {
     return this.send({ scan: reader, codes });

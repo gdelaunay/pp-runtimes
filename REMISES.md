@@ -17,7 +17,6 @@ Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navig
 
 | Élément | Équivalent navigateur | Source |
 |---|---|---|
-| `Geolocation` (« Géolocalisation », Contrôles mobiles, Aperçu) | API de géolocalisation du navigateur | volet Insérer |
 | `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` (« À relever ») | volet Insérer |
 | `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (« À relever ») | volet Insérer |
 
@@ -31,24 +30,27 @@ Ils fonctionnent dans le navigateur, sauf sur certaines plateformes. Chez nous, 
 
 ## 3. Réalité mixte
 
-Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont rendus : bouton bleu, bandeau jaune au clic ([support](canvas/docs/fr/support.md#contrôles-rendus)). `ViewIn3D` (« Objet 3D », Média) : à relever.
+Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont rendus : bouton bleu, bandeau jaune au clic ([support](canvas/docs/fr/support.md#contrôles-rendus)). `ViewIn3D` (« Objet 3D », Média) : relevé, à rendre (ci-dessous).
 
 ## 4. Graphiques
 
 `BarChart` (« Histogramme »), `PieChart`, `LineChart`, `Legend`. Chaque entrée du volet insère un groupe titre (`Label`) + graphique + légende. À étudier avant de les rendre (bibliothèque ou SVG maison).
 
+## Relevés, à rendre
+
+- **`Microphone`** (rapport 2 §5).
+- **`PenInput` (« Entrée du stylo »), `PDFViewer`** (rapport 2 §2, §3) et leurs natifs `NativePenInput`, `NativePdfViewer` (§8 : un bouton, rendu ensuite par `PenInput` / `PDFViewer`). `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
+- **`RichTextEditor`** (rapport 2 §9 : CKEditor 4, barre d'outils, zone d'édition, `HtmlText`).
+- **`ViewIn3D` (« Objet 3D », Média)** (rapport 2 §1) ; le rendu du modèle demande une bibliothèque 3D, à choisir.
+- **`ModernAttachments` (« Pièces jointes », Aperçu)** : défauts et rendu à vide (rapport 1 §6).
+
 ## À relever
 
 Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)).
 
-- **`ViewIn3D` (« Objet 3D », Média)** — rendu non relevé précisément. Existant (note visuelle du player, sans lecture DOM ni mesures) : sans source, carré gris-bleu clair avec un cube filaire gris, trois points bleus verticaux au centre, bouton rond bleu (flèche circulaire) en bas à droite ; avec source, l'objet 3D tourne au glisser-déposer (testé à la main). À relever : DOM, dimensions et couleurs, les boutons et le rendu du modèle 3D.
 - **`ModernCardGallery`, état de chargement** (`IsLoading`, `LoadingStateText`) — jamais obtenu au player (rapport 1 §4.h) : à relever.
-
-- **`PenInput` (« Entrée du stylo »), `PDFViewer`** et leurs natifs `NativePenInput`, `NativePdfViewer` — rendu du player non relevé. `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
-- **`Microphone`**, **`Geolocation`** — rendu relevé (RELEVES-STUDIO-2.md), à rendre.
+- **`Geolocation` dans l'app mobile** — rendu, suivi supposé ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne montre que l'échec. À relever sur mobile : textes et pastilles du suivi arrêté, en cours, refusé ; valeurs de `trackingStatus` et `errorCode`.
 - **`Camera`, flux continu** (`StreamRate`, `Stream`, `OnStream`) et `AvailableDevices` — `Camera` est rendue (photo au clic), ces propriétés non relevées : `Stream` mis à jour tous les `StreamRate` ms (100 au moins, d'après la doc), format de l'image, rythme d'`OnStream` ; forme de la table `AvailableDevices`.
-- **`RichTextEditor`** — rendu du player non relevé.
-- **`ModernAttachments` (« Pièces jointes », Aperçu)** — défauts non relevés.
 - **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. Après `PDFViewer`.
 - **`Import`, `Export`** ([doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-export-import)) : une collection écrite dans un `Data.zip`, relu par `Import` (`Data`). Le player web ne gère pas l'export ; on l'implémente quand même ([écart assumé](canvas/docs/fr/support.md#écarts-assumés)). À relever : le format d'un vrai `Data.zip`, exporté depuis l'app mobile, pour lire et écrire les mêmes fichiers.
 - **`Audio`, `Video`** — comportement de lecture, pas seulement du rendu : `Time`, `Duration`, `Paused`, `AutoStart`, `Loop`, `ShowControls`, `Start` / `StartTime`, `OnStart` / `OnPause` / `OnEnd` ; rendu du lecteur (contrôles natifs ou dessin du player), `Image` en affiche, `ImagePosition`. `Video` a aussi `ClosedCaptionsUrl`.

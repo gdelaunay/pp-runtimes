@@ -90,6 +90,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'colBudget', control: 'DataTableColumn', parent: 'oneGridSource', component: null },
   { name: 'bcrLecteur', control: 'BarcodeReader', parent: 'Accueil', component: null },
   { name: 'camPhoto', control: 'Camera', parent: 'Accueil', component: null },
+  { name: 'geoSuivi', control: 'Geolocation', parent: 'Accueil', component: null },
   { name: 'bcdLegacy', control: 'Barcode', parent: 'Accueil', component: null },
 ];
 
@@ -708,6 +709,15 @@ export const PROPS: Record<string, unknown> = {
   'camPhoto.FocusedBorderThickness': 4,
   'camPhoto.DisplayMode': 'Edit',
   'camPhoto.Visible': true,
+  // Géolocalisation : défauts du catalogue, sorties initiales
+  ...geometry('geoSuivi', 440, 3080, 200, 64),
+  'geoSuivi.backgroundColor': '#FFFFFF',
+  'geoSuivi.intervalMs': 30000,
+  'geoSuivi.distanceFilterMeters': 10,
+  'geoSuivi.startTracking': false,
+  'geoSuivi.stopTracking': false,
+  'geoSuivi.DisplayMode': 'Edit',
+  'geoSuivi.Visible': true,
   // Scanneur legacy : défauts du catalogue (Upc, 20 analyses par seconde), Text vide sans scan
   ...geometry('bcdLegacy', 320, 2860, 300, 200),
   'bcdLegacy.Text': '',
