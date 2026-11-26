@@ -120,6 +120,11 @@ export class Client {
     return this.send({ pick: list, ids });
   }
 
+  /** Enregistrement d'un Microphone : `null` au démarrage (OnStart), l'enregistrement en data URI à l'arrêt (Audio, OnStop). */
+  record(target: string, audio: string | null): number {
+    return this.send(audio === null ? { record: target } : { record: target, audio });
+  }
+
   /** Position et état du suivi d'un contrôle Geolocation : ses sorties (`latitude`, `isTracking`, `trackingStatus`…). */
   locate(target: string, values: Record<string, Value>): number {
     return this.send({ locate: target, values });

@@ -124,6 +124,7 @@ Le front utilise les valeurs publiées pour le focus et les noms accessibles : `
 | `change` | `OnChange`, puis `OnCheck` / `OnUncheck` si la sortie est booléenne | contrôle et lignes, sans propriété |
 | `select` | clic : `OnSelect` du contrôle, qui sélectionne sa ligne ; galerie (`galItems#@3`) : sélectionne la ligne, puis son `OnSelect` | contrôle et lignes |
 | `pick` + `ids` | choix dans une liste : `Selected` (la première), `SelectedItems` pour un choix multiple ; puis `OnChange` si la sélection a changé. Grille moderne et galerie de cartes : lignes cochées (la dernière ajoutée est `Selected`) | clé de liste ou de grille ; `ids` : identités de ses `rows` |
+| `record` [+ `audio`] | enregistrement d'un `Microphone` : sans `audio`, il démarre (`OnStart`) ; avec, il s'arrête (`Audio`, puis `OnStop`) | clé du micro ; `audio` : l'enregistrement en data URI |
 | `locate` + `values` | position et état du suivi d'un contrôle `Geolocation` : ses sorties (`latitude`, `isTracking`, `trackingStatus`…), converties à leur type ; une clé inconnue est ignorée | clé du contrôle ; `values` : `{ sortie: valeur }` |
 | `scan` + `codes` | codes lus par un lecteur de codes-barres : `BarcodeReader`, `Barcodes` puis `OnScan` et `OnChange`, `codes` vide : scan annulé, `OnCancel` ; `Barcode` (legacy), `Text` : le dernier code | clé du lecteur ; `codes` : `[{value, type}]` |
 | `sort` + `column` + `descending` | tri d'une grille moderne sur une colonne ; `column` `null` : l'ordre de `Items` ; `rows` arrive réordonné | clé de grille ; `column` : nom du contrôle colonne |

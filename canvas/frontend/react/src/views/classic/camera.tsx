@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { Mic24Filled, MicOff24Filled, Stop24Filled } from '@fluentui/react-icons';
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
@@ -204,6 +205,100 @@ function CameraOff() {
         {NO_CAMERA()}
       </div>
     </>
+  );
+}
+
+// Durée d'enregistrement affichée par le micro (relevé : « 00:00:07 »)
+const clock = (seconds: number) => [seconds / 3600, (seconds % 3600) / 60, seconds % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
+
+/**
+ * Microphone (relevé du player) : fond `Fill`, bordure `BorderThickness` en `BorderColor` (survol : `HoverFill`,
+ * `HoverBorderColor` ; appui : `Pressed*` ; focus : `FocusedBorderThickness`, qui déborde de moitié) ; un bouton
+ * « Démarrer l'enregistrement » en `Color` : icône de 35 à mi-hauteur, libellé 13,33 dessous (« Démarrer », la durée
+ * pendant l'enregistrement), barre de 5 en bas, grise (#454545), rouge (#ED1C24) pendant l'enregistrement. Disabled :
+ * `Disabled*`, micro barré, « Indisponible » ; View : couleurs d'Edit, mais désactivé, micro barré, « Indisponible ».
+ * Icônes : Fluent (Mic, Stop, MicOff), à la place des fichiers du player. Enregistrement : micro n° `Mic` du navigateur
+ * (`MediaRecorder`, WebM comme au player web) ; démarrer et arrêter partent au moteur (`record` : OnStart ; Audio, OnStop).
+ * `Image`, `ImagePosition`, `Reset` non rendus : non relevés.
+ */
+export function MicrophoneView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const editable = displayMode(read) === 'Edit';
+  const disabled = displayMode(read) === 'Disabled';
+  const [state, setState] = useState<'rest' | 'hover' | 'pressed'>('rest');
+  const [focused, setFocused] = useState(false);
+  const [elapsed, setElapsed] = useState<number | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const index = num(read('Mic')) ?? 0;
+
+  useEffect(() => () => recorder.current?.stream.getTracks().forEach((t) => t.stop()), []);
+  useEffect(() => {
+    if (elapsed === null) return;
+    const t = setTimeout(() => setElapsed((s) => (s === null ? null : s + 1)), 1000);
+    return () => clearTimeout(t);
+  }, [elapsed]);
+
+  const start = async () => {
+    try {
+      const mics = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+      const deviceId = mics[index]?.deviceId;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
+      const chunks: Blob[] = [];
+      const rec = new MediaRecorder(stream);
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const reader = new FileReader();
+        reader.onload = () => client.record(id, String(reader.result));
+        reader.readAsDataURL(new Blob(chunks, { type: rec.mimeType }));
+      };
+      rec.start();
+      recorder.current = rec;
+      setElapsed(0);
+      client.record(id, null);
+    } catch (e) {
+      console.error('[Microphone] micro', e);
+    }
+  };
+  const stop = () => {
+    recorder.current?.stop();
+    recorder.current = null;
+    setElapsed(null);
+  };
+
+  const recording = elapsed !== null;
+  const look = disabled ? 'Disabled' : state === 'hover' ? 'Hover' : state === 'pressed' ? 'Pressed' : '';
+  const fill = cssColor(read(look ? `${look}Fill` : 'Fill'));
+  const color = cssColor(read(look ? `${look}Color` : 'Color'));
+  const borderColor = cssColor(read(look ? `${look}BorderColor` : focused ? 'FocusedBorderColor' : 'BorderColor'));
+  const thickness = focused ? num(read('FocusedBorderThickness')) ?? 4 : num(read('BorderThickness')) ?? 0;
+  const style: CSSProperties = {
+    ...box, background: fill,
+    ...(thickness > 0 ? { outline: `${thickness}px ${(word(read('BorderStyle')) ?? 'solid').toLowerCase()} ${borderColor}`, outlineOffset: -thickness / 2 } : {}),
+  };
+  const Icon = !editable ? MicOff24Filled : recording ? Stop24Filled : Mic24Filled;
+  const label = !editable ? tr`Indisponible` : recording ? clock(elapsed) : tr`Démarrer`;
+  return (
+    <div id={id} style={style} {...nameProps(read)}>
+      <button
+        type="button"
+        disabled={!editable}
+        aria-label={textOf(read('AccessibleLabel')) || (recording ? tr`Arrêter l'enregistrement` : tr`Démarrer l'enregistrement`)}
+        title={textOf(read('Tooltip')) || undefined}
+        onClick={() => (recording ? stop() : void start())}
+        onMouseEnter={() => setState('hover')}
+        onMouseLeave={() => setState('rest')}
+        onMouseDown={() => setState('pressed')}
+        onMouseUp={() => setState('hover')}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={{ position: 'relative', width: '100%', height: '100%', padding: 0, border: 'none', background: 'transparent', color, cursor: editable ? 'pointer' : 'default', outline: 'none', overflow: 'hidden', fontFamily: 'inherit' }}
+      >
+        <Icon style={{ position: 'absolute', left: 'calc(50% - 17.5px)', top: 'calc(50% - 35px)', width: 35, height: 35, color: !editable ? '#D13438' : undefined }} />
+        <span style={{ position: 'absolute', left: -5, right: -5, top: 'calc(50% + 25px)', height: 30, lineHeight: '30px', padding: '0 5px', fontSize: 13.33, textAlign: 'center' }}>{label}</span>
+        <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, background: recording ? 'rgb(237, 28, 36)' : 'rgb(69, 69, 69)' }} />
+      </button>
+    </div>
   );
 }
 

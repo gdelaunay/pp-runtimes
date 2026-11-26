@@ -65,6 +65,16 @@ sealed partial class Runtime
         return await RunAsync(e, "OnScan") is ErrorValue error ? error : await RunAsync(e, "OnChange");
     });
 
+    // Enregistrement d'un Microphone (l'UI enregistre avec le micro du navigateur) : sans audio, il démarre (OnStart) ; avec,
+    // il s'arrête : Audio (data URI, WebM au player web, relevé), puis OnStop
+    public Task<string?> RecordAsync(string target, string? audio) => ActAsync(target, false, async (e, _) =>
+    {
+        if (e.Control != "Microphone") return Error(T($"{target} : pas un microphone"), null);
+        if (audio == null) return await RunAsync(e, "OnStart");
+        await SetInputAsync(e, "Audio", await KeyAsync(e, "Audio"), FormulaValue.New(audio));
+        return await RunAsync(e, "OnStop");
+    });
+
     // Position et état du suivi d'un contrôle Geolocation (l'UI suit la position du navigateur, écart assumé : le player web
     // échoue) : les sorties données (latitude, isTracking, trackingStatus…), converties à leur type ; aucune autre n'est écrite
     public Task<string?> LocateAsync(string target, IReadOnlyDictionary<string, FormulaValue> values) => ActAsync(target, false, async (e, _) =>

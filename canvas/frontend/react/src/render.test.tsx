@@ -85,7 +85,7 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
-    expect(html()).toContain('micNote · Microphone');
+    expect(html()).toContain('micNote · PenInput');
   });
 
   it('contrôle non supporté : un encart le dit, à la place de l emprise annotée', () => {
@@ -619,6 +619,28 @@ describe('Camera', () => {
     expect(camera()).toContain('disabled=""');
     expect(camera()).toMatch(/aria-label="Votre caméra n’est pas configurée/);
     expect(camera()).not.toContain('<video');
+  });
+});
+
+describe('Microphone', () => {
+  const mic = () => /id="micEnreg"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
+
+  it('repos : « Démarrer », barre grise de 5 en bas, fond Fill', () => {
+    expect(mic()).toContain('background:rgb(15,108,189)');
+    expect(mic()).toContain('aria-label="Démarrer l&#x27;enregistrement"');
+    expect(mic()).toContain('>Démarrer</span>');
+    expect(mic()).toMatch(/height:5px;background:rgb\(69, 69, 69\)/);
+  });
+
+  it('Disabled : couleurs Disabled*, « Indisponible », désactivé ; View : couleurs d Edit, désactivé', () => {
+    store.apply({ ack: 0, busy: false, props: { 'micEnreg.DisplayMode': 'Disabled' } });
+    expect(mic()).toContain('background:rgb(119,119,119)');
+    expect(mic()).toContain('>Indisponible</span>');
+    expect(mic()).toContain('disabled=""');
+    store.apply({ ack: 0, busy: false, props: { 'micEnreg.DisplayMode': 'View' } });
+    expect(mic()).toContain('background:rgb(15,108,189)');
+    expect(mic()).toContain('>Indisponible</span>');
+    expect(mic()).toContain('disabled=""');
   });
 });
 

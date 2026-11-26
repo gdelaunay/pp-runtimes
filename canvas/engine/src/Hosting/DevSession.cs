@@ -212,6 +212,7 @@ sealed class DevSession
         if (Text("scan") is { } scan)
             return await _runtime.ScanAsync(scan, message["codes"] is JsonArray codes
                 ? [.. codes.OfType<JsonObject>().Select(c => (c["value"]?.GetValue<string>() ?? "", c["type"]?.GetValue<string>() ?? ""))] : []);
+        if (Text("record") is { } record) return await _runtime.RecordAsync(record, Text("audio"));
         if (Text("locate") is { } locate && message["values"] is JsonObject located)
             return await _runtime.LocateAsync(locate, located.ToDictionary(p => p.Key, p => JsonValues.FromJson(p.Value)));
         if (Text("select") is { } select) return await _runtime.SelectAsync(select);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { App } from './App';
 import { Client } from './client';
 import { RuntimeProvider } from './runtime';
@@ -119,7 +119,7 @@ describe('montage dans le DOM', () => {
     expect(field().value).toBe('Nouvelle');
     expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
     expect(root.innerHTML).toContain('Écran Accueil');
-    expect(root.innerHTML).toContain('micNote · Microphone');
+    expect(root.innerHTML).toContain('micNote · PenInput');
 
     // L'écran occupe le viewport : `Screen.Width/Height` sont à `null`, et une boîte à hauteur 0
     // avec `overflow: hidden` rogne tous les contrôles (ce que seul un vrai moteur de rendu voit).
@@ -510,6 +510,43 @@ describe('sous-fenêtre de l app', () => {
     expect(socket.sent.find((m) => m.files === 'camPhoto')!.items).toEqual([]);
   });
 
+  // Microphone : un clic démarre l'enregistrement (OnStart), un autre l'arrête et envoie l'audio (Audio, OnStop)
+  it('Microphone : enregistrement démarré puis arrêté', async () => {
+    class FakeRecorder {
+      mimeType = 'audio/webm';
+      ondataavailable: ((e: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      constructor(public stream: { getTracks: () => { stop: () => void }[] }) {}
+      start() {}
+      stop() {
+        this.ondataavailable?.({ data: new Blob(['son'], { type: 'audio/webm' }) });
+        this.onstop?.();
+      }
+    }
+    const stream = { getTracks: () => [{ stop: () => {} }] };
+    // Micro simulé pour ce test seulement : retiré à la fin (les vues caméra de l'écran ne doivent pas obtenir de flux)
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { enumerateDevices: async () => [], getUserMedia: async (c: MediaStreamConstraints) => (c.audio ? stream : Promise.reject(new Error('pas de caméra'))) },
+    });
+    (globalThis as unknown as { MediaRecorder: unknown }).MediaRecorder = FakeRecorder;
+    onTestFinished(() => {
+      delete (navigator as unknown as { mediaDevices?: unknown }).mediaDevices;
+      delete (globalThis as unknown as { MediaRecorder?: unknown }).MediaRecorder;
+    });
+    const { socket } = await mount(START);
+    const button = () => document.querySelector('#micEnreg button') as HTMLButtonElement;
+    await until('micro rendu', () => button() !== null);
+    const records = () => socket.sent.filter((m) => m.record === 'micEnreg');
+    button().click();
+    await until('démarré', () => records().length === 1);
+    expect(records()[0]!.audio).toBeUndefined();
+    await until('en cours', () => button().getAttribute('aria-label') === "Arrêter l'enregistrement");
+    button().click();
+    await until('arrêté', () => records().length === 2);
+    expect(String(records()[1]!.audio)).toMatch(/^data:audio\/webm;base64,/);
+  });
+
   // Géolocalisation : un clic démarre le suivi (position du navigateur, envoyée au moteur), un autre l'arrête
   it('Geolocation : suivi démarré, position envoyée, suivi arrêté', async () => {
     let success: PositionCallback | undefined;
@@ -517,6 +554,7 @@ describe('sous-fenêtre de l app', () => {
       configurable: true,
       value: { watchPosition: (ok: PositionCallback) => { success = ok; return 7; }, clearWatch: () => {} },
     });
+    onTestFinished(() => { delete (navigator as unknown as { geolocation?: unknown }).geolocation; });
     const { socket } = await mount(START);
     const button = () => document.querySelector('#geoSuivi button') as HTMLButtonElement;
     await until('bouton rendu', () => button() !== null);

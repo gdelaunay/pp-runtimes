@@ -452,6 +452,14 @@ Screens:
             OnSelect: =Set(varPhotos, varPhotos + 1)
             X: =20
             Y: =3080
+      # Microphone : défauts du volet Insérer (120 × 120) ; OnStart et OnStop comptent
+      - micEnreg:
+          Control: Microphone@2.2.0
+          Properties:
+            OnStart: =Set(varMicStart, varMicStart + 1)
+            OnStop: =Set(varMicStop, varMicStop + 1)
+            X: =440
+            Y: =3160
       # Géolocalisation : défauts du volet Insérer (200 × 64)
       - geoSuivi:
           Control: Geolocation@1.0.0

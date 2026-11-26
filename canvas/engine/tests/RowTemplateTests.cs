@@ -93,6 +93,20 @@ public class RowTemplateTests
         Assert.Equal("", (await Eval("camPhoto.Photo")).ToObject());
     }
 
+    // Microphone : démarrer joue OnStart ; arrêter dépose l'enregistrement (data URI) dans Audio puis joue OnStop
+    [Fact]
+    public async Task MicrophoneRecord()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartAsync();
+        async Task<object?> Eval(string formula) => (await runtime.EvalAsync(null, formula, false, null)).ToObject();
+        Assert.Null(await runtime.RecordAsync("micEnreg", null));
+        Assert.Equal(1d, await Eval("varMicStart"));
+        Assert.Null(await runtime.RecordAsync("micEnreg", "data:audio/webm;base64,GkXfo0=="));
+        Assert.Equal(1d, await Eval("varMicStop"));
+        Assert.Equal("data:audio/webm;base64,GkXfo0==", await Eval("micEnreg.Audio"));
+    }
+
     // Géolocalisation : sorties initiales (forme relevée, trackingStatus « stopped ») ; une position reçue de l'UI les remplace,
     // convertie au type de chaque sortie ; une clé inconnue est ignorée
     [Fact]

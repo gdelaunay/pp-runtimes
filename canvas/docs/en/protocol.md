@@ -124,6 +124,7 @@ The front end uses the published values for focus and accessible names: `TabInde
 | `change` | `OnChange`, then `OnCheck` / `OnUncheck` if the output is boolean | control and rows, without property |
 | `select` | click: the control's `OnSelect`, which selects its row; gallery (`galItems#@3`): selects the row, then its `OnSelect` | control and rows |
 | `pick` + `ids` | choice in a list: `Selected` (the first), `SelectedItems` for a multiple choice; then `OnChange` if the selection changed. Modern grid and card gallery: checked rows (the last one added is `Selected`) | list or grid key; `ids`: identities of its `rows` |
+| `record` [+ `audio`] | recording of a `Microphone`: without `audio`, it starts (`OnStart`); with it, it stops (`Audio`, then `OnStop`) | mic key; `audio`: the recording as a data URI |
 | `locate` + `values` | position and tracking state of a `Geolocation` control: its outputs (`latitude`, `isTracking`, `trackingStatus`…), converted to their type; an unknown key is ignored | control key; `values`: `{ output: value }` |
 | `scan` + `codes` | codes read by a barcode reader: `BarcodeReader`, `Barcodes` then `OnScan` and `OnChange`, empty `codes`: scan cancelled, `OnCancel`; `Barcode` (legacy), `Text`: the last code | reader key; `codes`: `[{value, type}]` |
 | `sort` + `column` + `descending` | sort of a modern grid on a column; `column` `null`: `Items` order; `rows` arrives reordered | grid key; `column`: name of the column control |

@@ -1,13 +1,13 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 21 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
+Les 13 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
 - les relevés du player web et des défauts de cinq modernes (20/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés).
 
 ## Ordre d'implémentation
 
-1. Graphiques (catégorie 4), après une étude.
+1. Graphiques (catégorie 3), après une étude.
 
 ## 1. Natifs mobiles
 
@@ -17,28 +17,19 @@ Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navig
 
 | Élément | Équivalent navigateur | Source |
 |---|---|---|
-| `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` (« À relever ») | volet Insérer |
-| `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (« À relever ») | volet Insérer |
+| `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` (relevé, à rendre) | volet Insérer |
+| `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (relevé, à rendre) | volet Insérer |
 
-## 2. Navigateur, avec des conditions
-
-Ils fonctionnent dans le navigateur, sauf sur certaines plateformes. Chez nous, partout où le navigateur le permet ([écart assumé](canvas/docs/fr/support.md#écarts-assumés)) : pas d'avertissement à reproduire.
-
-| Élément | Restriction du player | Source |
-|---|---|---|
-| `Microphone` (« Microphone », Média) | Edge Chromium, Chrome, Firefox, Android, iOS uniquement ; enregistrement en OGG dans le navigateur | [microphone](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-microphone) |
-
-## 3. Réalité mixte
+## 2. Réalité mixte
 
 Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont rendus : bouton bleu, bandeau jaune au clic ([support](canvas/docs/fr/support.md#contrôles-rendus)). `ViewIn3D` (« Objet 3D », Média) : relevé, à rendre (ci-dessous).
 
-## 4. Graphiques
+## 3. Graphiques
 
 `BarChart` (« Histogramme »), `PieChart`, `LineChart`, `Legend`. Chaque entrée du volet insère un groupe titre (`Label`) + graphique + légende. À étudier avant de les rendre (bibliothèque ou SVG maison).
 
 ## Relevés, à rendre
 
-- **`Microphone`** (rapport 2 §5).
 - **`PenInput` (« Entrée du stylo »), `PDFViewer`** (rapport 2 §2, §3) et leurs natifs `NativePenInput`, `NativePdfViewer` (§8 : un bouton, rendu ensuite par `PenInput` / `PDFViewer`). `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
 - **`RichTextEditor`** (rapport 2 §9 : CKEditor 4, barre d'outils, zone d'édition, `HtmlText`).
 - **`ViewIn3D` (« Objet 3D », Média)** (rapport 2 §1) ; le rendu du modèle demande une bibliothèque 3D, à choisir.
