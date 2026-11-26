@@ -67,6 +67,17 @@ public class RowTemplateTests
         Assert.Equal("4006381333931", ((StringValue)await Eval("First(bcrLecteur.Barcodes).Value")).Value);
     }
 
+    // Scanneur legacy (Barcode) : Text vide sans scan (relevé), puis le dernier code lu
+    [Fact]
+    public async Task BarcodeLegacyScan()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartAsync();
+        Assert.Equal("", (await runtime.EvalAsync(null, "bcdLegacy.Text", false, null)).ToObject() ?? "");
+        Assert.Null(await runtime.ScanAsync("bcdLegacy", [("012345678905", "Upc")]));
+        Assert.Equal("012345678905", ((StringValue)await runtime.EvalAsync(null, "bcdLegacy.Text", false, null)).Value);
+    }
+
     // GroupBy de la galerie de cartes : une formule en ThisItem, évaluée et publiée par carte
     [Fact]
     public async Task CardGalleryGroupByPerRow()

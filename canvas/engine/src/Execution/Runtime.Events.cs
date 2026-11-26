@@ -48,11 +48,16 @@ sealed partial class Runtime
     // confirmation, relevé)
     // Codes lus par un lecteur de codes-barres (l'UI scanne avec la caméra du navigateur, écart assumé : le player web ne scanne
     // pas) : BarcodeReader écrit Barcodes (Value, Type de chaque code), puis OnScan et OnChange (doc Microsoft) ; aucun code :
-    // scan annulé, OnCancel
+    // scan annulé, OnCancel. Barcode (legacy, sans événement) : Text, le dernier code lu
     public Task<string?> ScanAsync(string target, IReadOnlyList<(string Value, string Type)> codes) => ActAsync(target, false, async (e, _) =>
     {
-        if (e.Control != "BarcodeReader") return Error(T($"{target} : pas un lecteur de codes-barres"), null);
+        if (e.Control is not ("BarcodeReader" or "Barcode")) return Error(T($"{target} : pas un lecteur de codes-barres"), null);
         if (await InFormViewAsync(e)) return FormulaValue.New(true);
+        if (e.Control == "Barcode")
+        {
+            if (codes.Count > 0) await SetInputAsync(e, "Text", await KeyAsync(e, "Text"), FormulaValue.New(codes[^1].Value));
+            return FormulaValue.New(true);
+        }
         if (codes.Count == 0) return await RunAsync(e, "OnCancel");
         var record = Types.BarcodesType.ToRecord();
         var rows = codes.Select(c => FormulaValue.NewRecordFromFields(record, new NamedValue("Value", FormulaValue.New(c.Value)), new NamedValue("Type", FormulaValue.New(c.Type))));

@@ -89,6 +89,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'colNom', control: 'DataTableColumn', parent: 'oneGridSource', component: null },
   { name: 'colBudget', control: 'DataTableColumn', parent: 'oneGridSource', component: null },
   { name: 'bcrLecteur', control: 'BarcodeReader', parent: 'Accueil', component: null },
+  { name: 'bcdLegacy', control: 'Barcode', parent: 'Accueil', component: null },
 ];
 
 // Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
@@ -699,6 +700,15 @@ export const PROPS: Record<string, unknown> = {
   'bcrLecteur.BarcodeType': 'Auto',
   'bcrLecteur.DisplayMode': 'Edit',
   'bcrLecteur.Visible': true,
+  // Scanneur legacy : défauts du catalogue (Upc, 20 analyses par seconde), Text vide sans scan
+  ...geometry('bcdLegacy', 320, 2860, 300, 200),
+  'bcdLegacy.Text': '',
+  'bcdLegacy.BarcodeType': 'Upc',
+  'bcdLegacy.ScanRate': 20,
+  'bcdLegacy.Camera': 0,
+  'bcdLegacy.BorderThickness': 0,
+  'bcdLegacy.DisplayMode': 'Edit',
+  'bcdLegacy.Visible': true,
   ...geometry('avgModerne', 20, 2320, 300, 64),
   'avgModerne.Appearance': 'Brand',
   'avgModerne.AvatarSize': 32,

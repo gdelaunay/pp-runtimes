@@ -17,7 +17,6 @@ Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navig
 
 | Élément | Équivalent navigateur | Source |
 |---|---|---|
-| `Barcode`, `BarcodeScanner` (legacy, absents du volet ; `BarcodeScanner` refusé au collage, relevé) | Caméra et le détecteur du `BarcodeReader` (rendu). Le player web n'en scanne pas : avertissement « some features of the app won't work » | [barcode reader](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-barcodereader), [limitations](https://learn.microsoft.com/power-apps/maker/canvas-apps/control-limitations) |
 | `Geolocation` (« Géolocalisation », Contrôles mobiles, Aperçu) | API de géolocalisation du navigateur | volet Insérer |
 | `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` (« À relever ») | volet Insérer |
 | `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (« À relever ») | volet Insérer |
@@ -47,7 +46,7 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **`ModernCardGallery`, état de chargement** (`IsLoading`, `LoadingStateText`) — jamais obtenu au player (rapport 1 §4.h) : à relever.
 
 - **`PenInput` (« Entrée du stylo »), `PDFViewer`** et leurs natifs `NativePenInput`, `NativePdfViewer` — rendu du player non relevé. `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
-- **`Camera`, `Microphone`**, **`Barcode`**, **`Geolocation`** — rendu relevé (RELEVES-STUDIO-2.md), à rendre. `BarcodeScanner` : refusé au collage par Studio, rien à relever.
+- **`Camera`, `Microphone`**, **`Geolocation`** — rendu relevé (RELEVES-STUDIO-2.md), à rendre.
 - **`RichTextEditor`** — rendu du player non relevé.
 - **`ModernAttachments` (« Pièces jointes », Aperçu)** — défauts non relevés.
 - **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. Après `PDFViewer`.

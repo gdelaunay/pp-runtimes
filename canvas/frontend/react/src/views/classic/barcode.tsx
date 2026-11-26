@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
@@ -98,6 +98,108 @@ function Scanner({ formats, front, done }: { formats: string[]; front: boolean; 
       </button>
     </div>,
     document.body,
+  );
+}
+
+// Flux de la caméra n° `index` (ordre des entrées vidéo du navigateur ; absente : celle par défaut) ; arrêté au démontage
+function useCamera(active: boolean, index: number): { video: RefObject<HTMLVideoElement | null>; ready: boolean } {
+  const video = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    let stream: MediaStream | null = null;
+    let stopped = false;
+    void (async () => {
+      try {
+        const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+        const id = cameras[index]?.deviceId;
+        stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id } } : true });
+        if (stopped || !video.current) return;
+        video.current.srcObject = stream;
+        await video.current.play();
+        setReady(true);
+      } catch (e) {
+        console.error('[Barcode] caméra', e);
+      }
+    })();
+    return () => {
+      stopped = true;
+      setReady(false);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [active, index]);
+  return { video, ready };
+}
+
+// Message du player quand la caméra est arrêtée (relevé, Camera 4.4 et Barcode 10.7)
+const NO_CAMERA = () => tr`Votre caméra n’est pas configurée correctement, est en cours d’utilisation ou est mal configurée par le créateur de l’application.`;
+
+/**
+ * Scanneur de codes-barres legacy (`Barcode`, relevé du player) : le flux de la caméra `Camera` dans la boîte (`object-fit:
+ * contain`), bordure `BorderThickness` en `BorderColor`, nommé « Scanneur de codes-barres » ; statut pour les lecteurs
+ * d'écran. Edit : analysé `ScanRate` fois par seconde pour `BarcodeType` (écart assumé : le player web ne scanne pas), un
+ * code nouveau part au moteur (`scan` → `Text`). Disabled ou View : flux arrêté, voile à 10 % et le message noir du player.
+ * Caméra refusée en Edit : rien (comme `Camera`). `ShowLiveBarcodeDetection` (rectangle sur le code) non rendu : non relevé.
+ */
+export function BarcodeView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const active = displayMode(read) === 'Edit';
+  const { video, ready } = useCamera(active, num(read('Camera')) ?? 0);
+  const rate = Math.max(1, num(read('ScanRate')) ?? 20);
+  const barcodeType = word(read('BarcodeType')) ?? 'Upc';
+  const formats = useMemo(() => formatsOf(barcodeType), [barcodeType]);
+  useEffect(() => {
+    if (!ready) return;
+    let stopped = false;
+    let last: string | null = null;
+    void (async () => {
+      let reader: Detector;
+      try {
+        reader = await detector(formats);
+      } catch (e) {
+        console.error('[Barcode] détecteur', e);
+        return;
+      }
+      // Une analyse ratée (image pas encore là, flux qui change) n'arrête pas le scan
+      while (!stopped && video.current) {
+        try {
+          const first = video.current.readyState >= 2 ? (await reader.detect(video.current))[0] : undefined;
+          if (first && first.rawValue !== last) {
+            last = first.rawValue;
+            client.scan(id, [{ value: first.rawValue, type: TYPES[first.format] ?? first.format }]);
+          }
+        } catch (e) {
+          console.warn('[Barcode] analyse', e);
+        }
+        await new Promise((r) => setTimeout(r, 1000 / rate));
+      }
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [video, ready, formats, rate, client, id]);
+  const thickness = num(read('BorderThickness')) ?? 0;
+  const style: CSSProperties = {
+    ...box, boxSizing: 'border-box', overflow: 'hidden',
+    border: thickness > 0 ? `${thickness}px ${(word(read('BorderStyle')) ?? 'solid').toLowerCase()} ${cssColor(read('BorderColor'))}` : undefined,
+  };
+  return (
+    <div id={id} role="img" aria-label={textOf(read('AccessibleLabel')) || tr`Scanneur de codes-barres`} title={textOf(read('Tooltip')) || undefined} style={style} {...nameProps(read)}>
+      <div aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>
+        {active
+          ? tr`Le lecteur de codes-barres est actif. Votre appareil photo recherche en continu des codes-barres. Le lecteur reste actif jusqu'à ce que vous quittiez cette page.`
+          : tr`Le lecteur de code-barres n'est pas actif.`}
+      </div>
+      {active ? <video ref={video} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        : (
+          <>
+            <div style={{ position: 'absolute', inset: 0, background: 'rgba(0, 0, 0, 0.1)' }} />
+            <div style={{ position: 'absolute', inset: 0, background: '#000', color: '#fff', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+              {NO_CAMERA()}
+            </div>
+          </>
+        )}
+    </div>
   );
 }
 

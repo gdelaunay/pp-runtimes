@@ -445,3 +445,11 @@ Screens:
             OnScan: =Set(varScan, First(Self.Barcodes).Value & "/" & First(Self.Barcodes).Type)
             X: =20
             Y: =2860
+      # Scanneur de codes-barres legacy (relevé : collé en YAML, Control Barcode@2.2.0) ; géométrie réduite
+      - bcdLegacy:
+          Control: Barcode@2.2.0
+          Properties:
+            X: =320
+            Y: =2860
+            Width: =300
+            Height: =200

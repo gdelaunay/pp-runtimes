@@ -606,6 +606,24 @@ describe('BarcodeReader', () => {
   });
 });
 
+describe('Barcode (legacy)', () => {
+  const scanner = () => /id="bcdLegacy"[\s\S]*?(?=<[^>]*id="avgModerne"|<div id="(?!bcdLegacy)|$)/.exec(html())?.[0] ?? '';
+
+  it('Edit : flux vidéo contenu, statut actif pour les lecteurs d écran', () => {
+    expect(scanner()).toContain('aria-label="Scanneur de codes-barres"');
+    expect(scanner()).toMatch(/<video[^>]*object-fit:contain/);
+    expect(scanner()).toContain('Le lecteur de codes-barres est actif.');
+  });
+
+  it('Disabled : flux arrêté, voile et message noir du player', () => {
+    store.apply({ ack: 0, busy: false, props: { 'bcdLegacy.DisplayMode': 'Disabled' } });
+    expect(scanner()).not.toContain('<video');
+    expect(scanner()).toContain('background:rgba(0, 0, 0, 0.1)');
+    expect(scanner()).toContain('est en cours d’utilisation');
+    expect(scanner()).toContain('n&#x27;est pas actif.');
+  });
+});
+
 describe('Table (OneGrid)', () => {
   const table = () => /id="oneGrid"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
 
