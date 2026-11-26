@@ -3,7 +3,8 @@
 Les 13 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
-- les relevés du player web et des défauts de cinq modernes (20/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés).
+- les relevés du player web et des défauts de cinq modernes (20/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés) ;
+- les relevés de Studio et du player du 25/11/2026, gardés à la racine : [rapport 1](RELEVES-STUDIO-1.md) (modernes, `Table`, pièces jointes), [rapport 2](RELEVES-STUDIO-2.md) (médias, stylet, PDF, 3D, capteurs), [rapport 3](RELEVES-STUDIO-3.md) (`Audio`, `Video`).
 
 ## Ordre d'implémentation
 
