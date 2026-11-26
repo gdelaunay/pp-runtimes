@@ -824,11 +824,12 @@ describe('focus et accessible', () => {
         ...rendus.map((name) => [`${name}.Visible`, true]),
       ]),
     });
+    const out = html();
     for (const name of rendus) {
-      expect(tag(name), name).toBeTruthy();
-      expect(tag(name), name).toContain('lang="en-US"');
+      expect(tag(name, out), name).toBeTruthy();
+      expect(tag(name, out), name).toContain('lang="en-US"');
     }
-  }, 20000); // rend l'écran entier une fois par contrôle
+  });
 
   it('l écran est nommé par son nom, sans rôle (A10)', () => {
     expect(tag('Accueil')).toContain('aria-label="Accueil"');
