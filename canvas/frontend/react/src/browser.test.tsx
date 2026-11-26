@@ -500,6 +500,16 @@ describe('sous-fenêtre de l app', () => {
     expect(dialog()).toBeNull();
   });
 
+  // Caméra : un clic sans flux (pas de caméra) envoie une photo vide (relevé : Photo "" sans autorisation), puis OnSelect
+  it('Camera : clic sans flux, photo vide', async () => {
+    const { socket } = await mount(START);
+    const button = () => document.querySelector('#camPhoto button') as HTMLButtonElement;
+    await until('caméra rendue', () => button() !== null);
+    button().click();
+    await until('photo envoyée', () => socket.sent.some((m) => m.files === 'camPhoto'));
+    expect(socket.sent.find((m) => m.files === 'camPhoto')!.items).toEqual([]);
+  });
+
   // GroupBy (relevé) : un clic sur l'en-tête replie le groupe (cartes retirées), un autre le rouvre
   it('ModernCardGallery : groupe replié puis rouvert', async () => {
     await mount(START);

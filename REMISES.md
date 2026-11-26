@@ -27,7 +27,6 @@ Ils fonctionnent dans le navigateur, sauf sur certaines plateformes. Chez nous, 
 
 | Élément | Restriction du player | Source |
 |---|---|---|
-| `Camera` (« Caméra », Média) | Pas dans le navigateur sur iOS | [limitations](https://learn.microsoft.com/power-apps/maker/canvas-apps/control-limitations) |
 | `Microphone` (« Microphone », Média) | Edge Chromium, Chrome, Firefox, Android, iOS uniquement ; enregistrement en OGG dans le navigateur | [microphone](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-microphone) |
 
 ## 3. Réalité mixte
@@ -46,7 +45,8 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **`ModernCardGallery`, état de chargement** (`IsLoading`, `LoadingStateText`) — jamais obtenu au player (rapport 1 §4.h) : à relever.
 
 - **`PenInput` (« Entrée du stylo »), `PDFViewer`** et leurs natifs `NativePenInput`, `NativePdfViewer` — rendu du player non relevé. `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
-- **`Camera`, `Microphone`**, **`Geolocation`** — rendu relevé (RELEVES-STUDIO-2.md), à rendre.
+- **`Microphone`**, **`Geolocation`** — rendu relevé (RELEVES-STUDIO-2.md), à rendre.
+- **`Camera`, flux continu** (`StreamRate`, `Stream`, `OnStream`) et `AvailableDevices` — `Camera` est rendue (photo au clic), ces propriétés non relevées : `Stream` mis à jour tous les `StreamRate` ms (100 au moins, d'après la doc), format de l'image, rythme d'`OnStream` ; forme de la table `AvailableDevices`.
 - **`RichTextEditor`** — rendu du player non relevé.
 - **`ModernAttachments` (« Pièces jointes », Aperçu)** — défauts non relevés.
 - **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. Après `PDFViewer`.

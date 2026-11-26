@@ -606,6 +606,22 @@ describe('BarcodeReader', () => {
   });
 });
 
+describe('Camera', () => {
+  const camera = () => /id="camPhoto"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
+
+  it('Edit : bouton « Prendre une photo » sur le flux, contenu et sans miroir', () => {
+    expect(camera()).toContain('aria-label="Prendre une photo"');
+    expect(camera()).toMatch(/<video[^>]*object-fit:contain;transform:none/);
+  });
+
+  it('Disabled : bouton désactivé nommé par le message, flux arrêté', () => {
+    store.apply({ ack: 0, busy: false, props: { 'camPhoto.DisplayMode': 'Disabled' } });
+    expect(camera()).toContain('disabled=""');
+    expect(camera()).toMatch(/aria-label="Votre caméra n’est pas configurée/);
+    expect(camera()).not.toContain('<video');
+  });
+});
+
 describe('Barcode (legacy)', () => {
   const scanner = () => /id="bcdLegacy"[\s\S]*?(?=<[^>]*id="avgModerne"|<div id="(?!bcdLegacy)|$)/.exec(html())?.[0] ?? '';
 

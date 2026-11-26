@@ -190,15 +190,68 @@ export function BarcodeView({ id, read, box }: ViewProps) {
           ? tr`Le lecteur de codes-barres est actif. Votre appareil photo recherche en continu des codes-barres. Le lecteur reste actif jusqu'à ce que vous quittiez cette page.`
           : tr`Le lecteur de code-barres n'est pas actif.`}
       </div>
-      {active ? <video ref={video} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-        : (
-          <>
-            <div style={{ position: 'absolute', inset: 0, background: 'rgba(0, 0, 0, 0.1)' }} />
-            <div style={{ position: 'absolute', inset: 0, background: '#000', color: '#fff', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-              {NO_CAMERA()}
-            </div>
-          </>
-        )}
+      {active ? <video ref={video} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <CameraOff />}
+    </div>
+  );
+}
+
+// Caméra arrêtée (Disabled, View ; relevé Camera 4.4, 4.7 et Barcode 10.7) : voile à 10 % et fond noir au message centré
+function CameraOff() {
+  return (
+    <>
+      <div style={{ position: 'absolute', inset: 0, background: 'rgba(0, 0, 0, 0.1)' }} />
+      <div style={{ position: 'absolute', inset: 0, background: '#000', color: '#fff', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        {NO_CAMERA()}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Caméra (relevé du player) : un bouton « Prendre une photo » de la taille du contrôle, bordure `BorderThickness` en
+ * `BorderColor`, au focus `FocusedBorderThickness` (4) en `FocusedBorderColor`. Edit : le flux de la caméra `Camera` en
+ * `object-fit: contain`, sans miroir ; caméra pas encore autorisée ou refusée : rien. Un clic prend la photo à la taille du
+ * flux (PNG, data URI) et l'envoie au moteur (`files` → `Photo`, `OnSelect`) ; sans flux, une photo vide. Disabled et View :
+ * flux arrêté, bouton désactivé nommé par le message noir du player. `Stream`, `StreamRate`, `OnStream`, `AvailableDevices`
+ * non rendus : non relevés.
+ */
+export function CameraView({ id, read, box }: ViewProps) {
+  const { client } = useRuntime();
+  const active = displayMode(read) === 'Edit';
+  const { video, ready } = useCamera(active, num(read('Camera')) ?? 0);
+  const [focused, setFocused] = useState(false);
+  const shoot = () => {
+    const v = video.current;
+    let photo = '';
+    if (ready && v && v.videoWidth > 0) {
+      const canvas = document.createElement('canvas');
+      canvas.width = v.videoWidth;
+      canvas.height = v.videoHeight;
+      canvas.getContext('2d')?.drawImage(v, 0, 0);
+      photo = canvas.toDataURL('image/png');
+    }
+    client.files(id, photo ? [{ name: '', value: photo }] : []);
+  };
+  const thickness = focused ? num(read('FocusedBorderThickness')) ?? 4 : num(read('BorderThickness')) ?? 0;
+  const color = cssColor(read(focused ? 'FocusedBorderColor' : 'BorderColor'));
+  // Bordure de focus débordante (relevé : 4 px qui dépassent de 2 px), centrée sur le bord du contrôle
+  const border: CSSProperties = thickness > 0
+    ? { outline: `${thickness}px ${(word(read('BorderStyle')) ?? 'solid').toLowerCase()} ${color}`, outlineOffset: -thickness / 2 }
+    : {};
+  return (
+    <div id={id} style={{ ...box, ...border }} {...nameProps(read)}>
+      <button
+        type="button"
+        aria-label={active ? textOf(read('AccessibleLabel')) || tr`Prendre une photo` : NO_CAMERA()}
+        title={textOf(read('Tooltip')) || undefined}
+        disabled={!active}
+        onClick={shoot}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={{ position: 'relative', width: '100%', height: '100%', padding: 0, border: 'none', background: 'transparent', cursor: active ? 'pointer' : 'default', outline: 'none', overflow: 'hidden', display: 'block' }}
+      >
+        {active ? <video ref={video} muted playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', transform: 'none' }} /> : <CameraOff />}
+      </button>
     </div>
   );
 }

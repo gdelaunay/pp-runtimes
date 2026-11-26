@@ -60,6 +60,7 @@
   "Scanneur de codes-barres": "Barcode scanner",
   "Le lecteur de codes-barres est actif. Votre appareil photo recherche en continu des codes-barres. Le lecteur reste actif jusqu'à ce que vous quittiez cette page.": "The barcode reader is active. Your camera is continuously looking for barcodes. The reader stays active until you leave this page.",
   "Le lecteur de code-barres n'est pas actif.": "The barcode reader is not active.",
+  "Prendre une photo": "Take a picture",
   "{0} éléments": "{0} items",
   "Ouvrez la fenêtre contextuelle pour sélectionner des éléments.": "Open popup to select items.",
   "Nombre d’éléments : {0}": "Number of items: {0}",

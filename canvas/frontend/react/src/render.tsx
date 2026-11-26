@@ -5,7 +5,7 @@ import { DataCardView, FormView } from './views/classic/form';
 import { CheckBoxView, ToggleView } from './views/classic/toggles';
 import { SliderView } from './views/classic/slider';
 import { AddMediaView, AttachmentsView, LookupView } from './views/classic/media';
-import { BarcodeReaderView, BarcodeView } from './views/classic/barcode';
+import { BarcodeReaderView, BarcodeView, CameraView } from './views/classic/camera';
 import { DatePickerView } from './views/classic/datepicker';
 import { ComboBoxView, DropDownView, ListBoxView, RadioView, RatingView } from './views/classic/choices';
 import { ArrowView, CircleView, HexagonView, OctagonView, PartialCircleView, PentagonView, StarView, TriangleView } from './views/classic/shapes';
@@ -77,6 +77,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   Attachments: AttachmentsView,
   AddMedia: AddMediaView,
   BarcodeReader: BarcodeReaderView,
+  Camera: CameraView,
   Barcode: BarcodeView,
   Circle: CircleView,
   Arrow: ArrowView,

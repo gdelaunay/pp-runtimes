@@ -89,6 +89,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'colNom', control: 'DataTableColumn', parent: 'oneGridSource', component: null },
   { name: 'colBudget', control: 'DataTableColumn', parent: 'oneGridSource', component: null },
   { name: 'bcrLecteur', control: 'BarcodeReader', parent: 'Accueil', component: null },
+  { name: 'camPhoto', control: 'Camera', parent: 'Accueil', component: null },
   { name: 'bcdLegacy', control: 'Barcode', parent: 'Accueil', component: null },
 ];
 
@@ -700,6 +701,13 @@ export const PROPS: Record<string, unknown> = {
   'bcrLecteur.BarcodeType': 'Auto',
   'bcrLecteur.DisplayMode': 'Edit',
   'bcrLecteur.Visible': true,
+  // Caméra : défauts du volet Insérer (400 × 300), Photo vide sans photo
+  ...geometry('camPhoto', 20, 3080, 400, 300),
+  'camPhoto.Photo': '',
+  'camPhoto.BorderThickness': 0,
+  'camPhoto.FocusedBorderThickness': 4,
+  'camPhoto.DisplayMode': 'Edit',
+  'camPhoto.Visible': true,
   // Scanneur legacy : défauts du catalogue (Upc, 20 analyses par seconde), Text vide sans scan
   ...geometry('bcdLegacy', 320, 2860, 300, 200),
   'bcdLegacy.Text': '',

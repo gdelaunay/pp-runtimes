@@ -68,6 +68,12 @@ sealed partial class Runtime
     public Task<string?> FilesAsync(string target, IReadOnlyList<(string Name, string Value)> files) => ActAsync(target, false, async (e, _) =>
     {
         if (await InFormViewAsync(e)) return FormulaValue.New(true);
+        // Caméra : un clic prend la photo (data URI PNG, relevé ; vide sans flux), puis OnSelect
+        if (e.Control == "Camera")
+        {
+            await SetInputAsync(e, "Photo", await KeyAsync(e, "Photo"), FormulaValue.New(files.Count > 0 ? files[^1].Value : ""));
+            return await RunAsync(e, "OnSelect");
+        }
         if (e.Control == "AddMedia")
         {
             if (files.Count == 0) return FormulaValue.New(true);

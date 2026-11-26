@@ -27,7 +27,7 @@ sealed partial class Runtime
     // les écrit
     static readonly Dictionary<string, string[]> FileOutputs = new(StringComparer.Ordinal)
     {
-        ["AddMedia"] = ["Media", "FileName"], ["Attachments"] = ["Attachments"], ["BarcodeReader"] = ["Barcodes"], ["Barcode"] = ["Text"],
+        ["AddMedia"] = ["Media", "FileName"], ["Attachments"] = ["Attachments"], ["BarcodeReader"] = ["Barcodes"], ["Barcode"] = ["Text"], ["Camera"] = ["Photo"],
     };
 
     static bool IsFileOutput(Element e, string property) =>
@@ -140,8 +140,9 @@ sealed partial class Runtime
         if (await EntryAsync(e, property) is { } entry) return Coerce(entry, type);
         // Pièces jointes sans fichier : une table vide (relevé : CountRows 0)
         if (type is TableType empty && IsFileOutput(e, property)) return FormulaValue.NewTable(empty.ToRecord());
-        // Scanneur legacy sans scan : texte vide (relevé : JSON(Barcode1.Text) vaut "")
-        if (e.Control == "Barcode" && property == "Text") return FormulaValue.New("");
+        // Scanneur legacy sans scan : texte vide (relevé : JSON(Barcode1.Text) vaut "") ; caméra sans photo : de même (relevé
+        // après un clic sans flux)
+        if ((e.Control, property) is ("Barcode", "Text") or ("Camera", "Photo")) return Coerce(FormulaValue.New(""), type);
         return FormulaValue.NewBlank(type);
     }
 

@@ -78,6 +78,21 @@ public class RowTemplateTests
         Assert.Equal("012345678905", ((StringValue)await runtime.EvalAsync(null, "bcdLegacy.Text", false, null)).Value);
     }
 
+    // Caméra : Photo vide sans photo ; un clic dépose la photo (data URI) puis joue OnSelect ; sans flux, Photo vide (relevé)
+    [Fact]
+    public async Task CameraPhoto()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartAsync();
+        async Task<FormulaValue> Eval(string formula) => await runtime.EvalAsync(null, formula, false, null);
+        Assert.Equal("", (await Eval("camPhoto.Photo")).ToObject());
+        Assert.Null(await runtime.FilesAsync("camPhoto", [("", "data:image/png;base64,iVBORw0KGgo=")]));
+        Assert.Equal("data:image/png;base64,iVBORw0KGgo=", (await Eval("camPhoto.Photo")).ToObject());
+        Assert.Equal(1d, (await Eval("varPhotos")).ToObject());
+        Assert.Null(await runtime.FilesAsync("camPhoto", []));
+        Assert.Equal("", (await Eval("camPhoto.Photo")).ToObject());
+    }
+
     // GroupBy de la galerie de cartes : une formule en ThisItem, évaluée et publiée par carte
     [Fact]
     public async Task CardGalleryGroupByPerRow()
