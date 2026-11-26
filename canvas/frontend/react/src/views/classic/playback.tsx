@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
-import { bool, boxStyle, cssColor, num, type Read } from '../../style';
+import { bool, boxStyle, cssColor, num, word, type Read } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
 // Lecteurs `Audio` et `Video` du player (relevé) : l'élément natif sans `controls`, `preload` metadata, volume 0.5 au
@@ -132,6 +132,13 @@ const FullscreenIcon = () => (
   </svg>
 );
 
+const CaptionsIcon = () => (
+  <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="6" width="18" height="12" rx="2" stroke="currentColor" strokeWidth="1.6" fill="none" />
+    <path d="M7 11h4M13 11h4M7 14h6" stroke="currentColor" strokeWidth="1.6" />
+  </svg>
+);
+
 // Temps affiché, avec son libellé masqué (« Temps écoulé », « Heure totale »)
 function Clock({ label, seconds }: { label: string; seconds: number }) {
   return (
@@ -208,10 +215,19 @@ export function AudioView({ id, read, box }: ViewProps) {
   );
 }
 
+// Affiche (`Image`) : l'attribut `poster` et le fond du conteneur à la fois ; `ImagePosition` règle la taille du fond, Fill
+// `cover`, Fit `contain` (relevé) ; les autres positions ne sont pas relevées : pas de fond, l'affiche seule
+const POSTER_SIZE: Record<string, string | undefined> = { Fill: 'cover', Fit: 'contain' };
+
+// Sous-titres (`ClosedCaptionsUrl`) : un `<track kind="captions">` toujours présent, `crossorigin` et bouton sous-titres
+// seulement avec une URL ; bouton inerte, l'activation n'est pas relevée (piste désactivée au player)
 export function VideoView({ id, read, box }: ViewProps) {
   const ref = useRef<HTMLVideoElement>(null);
   const p = usePlayback(id, read, ref);
   const label = playLabel(p.playing);
+  const captions = textOf(read('ClosedCaptionsUrl'));
+  const poster = textOf(read('Image'));
+  const size = POSTER_SIZE[word(read('ImagePosition')) ?? 'Fill'];
   const controls: ReactNode = bool(read('ShowControls')) !== false && (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', ...(p.playing && { opacity: 0 }) }}>
       <button type="button" style={{ ...iconButton, flex: 1, width: '100%', minHeight: 0 }} aria-label={label} title={label} onClick={p.toggle}>
@@ -223,6 +239,11 @@ export function VideoView({ id, read, box }: ViewProps) {
           <Clock label={tr`Temps écoulé`} seconds={p.time} />
           <Clock label={tr`Heure totale`} seconds={p.duration} />
           <div style={{ flex: 1 }} />
+          {captions && (
+            <button type="button" style={{ ...iconButton, width: 36, height: 36 }} aria-pressed={false} aria-label={tr`Légendes du bouton bascule`} title={tr`Légendes du bouton bascule`}>
+              <CaptionsIcon />
+            </button>
+          )}
           <VolumeButton size={36} />
           <button type="button" style={{ ...iconButton, width: 36, height: 36 }} aria-label={tr`Plein écran`} title={tr`Plein écran`}>
             <FullscreenIcon />
@@ -232,8 +253,23 @@ export function VideoView({ id, read, box }: ViewProps) {
     </div>
   );
   return (
-    <div id={id} className="appmagic-video-playback" style={frame(read, box)} {...nameProps(read)}>
-      <video ref={ref} src={source(read)} preload="metadata" playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
+    <div
+      id={id}
+      className="appmagic-video-playback"
+      style={{ ...frame(read, box), ...(poster && size && { backgroundImage: `url("${poster}")`, backgroundSize: size, backgroundRepeat: 'no-repeat', backgroundPosition: 'center center' }) }}
+      {...nameProps(read)}
+    >
+      <video
+        ref={ref}
+        src={source(read)}
+        poster={poster || undefined}
+        preload="metadata"
+        playsInline
+        crossOrigin={captions ? 'anonymous' : undefined}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
+      >
+        <track kind="captions" src={captions || undefined} />
+      </video>
       {controls}
     </div>
   );

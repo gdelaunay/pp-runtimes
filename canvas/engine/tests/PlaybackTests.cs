@@ -35,6 +35,16 @@ public class PlaybackTests
         }
     }
 
+    // Taille d'une vidéo insérée (relevé : 484 × 272, Width et Height non posés)
+    [Fact]
+    public async Task VideoDefaultSize()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartAsync();
+        var size = await runtime.EvalAsync(null, "vidLecteur.Width & \"×\" & vidLecteur.Height", false, null);
+        Assert.Equal("484×272", Assert.IsType<StringValue>(size).Value);
+    }
+
     static async Task<string> State(Runtime runtime) =>
         Assert.IsType<StringValue>(await runtime.EvalAsync(null,
             "JSON({T: audLecteur.Time, D: audLecteur.Duration, P: audLecteur.Paused, s: gLectures, p: gPauses, e: gFinsLecture})", false, null)).Value;

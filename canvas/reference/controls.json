@@ -41443,7 +41443,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "323"
+    "default": "272"
    },
    "Image": {
     "type": "Image"
@@ -41510,7 +41510,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "575"
+    "default": "484"
    },
    "X": {
     "type": "Number",

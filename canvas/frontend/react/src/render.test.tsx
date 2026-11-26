@@ -1397,6 +1397,35 @@ describe('lecteurs audio et vidéo', () => {
     expect(out).toContain('aria-label="Plein écran"');
   });
 
+  it('vidéo sans affiche ni sous-titres : pas de poster ni de fond, piste vide, pas de crossorigin ni de bouton sous-titres', () => {
+    const out = part('vidLecteur');
+    expect(out).not.toContain('poster=');
+    expect(out).not.toContain('background-image');
+    expect(out).toContain('<track kind="captions"/>');
+    expect(out).not.toContain('crossorigin');
+    expect(out).not.toContain('Légendes du bouton bascule');
+  });
+
+  it('vidéo : Image en poster et en fond, cover (Fill) ou contain (Fit) ; autre position : poster seul', () => {
+    const image = 'http://localhost:5180/ctrllib/image/images/SampleImage.svg';
+    store.apply({ ack: 0, busy: false, props: { 'vidLecteur.Image': image, 'vidLecteur.ImagePosition': 'Fill' } });
+    expect(part('vidLecteur')).toContain(`poster="${image}"`);
+    expect(html()).toMatch(/id="vidLecteur"[^>]*background-image:url\(&quot;http:\/\/localhost:5180\/ctrllib\/image\/images\/SampleImage.svg&quot;\);background-size:cover;background-repeat:no-repeat;background-position:center center/);
+    store.apply({ ack: 0, busy: false, props: { 'vidLecteur.ImagePosition': 'Fit' } });
+    expect(html()).toMatch(/id="vidLecteur"[^>]*background-size:contain/);
+    store.apply({ ack: 0, busy: false, props: { 'vidLecteur.ImagePosition': 'Tile' } });
+    expect(html()).not.toMatch(/id="vidLecteur"[^>]*background-image/);
+    expect(part('vidLecteur')).toContain(`poster="${image}"`);
+  });
+
+  it('vidéo : ClosedCaptionsUrl sur la piste, crossorigin anonymous, bouton sous-titres non pressé', () => {
+    store.apply({ ack: 0, busy: false, props: { 'vidLecteur.ClosedCaptionsUrl': 'https://example.com/sous-titres.vtt' } });
+    const out = part('vidLecteur');
+    expect(out).toContain('<track kind="captions" src="https://example.com/sous-titres.vtt"/>');
+    expect(out).toContain('crossorigin="anonymous"');
+    expect(out).toMatch(/aria-pressed="false" aria-label="Légendes du bouton bascule"/);
+  });
+
   it('ShowControls faux : plus de bouton, le fond (audio) ou la vidéo seule reste', () => {
     store.apply({ ack: 0, busy: false, props: { 'audLecteur.ShowControls': false, 'vidLecteur.ShowControls': false } });
     expect(part('audLecteur')).not.toContain('<button');

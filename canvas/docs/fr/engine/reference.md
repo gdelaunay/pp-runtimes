@@ -63,6 +63,7 @@ Corrections de `controls.json` et `app-screen.json` par rapport à ce que donne 
 - Défauts d'enum réduits à `""` (36 entrées `BorderStyle`, `Font`, `Align`, `FontWeight` : contrôles modernes, `Header`, `InteractiveText`, `Toolbar`) : retirés — ils ne se typent pas.
 - `Header` : `Logo` et `UserImage` typés `Image` (l'extraction les donne `Record` ; le player les rend en `img`).
 - `ModernButton` : défaut de `Size` à 14 (l'extraction donne 24 ; relevé : texte de 14px au player, `Size` non posé à l'insertion) ; `ModernLink` : défaut de `Size` à 15 (l'extraction donne 26 ; relevé DOM : 15 px). `ModernTextInput`, `ModernNumberInput`, `ModernDropdown`, `ModernCombobox`, `ModernDatePicker`, `ModernRadio`, `ModernTabList` : défaut de `Size` à 14 (l'extraction donne 24 ou 26) ; `ModernText` : 15 (l'extraction donne 26) ; `ModernCheckbox`, `ModernToggle` : 0, taille de Fluent (l'extraction donne 24 ; relevé : `Size` 0 dans Studio, libellé de 14px au player). `ModernBadge`, `ModernSpinner` : 0, taille de Fluent ; `ModernInformationButton` : 15 (l'extraction donne 24 ; relevé dans Studio : badge de 12 px, libellé du spinner de 16 px, icône d'info de 24 px).
+- `Video` : défauts de `Width` × `Height` à 484 × 272 (l'extraction donne 575 × 323 ; relevé : taille à l'insertion, `Width` et `Height` non posés).
 - Sorties d'enum sans nom : `Mode` → `FormMode` (`Form`, `EntityForm`), `ErrorKind` → `ErrorKind` (`Form`), `DisplayMode` → `DisplayMode` (toutes).
 - `App` : sorties `Width`, `Height`, `DesignWidth`, `DesignHeight` ; `Theme` typé `Theme`.
 
