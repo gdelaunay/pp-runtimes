@@ -412,9 +412,11 @@ sealed partial class Runtime
     // Propriété affichée par l'UI : pas les records et tables (Items, Selected, AllItems d'une galerie, Selected, SelectedItems
     // d'une liste : publiés par Rows et Selected), sauf Items d'une liste (textes de ses choix) et Item d'un formulaire (blank
     // ou record : le front affiche le chargement sans record)
-    // Colonnes affichées et cherchées d'une ComboBox : tables de textes, lues par le front ; pièces d'Attachments
+    // Colonnes affichées et cherchées d'une ComboBox : tables de textes, lues par le front ; pièces d'Attachments ; données,
+    // séries et couleurs d'un graphique et d'une légende
     static bool Rendered(Element e, string property, FormulaType type) =>
         type is not (RecordType or TableType) || IsList(e) && property == "Items" || IsForm(e) && property == "Item"
+        || (IsChart(e) || e.Control == "Legend") && property is "Items" or "SeriesLabels" or "ItemColorSet"
         || e.Control == "Classic/ComboBox" && property is "DisplayFields" or "SearchFields"
         || e.Control == "Attachments" && property == "Attachments";
 

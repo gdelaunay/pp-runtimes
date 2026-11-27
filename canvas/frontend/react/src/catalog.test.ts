@@ -19,6 +19,7 @@ import * as camera from './views/classic/camera';
 import * as pen from './views/classic/pen';
 import * as playback from './views/classic/playback';
 import * as pdf from './views/classic/pdf';
+import * as charts from './views/classic/charts';
 import * as richtext from './views/classic/richtext';
 
 // Le moteur synthétise l'écran courant sous ce nom ; le catalogue décrit les contrôles, pas l'écran.
@@ -59,7 +60,7 @@ describe('REGISTRY face au catalogue', () => {
       if (!family || HORS_CATALOGUE.includes(type)) continue;
       if (family === 'React') expect(view.name, type).toMatch(/^Modern/);
       if (family === 'FluentV9' && type !== 'Switch') expect(view.name, type).not.toMatch(/^Modern/);
-      if (family === 'Classic') expect([...Object.values(classic), ...Object.values(gallery), ...Object.values(form), ...Object.values(datatable), ...Object.values(toggles), ...Object.values(shapes), ...Object.values(choices), ...Object.values(slider), ...Object.values(datepicker), ...Object.values(media), ...Object.values(camera), ...Object.values(pen), ...Object.values(pdf), ...Object.values(richtext), ...Object.values(playback)], `${type} → ${view.name}`).toContain(view);
+      if (family === 'Classic') expect([...Object.values(classic), ...Object.values(gallery), ...Object.values(form), ...Object.values(datatable), ...Object.values(toggles), ...Object.values(shapes), ...Object.values(choices), ...Object.values(slider), ...Object.values(datepicker), ...Object.values(media), ...Object.values(camera), ...Object.values(pen), ...Object.values(pdf), ...Object.values(richtext), ...Object.values(playback), ...Object.values(charts)], `${type} → ${view.name}`).toContain(view);
     }
   });
 });

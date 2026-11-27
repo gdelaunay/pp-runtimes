@@ -121,6 +121,11 @@ export class Client {
     return this.send({ pdf: target, pages, ...(error && { error }) });
   }
 
+  /** Clic d'un graphique : élément (ligne d'`Items`) et série ; élément -1, clic hors des données. */
+  chart(target: string, item: number, series: number): number {
+    return this.send({ chart: target, item, series });
+  }
+
   pick(list: string, ids: string[]): number {
     return this.send({ pick: list, ids });
   }

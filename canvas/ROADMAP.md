@@ -29,10 +29,9 @@ Le front ne fait que projeter l'état du moteur : rien d'évalué, pas de catalo
 
 Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/fr/support.md#contrôles-rendus)), écarts restants au player dans leurs limites.
 
-- **Série de remisés** : rendre une série de contrôles parmi les remisés ci-dessous.
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 
-Remisés, **non exclus**, avec les mêmes règles de relevé et de fixture. Liste, catégories avec leur plan et ordre d'implémentation : [fiche des remisés](../REMISES.md).
+Tous les contrôles du catalogue sont rendus, hors non supportés. Ce qui reste à relever, et les fonctions sans équivalent local, avec les mêmes règles de relevé et de fixture : [fiche des remisés](../REMISES.md).
 
 ## Distribution
 

@@ -1,4 +1,6 @@
 {
+  "{0} : pas un graphique": "{0}: not a chart",
+  "{0} : élément {1} introuvable": "{0}: item {1} not found",
   "--dataverse : URL attendue ({0})": "--dataverse: URL expected ({0})",
   "--env : URL attendue ({0})": "--env: URL expected ({0})",
   "aucune connexion {0} active dans l'environnement": "no active {0} connection in the environment",

@@ -9,6 +9,7 @@ import { AddMediaView, AttachmentsView, LookupView } from './views/classic/media
 import { BarcodeReaderView, BarcodeView, CameraView, MicrophoneView } from './views/classic/camera';
 import { PenInputView } from './views/classic/pen';
 import { PDFViewerView } from './views/classic/pdf';
+import { BarChartView, LegendView, LineChartView, PieChartView } from './views/classic/charts';
 import { ViewIn3DView } from './views/view-3d';
 import { RichTextEditorView } from './views/classic/richtext';
 import { DatePickerView } from './views/classic/datepicker';
@@ -91,6 +92,10 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   PenInput: PenInputView,
   PDFViewer: PDFViewerView,
   ViewIn3D: ViewIn3DView,
+  BarChart: BarChartView,
+  LineChart: LineChartView,
+  PieChart: PieChartView,
+  Legend: LegendView,
   RichTextEditor: RichTextEditorView,
   NativePenInput: NativePenInputView,
   NativePdfViewer: NativePdfViewerView,

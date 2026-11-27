@@ -1,41 +1,9 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 6 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature, et ce qui reste à relever sur les contrôles rendus. Chaque catégorie a son propre plan de travail. Sources :
+Tous les contrôles du catalogue (`canvas/reference/controls.json`) sont rendus, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)). Restent les fonctions sans équivalent local et ce qui reste à relever sur les contrôles rendus. Sources :
 - la doc Microsoft Learn ;
-- le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
-- les relevés du player web et de Studio (20/11/2026 et 25/11/2026 : modernes, `Table`, pièces jointes, médias, stylet, PDF, 3D, capteurs, `RichTextEditor`, `Audio`, `Video`), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés).
-
-## Ordre d'implémentation
-
-1. Graphiques (catégorie 3), après leur relevé (à relever).
-
-## 1. Natifs mobiles
-
-Ils ne marchent que dans l'app mobile. Tous sont rendus ; ceux qui ont un équivalent dans le navigateur (`NativePenInput`, `NativePdfViewer`) marchent, en écart assumé ([support](canvas/docs/fr/support.md#écarts-assumés)).
-
-## 2. Réalité mixte
-
-Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont rendus : bouton bleu, bandeau jaune au clic ([support](canvas/docs/fr/support.md#contrôles-rendus)). `ViewIn3D` (« Objet 3D », Média) est rendu par Babylon.js, comme au player.
-
-## 3. Graphiques
-
-`BarChart` (« Histogramme »), `PieChart` (« Graphique en secteurs »), `LineChart` (« Graphique en courbes »), `Legend`. Chaque entrée du volet insère un groupe titre (`Label`) + graphique + légende. Ce sont les seuls graphiques classiques : `BarChart` ne fait que des colonnes verticales groupées (ni barres horizontales, ni empilement).
-
-**Données** ([doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-column-line-chart)) : `Items` est une table dont la 1re colonne donne les étiquettes de l'axe X (ou des secteurs), et les `NumberOfSeries` colonnes suivantes les valeurs (9 séries au plus) ; `SeriesLabels` en sortie. Défauts : `ColumnChartSample`, `LineChartSample`, `PieChartSample`, `LegendSample`, à reproduire dans le moteur.
-
-**Propriétés propres** (défauts du catalogue) :
-
-| Contrôle | Propriétés |
-|---|---|
-| `BarChart` 2.4.0 | `GridStyle` XOnly, `ItemsGap` 0, `MinimumBarWidth` 25, `Markers` true + `MarkerSuffix` (valeur sur chaque colonne), `SeriesAxisMin`/`Max`, `PaddingLeft`/`Right` 50 ; sorties `Selected`, `SelectedItems` |
-| `LineChart` 2.3.0 | `GridStyle` All, `Markers` true (points), `ShowValues` false, `YAxisMin`/`Max`, `PaddingRight` 45, `Size` 11 ; sortie `SelectedItems` |
-| `PieChart` 2.3.0 | `Explode` 0, `ItemBorderColor` blanc, `ItemBorderThickness` 2, `LabelPosition` Outside, `ShowLabels` true ; sortie `Selected` |
-| `Legend` 2.1.0 | `Items` (les `SeriesLabels` du graphique en pratique), `ItemColorSet` à palette propre (bleu, vert, violet…), `Font` `App.Theme.Font`, `Size` 18, 150 × 40 |
-| Commun aux 3 graphiques | 400 × 400, `Font` Open Sans, `Size` 10, `Color` noir, `XLabelAngle` 60, `YLabelAngle` 0, `ItemColorSet` de 11 couleurs (vert `RGBA(49, 130, 93, 1)` → bleu ciel), bordure, `DisplayMode`, `OnSelect`, `TabIndex` |
-
-**Accessibilité** (doc) : graphique et légende masqués au lecteur d'écran, qui reçoit un tableau des données ; au clavier, on parcourt des boutons qui sélectionnent les données.
-
-**Conception** : un SVG maison (colonnes, courbes, secteurs, axes, étiquettes inclinées), sans bibliothèque, sauf si le relevé montre que le player en utilise une connue. Le reste se décide au relevé (à relever, plus bas).
+- le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) ;
+- les relevés du player web et de Studio (20/11/2026, 25/11/2026 et 27/11/2026 : modernes, `Table`, pièces jointes, médias, stylet, PDF, 3D, capteurs, `RichTextEditor`, `Audio`, `Video`, graphiques), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés).
 
 ## À relever
 
@@ -60,7 +28,7 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **`PDFViewer`** — `ShowControls` (barre), `Page`, `Zoom` et `ActualZoom`, `FindText` et `CurrentFindText`, `CurrentPage` au défilement, `Password` et `ShowPasswordPrompt`, `OnStateChange`, rendu vierge quand `Document` est blank dès le chargement, délai du calque d'échec.
 - **`RichTextEditor`** — moment d'`OnChange`, `HtmlText` avant toute saisie (`Default` rangé dans un `p` ?), effet de `Size` hors du défaut 11, boîte du lien, formats et tailles proposés, HTML des couleurs, de la taille et des alignements, focus.
 - **`ViewIn3D`** — éclairage (les points bleus du relevé : reflets ?), cadrage initial, pas des boutons clavier, message d'échec de chargement, pins (`Items`, `Pins*`, `ShowPins`) et `Selected`, effet d'`Object*` et `Units`, moments d'`OnModelLoad`, `OnChange`, `OnSelect`.
-- **`BarChart`, `LineChart`, `PieChart`, `Legend`** — écran « Graphiques » de l'app Relevés, les 3 groupes du volet, données d'exemple puis `Items` à 3 séries : technologie du player (SVG ou canvas, bibliothèque, scripts chargés) ; contenu exact des `*Sample` ; cotes des axes, graduations (pas, format des nombres), grille selon `GridStyle`, étiquettes inclinées ; largeur des colonnes et écart entre séries ; texte et position des `Markers` et de `ShowValues` ; étiquettes du secteur (`LabelPosition`, `Explode`) ; rendu de `Legend` (pastille, espacement, débordement) ; survol, clic et `Selected`/`SelectedItems` ; focus et boutons clavier ; `Items` vide ; `Disabled`.
+- **`BarChart`, `LineChart`, `PieChart`, `Legend`** — anneau de focus et parcours des boutons au clavier, `Disabled` d'une courbe, `Items` vide, police où Flotr mesure ses étiquettes (supposée Segoe UI), `DisabledColor` et `DisabledFill` de `Legend`.
 - **`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`** — adresse du lien « Cliquez ici » du bandeau.
 - **`NativePenInput` dans l'app mobile** — rendu, capture supposée ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne fait rien au clic. À relever sur mobile : écran de capture et ses boutons, `Status` et `ErrorCode` avant capture, après validation et annulation, fond dans le PNG de `Result`.
 - **`NativePdfViewer`** — rendu, lecture supposée ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web n'ouvre rien. À relever sur mobile : la visionneuse et ses boutons, `Status`, `ErrorCode` et `LastAction` avant ouverture, après lecture, sans URL et sur un document illisible. Au player web : Disabled, dont le bouton resterait bleu (relevé suspect).

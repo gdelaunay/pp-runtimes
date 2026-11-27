@@ -128,7 +128,7 @@ describe('montage dans le DOM', () => {
     expect(field().value).toBe('Nouvelle');
     expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
     expect(root.innerHTML).toContain('Écran Accueil');
-    expect(root.innerHTML).toContain('micNote · BarChart');
+    expect(root.innerHTML).toContain('micNote · TypeFutur');
 
     // L'écran occupe le viewport : `Screen.Width/Height` sont à `null`, et une boîte à hauteur 0
     // avec `overflow: hidden` rogne tous les contrôles (ce que seul un vrai moteur de rendu voit).

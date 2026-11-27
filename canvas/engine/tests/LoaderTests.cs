@@ -111,7 +111,7 @@ public class LoaderTests
     public void Elements()
     {
         var app = Fixtures.Load("Runtime");
-        Assert.Equal(["Accueil", "Detail", "Liste", "Galeries", "Formes", "Modernes", "Capteurs", "Documents"], app.Screens);
+        Assert.Equal(["Accueil", "Detail", "Liste", "Galeries", "Formes", "Modernes", "Capteurs", "Documents", "Graphiques"], app.Screens);
 
         var txt = app.Element("txtNom");
         Assert.Equal((ElementKind.Control, "Classic/TextInput", "Accueil", "Accueil"), (txt.Kind, txt.Control, txt.Parent, txt.Screen));

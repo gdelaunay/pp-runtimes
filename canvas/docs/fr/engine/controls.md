@@ -12,6 +12,7 @@ Comportement des contrôles : saisie, listes de choix, galeries, formulaires, co
 | `Runtime.Components.cs` | composants locaux |
 | `Runtime.Timers.cs` | horloge virtuelle, timers |
 | `Runtime.Playback.cs` | lecteurs `Audio`/`Video` : état rapporté par le navigateur (`Time`, `Duration`, `Paused`), `OnStart`/`OnPause`/`OnEnd` |
+| `Runtime.Charts.cs` | graphiques : clic rapporté par le navigateur (`ChartAsync`) → `Selected`, `SelectedItems`, `OnSelect` ; colonnes `Items.*` projetées au chargement (`AppLoader.ChartItems` : `__Labels`, `__SeriesN`, `SeriesLabels`) |
 
 ## Saisie
 

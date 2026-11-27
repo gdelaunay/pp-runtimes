@@ -12,6 +12,7 @@ Behavior of the controls: input, choice lists, galleries, forms, local component
 | `Runtime.Components.cs` | local components |
 | `Runtime.Timers.cs` | virtual clock, timers |
 | `Runtime.Playback.cs` | `Audio`/`Video` players: state reported by the browser (`Time`, `Duration`, `Paused`), `OnStart`/`OnPause`/`OnEnd` |
+| `Runtime.Charts.cs` | charts: click reported by the browser (`ChartAsync`) → `Selected`, `SelectedItems`, `OnSelect`; `Items.*` columns projected at load (`AppLoader.ChartItems`: `__Labels`, `__SeriesN`, `SeriesLabels`) |
 
 ## Input
 

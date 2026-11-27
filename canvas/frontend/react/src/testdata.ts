@@ -22,7 +22,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'mdgGrille', control: 'ModernDataGrid', parent: 'Accueil', component: null },
   { name: 'mdgcNom', control: 'ModernDataGridColumn', parent: 'mdgGrille', component: null },
   { name: 'mdgcNum', control: 'ModernDataGridColumn', parent: 'mdgGrille', component: null },
-  { name: 'micNote', control: 'BarChart', parent: 'Accueil', component: null },
+  { name: 'micNote', control: 'TypeFutur', parent: 'Accueil', component: null },
   { name: 'dwScanner', control: 'DataWedgeScanner', parent: 'Accueil', component: null },
   { name: 'mrAffiche', control: 'ViewInMR', parent: 'Accueil', component: null },
   { name: 'chkOption', control: 'Classic/CheckBox', parent: 'Accueil', component: null },
@@ -106,7 +106,7 @@ export const ELEMENTS: ScreenElement[] = [
 
 // Les contrôles modernes (et ceux de la famille FluentV9) ne sont pas sur l'écran Accueil de la fixture : ils sont écrits
 // pour les tests de rendu, comme `lblCache` (`Visible` faux), `galItems` et son modèle `lblLigne` (la galerie de la fixture
-// vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type non rendu). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
+// vit sur l'écran Galeries), `dtTaches` et ses colonnes, et `micNote` (emprise d'un type sans vue). Exception : les quatre listes modernes (ddModerne, cmbModerne, radModerne, tabModerne), rendues
 // depuis l'écran Accueil, comme `prsAna` (ModernPersona), `mtrModerne` (ModernMetricCard), `oneGrid` (Table), `avgModerne` (ModernAvatarGroup) et `cdgModerne` (ModernCardGallery). Le garde-fou de `live.test.tsx` exclut les autres de la comparaison.
 export const SYNTHETIC = ['lblCache', 'galItems', 'lblLigne', 'galFlex', 'lblFlex', 'btnFlex', 'dtTaches', 'dtcNom', 'dtcDate', 'mdgGrille', 'mdgcNom', 'mdgcNum', 'micNote', 'dwScanner', 'mrAffiche', 'chkOption', 'tglActif', 'ciRond', 'sldCurseur', 'tmrMinuteur', 'audLecteur', 'vidLecteur', 'rdoChoix', 'rtgNote', 'lbxListe', 'ddClassique', 'dpClassique', 'cbClassique', 'htmlInfo', 'lkpLien', 'attPieces', 'amImage', 'arFleche', 'btnModerne', 'txtModerne', 'chkModerne', 'tglModerne', 'sldModerne', 'txtTxt', 'icoModerne', 'numModerne', 'dateModerne', 'cardModerne', 'bdgModerne', 'swFamille', 'hdrApp', 'lnkInteractif', 'spnFamille', 'lnkModerne', 'infoModerne', 'avtModerne', 'imgDemo', 'tbOutils'];
 

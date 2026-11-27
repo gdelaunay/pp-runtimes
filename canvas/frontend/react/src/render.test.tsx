@@ -85,7 +85,7 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
-    expect(html()).toContain('micNote · BarChart');
+    expect(html()).toContain('micNote · TypeFutur');
   });
 
   it('contrôle non supporté : un encart le dit, à la place de l emprise annotée', () => {

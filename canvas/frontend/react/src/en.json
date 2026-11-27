@@ -1,4 +1,11 @@
 {
+  "{0}, aucune valeur": "{0}, no value",
+  "{0}, valeur {1}": "{0}, value {1}",
+  "Sélectionner {0}, {1}": "Select {0}, {1}",
+  "Données du graphique à barres": "Bar chart data",
+  "Sélectionner {0}": "Select {0}",
+  "Données du graphique en courbes": "Line chart data",
+  "Données du graphique en secteurs": "Pie chart data",
   "État du runtime": "Runtime status",
   "Changer d'app": "Change app",
   "Explorer les dossiers pour ouvrir une app": "Browse folders to open an app",

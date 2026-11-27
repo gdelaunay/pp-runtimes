@@ -429,6 +429,7 @@ sealed class AppLoader
         // Galerie imbriquée : ses Items dans la portée de la galerie ou du formulaire qui l'englobe
         var outerScope = ownScope == name ? parent.Scope : null;
         if (typeName == "ModernDataGridColumn" && variant == "DateTime") DateTimeColumn(Get(node, "Properties"));
+        if (control?.Name is "BarChart" or "LineChart" or "PieChart" or "Legend") ChartItems(name, control, Get(node, "Properties"));
         Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs,
             control?.Outputs, outerScope: outerScope, template: Template(reference), variant: variant, metadataKey: Scalar(Get(node, "MetadataKey")));
         Children(Get(node, "Children"), new Container(name, parent.Screen, childScope, control, variant));
@@ -478,6 +479,34 @@ sealed class AppLoader
     {
         if (properties is not YamlMappingNode map || Scalar(Get(map, "FieldName")) is not { } rule || Unquote(rule.TrimStart('=')) is not { } field) return;
         map.Children[new YamlScalarNode("Text")] = new YamlScalarNode($"=Text(ThisItem.'{field.Replace("'", "''")}', \"yyyy-mm-ddThh:mm:ss\")");
+    }
+
+    // Colonnes d'un graphique ou d'une légende : Studio écrit Items et une formule par colonne lue (Items.Labels,
+    // Items.Series1…9, Items.Series pour un secteur, Items.Value pour une légende), évaluée sur chaque ligne. Items devient
+    // Items et ces colonnes, nommées « __Labels »… (le front les lit ; Selected et SelectedItems les retirent). SeriesLabels
+    // d'un histogramme ou d'une courbe : le nom des colonnes de séries, NumberOfSeries au plus, « Series1 » sans colonne ;
+    // d'un secteur : le libellé de chaque ligne, 100 au plus (relevé et code du player)
+    static void ChartItems(string name, ControlDef control, YamlNode? properties)
+    {
+        if (properties is not YamlMappingNode map) return;
+        var columns = map.Children.Select(p => (Key: Scalar(p.Key) ?? "", Rule: Scalar(p.Value)))
+            .Where(p => p.Key.StartsWith("Items.", StringComparison.Ordinal) && p.Rule?.StartsWith('=') == true)
+            .Select(p => (Column: p.Key[6..], Formula: p.Rule![1..])).ToList();
+        foreach (var (column, _) in columns) map.Children.Remove(new YamlScalarNode("Items." + column));
+        if (columns.Count == 0) return;
+        var items = Scalar(Get(map, "Items")) is { } rule && rule.StartsWith('=') ? rule[1..] : control.Inputs?.GetValueOrDefault("Items")?.Default;
+        if (items == null) return;
+        var projected = $"AddColumns({items}, {string.Join(", ", columns.Select(c => $"'__{c.Column}', {c.Formula}"))})";
+        map.Children[new YamlScalarNode("Items")] = new YamlScalarNode("=" + projected);
+        if (control.Name == "PieChart")
+            map.Children[new YamlScalarNode("SeriesLabels")] = new YamlScalarNode($"=ForAll(FirstN({projected}, 100), {{Value: Text(ThisRecord.'__Labels')}})");
+        else if (control.Name != "Legend")
+        {
+            var series = Enumerable.Range(1, 9).Select(i => columns.FirstOrDefault(c => c.Column == $"Series{i}").Formula).TakeWhile(f => f != null)
+                .Select(f => $"{{Value: \"{f!.Trim().Trim('\'').Replace("\"", "\"\"")}\"}}").ToList();
+            map.Children[new YamlScalarNode("SeriesLabels")] = new YamlScalarNode(series.Count == 0 ? "=Table({Value: \"Series1\"})"
+                : $"=FirstN(Table({string.Join(", ", series)}), {name}.NumberOfSeries)");
+        }
     }
 
     // Texte d'une règle « "…" » (guillemets doublés à l'intérieur) ; null si ce n'en est pas un
