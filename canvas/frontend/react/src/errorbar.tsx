@@ -2,7 +2,8 @@
 // l'app. `intent="error"` ne suffit pas — Fluent y met son losange (`DiamondDismissFilled`) ; l'icône retenue est le
 // cercle rouge barré, celui des messages d'erreur de Power Apps.
 import { Button, MessageBar, MessageBarActions, MessageBarBody } from '@fluentui/react-components';
-import { Dismiss20Regular, ErrorCircle20Filled } from '@fluentui/react-icons';
+import { Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
+import { ErrorCircle20Filled } from '@fluentui/react-icons/svg/error-circle';
 import { useState } from 'react';
 import { tr } from './i18n';
 

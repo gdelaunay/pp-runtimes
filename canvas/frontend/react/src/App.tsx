@@ -1,12 +1,10 @@
 import { Badge, Button, FluentProvider, Spinner, Text } from '@fluentui/react-components';
-import {
-  ArrowClockwise20Regular,
-  DarkTheme20Regular,
-  FolderOpen20Regular,
-  WeatherMoon20Regular,
-  WeatherSunny20Regular,
-  Window20Regular,
-} from '@fluentui/react-icons';
+import { ArrowClockwise20Regular } from '@fluentui/react-icons/svg/arrow-clockwise';
+import { DarkTheme20Regular } from '@fluentui/react-icons/svg/dark-theme';
+import { FolderOpen20Regular } from '@fluentui/react-icons/svg/folder-open';
+import { WeatherMoon20Regular } from '@fluentui/react-icons/svg/weather-moon';
+import { WeatherSunny20Regular } from '@fluentui/react-icons/svg/weather-sunny';
+import { Window20Regular } from '@fluentui/react-icons/svg/window';
 import { useEffect, type ReactNode } from 'react';
 import { ConfirmDialog } from './confirm';
 import { ErrorBar } from './errorbar';

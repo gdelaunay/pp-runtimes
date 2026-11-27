@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { Avatar, AvatarGroup, AvatarGroupItem, AvatarGroupPopover, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, Persona, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens, type AvatarProps, type AvatarSize, type PresenceBadgeStatus } from '@fluentui/react-components';
-import { ChevronDown16Regular, ChevronRight16Regular, Dismiss20Regular } from '@fluentui/react-icons';
+import { ChevronDown16Regular } from '@fluentui/react-icons/svg/chevron-down';
+import { ChevronRight16Regular } from '@fluentui/react-icons/svg/chevron-right';
+import { Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
 import { calendarNames, formatDate, fromIso, parseDate, toIso } from '../date';

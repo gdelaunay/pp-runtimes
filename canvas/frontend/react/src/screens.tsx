@@ -1,7 +1,8 @@
 // Panneau de l'app : flottant en haut à gauche de la scène. Replié, un bouton icône ; déplié, le même bouton au même endroit,
 // puis l'arbre des écrans (un écran par racine ; leurs éléments pourront s'y ranger dessous). Un clic sur un écran l'ouvre.
 import { Button, Text, Tree, TreeItem, TreeItemLayout } from '@fluentui/react-components';
-import { AppGeneric20Regular, Window20Regular } from '@fluentui/react-icons';
+import { AppGeneric20Regular } from '@fluentui/react-icons/svg/app-generic';
+import { Window20Regular } from '@fluentui/react-icons/svg/window';
 import { useState } from 'react';
 import { tr } from './i18n';
 import { useRuntime, useStatus } from './runtime';

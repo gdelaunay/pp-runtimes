@@ -1,48 +1,26 @@
 // Correspondance nom d'icône → icône Fluent, pour `ModernIcon`, `ModernButton`, la `Toolbar` et les colonnes `ModernDataGrid`,
 // en trait (`Regular`, le défaut) ou pleine (`Filled` : `IconStyle`, `ItemIconStyle`). Le contrôle classique `Classic/Icon` a son
 // propre atlas (`classic-icons.ts`). Une valeur absente de la table s'affiche par son nom.
-import {
-  Add20Filled,
-  Add20Regular,
-  ArrowDownload20Filled,
-  ArrowDownload20Regular,
-  ArrowUpload20Filled,
-  ArrowUpload20Regular,
-  Calendar20Filled,
-  Calendar20Regular,
-  Checkmark20Filled,
-  Checkmark20Regular,
-  ChevronDown20Filled,
-  ChevronDown20Regular,
-  ChevronLeft20Filled,
-  ChevronLeft20Regular,
-  ChevronRight20Filled,
-  ChevronRight20Regular,
-  ChevronUp20Filled,
-  ChevronUp20Regular,
-  Delete20Filled,
-  Delete20Regular,
-  Dismiss20Filled,
-  Dismiss20Regular,
-  Edit20Filled,
-  Edit20Regular,
-  Home20Filled,
-  Home20Regular,
-  Info20Filled,
-  Info20Regular,
-  Mail20Filled,
-  Mail20Regular,
-  Person20Filled,
-  Person20Regular,
-  Phone20Filled,
-  Phone20Regular,
-  Search20Filled,
-  Search20Regular,
-  Settings20Filled,
-  Settings20Regular,
-  Star20Filled,
-  Star20Regular,
-} from '@fluentui/react-icons';
+import { Add20Filled, Add20Regular } from '@fluentui/react-icons/svg/add';
+import { ArrowDownload20Filled, ArrowDownload20Regular } from '@fluentui/react-icons/svg/arrow-download';
+import { ArrowUpload20Filled, ArrowUpload20Regular } from '@fluentui/react-icons/svg/arrow-upload';
+import { Calendar20Filled, Calendar20Regular } from '@fluentui/react-icons/svg/calendar';
+import { Checkmark20Filled, Checkmark20Regular } from '@fluentui/react-icons/svg/checkmark';
+import { ChevronDown20Filled, ChevronDown20Regular } from '@fluentui/react-icons/svg/chevron-down';
+import { ChevronLeft20Filled, ChevronLeft20Regular } from '@fluentui/react-icons/svg/chevron-left';
+import { ChevronRight20Filled, ChevronRight20Regular } from '@fluentui/react-icons/svg/chevron-right';
+import { ChevronUp20Filled, ChevronUp20Regular } from '@fluentui/react-icons/svg/chevron-up';
+import { Delete20Filled, Delete20Regular } from '@fluentui/react-icons/svg/delete';
+import { Dismiss20Filled, Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
+import { Edit20Filled, Edit20Regular } from '@fluentui/react-icons/svg/edit';
+import { Home20Filled, Home20Regular } from '@fluentui/react-icons/svg/home';
+import { Info20Filled, Info20Regular } from '@fluentui/react-icons/svg/info';
+import { Mail20Filled, Mail20Regular } from '@fluentui/react-icons/svg/mail';
+import { Person20Filled, Person20Regular } from '@fluentui/react-icons/svg/person';
+import { Phone20Filled, Phone20Regular } from '@fluentui/react-icons/svg/phone';
+import { Search20Filled, Search20Regular } from '@fluentui/react-icons/svg/search';
+import { Settings20Filled, Settings20Regular } from '@fluentui/react-icons/svg/settings';
+import { Star20Filled, Star20Regular } from '@fluentui/react-icons/svg/star';
 
 type Icon = typeof Add20Regular;
 

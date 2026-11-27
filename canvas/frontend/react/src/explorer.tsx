@@ -2,7 +2,11 @@
 // navigue niveau par niveau (GET /fs), les miettes ramènent en arrière, et le navigateur garde en mémoire le
 // dernier dossier visité. Le Tree est tombé : une liste par niveau suffit, le reste est dans le chemin.
 import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Spinner, Text } from '@fluentui/react-components';
-import { AppGeneric20Regular, Archive20Regular, DocumentFolder20Regular, Folder20Regular, Open20Regular } from '@fluentui/react-icons';
+import { AppGeneric20Regular } from '@fluentui/react-icons/svg/app-generic';
+import { Archive20Regular } from '@fluentui/react-icons/svg/archive';
+import { DocumentFolder20Regular } from '@fluentui/react-icons/svg/document-folder';
+import { Folder20Regular } from '@fluentui/react-icons/svg/folder';
+import { Open20Regular } from '@fluentui/react-icons/svg/open';
 import { useCallback, useEffect, useState } from 'react';
 import { HostUnreachable, type Api, type Listing } from './api';
 import { tr } from './i18n';

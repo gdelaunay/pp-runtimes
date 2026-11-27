@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Mic24Filled, MicOff24Filled, Stop24Filled } from '@fluentui/react-icons';
+import { Mic24Filled } from '@fluentui/react-icons/svg/mic';
+import { MicOff24Filled } from '@fluentui/react-icons/svg/mic-off';
+import { Stop24Filled } from '@fluentui/react-icons/svg/stop';
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';

@@ -16,6 +16,8 @@ export default tseslint.config(
       ...reactHooks.configs['recommended-latest'].rules,
       // `_` préfixé = placé là pour la forme du callback Fluent (`_: unknown, data`), pas un oubli
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+      // L'entrée principale tire toutes les icônes (18 Mo, que Vite charge en entier en dev) : une famille par import
+      'no-restricted-imports': ['error', { paths: [{ name: '@fluentui/react-icons', message: "Importer l'icône depuis sa famille : import { Mic24Filled } from '@fluentui/react-icons/svg/mic'." }] }],
     },
   },
 );

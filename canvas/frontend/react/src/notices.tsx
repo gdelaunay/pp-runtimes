@@ -1,6 +1,9 @@
 // Bandeaux de `Notify`, comme ceux du player (MessageBar Fluent v8 de la page hôte, relevé) : un par appel, le premier en haut,
 // par-dessus l'app ; fond et icône selon le type (Info, ErrorBadge, Completed) ; bouton « Fermer ».
-import { CheckmarkCircle16Regular, Dismiss12Regular, ErrorCircle16Regular, Info16Regular } from '@fluentui/react-icons';
+import { CheckmarkCircle16Regular } from '@fluentui/react-icons/svg/checkmark-circle';
+import { Dismiss12Regular } from '@fluentui/react-icons/svg/dismiss';
+import { ErrorCircle16Regular } from '@fluentui/react-icons/svg/error-circle';
+import { Info16Regular } from '@fluentui/react-icons/svg/info';
 import { tr } from './i18n';
 import type { NotificationType } from './protocol';
 import { useRuntime, useStatus } from './runtime';

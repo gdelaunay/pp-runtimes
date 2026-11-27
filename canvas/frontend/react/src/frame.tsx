@@ -1,12 +1,10 @@
 import { Badge, Button, Divider, Label, Input, Text, ToggleButton } from '@fluentui/react-components';
-import {
-  Add20Regular,
-  AppGeneric20Regular,
-  Desktop20Regular,
-  Phone20Regular,
-  Subtract20Regular,
-  Tablet20Regular,
-} from '@fluentui/react-icons';
+import { Add20Regular } from '@fluentui/react-icons/svg/add';
+import { AppGeneric20Regular } from '@fluentui/react-icons/svg/app-generic';
+import { Desktop20Regular } from '@fluentui/react-icons/svg/desktop';
+import { Phone20Regular } from '@fluentui/react-icons/svg/phone';
+import { Subtract20Regular } from '@fluentui/react-icons/svg/subtract';
+import { Tablet20Regular } from '@fluentui/react-icons/svg/tablet';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tr } from './i18n';
 import type { Layout } from './protocol';

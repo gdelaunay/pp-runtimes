@@ -1,6 +1,8 @@
 // Famille MixedReality du catalogue : les boutons MR. Dans le player web, un bouton bleu (icône et texte selon
 // `DisplayType`) ; le clic pose un bandeau jaune, que le moteur notifie (Runtime.Galleries : MrMessage).
-import { Cube24Regular, Highlight24Regular, Ruler24Regular } from '@fluentui/react-icons';
+import { Cube24Regular } from '@fluentui/react-icons/svg/cube';
+import { Highlight24Regular } from '@fluentui/react-icons/svg/highlight';
+import { Ruler24Regular } from '@fluentui/react-icons/svg/ruler';
 import type { CSSProperties, ReactElement } from 'react';
 import { nameProps, tabIndex } from '../a11y';
 import { useRuntime } from '../runtime';

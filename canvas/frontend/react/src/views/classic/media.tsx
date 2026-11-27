@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { Document24Regular, DocumentPdf24Regular, DocumentText24Regular, Image24Regular } from '@fluentui/react-icons';
+import { Document24Regular } from '@fluentui/react-icons/svg/document';
+import { DocumentPdf24Regular } from '@fluentui/react-icons/svg/document-pdf';
+import { DocumentText24Regular } from '@fluentui/react-icons/svg/document-text';
+import { Image24Regular } from '@fluentui/react-icons/svg/image';
 import { classicHover, focusRing, tabIndex, visuallyHidden } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
