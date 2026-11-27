@@ -864,7 +864,7 @@ export const THEME: AppTheme = {
 export const START: Batch = {
   ack: 0,
   busy: false,
-  app: { mode: 'Fixed', width: 640, height: 1136, maintainAspectRatio: true, showStatusBar: false, name: 'PP Runtime - Canvas' },
+  app: { mode: 'Fixed', width: 640, height: 1136, maintainAspectRatio: true, showStatusBar: false, name: 'PP Runtime - Canvas', screens: ['Accueil', 'Detail'] },
   // l'écran de démarrage de la fixture joue `SetFocus(txtNom)` (Accueil.OnVisible)
   focus: 'txtNom',
   theme: THEME,

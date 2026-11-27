@@ -22,7 +22,7 @@ One message per processed event, with what changed during the action; one messag
 |---|---|---|
 | `ack` | always | `seq` of the processed event; 0: startup; `null`: timer due |
 | `busy` | always | `false`; a `{"busy": true}` message alone is sent when an action lasts more than 150 ms |
-| `app` | startup | the app's display settings: mode (`Fixed`: the design canvas is scaled; `Responsive`: it follows the viewport), design dimensions, locked ratio, status bar, display name (`name`: `AppName` of `Resources/PublishInfo.json`, otherwise `Name` of `Properties.json`, which the archive encodes in base64) |
+| `app` | startup | the app's display settings: mode (`Fixed`: the design canvas is scaled; `Responsive`: it follows the viewport), design dimensions, locked ratio, status bar, display name (`name`: `AppName` of `Resources/PublishInfo.json`, otherwise `Name` of `Properties.json`, which the archive encodes in base64), the app's screens in order (`screens`, for the host's screens panel) |
 | `theme` | startup, then theme changed | the app's modern theme: the `App.Theme` record as is — `Name`, `Font` (CSS list) and `Colors` (the 16 shades `Darker70`…`Lighter80` and `PrimaryForeground`) |
 | `focus` | action that ran `SetFocus` | focus target: control key (`txtNom`, `btnOk#@3`, `cmpA/txtSaisie`) — the front end finds it and puts the focus on it |
 | `effects` | action that ran `Launch`, `Copy`, `Download`, `Print`, `SaveData`, `ClearData` or `Notify` | effects on the browser, in order: `{kind, value?, replace?, data?, type?, timeout?, once?}` — `launch` (URL, parameters included; `replace`: in place of the page), `copy` (text), `download` (URL), `print`, `save` (name, rows in `data`), `clear` (name; absent: all the app's data), `notify` (text; `type`: `Information`, `Error`, `Warning`, `Success`; `timeout` in ms, 0: until closed; `once`: built-in player banner, once per session — closed, it does not come back) |
@@ -124,6 +124,7 @@ The front end uses the published values for focus and accessible names: `TabInde
 | `change` | `OnChange`, then `OnCheck` / `OnUncheck` if the output is boolean | control and rows, without property |
 | `select` | click: the control's `OnSelect`, which selects its row; gallery (`galItems#@3`): selects the row, then its `OnSelect` | control and rows |
 | `pick` + `ids` | choice in a list: `Selected` (the first), `SelectedItems` for a multiple choice; then `OnChange` if the selection changed. Modern grid and card gallery: checked rows (the last one added is `Selected`) | list or grid key; `ids`: identities of its `rows` |
+| `navigate` | screen picked in the host's screens panel: `Navigate`, no transition | screen name |
 | `record` [+ `audio`] | recording of a `Microphone`: without `audio`, it starts (`OnStart`); with it, it stops (`Audio`, then `OnStop`) | mic key; `audio`: the recording as a data URI |
 | `locate` + `values` | position and tracking state of a `Geolocation` control: its outputs (`latitude`, `isTracking`, `trackingStatus`…), converted to their type; an unknown key is ignored | control key; `values`: `{ output: value }` |
 | `scan` + `codes` | codes read by a barcode reader: `BarcodeReader`, `Barcodes` then `OnScan` and `OnChange`, empty `codes`: scan cancelled, `OnCancel`; `Barcode` (legacy), `Text`: the last code | reader key; `codes`: `[{value, type}]` |

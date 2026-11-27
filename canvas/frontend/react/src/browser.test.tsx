@@ -547,6 +547,18 @@ describe('sous-fenêtre de l app', () => {
     expect(String(records()[1]!.audio)).toMatch(/^data:audio\/webm;base64,/);
   });
 
+  // Panneau des écrans : l'écran courant marqué ; un clic sur un autre l'ouvre (navigate)
+  it('panneau des écrans : clic → navigate', async () => {
+    const { socket } = await mount(START);
+    await until('panneau replié', () => document.querySelector('button[aria-label="Déplier le panneau"]') !== null);
+    (document.querySelector('button[aria-label="Déplier le panneau"]') as HTMLButtonElement).click();
+    const item = (name: string) => [...document.querySelectorAll('[role="treeitem"]')].find((e) => e.textContent === name) as HTMLElement | undefined;
+    await until('panneau rendu', () => item('Detail') !== undefined);
+    expect(item('Accueil')!.getAttribute('aria-current')).toBe('page');
+    item('Detail')!.click();
+    await until('navigation envoyée', () => socket.sent.some((m) => m.navigate === 'Detail'));
+  });
+
   // Stylet : un trait envoie le dessin (PNG à la taille du contrôle) ; Effacer tout aussi
   it('PenInput : trait puis effacement, dessin envoyé', async () => {
     // jsdom n'a ni contexte 2D, ni export, ni capture du pointeur : simulés pour ce test

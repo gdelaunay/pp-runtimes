@@ -212,6 +212,7 @@ sealed class DevSession
         if (Text("scan") is { } scan)
             return await _runtime.ScanAsync(scan, message["codes"] is JsonArray codes
                 ? [.. codes.OfType<JsonObject>().Select(c => (c["value"]?.GetValue<string>() ?? "", c["type"]?.GetValue<string>() ?? ""))] : []);
+        if (Text("navigate") is { } navigate) return await _runtime.NavigateAsync(navigate);
         if (Text("record") is { } record) return await _runtime.RecordAsync(record, Text("audio"));
         if (Text("locate") is { } locate && message["values"] is JsonObject located)
             return await _runtime.LocateAsync(locate, located.ToDictionary(p => p.Key, p => JsonValues.FromJson(p.Value)));
@@ -293,7 +294,7 @@ sealed class DevSession
         return node;
     }
 
-    // Réglages d'affichage de l'app, au démarrage : mode (Fixed : le canvas de conception est mis à l'échelle ; Responsive : ses
+    // Réglages d'affichage de l'app, au démarrage (et la liste de ses écrans, pour le panneau de l'hôte) : mode (Fixed : le canvas de conception est mis à l'échelle ; Responsive : ses
     // dimensions suivent la sous-fenêtre de l'hôte, message resize), dimensions de conception, ratio, barre de statut et nom
     JsonObject Layout()
     {
@@ -306,6 +307,7 @@ sealed class DevSession
             ["showStatusBar"] = _app.Layout.ShowStatusBar,
         };
         if (_app.Layout.Name is { } name) layout["name"] = name;
+        layout["screens"] = new JsonArray([.. _app.Screens.Select(s => (JsonNode)s)]);
         return layout;
     }
 

@@ -112,6 +112,21 @@ public class DevSessionTests
         Assert.Null(unknown["props"]);
     }
 
+    // Panneau des écrans : la liste part avec l'app ; navigate ouvre l'écran, un nom qui n'est pas un écran est refusé
+    [Fact]
+    public async Task NavigateFromScreensPanel()
+    {
+        await using var ui = new Ui();
+        ui.Start();
+        var start = await ui.NextAsync();
+        Assert.Equal(["Accueil", "Detail", "Liste", "Galeries", "Formes", "Modernes", "Capteurs"],
+            start["app"]!["screens"]!.AsArray().Select(s => s!.GetValue<string>()));
+        ui.Session.Receive("""{"seq": 1, "navigate": "Capteurs"}""");
+        Assert.Equal("Capteurs", (await ui.NextAsync())["screen"]!["name"]!.GetValue<string>());
+        ui.Session.Receive("""{"seq": 2, "navigate": "txtNom"}""");
+        Assert.Equal("txtNom : pas un écran", (await ui.NextAsync())["error"]!.GetValue<string>());
+    }
+
     // Deux onglets sur la même app : types partagés, états séparés
     [Fact]
     public async Task SessionsShareTypesNotState()

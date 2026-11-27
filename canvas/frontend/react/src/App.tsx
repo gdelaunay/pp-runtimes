@@ -13,6 +13,7 @@ import { ErrorBar } from './errorbar';
 import { AppFrame } from './frame';
 import { Notices } from './notices';
 import { CurrentScreen } from './render';
+import { ScreensPanel } from './screens';
 import { useStatus } from './runtime';
 import { themeLabel, useAppTheme, useTheme, type ThemeMode } from './theme';
 import { tr } from './i18n';
@@ -117,6 +118,8 @@ export function App({ host, explorer, dropping }: { host?: HostActions; explorer
         {/* Sans app déjà, la boîte de l'app est là, vide et réglable ; réglages à droite, exploration à gauche */}
         <main className="stage">
           <Notices />
+          {/* Le panneau d'exploration prend le même coin : les écrans s'effacent pendant qu'il est ouvert */}
+          {layout && !explorer && <ScreensPanel />}
           <AppFrame
             key={layout ? `${layout.width}x${layout.height}` : 'blank'}
             layout={layout}

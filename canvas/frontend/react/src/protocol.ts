@@ -38,6 +38,8 @@ export interface Layout {
   showStatusBar: boolean;
   /** Nom d'affichage de l'app (Properties.json), pour le bandeau et le titre de l'hôte. */
   name?: string;
+  /** Écrans de l'app, dans l'ordre de l'archive, pour le panneau de navigation de l'hôte. */
+  screens?: string[];
 }
 
 /**
@@ -128,6 +130,7 @@ export type EventFields =
   | { scan: string; codes: { value: string; type: string }[] }
   | { locate: string; values: Record<string, Value> }
   | { record: string; audio?: string }
+  | { navigate: string }
   | { playback: string; time: number; duration: number; paused: boolean; event?: 'Start' | 'Pause' | 'End' }
   | { viewport: string; from: number; count: number }
   | { sort: string; column: string | null; descending: boolean }

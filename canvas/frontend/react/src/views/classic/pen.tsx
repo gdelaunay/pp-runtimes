@@ -61,12 +61,14 @@ export function PenInputView({ id, read, box }: ViewProps) {
   const propMode = word(read('Mode')) === 'Erase' ? 'erase' : 'draw';
   const [tool, setTool] = useState<'draw' | 'erase'>(propMode);
   const [menu, setMenu] = useState<'size' | 'color' | null>(null);
-  const [size, setSize] = useState(num(read('Size')) ?? 2);
-  const [color, setColor] = useState(cssColor(read('Color')) ?? 'rgb(0, 0, 0)');
+  const propSize = num(read('Size')) ?? 2;
+  const propColor = cssColor(read('Color')) ?? 'rgb(0, 0, 0)';
+  const [size, setSize] = useState(propSize);
+  const [color, setColor] = useState(propColor);
   const [opacity, setOpacity] = useState(1);
   useEffect(() => setTool(propMode), [propMode]);
-  useEffect(() => setSize(num(read('Size')) ?? 2), [read('Size')]);
-  useEffect(() => setColor(cssColor(read('Color')) ?? 'rgb(0, 0, 0)'), [read('Color')]);
+  useEffect(() => setSize(propSize), [propSize]);
+  useEffect(() => setColor(propColor), [propColor]);
 
   const send = () => canvas.current && client.files(id, [{ name: '', value: canvas.current.toDataURL('image/png') }]);
   const point = (e: React.PointerEvent) => {

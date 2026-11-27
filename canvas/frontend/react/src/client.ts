@@ -120,6 +120,11 @@ export class Client {
     return this.send({ pick: list, ids });
   }
 
+  /** Ouvre un écran depuis le panneau de l'hôte (`Navigate`, sans transition). */
+  navigate(screen: string): number {
+    return this.send({ navigate: screen });
+  }
+
   /** Enregistrement d'un Microphone : `null` au démarrage (OnStart), l'enregistrement en data URI à l'arrêt (Audio, OnStop). */
   record(target: string, audio: string | null): number {
     return this.send(audio === null ? { record: target } : { record: target, audio });

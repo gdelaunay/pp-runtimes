@@ -323,6 +323,37 @@ button.pp-hover:focus {
   box-shadow: var(--shadow2Medium);
 }
 
+/* Panneau de l'app : même coin et même style que l'exploration. Replié, juste son bouton ; déplié, plus large, le bouton
+   ne bouge pas (même padding dans les deux états). */
+.screenspanel {
+  padding: var(--spacingVerticalXS);
+}
+
+.screenspanel.open {
+  max-height: min(70vh, 40rem);
+  overflow: auto;
+}
+
+/* Arbre des écrans : un sous-cadre délimité (bordure et fond en retrait) ; les racines sans retrait de niveau */
+.screenstree {
+  min-width: 13rem;
+  margin: var(--spacingVerticalS);
+  padding: var(--spacingVerticalXS);
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusMedium);
+  background: var(--colorNeutralBackground2);
+}
+
+.screenstree .fui-TreeItemLayout {
+  padding-left: var(--spacingHorizontalS);
+}
+
+.screenspanel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacingHorizontalS);
+}
+
 /* Voile léger pendant le dépôt : toute la scène se grise, rien d'autre ne bouge. */
 .dropscrim {
   position: absolute;

@@ -16,13 +16,13 @@ WebSocket /ws/<id> ─▶ Client.onmessage ─▶ Store.apply(batch)
 view (click, typing), AppFrame (size) ──▶ Client.select / input / change / resize ──▶ WebSocket
 ```
 
-The app to plug in is chosen beforehand, over HTTP ([host](frontend/state.md#host-choosing-an-app)): without an app, the app view shows empty; "Change app" puts the folder browsing panel on the stage, without leaving it.
+The app to plug in is chosen beforehand, over HTTP ([host](frontend/state.md#host-choosing-an-app)): without an app, the app view shows empty; "Change app" puts the folder browsing panel on the stage, without leaving it. Once an app is open, its panel floats at the top left: collapsed, an icon button; expanded (the button stays in place), the tree of its screens, one per root — a click opens the screen (`navigate`), the current one is in bold.
 
 ## Modules
 
 | Module | Files | Doc |
 |---|---|---|
-| Host (choosing an app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#host-choosing-an-app) |
+| Host (choosing an app, its screens) | `api.ts`, `host.tsx`, `explorer.tsx`, `screens.tsx` | [state](frontend/state.md#host-choosing-an-app) |
 | State and transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Control rendering | `render.tsx`, `views/view.ts`, `views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `classic-icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
 | App viewport | `frame.tsx`, `scale.ts`, `App.tsx`, `confirm.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
@@ -36,6 +36,7 @@ Entry: `main.tsx` mounts `Host`, which chooses the app (the one in `?app=<id>`, 
 - `protocol.ts`, `keys.ts`, `scale.ts`, `style.ts`, `api.ts`: no dependency (except types from `protocol.ts`).
 - `store.ts`: `protocol`, `keys`. `client.ts`: `protocol`, `store`.
 - `explorer.tsx`: `api`. `host.tsx`: `api`, `store`, `client`, `explorer`, `App`.
+- `screens.tsx`: `runtime`.
 - `runtime.tsx`: `store`, `client`; the components' only access to the store and the client.
 - `render.tsx`, `frame.tsx`: `runtime`, `keys`, `style` or `scale`. The views (`views/*`): `views/view.ts` for their contract, `runtime`, `style`, `a11y`, `icons`, `input`, `field`. `field.ts`: `runtime`, `input`. A view never imports another view: `render.tsx` is the only place that knows the three families.
 

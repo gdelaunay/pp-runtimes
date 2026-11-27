@@ -65,6 +65,11 @@ sealed partial class Runtime
         return await RunAsync(e, "OnScan") is ErrorValue error ? error : await RunAsync(e, "OnChange");
     });
 
+    // Écran ouvert depuis le panneau de l'hôte : Navigate sans transition, comme le ferait l'app
+    public Task<string?> NavigateAsync(string screen) => ActAsync(screen, false, async (e, _) =>
+        e.Kind != ElementKind.Screen ? Error(T($"{screen} : pas un écran"), null)
+            : await EvalAsync(null, $"Navigate('{e.Name.Replace("'", "''")}')", true, null));
+
     // Enregistrement d'un Microphone (l'UI enregistre avec le micro du navigateur) : sans audio, il démarre (OnStart) ; avec,
     // il s'arrête : Audio (data URI, WebM au player web, relevé), puis OnStop
     public Task<string?> RecordAsync(string target, string? audio) => ActAsync(target, false, async (e, _) =>

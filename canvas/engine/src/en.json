@@ -36,6 +36,7 @@
   "{0} : table Dataverse attendue": "{0}: Dataverse table expected",
   "{0} : pas la sortie d'un contrôle de saisie": "{0}: not the output of an input control",
   "{0} : pas un lecteur de codes-barres": "{0}: not a barcode reader",
+  "{0} : pas un écran": "{0}: not a screen",
   "{0} : pas un microphone": "{0}: not a microphone",
   "{0} : pas un contrôle de géolocalisation": "{0}: not a geolocation control",
   "{0} : pas un dépôt de fichiers": "{0}: not a file drop",

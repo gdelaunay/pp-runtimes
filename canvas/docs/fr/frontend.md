@@ -16,13 +16,13 @@ WebSocket /ws/<id> ─▶ Client.onmessage ─▶ Store.apply(lot)
 vue (clic, frappe), AppFrame (taille) ──▶ Client.select / input / change / resize ──▶ WebSocket
 ```
 
-L'app à brancher se choisit avant, par HTTP ([hôte](frontend/state.md#hôte-choisir-une-app)) : sans app, la vue app s'affiche vide ; « Changer d'app » pose le panneau d'exploration des dossiers sur la scène, sans la quitter.
+L'app à brancher se choisit avant, par HTTP ([hôte](frontend/state.md#hôte-choisir-une-app)) : sans app, la vue app s'affiche vide ; « Changer d'app » pose le panneau d'exploration des dossiers sur la scène, sans la quitter. Une app ouverte, son panneau flotte en haut à gauche : replié, un bouton icône ; déplié (le bouton reste en place), l'arbre de ses écrans, un par racine — un clic ouvre l'écran (`navigate`), le courant est en gras.
 
 ## Modules
 
 | Module | Fichiers | Doc |
 |---|---|---|
-| Hôte (choisir une app) | `api.ts`, `host.tsx`, `explorer.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
+| Hôte (choisir une app, ses écrans) | `api.ts`, `host.tsx`, `explorer.tsx`, `screens.tsx` | [state](frontend/state.md#hôte-choisir-une-app) |
 | État et transport | `protocol.ts`, `keys.ts`, `store.ts`, `runtime.tsx`, `client.ts` | [state](frontend/state.md) |
 | Rendu des contrôles | `render.tsx`, `views/view.ts`, `views/classic/`, `views/modern.tsx`, `views/fluent-v9.tsx`, `style.ts`, `a11y.ts`, `icons.ts`, `classic-icons.ts`, `input.ts`, `field.ts` | [rendering](frontend/rendering.md) |
 | Sous-fenêtre de l'app | `frame.tsx`, `scale.ts`, `App.tsx`, `confirm.tsx`, `errorbar.tsx`, `theme.ts`, `index.css` | [layout](frontend/layout.md) |
@@ -36,6 +36,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 - `protocol.ts`, `keys.ts`, `scale.ts`, `style.ts`, `api.ts` : aucune dépendance (sauf types de `protocol.ts`).
 - `store.ts` : `protocol`, `keys`. `client.ts` : `protocol`, `store`.
 - `explorer.tsx` : `api`. `host.tsx` : `api`, `store`, `client`, `explorer`, `App`.
+- `screens.tsx` : `runtime`.
 - `runtime.tsx` : `store`, `client` ; seul accès des composants au store et au client.
 - `render.tsx`, `frame.tsx` : `runtime`, `keys`, `style` ou `scale`. Les vues (`views/*`) : `views/view.ts` pour leur contrat, `runtime`, `style`, `a11y`, `icons`, `input`, `field`. `field.ts` : `runtime`, `input`. Une vue n'importe jamais une autre vue : `render.tsx` est le seul endroit qui connaît les trois familles.
 
