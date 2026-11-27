@@ -105,7 +105,7 @@ Screens:
             Y: =590
             Width: =200
             Height: =120
-      # Éditeur de texte enrichi : défauts du volet Insérer (579 × 222, Default « Entrez du texte enrichi ici. ») ; OnChange compte
+      # Éditeur de texte enrichi : défauts du volet Insérer (515 × 158, Size 11, Default « Entrez du texte enrichi ici. ») ; OnChange compte
       - rteNote:
           Control: RichTextEditor@2.7.1
           Properties:

@@ -1,8 +1,8 @@
 // Visionneuses PDF : le document s'ouvre dans le navigateur, qui rapporte ce qu'il en a lu (PdfAsync). Un état par contrôle,
 // pas par ligne de galerie.
-// - PDFViewer, relevé au player (RELEVES-STUDIO-2 §3) : PageCount 0 avant chargement ; CurrentPage reste 0 page 1 affichée ;
+// - PDFViewer, relevé au player : PageCount 0 avant chargement ; CurrentPage reste 0 page 1 affichée ;
 //   CurrentFindText vide ; un document qui échoue ou un Document blank garde les sorties précédentes.
-// - NativePdfViewer : le player web n'ouvre rien (§8) ; le calque du navigateur (écart assumé) rapporte à sa fermeture
+// - NativePdfViewer : le player web n'ouvre rien (relevé) ; le calque du navigateur (écart assumé) rapporte à sa fermeture
 //   PageCount, Status « ok » ou « error », ErrorCode, LastAction « dismissed ». Avant toute ouverture : Status « idle », le
 //   reste vide ou 0. Valeurs supposées, d'après la doc des sorties (l'app mobile seule ouvre le document).
 using Microsoft.PowerFx.Types;

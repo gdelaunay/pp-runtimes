@@ -131,14 +131,13 @@ const separator: CSSProperties = { width: 1, height: 20, margin: '0 4px', backgr
 const select: CSSProperties = { height: 28, border: '1px solid rgb(209, 209, 209)', borderRadius: 4, background: '#fff', color: 'rgb(51, 51, 51)', fontFamily: 'inherit', fontSize: 13 };
 
 /**
- * Éditeur de texte enrichi (relevé du player, rapport 2 §9 ; éditeur maison à la place de CKEditor 4, icônes Fluent) : cadre
+ * Éditeur de texte enrichi (relevé du player ; éditeur maison à la place de CKEditor 4, icônes Fluent) : cadre
  * 2 px `BorderColor`, padding 2, fond blanc ; barre de 41 (fond rgb(248, 248, 248), bordure basse 5 px rgb(209, 209, 209)),
  * compacte : Format ‖ Gras, Italique, Souligné ‖ Lien, Supprimer le lien ‖ Supprimer la mise en forme ‖ listes ‖ « ⋯ », qui
  * déroule Barré, Exposant, Indice, couleurs, taille, alignements, retraits ; boutons 32 × 36. Zone d'édition : police
  * `sans-serif, Arial, Verdana, "Trebuchet MS"`, 14,67 px, rgb(51, 51, 51), interligne 1,6, padding 1 20, paragraphes à
  * marges 14,67. Le contenu part au moteur à chaque frappe (`HtmlText`, nettoyé), `OnChange` à la sortie du champ (supposé).
- * Disabled et View : non éditable, boutons à 0,3 d'opacité, barre affichée. Le texte est toujours dans un paragraphe, à l'écran comme dans `HtmlText`. `Size` sans effet (relevé : 14,67 px quel
- * qu'il soit).
+ * Disabled et View : non éditable, boutons à 0,3 d'opacité, barre affichée. Le texte est toujours dans un paragraphe, à l'écran comme dans `HtmlText`. Taille de police `Size` en points (relevé : 11, soit 14,67 px ; autres valeurs supposées).
  */
 export function RichTextEditorView({ id, read, box, cell }: ViewProps) {
   const editable = displayMode(read) === 'Edit';
@@ -265,7 +264,7 @@ export function RichTextEditorView({ id, read, box, cell }: ViewProps) {
         onBlur={() => field.commit()}
         style={{
           flex: 1, minHeight: 0, overflow: 'auto', outline: 'none', background: '#fff', padding: '1px 20px',
-          fontFamily: 'sans-serif, Arial, Verdana, "Trebuchet MS"', fontSize: '14.6667px', color: 'rgb(51, 51, 51)', lineHeight: 1.6,
+          fontFamily: 'sans-serif, Arial, Verdana, "Trebuchet MS"', fontSize: `${num(read('Size')) ?? 11}pt`, color: 'rgb(51, 51, 51)', lineHeight: 1.6,
         }}
       />
     </div>

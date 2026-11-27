@@ -79,7 +79,7 @@ function act(camera: ArcRotateCamera, action: Action) {
 }
 
 /**
- * Objet 3D (relevé du player, rapport 2 §1) : le modèle de `Source` (URL ou data URI : glb, gltf, stl, obj) dans un canvas
+ * Objet 3D (relevé du player) : le modèle de `Source` (URL ou data URI : glb, gltf, stl, obj) dans un canvas
  * WebGL sur fond `BackgroundFill` peint dans le canvas, caméra orbitale cadrée sur le modèle (rotation à la souris, zoom à
  * la molette) ; canvas `role=img` nommé par `AltText` ; 10 boutons clavier transparents aux bords (rotations, zooms,
  * déplacements) ; bouton rond « Réinitialiser » (44, bleu, `ShowReset`) qui rend la position initiale. Disabled et View

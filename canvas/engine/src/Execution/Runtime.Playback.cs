@@ -1,5 +1,5 @@
 // Lecteurs Audio et Video : la lecture se joue dans le navigateur, qui rapporte son état (PlaybackAsync). Sorties Time, Duration,
-// Paused et événements OnStart, OnPause, OnEnd relevés au player (RELEVES-STUDIO-3) : avant lecture, Time 0 et Paused vrai,
+// Paused et événements OnStart, OnPause, OnEnd relevés au player : avant lecture, Time 0 et Paused vrai,
 // Duration connue dès les métadonnées ; Time suit les avancées rapportées, pas la position exacte ; à la fin, Paused reste faux
 // et OnPause n'est pas joué. Un état par contrôle, pas par ligne de galerie.
 using Microsoft.PowerFx.Types;

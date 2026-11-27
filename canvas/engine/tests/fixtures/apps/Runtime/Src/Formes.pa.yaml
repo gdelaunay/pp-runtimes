@@ -141,7 +141,7 @@ Screens:
             BorderColor: =RGBA(0, 18, 107, 1)
             X: =140
             Y: =360
-      # Objet 3D : défauts du volet Insérer (400 × 400, Source default_cube.glb, AltText) (relevé, rapport 2 §1)
+      # Objet 3D : défauts du volet Insérer (400 × 400, Source default_cube.glb, AltText) (relevé)
       - v3dCube:
           Control: ViewIn3D@1.2.23
           Properties:

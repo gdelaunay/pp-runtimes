@@ -15,7 +15,7 @@ const padding = (read: ViewProps['read']) =>
   `${num(read('PaddingTop')) ?? 8}px ${num(read('PaddingRight')) ?? 8}px ${num(read('PaddingBottom')) ?? 8}px ${num(read('PaddingLeft')) ?? 8}px`;
 
 /**
- * Pièces jointes modernes, à vide (relevé du player, rapport 1 §6) : carte `Fill` (blanc), rayon 12, padding 8, ombre
+ * Pièces jointes modernes, à vide (relevé du player) : carte `Fill` (blanc), rayon 12, padding 8, ombre
  * `DropShadow` (relevé : Regular, le défaut, est shadow8) ; zone de dépôt (bouton en pointillés `#D1D1D1` sur `#FAFAFA`, pastille au trombone, `DropZoneText` et
  * « Max `MaxAttachmentSize` Mo par fichier ») ; état vide (icône document et `NoAttachmentsText` en `#707070`) ; pied
  * `ShowFooter` (« 0 pièces jointes », lien « Joindre un fichier »). Le dépôt et le choix de fichiers ne sont pas rendus :

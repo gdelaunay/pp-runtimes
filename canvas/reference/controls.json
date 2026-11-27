@@ -30801,7 +30801,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "300"
+    "default": "480"
    },
    "HoverBorderColor": {
     "type": "Color",
@@ -30857,7 +30857,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "300"
+    "default": "640"
    },
    "X": {
     "type": "Number",
@@ -33186,7 +33186,7 @@
    },
    "Height": {
     "type": "Number",
-    "default": "222"
+    "default": "158"
    },
    "OnChange": {
     "type": "Behavior",
@@ -33194,7 +33194,7 @@
    },
    "Size": {
     "type": "Number",
-    "default": "24"
+    "default": "11"
    },
    "TabIndex": {
     "type": "Number",
@@ -33206,7 +33206,7 @@
    },
    "Width": {
     "type": "Number",
-    "default": "579"
+    "default": "515"
    },
    "X": {
     "type": "Number",

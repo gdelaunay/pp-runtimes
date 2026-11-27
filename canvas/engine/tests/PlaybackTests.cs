@@ -49,7 +49,7 @@ public class PlaybackTests
         Assert.IsType<StringValue>(await runtime.EvalAsync(null,
             "JSON({T: audLecteur.Time, D: audLecteur.Duration, P: audLecteur.Paused, s: gLectures, p: gPauses, e: gFinsLecture})", false, null)).Value;
 
-    // Relevé au player (RELEVES-STUDIO-3, Audio 3 à 6) : avant lecture Time 0 et Paused vrai ; OnStart à chaque lancement, reprise
+    // Relevé au player : avant lecture Time 0 et Paused vrai ; OnStart à chaque lancement, reprise
     // comprise ; OnPause sur une pause seulement ; à la fin, OnEnd et Paused reste faux (le navigateur n'envoie pas d'OnPause)
     [Fact]
     public async Task OutputsAndEvents()

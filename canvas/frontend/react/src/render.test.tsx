@@ -1516,7 +1516,7 @@ describe('curseur et minuteur classiques', () => {
   });
 });
 
-// Lecteurs Audio et Video (relevé du player, RELEVES-STUDIO-3) : élément natif sans contrôles, barre dessinée en HTML
+// Lecteurs Audio et Video (relevé du player) : élément natif sans contrôles, barre dessinée en HTML
 describe('lecteurs audio et vidéo', () => {
   const part = (id: string) => html().split(`id="${id}"`)[1]!.split(/id="(?!aud|vid)/)[0]!;
 

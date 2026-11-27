@@ -102,7 +102,7 @@ function PdfPage({ doc, index, width }: { doc: PDFDocumentProxy; index: number; 
 }
 
 /**
- * Visionneuse PDF (relevé du player, rapport 2 §3) : cadre `Border*` sur fond `Fill` (gris à 0,5), pages blanches à la largeur
+ * Visionneuse PDF (relevé du player) : cadre `Border*` sur fond `Fill` (gris à 0,5), pages blanches à la largeur
  * du contrôle, sans barre (`ShowControls` faux). `PageCount` rapporté au moteur ; `CurrentPage` 0, `CurrentFindText` vide.
  * Disabled : bordure `DisabledBorderColor`, un calque prend les clics, rendu identique ; View = Edit. `ShowControls`, `Page`,
  * `Zoom`, `FindText`, `Password` et le texte sélectionnable non rendus : non relevés.

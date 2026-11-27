@@ -773,10 +773,11 @@ export const PROPS: Record<string, unknown> = {
   'attModerne.ShowFooter': true,
   'attModerne.DisplayMode': 'Edit',
   'attModerne.Visible': true,
-  // Éditeur de texte enrichi : défauts du volet Insérer (579 × 222)
-  ...geometry('rteNote', 20, 4420, 579, 222),
+  // Éditeur de texte enrichi : défauts du volet Insérer (515 × 158, Size 11)
+  ...geometry('rteNote', 20, 4420, 515, 158),
   'rteNote.HtmlText': 'Entrez du <strong>texte enrichi</strong> ici.',
   'rteNote.BorderColor': '#00126bff',
+  'rteNote.Size': 11,
   'rteNote.EnableSpellCheck': true,
   'rteNote.DisplayMode': 'Edit',
   'rteNote.Visible': true,
