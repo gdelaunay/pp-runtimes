@@ -106,6 +106,16 @@ sealed partial class Runtime
             await SetInputAsync(e, "Image", await KeyAsync(e, "Image"), FormulaValue.New(files.Count > 0 ? files[^1].Value : ""));
             return FormulaValue.New(true);
         }
+        // Stylet natif : capture validée (data URI PNG) → Result, Status « ok » ; aucun fichier : annulée, Result vide, Status
+        // « cancelled » (forme d'après la doc des sorties) ; aucun événement
+        if (e.Control == "NativePenInput")
+        {
+            var ok = files.Count > 0;
+            await SetInputAsync(e, "Result", await KeyAsync(e, "Result"), FormulaValue.New(ok ? files[^1].Value : ""));
+            await SetInputAsync(e, "Status", await KeyAsync(e, "Status"), FormulaValue.New(ok ? "ok" : "cancelled"));
+            await SetInputAsync(e, "ErrorCode", await KeyAsync(e, "ErrorCode"), FormulaValue.New(""));
+            return FormulaValue.New(true);
+        }
         if (e.Control == "AddMedia")
         {
             if (files.Count == 0) return FormulaValue.New(true);

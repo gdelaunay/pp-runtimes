@@ -584,6 +584,40 @@ describe('sous-fenêtre de l app', () => {
   });
 
   // Géolocalisation : un clic démarre le suivi (position du navigateur, envoyée au moteur), un autre l'arrête
+  // Stylet natif : le bouton ouvre le calque ; Annuler n'envoie rien, Valider (après un trait) envoie le dessin
+  it('NativePenInput : calque, annulation, capture validée', async () => {
+    const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
+    const saved = { getContext: proto.getContext, toDataURL: proto.toDataURL };
+    const ctx = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}), set: () => true });
+    Object.assign(proto, { getContext: () => ctx, toDataURL: () => 'data:image/png;base64,iVBORw0KGgo=', setPointerCapture: () => {} });
+    onTestFinished(() => { Object.assign(proto, saved); delete proto.setPointerCapture; });
+    const { socket } = await mount(START);
+    const open = () => (document.querySelector('#npiDessin button') as HTMLButtonElement).click();
+    const dialog = () => document.querySelector('[role="dialog"][aria-label="Capturer le dessin"]');
+    const action = (label: string) => [...dialog()!.querySelectorAll('button')].find((b) => b.textContent === label) as HTMLButtonElement;
+    const sent = () => socket.sent.filter((m) => m.files === 'npiDessin').map((m) => m.items as { value: string }[]);
+    await until('bouton rendu', () => document.querySelector('#npiDessin button') !== null);
+    open();
+    await until('calque ouvert', () => dialog() !== null);
+    action('Annuler').click();
+    await until('annulation envoyée', () => sent().length === 1);
+    expect(sent()[0]).toEqual([]);
+    expect(dialog()).toBeNull();
+    open();
+    await until('calque rouvert', () => dialog() !== null);
+    expect(action('Valider').disabled).toBe(true);
+    const canvas = dialog()!.querySelector('canvas')!;
+    const at = (type: string, x: number) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: x, clientY: 40 }));
+    at('pointerdown', 20);
+    at('pointermove', 80);
+    at('pointerup', 80);
+    await until('Valider actif', () => !action('Valider').disabled);
+    expect(socket.sent.some((m) => m.files === 'native-pen-capture')).toBe(false);
+    action('Valider').click();
+    await until('capture envoyée', () => sent().length === 2);
+    expect(sent()[1]![0]!.value).toMatch(/^data:image\/png;base64,/);
+  });
+
   it('Geolocation : suivi démarré, position envoyée, suivi arrêté', async () => {
     let success: PositionCallback | undefined;
     Object.defineProperty(navigator, 'geolocation', {

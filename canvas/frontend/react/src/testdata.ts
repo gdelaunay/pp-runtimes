@@ -94,6 +94,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'camPhoto', control: 'Camera', parent: 'Accueil', component: null },
   { name: 'micEnreg', control: 'Microphone', parent: 'Accueil', component: null },
   { name: 'penSignature', control: 'PenInput', parent: 'Accueil', component: null },
+  { name: 'npiDessin', control: 'NativePenInput', parent: 'Accueil', component: null },
   { name: 'geoSuivi', control: 'Geolocation', parent: 'Accueil', component: null },
   { name: 'bcdLegacy', control: 'Barcode', parent: 'Accueil', component: null },
 ];
@@ -733,6 +734,14 @@ export const PROPS: Record<string, unknown> = {
   'penSignature.ShowControls': true,
   'penSignature.DisplayMode': 'Edit',
   'penSignature.Visible': true,
+  // Stylet natif : défauts du volet Insérer (180 × 44)
+  ...geometry('npiDessin', 420, 3240, 180, 44),
+  'npiDessin.ButtonText': 'Capturer le dessin',
+  'npiDessin.BackgroundColor': '#FFFFFF',
+  'npiDessin.StrokeColor': '#000000',
+  'npiDessin.StrokeWidth': 2,
+  'npiDessin.DisplayMode': 'Edit',
+  'npiDessin.Visible': true,
   ...geometry('micEnreg', 440, 3160, 120, 120),
   'micEnreg.Fill': '#0f6cbdff',
   'micEnreg.Color': '#ffffffff',

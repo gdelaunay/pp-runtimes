@@ -666,6 +666,20 @@ describe('PenInput', () => {
   });
 });
 
+describe('NativePenInput', () => {
+  const npi = () => /id="npiDessin"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
+
+  it('défauts : bouton bleu « Capturer le dessin », 14 px, 600, rayon 4 ; Disabled : gris, désactivé', () => {
+    expect(npi()).toContain('Capturer le dessin');
+    expect(npi()).toContain('background:rgb(0, 120, 212)');
+    expect(npi()).toContain('font-weight:600');
+    expect(npi()).toContain('border-radius:4px');
+    store.apply({ ack: 0, busy: false, props: { 'npiDessin.DisplayMode': 'Disabled' } });
+    expect(npi()).toContain('background:rgb(200, 198, 196)');
+    expect(npi()).toContain('disabled=""');
+  });
+});
+
 describe('Geolocation', () => {
   const geo = () => /id="geoSuivi"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
 

@@ -309,6 +309,14 @@ button.pp-hover:focus {
   background: transparent;
 }
 
+/* Calque plein écran de la sous-fenêtre : transparent aux clics hors des plein écrans qu'il porte */
+.app-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* Panneau d'exploration : flottant à gauche de la scène, même rectangle que les réglages à droite. Il se pose sur
    la scène, le cadre reste visible et vivant dessous ; le Tree défile dans des bornes confortables. */
 .explorerpanel {

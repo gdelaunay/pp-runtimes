@@ -29,6 +29,7 @@ sealed partial class Runtime
     {
         ["AddMedia"] = ["Media", "FileName"], ["Attachments"] = ["Attachments"], ["BarcodeReader"] = ["Barcodes"], ["Barcode"] = ["Text"], ["Camera"] = ["Photo"],
         ["Microphone"] = ["Audio"], ["PenInput"] = ["Image"],
+        ["NativePenInput"] = ["Result", "Status", "ErrorCode"],
     };
 
     static bool IsFileOutput(Element e, string property) =>
@@ -156,6 +157,10 @@ sealed partial class Runtime
         // Scanneur legacy sans scan : texte vide (relevé : JSON(Barcode1.Text) vaut "") ; caméra sans photo : de même (relevé
         // après un clic sans flux)
         if ((e.Control, property) is ("Barcode", "Text") or ("Camera", "Photo")) return Coerce(FormulaValue.New(""), type);
+        // Stylet natif avant toute capture : Status « idle », Result et ErrorCode vides (valeurs supposées, d'après la doc
+        // des sorties : le player web ne capture pas)
+        if (e.Control == "NativePenInput" && FileOutputs["NativePenInput"].Contains(property))
+            return Coerce(FormulaValue.New(property == "Status" ? "idle" : ""), type);
         if (e.Control == "Geolocation" && GeoOutputs.TryGetValue(property, out var initial))
             return initial switch
             {

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
 import { Mic24Filled } from '@fluentui/react-icons/svg/mic';
 import { MicOff24Filled } from '@fluentui/react-icons/svg/mic-off';
 import { Stop24Filled } from '@fluentui/react-icons/svg/stop';
 import { nameProps } from '../../a11y';
 import { tr } from '../../i18n';
+import { AppOverlay, overlayButton, useOverlaySize } from '../../overlay';
 import { useRuntime } from '../../runtime';
 import { bool, cssColor, displayMode, num, word, WEIGHTS } from '../../style';
 import { textOf, type ViewProps } from '../view';
@@ -51,12 +51,14 @@ function feedback(beep: boolean, vibrate: boolean) {
 
 /**
  * Calque de scan (écart assumé : le player web ne scanne pas ; comme le player Windows d'après la doc, lecture automatique du
- * premier code vu) : caméra arrière (`PreferFrontCamera` : avant) en plein écran, « Annuler » ; caméra refusée ou absente :
+ * premier code vu) : au centre du plein écran (celui de la capture du stylet natif), la caméra arrière (`PreferFrontCamera` : avant) à ses proportions, « Annuler » ; caméra refusée ou absente :
  * le message, et « Annuler ».
  */
 function Scanner({ formats, front, done }: { formats: string[]; front: boolean; done: (codes: { value: string; type: string }[]) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
+  // Plafond de la vidéo : elle garde ses proportions, sans bandes
+  const max = useOverlaySize();
   useEffect(() => {
     let stream: MediaStream | null = null;
     let stopped = false;
@@ -92,15 +94,14 @@ function Scanner({ formats, front, done }: { formats: string[]; front: boolean; 
       stream?.getTracks().forEach((t) => t.stop());
     };
   }, [formats, front, done]);
-  return createPortal(
-    <div role="dialog" aria-label={tr`Lecture de code-barres`} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      {error ? <div style={{ color: '#fff', fontSize: 16, padding: 24, textAlign: 'center' }}>{error}</div>
-        : <video ref={video} muted playsInline style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />}
-      <button type="button" onClick={() => done([])} style={{ position: 'absolute', bottom: 24, padding: '10px 24px', fontSize: 16, borderRadius: 4, border: 'none', cursor: 'pointer' }}>
+  return (
+    <AppOverlay label={tr`Lecture de code-barres`}>
+      {error ? <div style={{ maxWidth: max.width, color: '#fff', fontSize: 16, padding: 24, textAlign: 'center', background: '#000' }}>{error}</div>
+        : <video ref={video} muted playsInline style={{ display: 'block', maxWidth: max.width, maxHeight: max.height }} />}
+      <button type="button" onClick={() => done([])} style={overlayButton}>
         {tr`Annuler`}
       </button>
-    </div>,
-    document.body,
+    </AppOverlay>
   );
 }
 

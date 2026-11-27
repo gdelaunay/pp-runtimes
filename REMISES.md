@@ -1,6 +1,6 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 12 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
+Les 11 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
 - les relevés du player web et des défauts de cinq modernes (20/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés) ;
@@ -8,12 +8,11 @@ Les 12 contrôles du catalogue (`canvas/reference/controls.json`) que le front n
 
 ## Ordre d'implémentation
 
-1. `NativePenInput` (rendu ensuite par `PenInput`).
-2. `PDFViewer`, puis `NativePdfViewer`.
-3. `ModernAttachments`, à vide.
-4. `RichTextEditor`.
-5. `ViewIn3D`.
-6. Graphiques (catégorie 3), après une étude.
+1. `PDFViewer`, puis `NativePdfViewer`.
+2. `ModernAttachments`, à vide.
+3. `RichTextEditor`.
+4. `ViewIn3D`.
+5. Graphiques (catégorie 3), après une étude.
 
 ## 1. Natifs mobiles
 
@@ -23,7 +22,6 @@ Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navig
 
 | Élément | Équivalent navigateur | Source |
 |---|---|---|
-| `NativePenInput` (« Entrée au stylet », Contrôles mobiles, Aperçu) | Rendu de `PenInput` ([rendu](canvas/docs/fr/support.md#contrôles-rendus)) | volet Insérer |
 | `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (relevé, à rendre) | volet Insérer |
 
 ## 2. Réalité mixte
@@ -36,7 +34,7 @@ Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont
 
 ## Relevés, à rendre
 
-- **`PDFViewer`** (rapport 2 §3) et les natifs `NativePenInput`, `NativePdfViewer` (§8 : un bouton, rendu ensuite par `PenInput` / `PDFViewer`). `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
+- **`PDFViewer`** (rapport 2 §3) et son natif `NativePdfViewer` (§8 : un bouton, rendu ensuite par `PDFViewer`). `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
 - **`RichTextEditor`** (rapport 2 §9 : CKEditor 4, barre d'outils, zone d'édition, `HtmlText`).
 - **`ViewIn3D` (« Objet 3D », Média)** (rapport 2 §1) ; le rendu du modèle demande une bibliothèque 3D, à choisir.
 - **`ModernAttachments` (« Pièces jointes », Aperçu)** : défauts et rendu à vide (rapport 1 §6).
@@ -46,6 +44,7 @@ Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont
 Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)).
 
 - **`ModernCardGallery`, état de chargement** (`IsLoading`, `LoadingStateText`) — jamais obtenu au player (rapport 1 §4.h) : à relever.
+- **`NativePenInput` dans l'app mobile** — rendu, capture supposée ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne fait rien au clic. À relever sur mobile : écran de capture et ses boutons, `Status` et `ErrorCode` avant capture, après validation et annulation, fond dans le PNG de `Result`.
 - **`Geolocation` dans l'app mobile** — rendu, suivi supposé ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne montre que l'échec. À relever sur mobile : textes et pastilles du suivi arrêté, en cours, refusé ; valeurs de `trackingStatus` et `errorCode`.
 - **`Camera`, flux continu** (`StreamRate`, `Stream`, `OnStream`) et `AvailableDevices` — `Camera` est rendue (photo au clic), ces propriétés non relevées : `Stream` mis à jour tous les `StreamRate` ms (100 au moins, d'après la doc), format de l'image, rythme d'`OnStream` ; forme de la table `AvailableDevices`.
 - **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. Après `PDFViewer`.

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tr } from './i18n';
 import type { Layout } from './protocol';
 import { useRuntime } from './runtime';
+import { OverlayContext } from './overlay';
 import { center, clamp, fit, type Size } from './scale';
 
 /** Taille du cadre vide (aucune app) : sa base de référence, comme la conception pour une app. */
@@ -69,6 +70,7 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
   // l'échelle, et `App.Width/Height` perdent l'épaisseur des barres (relevé player : 1385 = 1400 − 15). Leur épaisseur
   // se lit sur le canvas, que l'apparition d'une barre redimensionne.
   const canvas = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const [bars, setBars] = useState<Size>({ width: 0, height: 0 });
   useEffect(() => {
     const element = canvas.current;
@@ -236,8 +238,10 @@ export function AppFrame({ layout: design, explorer, dropping, children }: { lay
               transform: scaled ? `scale(${scale.x},${scale.y})` : undefined,
             }}
           >
-            {children}
+            <OverlayContext.Provider value={overlay}>{children}</OverlayContext.Provider>
           </div>
+          {/* Calque plein écran (scan, capture) : toute la sous-fenêtre, hors du défilement et de l'échelle du canvas */}
+          <div ref={overlay} className="app-overlay" />
         </div>
         </div>
       </div>

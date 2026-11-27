@@ -103,6 +103,24 @@ public class RowTemplateTests
         Assert.Equal("data:image/png;base64,iVBORw0KGgo=", (await runtime.EvalAsync(null, "penSignature.Image", false, null)).ToObject());
     }
 
+    // Stylet natif : idle avant capture ; validée → Result et ok ; annulée → Result vide et cancelled
+    [Fact]
+    public async Task NativePenInputCapture()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartOnAsync("Capteurs");
+        async Task<object?> Eval(string formula) => (await runtime.EvalAsync(null, formula, false, null)).ToObject();
+        Assert.Equal("idle", await Eval("npiDessin.Status"));
+        Assert.Equal("", await Eval("npiDessin.Result"));
+        Assert.Null(await runtime.FilesAsync("npiDessin", [("", "data:image/png;base64,iVBORw0KGgo=")]));
+        Assert.Equal("data:image/png;base64,iVBORw0KGgo=", await Eval("npiDessin.Result"));
+        Assert.Equal("ok", await Eval("npiDessin.Status"));
+        Assert.Null(await runtime.FilesAsync("npiDessin", []));
+        Assert.Equal("", await Eval("npiDessin.Result"));
+        Assert.Equal("cancelled", await Eval("npiDessin.Status"));
+        Assert.Equal("", await Eval("npiDessin.ErrorCode"));
+    }
+
     // Microphone : démarrer joue OnStart ; arrêter dépose l'enregistrement (data URI) dans Audio puis joue OnStop
     [Fact]
     public async Task MicrophoneRecord()

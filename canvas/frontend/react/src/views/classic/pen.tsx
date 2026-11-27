@@ -50,8 +50,13 @@ const field: CSSProperties = { width: 43, height: 35, boxSizing: 'border-box', b
  * pleine, pas de dessin. Largeur de la gomme supposée (5 × `Size`) ; `Reset`, `Strokes`, `RecognizedText`, `Input` non
  * rendus : non relevés.
  */
-export function PenInputView({ id, read, box }: ViewProps) {
+export function PenInputView(props: ViewProps) {
   const { client } = useRuntime();
+  return <PenSurface {...props} onImage={(url) => client.files(props.id, [{ name: '', value: url }])} />;
+}
+
+// Surface et barre du stylet ; `onImage` reçoit le dessin (PNG à la taille du contrôle) après chaque trait et chaque effacement
+export function PenSurface({ id, read, box, onImage }: Pick<ViewProps, 'id' | 'read' | 'box'> & { onImage: (url: string) => void }) {
   const mode = displayMode(read);
   const editable = mode === 'Edit';
   const width = num(read('Width')) ?? 368;
@@ -70,7 +75,7 @@ export function PenInputView({ id, read, box }: ViewProps) {
   useEffect(() => setSize(propSize), [propSize]);
   useEffect(() => setColor(propColor), [propColor]);
 
-  const send = () => canvas.current && client.files(id, [{ name: '', value: canvas.current.toDataURL('image/png') }]);
+  const send = () => canvas.current && onImage(canvas.current.toDataURL('image/png'));
   const point = (e: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect();
     return { x: ((e.clientX - r.left) * width) / r.width, y: ((e.clientY - r.top) * height) / r.height };

@@ -46,3 +46,9 @@ Screens:
             BorderColor: =RGBA(0, 18, 107, 1)
             X: =20
             Y: =740
+      # Entrée au stylet native : défauts du volet Insérer (180 × 44)
+      - npiDessin:
+          Control: NativePenInput@1.0.0
+          Properties:
+            X: =420
+            Y: =740
