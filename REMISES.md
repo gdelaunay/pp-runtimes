@@ -1,6 +1,6 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 10 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
+Les 9 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
 - les relevés du player web et des défauts de cinq modernes (20/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés) ;
@@ -8,21 +8,14 @@ Les 10 contrôles du catalogue (`canvas/reference/controls.json`) que le front n
 
 ## Ordre d'implémentation
 
-1. `NativePdfViewer`.
-2. `ModernAttachments`, à vide.
-3. `RichTextEditor`.
-4. `ViewIn3D`.
-5. Graphiques (catégorie 3), après une étude.
+1. `ModernAttachments`, à vide.
+2. `RichTextEditor`.
+3. `ViewIn3D`.
+4. Graphiques (catégorie 3), après une étude.
 
 ## 1. Natifs mobiles
 
-Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navigateur, on les fait marcher (écart assumé, à documenter dans [support](canvas/docs/fr/support.md#écarts-assumés)).
-
-### Implémentés dans le navigateur
-
-| Élément | Équivalent navigateur | Source |
-|---|---|---|
-| `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` | volet Insérer |
+Ils ne marchent que dans l'app mobile. Tous sont rendus ; ceux qui ont un équivalent dans le navigateur (`NativePenInput`, `NativePdfViewer`) marchent, en écart assumé ([support](canvas/docs/fr/support.md#écarts-assumés)).
 
 ## 2. Réalité mixte
 
@@ -34,7 +27,6 @@ Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont
 
 ## Relevés, à rendre
 
-- **`NativePdfViewer`** (rapport 2 §8) : un bouton « Ouvrir le PDF », puis le rendu de `PDFViewer` dans le calque commun.
 - **`RichTextEditor`** (rapport 2 §9 : CKEditor 4, barre d'outils, zone d'édition, `HtmlText`).
 - **`ViewIn3D` (« Objet 3D », Média)** (rapport 2 §1) ; le rendu du modèle demande une bibliothèque 3D, à choisir.
 - **`ModernAttachments` (« Pièces jointes », Aperçu)** : défauts et rendu à vide (rapport 1 §6).
@@ -45,6 +37,7 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 
 - **`ModernCardGallery`, état de chargement** (`IsLoading`, `LoadingStateText`) — jamais obtenu au player (rapport 1 §4.h) : à relever.
 - **`NativePenInput` dans l'app mobile** — rendu, capture supposée ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne fait rien au clic. À relever sur mobile : écran de capture et ses boutons, `Status` et `ErrorCode` avant capture, après validation et annulation, fond dans le PNG de `Result`.
+- **`NativePdfViewer`** — rendu, lecture supposée ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web n'ouvre rien. À relever sur mobile : la visionneuse et ses boutons, `Status`, `ErrorCode` et `LastAction` avant ouverture, après lecture, sans URL et sur un document illisible. Au player web : Disabled, dont le bouton resterait bleu (rapport 2 §8, suspect).
 - **`Geolocation` dans l'app mobile** — rendu, suivi supposé ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne montre que l'échec. À relever sur mobile : textes et pastilles du suivi arrêté, en cours, refusé ; valeurs de `trackingStatus` et `errorCode`.
 - **`Camera`, flux continu** (`StreamRate`, `Stream`, `OnStream`) et `AvailableDevices` — `Camera` est rendue (photo au clic), ces propriétés non relevées : `Stream` mis à jour tous les `StreamRate` ms (100 au moins, d'après la doc), format de l'image, rythme d'`OnStream` ; forme de la table `AvailableDevices`.
 - **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. `PDFViewer` est rendu ([support](canvas/docs/fr/support.md#contrôles-rendus)).

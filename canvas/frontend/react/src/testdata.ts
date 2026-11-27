@@ -96,6 +96,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'penSignature', control: 'PenInput', parent: 'Accueil', component: null },
   { name: 'npiDessin', control: 'NativePenInput', parent: 'Accueil', component: null },
   { name: 'pdfDoc', control: 'PDFViewer', parent: 'Accueil', component: null },
+  { name: 'npdfDoc', control: 'NativePdfViewer', parent: 'Accueil', component: null },
   { name: 'geoSuivi', control: 'Geolocation', parent: 'Accueil', component: null },
   { name: 'bcdLegacy', control: 'Barcode', parent: 'Accueil', component: null },
 ];
@@ -752,6 +753,14 @@ export const PROPS: Record<string, unknown> = {
   'pdfDoc.DisabledBorderColor': '#666666ff',
   'pdfDoc.DisplayMode': 'Edit',
   'pdfDoc.Visible': true,
+  // Visionneuse PDF native : défauts du volet Insérer (200 × 44)
+  ...geometry('npdfDoc', 20, 4000, 200, 44),
+  'npdfDoc.ButtonLabel': 'Ouvrir le PDF',
+  'npdfDoc.ButtonColor': '#0078d4ff',
+  'npdfDoc.PdfUrl': 'http://hote/ctrllib/pdfViewer/data/SamplePdf.pdf',
+  'npdfDoc.DocumentTitle': '',
+  'npdfDoc.DisplayMode': 'Edit',
+  'npdfDoc.Visible': true,
   ...geometry('micEnreg', 440, 3160, 120, 120),
   'micEnreg.Fill': '#0f6cbdff',
   'micEnreg.Color': '#ffffffff',

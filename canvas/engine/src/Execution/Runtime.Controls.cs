@@ -86,7 +86,7 @@ sealed partial class Runtime
         _heights.Clear();
         ResetTimers();
         _playback.Clear();
-        _pdfPages.Clear();
+        _pdf.Clear();
     }
 
     // Valeur de la propriété dans le contexte courant (lignes des galeries, instance de composant) : une cellule (Runtime.Recalc)
@@ -96,21 +96,21 @@ sealed partial class Runtime
         return Media(await CellAsync(key, type, ScopedRows(e, property), () => ComputePropertyAsync(e, property, type, key)), type);
     }
 
-    // Image, média (Audio, Video) ou document (Blob du PDFViewer) d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
+    // Image ou média (Audio, Video, Document du PDFViewer) d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
     // média sans fichier ; une URL ou une data URI reste telle quelle, et sans hôte le nom est publié tel quel.
     // Les noms sont déclarés en texte (Typing/AppTypes) : un texte égal au nom d'un média, d'où qu'il vienne, est pris pour lui.
     // Une ressource d'exemple du player (média « Uri » comme SampleCardImage, ou chemin « /ctrllib/… » des données d'exemple
     // comme ModernCardGallerySample) devient l'image de remplacement de l'hôte (RunContext.SampleUrl), blank s'il n'en a pas.
-    // Un fichier déposé (appres://blobmanager/…, RunContext.Blob) devient de même l'URL que l'hôte lui donne
+    // Un fichier déposé (appres://blobmanager/…, RunContext.Blob) devient de même l'URL que l'hôte lui donne, typée comme la propriété (relue par une formule : X.Image)
     FormulaValue Media(FormulaValue value, FormulaType type)
     {
-        if ((type != Types.Image && type != Types.Media && type != FormulaType.Blob) || value is not StringValue text) return value;
-        if (_context.Blob?.Invoke(text.Value) is { } blob) return FormulaValue.New(blob.Url);
+        if ((type != Types.Image && type != Types.Media) || value is not StringValue text) return value;
+        if (_context.Blob?.Invoke(text.Value) is { } blob) return Coerce(FormulaValue.New(blob.Url), type);
         if (_context.MediaUrl is not { } url) return value;
         var sample = _media.TryGetValue(text.Value, out var media) ? media.Content == null ? media.Uri : null
             : text.Value.StartsWith("/ctrllib/", StringComparison.Ordinal) ? text.Value : null;
-        if (sample != null) return _context.SampleUrl?.Invoke(sample) is { } placeholder ? FormulaValue.New(placeholder) : FormulaValue.NewBlank(type);
-        return media == null ? value : media.Content != null ? FormulaValue.New(url(media.Name)) : FormulaValue.NewBlank(type);
+        if (sample != null) return _context.SampleUrl?.Invoke(sample) is { } placeholder ? Coerce(FormulaValue.New(placeholder), type) : FormulaValue.NewBlank(type);
+        return media == null ? value : media.Content != null ? Coerce(FormulaValue.New(url(media.Name)), type) : FormulaValue.NewBlank(type);
     }
 
     // Calculée (composant, timer, écran courant, galerie, formulaire, carte, sélection), sinon valeur saisie, formule, entrée

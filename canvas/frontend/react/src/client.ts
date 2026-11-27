@@ -116,9 +116,9 @@ export class Client {
     return this.send({ playback: target, ...state, ...(event && { event }) });
   }
 
-  /** Nombre de pages d'un document ouvert par un `PDFViewer` (`PageCount`). */
-  pdf(target: string, pages: number): number {
-    return this.send({ pdf: target, pages });
+  /** Ce qu'un `PDFViewer` a lu (`PageCount`) ; `NativePdfViewer` à la fermeture de son calque, avec le code d'échec. */
+  pdf(target: string, pages: number, error?: string): number {
+    return this.send({ pdf: target, pages, ...(error && { error }) });
   }
 
   pick(list: string, ids: string[]): number {

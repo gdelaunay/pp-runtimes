@@ -40,7 +40,9 @@ static class Types
         "Image" or "PenImage" => Image,
         "Media" => Media,
         "Hyperlink" => FormulaType.Hyperlink,
-        "Blob" => FormulaType.Blob,
+        // Document du PDFViewer : nom de ressource (SamplePdf), URL ou data URI, comme un média ; FormulaType.Blob n'a pas de
+        // valeur texte, la propriété ne se lirait pas (pdfDoc.Document)
+        "Blob" => Media,
         // Police : le catalogue la déclare en énumération (les familles du menu) mais la valeur que porte le thème est une
         // liste CSS — relevé : App.Theme.Font rend « 'Segoe UI', 'Open Sans', sans-serif » — et Studio écrit justement cette
         // règle dans la propriété Font des contrôles classiques. Le type est donc le texte : le front reçoit une famille

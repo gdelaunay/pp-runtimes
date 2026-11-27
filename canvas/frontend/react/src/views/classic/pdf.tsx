@@ -20,16 +20,16 @@ const BORDER = 2;
 
 /**
  * Pages d'un document (URL ou data URI) sur fond transparent, zoom à la largeur, défilement vertical. `url` vide : le
- * document précédent reste affiché (relevé). `size` : largeur du cadre, pour relire la place à son changement. `onPages` reçoit le nombre de pages d'un document ouvert ; un échec affiche le
+ * document précédent reste affiché (relevé). `size` : largeur du cadre, pour relire la place à son changement. `onRead` reçoit le nombre de pages d'un document ouvert, null en cas d'échec ; un échec affiche le
  * calque « Impossible d'ouvrir le fichier PDF », les sorties gardent leurs valeurs.
  */
-export function PdfPages({ url, size, onPages }: { url: string; size: number; onPages?: (count: number) => void }) {
+export function PdfPages({ url, size, onRead }: { url: string; size: number; onRead?: (pages: number | null) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
-  const pages = useRef(onPages);
-  useEffect(() => { pages.current = onPages; }, [onPages]);
+  const read = useRef(onRead);
+  useEffect(() => { read.current = onRead; }, [onRead]);
 
   useEffect(() => {
     if (!url) return;
@@ -40,9 +40,13 @@ export function PdfPages({ url, size, onPages }: { url: string; size: number; on
         if (!live) return void d.loadingTask.destroy();
         setFailed(null);
         setDoc(d);
-        pages.current?.(d.numPages);
+        read.current?.(d.numPages);
       })
-      .catch(() => live && setFailed(url));
+      .catch(() => {
+        if (!live) return;
+        setFailed(url);
+        read.current?.(null);
+      });
     return () => { live = false; };
   }, [url]);
   // Le document affiché est libéré quand un autre le remplace, ou au démontage
@@ -108,7 +112,7 @@ export function PDFViewerView({ id, read, box }: ViewProps) {
   const disabled = isDisabled(read);
   return (
     <div id={id} {...nameProps(read)} style={{ ...box, ...boxStyle(read), boxSizing: 'border-box', overflow: 'hidden' }}>
-      <PdfPages url={textOf(read('Document'))} size={num(read('Width')) ?? 0} onPages={(count) => client.pdf(id, count)} />
+      <PdfPages url={textOf(read('Document'))} size={num(read('Width')) ?? 0} onRead={(count) => count !== null && client.pdf(id, count)} />
       {disabled && <div data-pdf-disabled="" style={{ position: 'absolute', inset: 0, background: 'rgba(255, 255, 255, 0.01)' }} />}
     </div>
   );

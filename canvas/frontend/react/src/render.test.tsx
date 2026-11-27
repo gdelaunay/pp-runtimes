@@ -680,6 +680,19 @@ describe('NativePenInput', () => {
   });
 });
 
+describe('NativePdfViewer', () => {
+  const npdf = () => /id="npdfDoc"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
+
+  it('défauts : bouton « Ouvrir le PDF » en ButtonColor ; Disabled : désactivé, reste bleu (relevé)', () => {
+    expect(npdf()).toContain('Ouvrir le PDF');
+    expect(npdf()).toContain('background:rgb(0,120,212)');
+    expect(npdf()).toContain('font-weight:600');
+    store.apply({ ack: 0, busy: false, props: { 'npdfDoc.DisplayMode': 'Disabled' } });
+    expect(npdf()).toContain('background:rgb(0,120,212)');
+    expect(npdf()).toContain('disabled=""');
+  });
+});
+
 describe('PDFViewer', () => {
   const pdf = () => html().split('id="pdfDoc"')[1]!.slice(0, 2000);
 

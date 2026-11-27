@@ -44,7 +44,7 @@ import {
 } from './views/modern';
 import { BreadcrumbView, HeaderView, InteractiveTextView, SpinButtonView, TableView, ToolbarView } from './views/fluent-v9';
 import { GeolocationView } from './views/geolocation';
-import { DataWedgeScannerView, NativePenInputView } from './views/mobile';
+import { DataWedgeScannerView, NativePdfViewerView, NativePenInputView } from './views/mobile';
 import { AnnotateInMRView, MeasureInMRView, ViewInMRView, ViewShapeInMRView } from './views/mixed-reality';
 import { targetKey } from './keys';
 import type { ViewProps } from './views/view';
@@ -88,6 +88,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   PenInput: PenInputView,
   PDFViewer: PDFViewerView,
   NativePenInput: NativePenInputView,
+  NativePdfViewer: NativePdfViewerView,
   Geolocation: GeolocationView,
   Barcode: BarcodeView,
   Circle: CircleView,

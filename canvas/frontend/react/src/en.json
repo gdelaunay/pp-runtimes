@@ -1,6 +1,4 @@
 {
-  "Impossible d'ouvrir le fichier PDF": "Unable to open the PDF file",
-  "Ouvrir dans mon navigateur à la place": "Open in my browser instead",
   "État du runtime": "Runtime status",
   "Changer d'app": "Change app",
   "Explorer les dossiers pour ouvrir une app": "Browse folders to open an app",
@@ -98,6 +96,8 @@
   "Non enregistré": "Unsaved",
   "Supprimer {0}": "Remove {0}",
   "Fichier trop volumineux. {0} Mo maximum": "File too large. {0} MB maximum",
+  "Impossible d'ouvrir le fichier PDF": "Unable to open the PDF file",
+  "Ouvrir dans mon navigateur à la place": "Open in my browser instead",
   "Dessiner": "Draw",
   "Gomme": "Eraser",
   "Effacer tout": "Clear all",
@@ -124,6 +124,7 @@
   "Réessayer le suivi de la localisation en arrière-plan": "Retry background location tracking",
   "Capturer le dessin": "Capture drawing",
   "Valider": "Confirm",
+  "Visionneuse PDF": "PDF viewer",
   "Rechercher": "Search",
   "{0} élément(s) trouvé(s)": "Found {0} item(s)",
   "{0} élément(s) sélectionné(s) non affiché(s)": "{0} selected item(s) not shown",

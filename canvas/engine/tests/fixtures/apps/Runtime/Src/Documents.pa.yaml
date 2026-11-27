@@ -32,3 +32,18 @@ Screens:
             X: =20
             Y: =600
             Width: =280
+      # Visionneuse PDF native : défauts du volet Insérer (200 × 44) ; PdfUrl reprend le document de pdfDoc (URL donnée par l'hôte)
+      - npdfDoc:
+          Control: NativePdfViewer@1.0.0
+          Properties:
+            DisplayMode: =If(varPdfDisabled, DisplayMode.Disabled, DisplayMode.Edit)
+            PdfUrl: =pdfDoc.Document
+            X: =20
+            Y: =660
+      - lblNpdf:
+          Control: Label@2.5.1
+          Properties:
+            Text: =npdfDoc.Status & " / " & npdfDoc.PageCount & " / " & npdfDoc.ErrorCode & " / " & npdfDoc.LastAction
+            X: =240
+            Y: =660
+            Width: =380

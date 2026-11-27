@@ -605,7 +605,37 @@ describe('sous-fenêtre de l app', () => {
     await until('effacement envoyé', () => sent().length === 2);
   });
 
-  // Géolocalisation : un clic démarre le suivi (position du navigateur, envoyée au moteur), un autre l'arrête
+  // Visionneuse native : le bouton ouvre le calque ; Fermer envoie les pages lues, ou l'échec ; sans URL, l'échec sans calque
+  it('NativePdfViewer : calque, pages envoyées à la fermeture, échecs', async () => {
+    const { socket } = await mount(START);
+    const open = () => (document.querySelector('#npdfDoc button') as HTMLButtonElement).click();
+    const dialog = () => document.querySelector('[role="dialog"][aria-label="Visionneuse PDF"]');
+    const close = () => [...dialog()!.querySelectorAll('button')].find((b) => b.textContent === 'Fermer')!.click();
+    const sent = () => socket.sent.filter((m) => m.pdf === 'npdfDoc').map(({ seq: _, ...m }) => m);
+    await until('bouton rendu', () => document.querySelector('#npdfDoc button') !== null);
+    open();
+    await until('calque ouvert', () => dialog() !== null);
+    await new Promise((r) => setTimeout(r, 50)); // document (simulé) lu
+    close();
+    await until('fermeture envoyée', () => sent().length === 1);
+    expect(dialog()).toBeNull();
+    socket.emit({ ack: 0, busy: false, props: { 'npdfDoc.PdfUrl': 'https://x.fr/echec.pdf' } });
+    open();
+    await until('échec affiché', () => dialog()?.querySelector('[data-pdf-error]') != null);
+    close();
+    await until('échec envoyé', () => sent().length === 2);
+    socket.emit({ ack: 0, busy: false, props: { 'npdfDoc.PdfUrl': '' } });
+    await new Promise((r) => setTimeout(r, 50)); // rendu de la nouvelle URL
+    open();
+    await until('sans URL', () => sent().length === 3);
+    expect(dialog()).toBeNull();
+    expect(sent()).toEqual([
+      { pdf: 'npdfDoc', pages: 3 },
+      { pdf: 'npdfDoc', pages: 0, error: 'LoadFailed' },
+      { pdf: 'npdfDoc', pages: 0, error: 'NoUrl' },
+    ]);
+  });
+
   // Stylet natif : le bouton ouvre le calque ; Annuler n'envoie rien, Valider (après un trait) envoie le dessin
   it('NativePenInput : calque, annulation, capture validée', async () => {
     const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;

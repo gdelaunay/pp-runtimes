@@ -132,7 +132,7 @@ export type EventFields =
   | { record: string; audio?: string }
   | { navigate: string }
   | { playback: string; time: number; duration: number; paused: boolean; event?: 'Start' | 'Pause' | 'End' }
-  | { pdf: string; pages: number }
+  | { pdf: string; pages: number; error?: string }
   | { viewport: string; from: number; count: number }
   | { sort: string; column: string | null; descending: boolean }
   | { search: string; text: string }
