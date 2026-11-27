@@ -84,7 +84,7 @@ public class LoaderTests
     public void Media()
     {
         var media = Fixtures.Load("Runtime").Media;
-        Assert.Equal(["SampleImage", "SampleAudio", "SampleVideo", "SampleCardImage", "SampleCardHeaderImage", "logo", "Mon Logo été", "banniere"], media.Select(m => m.Name));
+        Assert.Equal(["SampleImage", "SampleAudio", "SampleVideo", "SampleCardImage", "SampleCardHeaderImage", "logo", "Mon Logo été", "banniere", "SamplePdf"], media.Select(m => m.Name));
         Assert.NotNull(media[6].Content);
         // banniere : PNG 8×4 ajouté pour les mesures du contrôle Image (ImageTests)
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, media[7].Content![..4]);
@@ -96,9 +96,10 @@ public class LoaderTests
         Assert.Equal("image/svg+xml", media[0].ContentType);
         Assert.Equal("/ctrllib/image/images/SampleImage.svg", media[0].Uri);
         Assert.Equal("/ctrllib/modernCard/images/SampleCardImage.svg", media[3].Uri);
-        // Audio et vidéo d'exemple (Content « Audio », « Video ») : même forme que SampleImage
+        // Audio, vidéo et PDF d'exemple (Content « Audio », « Video », « Pdf ») : même forme que SampleImage
         Assert.Equal(("/ctrllib/audioPlayback/media/SampleAudio.mp3", "audio/mpeg"), (media[1].Uri, media[1].ContentType));
         Assert.Equal(("/ctrllib/videoPlayback/media/SampleVideo.mp4", "video/mp4"), (media[2].Uri, media[2].ContentType));
+        Assert.Equal(("/ctrllib/pdfViewer/data/SamplePdf.pdf", "application/pdf"), (media[8].Uri, media[8].ContentType));
 
         var sample = Assert.Single(Fixtures.Load("SharePoint").Media);
         Assert.Equal("SampleImage", sample.Name);
@@ -110,7 +111,7 @@ public class LoaderTests
     public void Elements()
     {
         var app = Fixtures.Load("Runtime");
-        Assert.Equal(["Accueil", "Detail", "Liste", "Galeries", "Formes", "Modernes", "Capteurs"], app.Screens);
+        Assert.Equal(["Accueil", "Detail", "Liste", "Galeries", "Formes", "Modernes", "Capteurs", "Documents"], app.Screens);
 
         var txt = app.Element("txtNom");
         Assert.Equal((ElementKind.Control, "Classic/TextInput", "Accueil", "Accueil"), (txt.Kind, txt.Control, txt.Parent, txt.Screen));

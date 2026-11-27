@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { App } from './App';
 import { Client } from './client';
 import { RuntimeProvider } from './runtime';
 import type { Batch } from './protocol';
 import { Store } from './store';
 import { ELEMENTS, START } from './testdata';
+
+// PDF.js : jsdom n'a ni worker ni canvas ; un document de 3 pages, sauf l'URL « echec »
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: {},
+  getDocument: ({ url }: { url: string }) => ({
+    promise: url.includes('echec') ? Promise.reject(new Error('CORS'))
+      : Promise.resolve({ numPages: 3, fingerprints: ['f'], loadingTask: { destroy: async () => {} }, getPage: () => new Promise(() => {}) }),
+  }),
+}));
 
 // Le chemin du navigateur : montage React client, effets, `useSyncExternalStore`, clic réel sur un
 // bouton rendu, frappe réelle dans un champ, et ce qui repart sur le socket. Le socket est factice
@@ -557,6 +566,19 @@ describe('sous-fenêtre de l app', () => {
     expect(item('Accueil')!.getAttribute('aria-current')).toBe('page');
     item('Detail')!.click();
     await until('navigation envoyée', () => socket.sent.some((m) => m.navigate === 'Detail'));
+  });
+
+  // Visionneuse PDF : le nombre de pages part au moteur ; un document illisible affiche le calque d'échec et son lien
+  it('PDFViewer : pages envoyées, échec affiché', async () => {
+    const { socket } = await mount(START);
+    const sent = () => socket.sent.filter((m) => m.pdf === 'pdfDoc');
+    socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.Document': 'http://hote/ctrllib/pdfViewer/data/SamplePdf.pdf' } });
+    await until('pages envoyées', () => sent().length === 1);
+    expect(sent()[0]!.pages).toBe(3);
+    socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.Document': 'https://x.fr/echec.pdf' } });
+    await until('calque d échec', () => document.querySelector('#pdfDoc [data-pdf-error]') !== null);
+    expect(document.querySelector<HTMLAnchorElement>('#pdfDoc a.pdf-open')!.href).toBe('https://x.fr/echec.pdf');
+    expect(sent()).toHaveLength(1);
   });
 
   // Stylet : un trait envoie le dessin (PNG à la taille du contrôle) ; Effacer tout aussi

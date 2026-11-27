@@ -1,6 +1,6 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 11 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
+Les 10 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
 - les relevés du player web et des défauts de cinq modernes (20/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés) ;
@@ -8,7 +8,7 @@ Les 11 contrôles du catalogue (`canvas/reference/controls.json`) que le front n
 
 ## Ordre d'implémentation
 
-1. `PDFViewer`, puis `NativePdfViewer`.
+1. `NativePdfViewer`.
 2. `ModernAttachments`, à vide.
 3. `RichTextEditor`.
 4. `ViewIn3D`.
@@ -22,7 +22,7 @@ Ils ne marchent que dans l'app mobile. Ceux qui ont un équivalent dans le navig
 
 | Élément | Équivalent navigateur | Source |
 |---|---|---|
-| `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` (relevé, à rendre) | volet Insérer |
+| `NativePdfViewer` (« Visionneuse PDF », Contrôles mobiles, Aperçu) | Rendu de `PDFViewer` | volet Insérer |
 
 ## 2. Réalité mixte
 
@@ -34,7 +34,7 @@ Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont
 
 ## Relevés, à rendre
 
-- **`PDFViewer`** (rapport 2 §3) et son natif `NativePdfViewer` (§8 : un bouton, rendu ensuite par `PDFViewer`). `PDFViewer` (« Visionneuse PDF », Média, expérimental) : `Document` accepte une URL (HTTPS, accès anonyme, CORS autorisé, d'après la [doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-pdf-viewer)) ou du base64.
+- **`NativePdfViewer`** (rapport 2 §8) : un bouton « Ouvrir le PDF », puis le rendu de `PDFViewer` dans le calque commun.
 - **`RichTextEditor`** (rapport 2 §9 : CKEditor 4, barre d'outils, zone d'édition, `HtmlText`).
 - **`ViewIn3D` (« Objet 3D », Média)** (rapport 2 §1) ; le rendu du modèle demande une bibliothèque 3D, à choisir.
 - **`ModernAttachments` (« Pièces jointes », Aperçu)** : défauts et rendu à vide (rapport 1 §6).
@@ -47,10 +47,12 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **`NativePenInput` dans l'app mobile** — rendu, capture supposée ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne fait rien au clic. À relever sur mobile : écran de capture et ses boutons, `Status` et `ErrorCode` avant capture, après validation et annulation, fond dans le PNG de `Result`.
 - **`Geolocation` dans l'app mobile** — rendu, suivi supposé ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne montre que l'échec. À relever sur mobile : textes et pastilles du suivi arrêté, en cours, refusé ; valeurs de `trackingStatus` et `errorCode`.
 - **`Camera`, flux continu** (`StreamRate`, `Stream`, `OnStream`) et `AvailableDevices` — `Camera` est rendue (photo au clic), ces propriétés non relevées : `Stream` mis à jour tous les `StreamRate` ms (100 au moins, d'après la doc), format de l'image, rythme d'`OnStream` ; forme de la table `AvailableDevices`.
-- **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. Après `PDFViewer`.
+- **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. `PDFViewer` est rendu ([support](canvas/docs/fr/support.md#contrôles-rendus)).
 - **`Import`, `Export`** ([doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-export-import)) : une collection écrite dans un `Data.zip`, relu par `Import` (`Data`). Le player web ne gère pas l'export ; on l'implémente quand même ([écart assumé](canvas/docs/fr/support.md#écarts-assumés)). À relever : le format d'un vrai `Data.zip`, exporté depuis l'app mobile, pour lire et écrire les mêmes fichiers.
 - **`PenInput`** — rendu au relevé ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; à relever : largeur de la gomme, moment d'`OnSelect`, effet de `Reset`, valeur de `Image` avant tout trait, forme de `Strokes`, `RecognizedText`, icônes de la barre.
 - **`Audio`, `Video`** — rendus au relevé ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; à relever : volume et plein écran, activation des sous-titres, `ImagePosition` Center/Stretch/Tile, `DisplayMode`, bordures et focus.
+- **`PDFViewer`** — rendu au relevé ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; à relever : `ShowControls` (barre), `Page`, `Zoom` et `ActualZoom`, `FindText` et `CurrentFindText`, `CurrentPage` au défilement, `Password` et `ShowPasswordPrompt`, `OnStateChange`, rendu vierge quand `Document` est blank dès le chargement, délai du calque d'échec.
+- **`PDFViewer`** — rendu au relevé ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; à relever : `ShowControls` (barre), `Page`, `Zoom` et `ActualZoom`, `FindText` et `CurrentFindText`, `CurrentPage` au défilement, `Password` et `ShowPasswordPrompt`, `OnStateChange`, rendu vierge depuis le chargement avec `Document` blank, délai du calque d'échec.
 
 ## Table OneGrid : à relever
 

@@ -1,0 +1,34 @@
+Screens:
+  Documents:
+    Children:
+      # Visionneuse PDF : défauts du volet Insérer (640 × 480, Document SamplePdf) ; varPdf bascule le document (relevé, rapport 2 §3)
+      - pdfDoc:
+          Control: PDFViewer@2.5.0
+          Properties:
+            Document: =If(varPdf = 1, Blank(), varPdf = 2, "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", SamplePdf)
+            DisplayMode: =If(varPdfDisabled, DisplayMode.Disabled, DisplayMode.Edit)
+            Height: =480
+            Width: =640
+            X: =20
+            Y: =20
+      - btnPdfSuivant:
+          Control: Classic/Button@2.2.0
+          Properties:
+            OnSelect: =Set(varPdf, Mod(varPdf + 1, 3))
+            Text: ="Document suivant"
+            X: =20
+            Y: =520
+      - btnPdfDisabled:
+          Control: Classic/Button@2.2.0
+          Properties:
+            OnSelect: =Set(varPdfDisabled, !varPdfDisabled)
+            Text: ="Disabled"
+            X: =340
+            Y: =520
+      - lblPdfPages:
+          Control: Label@2.5.1
+          Properties:
+            Text: =pdfDoc.PageCount & " pages, page " & pdfDoc.CurrentPage
+            X: =20
+            Y: =600
+            Width: =280

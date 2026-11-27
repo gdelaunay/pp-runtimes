@@ -95,6 +95,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'micEnreg', control: 'Microphone', parent: 'Accueil', component: null },
   { name: 'penSignature', control: 'PenInput', parent: 'Accueil', component: null },
   { name: 'npiDessin', control: 'NativePenInput', parent: 'Accueil', component: null },
+  { name: 'pdfDoc', control: 'PDFViewer', parent: 'Accueil', component: null },
   { name: 'geoSuivi', control: 'Geolocation', parent: 'Accueil', component: null },
   { name: 'bcdLegacy', control: 'Barcode', parent: 'Accueil', component: null },
 ];
@@ -742,6 +743,15 @@ export const PROPS: Record<string, unknown> = {
   'npiDessin.StrokeWidth': 2,
   'npiDessin.DisplayMode': 'Edit',
   'npiDessin.Visible': true,
+  // Visionneuse PDF : défauts du volet Insérer (640 × 480) ; Document vide (aucun chargement), posé par les tests
+  ...geometry('pdfDoc', 20, 3500, 640, 480),
+  'pdfDoc.Document': '',
+  'pdfDoc.Fill': '#00000080',
+  'pdfDoc.BorderColor': '#000000ff',
+  'pdfDoc.BorderThickness': 0,
+  'pdfDoc.DisabledBorderColor': '#666666ff',
+  'pdfDoc.DisplayMode': 'Edit',
+  'pdfDoc.Visible': true,
   ...geometry('micEnreg', 440, 3160, 120, 120),
   'micEnreg.Fill': '#0f6cbdff',
   'micEnreg.Color': '#ffffffff',

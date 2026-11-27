@@ -116,6 +116,11 @@ export class Client {
     return this.send({ playback: target, ...state, ...(event && { event }) });
   }
 
+  /** Nombre de pages d'un document ouvert par un `PDFViewer` (`PageCount`). */
+  pdf(target: string, pages: number): number {
+    return this.send({ pdf: target, pages });
+  }
+
   pick(list: string, ids: string[]): number {
     return this.send({ pick: list, ids });
   }

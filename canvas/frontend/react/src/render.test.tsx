@@ -680,6 +680,23 @@ describe('NativePenInput', () => {
   });
 });
 
+describe('PDFViewer', () => {
+  const pdf = () => html().split('id="pdfDoc"')[1]!.slice(0, 2000);
+
+  it('défauts : fond gris à 0,5, pas de bordure, ni barre ni calque', () => {
+    expect(pdf()).toContain('background:rgba(0,0,0,0.50');
+    expect(pdf()).toContain('border-style:hidden');
+    expect(pdf()).toContain('data-pdf-pages');
+    expect(pdf()).not.toContain('data-pdf-disabled');
+  });
+
+  it('Disabled : bordure DisabledBorderColor et calque qui prend les clics', () => {
+    store.apply({ ack: 0, busy: false, props: { 'pdfDoc.DisplayMode': 'Disabled', 'pdfDoc.BorderThickness': 2 } });
+    expect(pdf()).toContain('border-color:rgb(102,102,102)');
+    expect(pdf()).toMatch(/data-pdf-disabled="" style="[^"]*background:rgba\(255,\s?255,\s?255,\s?0.01\)/);
+  });
+});
+
 describe('Geolocation', () => {
   const geo = () => /id="geoSuivi"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
 

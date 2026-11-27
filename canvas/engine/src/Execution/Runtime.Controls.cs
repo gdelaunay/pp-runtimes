@@ -86,6 +86,7 @@ sealed partial class Runtime
         _heights.Clear();
         ResetTimers();
         _playback.Clear();
+        _pdfPages.Clear();
     }
 
     // Valeur de la propriété dans le contexte courant (lignes des galeries, instance de composant) : une cellule (Runtime.Recalc)
@@ -95,7 +96,7 @@ sealed partial class Runtime
         return Media(await CellAsync(key, type, ScopedRows(e, property), () => ComputePropertyAsync(e, property, type, key)), type);
     }
 
-    // Image ou média (Audio, Video) d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
+    // Image, média (Audio, Video) ou document (Blob du PDFViewer) d'une app : avec un hôte (RunContext.MediaUrl), le nom d'un média devient l'URL qu'il lui donne, ou blank pour un
     // média sans fichier ; une URL ou une data URI reste telle quelle, et sans hôte le nom est publié tel quel.
     // Les noms sont déclarés en texte (Typing/AppTypes) : un texte égal au nom d'un média, d'où qu'il vienne, est pris pour lui.
     // Une ressource d'exemple du player (média « Uri » comme SampleCardImage, ou chemin « /ctrllib/… » des données d'exemple
@@ -103,7 +104,7 @@ sealed partial class Runtime
     // Un fichier déposé (appres://blobmanager/…, RunContext.Blob) devient de même l'URL que l'hôte lui donne
     FormulaValue Media(FormulaValue value, FormulaType type)
     {
-        if ((type != Types.Image && type != Types.Media) || value is not StringValue text) return value;
+        if ((type != Types.Image && type != Types.Media && type != FormulaType.Blob) || value is not StringValue text) return value;
         if (_context.Blob?.Invoke(text.Value) is { } blob) return FormulaValue.New(blob.Url);
         if (_context.MediaUrl is not { } url) return value;
         var sample = _media.TryGetValue(text.Value, out var media) ? media.Content == null ? media.Uri : null
@@ -119,6 +120,7 @@ sealed partial class Runtime
         if (await ComponentPropertyAsync(e, property, type) is { } c) return c;
         if (TimerProperty(e, property) is { } timer) return timer;
         if (PlaybackProperty(e, property) is { } playback) return playback;
+        if (PdfProperty(e, property) is { } pdf) return pdf;
         if (e.Kind == ElementKind.App && property == "ActiveScreen")
         {
             Track("screen");

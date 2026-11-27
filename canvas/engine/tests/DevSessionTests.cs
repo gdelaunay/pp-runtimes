@@ -119,7 +119,7 @@ public class DevSessionTests
         await using var ui = new Ui();
         ui.Start();
         var start = await ui.NextAsync();
-        Assert.Equal(["Accueil", "Detail", "Liste", "Galeries", "Formes", "Modernes", "Capteurs"],
+        Assert.Equal(["Accueil", "Detail", "Liste", "Galeries", "Formes", "Modernes", "Capteurs", "Documents"],
             start["app"]!["screens"]!.AsArray().Select(s => s!.GetValue<string>()));
         ui.Session.Receive("""{"seq": 1, "navigate": "Capteurs"}""");
         Assert.Equal("Capteurs", (await ui.NextAsync())["screen"]!["name"]!.GetValue<string>());

@@ -69,7 +69,7 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         catch (FormatException) { return name; }
     }
 
-    // Médias de l'app : les entrées de References/Resources.json à Content « Image », « Audio » ou « Video ». Name : le nom dans les formules ;
+    // Médias de l'app : les entrées de References/Resources.json à Content « Image », « Audio », « Video » ou « Pdf » (SamplePdf). Name : le nom dans les formules ;
     // ResourceKind « LocalFile » : fichier de l'archive à Path (relatif au dossier msapp, séparateurs \), lu en octets ;
     // « Uri » (SampleImage, l'image d'exemple du contrôle Image) : son chemin chez le player, sans octets. Fichier absent de
     // l'archive : nom seul. Type de contenu d'après l'extension de Path.
@@ -78,7 +78,7 @@ sealed class Msapr(ZipArchive zip) : IDisposable
         var media = new List<Media>();
         foreach (var r in Array(Read("References/Resources.json")?["Resources"]))
         {
-            if (Str(r?["Content"]) is not ("Image" or "Audio" or "Video") || Str(r?["Name"]) is not { } name || media.Any(m => m.Name == name)) continue;
+            if (Str(r?["Content"]) is not ("Image" or "Audio" or "Video" or "Pdf") || Str(r?["Name"]) is not { } name || media.Any(m => m.Name == name)) continue;
             var path = Str(r?["Path"])?.Replace('\\', '/').TrimStart('/');
             // suffixe sans barre tête : le chemin relatif tombe sur « msapp/Assets/… » d'un .msapr comme sur
             // « Assets/… » d'un .msapp, qui n'ont pas de préfixe commun
@@ -104,7 +104,7 @@ sealed class Msapr(ZipArchive zip) : IDisposable
     {
         ["png"] = "image/png", ["jpg"] = "image/jpeg", ["jpeg"] = "image/jpeg", ["gif"] = "image/gif", ["bmp"] = "image/bmp",
         ["webp"] = "image/webp", ["svg"] = "image/svg+xml", ["ico"] = "image/x-icon",
-        ["mp3"] = "audio/mpeg", ["wav"] = "audio/wav", ["mp4"] = "video/mp4", ["webm"] = "video/webm",
+        ["mp3"] = "audio/mpeg", ["wav"] = "audio/wav", ["mp4"] = "video/mp4", ["webm"] = "video/webm", ["pdf"] = "application/pdf",
     };
 
     // Règles matérialisées de l'app (entrées Controls/*.json d'un .msapp) : pour chaque contrôle, les valeurs que Studio

@@ -40,7 +40,7 @@ Choosing an app is a host concern, not the app's: it goes through HTTP, and the 
 
 **Loading.** `AppRegistry` goes through `Apps.LoadAsync`, that is exactly what the CLI does: `AppLoader`, `TestLoader` (test data, mocked responses), then the live sources if `--env` / `--dataverse` are given — these options apply to any app opened by the process. One load at a time (semaphore): two openings of the same path do not read the disk twice. The path is resolved once and for all; an app already open for this path is returned as is.
 
-**Guard.** The server only listens on the loopback, but a WebSocket is not subject to the same-origin policy: any page in the browser could connect to it and, through the browsing panel, make the process read the path of its choice. Any request whose `Host` is not the loopback (DNS rebinding), or whose `Origin` is neither this page nor the development front end declared by `--front-port` (Vite, 5173: passed by `dev.mjs`), is refused (403). A request without `Origin` is not a browser (curl, test script): it passes.
+**Guard.** The server only listens on the loopback, but a WebSocket is not subject to the same-origin policy: any page in the browser could connect to it and, through the browsing panel, make the process read the path of its choice. Any request whose `Host` is not the loopback (DNS rebinding), or whose `Origin` is neither this page nor the development front end declared by `--front-port` (Vite, 5173: passed by `dev.mjs`), is refused (403). A request without `Origin` is not a browser (curl, test script): it passes. An admitted origin is echoed in `Access-Control-Allow-Origin`: the Vite front end reads with `fetch` the files served on the engine port (PDF.js: `SamplePdf`, media, dropped files).
 
 ## Served front end
 

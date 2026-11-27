@@ -59,6 +59,7 @@ static class WebAssets
         "wasm" => "application/wasm",
         "mp3" => "audio/mpeg",
         "mp4" => "video/mp4",
+        "pdf" => "application/pdf",
         _ => "text/plain; charset=utf-8",
     };
 }

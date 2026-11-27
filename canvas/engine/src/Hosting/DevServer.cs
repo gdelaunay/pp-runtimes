@@ -33,6 +33,8 @@ static class DevServer
         web.Use(async (http, next) =>
         {
             if (!Allowed(http, port, frontPort)) { http.Response.StatusCode = StatusCodes.Status403Forbidden; return; }
+            // Origine admise renvoyée : le front de Vite lit en fetch les fichiers servis ici (PDF.js : SamplePdf, /media, /blob)
+            if (http.Request.Headers.Origin.ToString() is { Length: > 0 } origin) http.Response.Headers.AccessControlAllowOrigin = origin;
             // Langue des messages de la requête, et de la session pour /ws : celle du navigateur (I18n)
             CultureInfo.CurrentUICulture = Language(http);
             await next();
