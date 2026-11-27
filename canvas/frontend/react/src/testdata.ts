@@ -97,6 +97,7 @@ export const ELEMENTS: ScreenElement[] = [
   { name: 'npiDessin', control: 'NativePenInput', parent: 'Accueil', component: null },
   { name: 'pdfDoc', control: 'PDFViewer', parent: 'Accueil', component: null },
   { name: 'npdfDoc', control: 'NativePdfViewer', parent: 'Accueil', component: null },
+  { name: 'attModerne', control: 'ModernAttachments', parent: 'Accueil', component: null },
   { name: 'geoSuivi', control: 'Geolocation', parent: 'Accueil', component: null },
   { name: 'bcdLegacy', control: 'Barcode', parent: 'Accueil', component: null },
 ];
@@ -761,6 +762,15 @@ export const PROPS: Record<string, unknown> = {
   'npdfDoc.DocumentTitle': '',
   'npdfDoc.DisplayMode': 'Edit',
   'npdfDoc.Visible': true,
+  // Pièces jointes modernes : défauts du volet Insérer (400 × 300), relevé à vide
+  ...geometry('attModerne', 20, 4100, 400, 300),
+  'attModerne.DropZoneText': 'Faites glisser les fichiers ici ou cliquez pour parcourir',
+  'attModerne.NoAttachmentsText': 'Aucune pièce jointe',
+  'attModerne.MaxAttachmentSize': 10,
+  'attModerne.DropShadow': 'Regular',
+  'attModerne.ShowFooter': true,
+  'attModerne.DisplayMode': 'Edit',
+  'attModerne.Visible': true,
   ...geometry('micEnreg', 440, 3160, 120, 120),
   'micEnreg.Fill': '#0f6cbdff',
   'micEnreg.Color': '#ffffffff',

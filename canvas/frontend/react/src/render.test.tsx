@@ -680,6 +680,26 @@ describe('NativePenInput', () => {
   });
 });
 
+describe('ModernAttachments', () => {
+  const att = () => html().split('id="attModerne"')[1]!.split('id="')[0]!;
+
+  it('à vide : zone de dépôt en pointillés, état vide, pied « 0 pièces jointes »', () => {
+    expect(att()).toContain('border-radius:12px');
+    expect(att()).toContain('border:2px dashed #D1D1D1');
+    expect(att()).toContain('Faites glisser les fichiers ici ou cliquez pour parcourir');
+    expect(att()).toContain('Max 10 Mo par fichier');
+    expect(att()).toContain('Aucune pièce jointe');
+    expect(att()).toContain('0 pièces jointes');
+    expect(att()).toContain('Joindre un fichier');
+  });
+
+  it('ShowFooter faux : pas de pied ; Disabled : zone désactivée', () => {
+    store.apply({ ack: 0, busy: false, props: { 'attModerne.ShowFooter': false, 'attModerne.DisplayMode': 'Disabled' } });
+    expect(att()).not.toContain('pièces jointes');
+    expect(att()).toMatch(/<button type="button" disabled=""/);
+  });
+});
+
 describe('NativePdfViewer', () => {
   const npdf = () => /id="npdfDoc"[\s\S]*?<\/button>/.exec(html())?.[0] ?? '';
 

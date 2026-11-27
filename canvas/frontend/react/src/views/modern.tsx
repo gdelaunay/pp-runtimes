@@ -692,7 +692,7 @@ export function ModernDatePickerView({ id, cell, read, box }: ViewProps) {
 // Rien de plus ne se monte : Power Apps ne donne à la carte ni pied dédié (aucune propriété) ni enfants (`nesting` non
 // pris en charge) ; `children` reste rendu, comme dans tout conteneur.
 
-const SHADOWS: Record<string, string> = {
+export const SHADOWS: Record<string, string> = {
   None: 'none',
   Semilight: tokens.shadow2,
   Light: tokens.shadow4,

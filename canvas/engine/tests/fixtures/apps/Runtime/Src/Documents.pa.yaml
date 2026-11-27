@@ -47,3 +47,9 @@ Screens:
             X: =240
             Y: =660
             Width: =380
+      # Pièces jointes modernes : défauts du volet Insérer (400 × 300), à vide (relevé, rapport 1 §6)
+      - attModerne:
+          Control: ModernAttachments@1.4.0
+          Properties:
+            X: =20
+            Y: =720

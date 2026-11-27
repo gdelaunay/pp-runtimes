@@ -14,6 +14,7 @@ import { ComboBoxView, DropDownView, ListBoxView, RadioView, RatingView } from '
 import { ArrowView, CircleView, HexagonView, OctagonView, PartialCircleView, PentagonView, StarView, TriangleView } from './views/classic/shapes';
 import { DataGridView, DataTableColumnView, DataTableView } from './views/classic/datatable';
 import { ModernDataGridColumnView, ModernDataGridView } from './views/modern-grid';
+import { ModernAttachmentsView } from './views/modern-attachments';
 import { ButtonView, FluidGridView, GroupContainerView, HtmlViewerView, IconView, ImageView, LabelView, RectangleView, ScreenView, TextView, TimerView } from './views/classic';
 import {
   ModernAvatarView,
@@ -137,6 +138,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   ModernAvatar: ModernAvatarView,
   ModernAvatarGroup: ModernAvatarGroupView,
   ModernPersona: ModernPersonaView,
+  ModernAttachments: ModernAttachmentsView,
   // famille FluentV9 : les briques Fluent importées telles quelles ; `Switch` reprend la vue de
   // `ModernToggle` (mêmes propriétés publiées : Checked, Label, DisplayMode)
   Switch: ModernToggleView,

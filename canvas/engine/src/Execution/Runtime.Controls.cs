@@ -163,6 +163,13 @@ sealed partial class Runtime
         // des sorties : le player web ne capture pas)
         if (e.Control == "NativePenInput" && FileOutputs["NativePenInput"].Contains(property))
             return Coerce(FormulaValue.New(property == "Status" ? "idle" : ""), type);
+        // Pièces jointes modernes, à vide (pied relevé « 0 pièces jointes ») : aucune pièce, compte 0, pas de téléversement
+        if (e.Control == "ModernAttachments")
+        {
+            if (property == "Attachments" && type is TableType none) return FormulaValue.NewTable(none.ToRecord());
+            if (property == "AttachmentsCount") return FormulaValue.New(0.0);
+            if (property == "IsUploading") return FormulaValue.New(false);
+        }
         if (e.Control == "Geolocation" && GeoOutputs.TryGetValue(property, out var initial))
             return initial switch
             {
