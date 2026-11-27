@@ -486,3 +486,6 @@ button.pp-hover:focus {
 /* Lien « Ouvrir dans mon navigateur » du calque d'échec du PDFViewer */
 .pdf-open { color: rgb(173, 216, 230); font-size: 14px; text-decoration: underline; cursor: pointer; }
 .pdf-open:hover { color: #fff; }
+
+/* Zone d'édition du RichTextEditor : paragraphes à marges 11pt (relevé, CKEditor) */
+.rte-body p { margin: 14.6667px 0; }

@@ -105,3 +105,18 @@ Screens:
             Y: =590
             Width: =200
             Height: =120
+      # Éditeur de texte enrichi : défauts du volet Insérer (579 × 222, Default « Entrez du texte enrichi ici. ») ; OnChange compte
+      - rteNote:
+          Control: RichTextEditor@2.7.1
+          Properties:
+            OnChange: =Set(gRteChanges, gRteChanges + 1)
+            X: =20
+            Y: =730
+      - lblRte:
+          Control: Label@2.5.1
+          Properties:
+            Text: =gRteChanges & " · " & rteNote.HtmlText
+            X: =20
+            Y: =960
+            Width: =600
+            Height: =40

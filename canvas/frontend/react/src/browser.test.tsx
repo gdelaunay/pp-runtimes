@@ -128,7 +128,7 @@ describe('montage dans le DOM', () => {
     expect(field().value).toBe('Nouvelle');
     expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
     expect(root.innerHTML).toContain('Écran Accueil');
-    expect(root.innerHTML).toContain('micNote · RichTextEditor');
+    expect(root.innerHTML).toContain('micNote · ViewIn3D');
 
     // L'écran occupe le viewport : `Screen.Width/Height` sont à `null`, et une boîte à hauteur 0
     // avec `overflow: hidden` rogne tous les contrôles (ce que seul un vrai moteur de rendu voit).
@@ -603,6 +603,20 @@ describe('sous-fenêtre de l app', () => {
     expect((sent()[0]!.items as { value: string }[])[0]!.value).toMatch(/^data:image\/png;base64,/);
     (document.querySelector('#penSignature button[aria-label="Effacer tout"]') as HTMLButtonElement).click();
     await until('effacement envoyé', () => sent().length === 2);
+  });
+
+  // Éditeur de texte enrichi : la frappe envoie HtmlText (balises de CKEditor, texte dans un paragraphe), la sortie OnChange
+  it('RichTextEditor : saisie envoyée en HTML, OnChange à la sortie', async () => {
+    const { socket } = await mount(START);
+    const body = () => document.querySelector('#rteNote .rte-body') as HTMLDivElement;
+    await until('éditeur rendu', () => body()?.innerHTML.includes('texte enrichi'));
+    body().focus();
+    body().innerHTML = '<b>test</b>';
+    body().dispatchEvent(new Event('input', { bubbles: true }));
+    await until('saisie envoyée', () => socket.sent.some((m) => m.input === 'rteNote.HtmlText'));
+    expect(socket.sent.filter((m) => m.input === 'rteNote.HtmlText').at(-1)!.value).toBe('<p><strong>test</strong></p>');
+    body().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await until('OnChange envoyé', () => socket.sent.some((m) => m.change === 'rteNote'));
   });
 
   // Visionneuse native : le bouton ouvre le calque ; Fermer envoie les pages lues, ou l'échec ; sans URL, l'échec sans calque

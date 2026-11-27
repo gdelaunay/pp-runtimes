@@ -85,7 +85,7 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
-    expect(html()).toContain('micNote · RichTextEditor');
+    expect(html()).toContain('micNote · ViewIn3D');
   });
 
   it('contrôle non supporté : un encart le dit, à la place de l emprise annotée', () => {
@@ -677,6 +677,27 @@ describe('NativePenInput', () => {
     store.apply({ ack: 0, busy: false, props: { 'npiDessin.DisplayMode': 'Disabled' } });
     expect(npi()).toContain('background:rgb(200, 198, 196)');
     expect(npi()).toContain('disabled=""');
+  });
+});
+
+describe('RichTextEditor', () => {
+  const rte = () => html().split('id="rteNote"')[1]!.split('id="')[0]!;
+
+  it('défauts : cadre 2px BorderColor, barre de 41 (fond, bordure basse 5px), barre compacte, zone éditable', () => {
+    expect(rte()).toContain('border:2px solid rgb(0,18,107)');
+    expect(rte()).toContain('border-bottom:5px solid rgb(209, 209, 209)');
+    expect(rte()).toContain('aria-label="Format de paragraphe"');
+    expect(rte()).toContain('aria-label="Gras (Ctrl+B)"');
+    expect(rte()).toContain('aria-label="Insérer/Supprimer une liste numérotée"');
+    expect(rte()).toContain('aria-label="Dérouler la barre d&#x27;outils"');
+    expect(rte()).not.toContain('aria-label="Barré"');
+    expect(rte()).toContain('contentEditable="true"');
+  });
+
+  it('Disabled : non éditable, boutons désactivés à 0,3, barre affichée', () => {
+    store.apply({ ack: 0, busy: false, props: { 'rteNote.DisplayMode': 'Disabled' } });
+    expect(rte()).toContain('contentEditable="false"');
+    expect(rte()).toMatch(/aria-label="Gras \(Ctrl\+B\)" disabled="" aria-disabled="true"[^>]*opacity:0.3/);
   });
 });
 
