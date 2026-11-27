@@ -161,17 +161,17 @@ Screens:
             ItemDisplayText: ="[" & ThisItem.Value & "]"
             Default: =LookUp(Self.Items, Value = "Bleu")
             X: =20
-            Y: =810
-            Width: =300
+            Y: =720
+            Width: =290
             Height: =32
       - ddReactif:
           Control: ModernDropdown
           Properties:
             Items: =gCouleurs
             ItemDisplayText: =ThisItem.Value
-            X: =20
-            Y: =1300
-            Width: =300
+            X: =330
+            Y: =720
+            Width: =290
             Height: =32
       - cmbModerne:
           Control: ModernCombobox
@@ -181,8 +181,8 @@ Screens:
             SelectMultiple: =true
             DefaultSelectedItems: =Self.Items
             X: =20
-            Y: =860
-            Width: =300
+            Y: =770
+            Width: =290
             Height: =32
       - radModerne:
           Control: ModernRadio
@@ -190,8 +190,8 @@ Screens:
             Items: |-
               =Table({Value: "Oui"}, {Value: "Non"})
             Default: =LookUp(Self.Items, Value = "Non")
-            X: =20
-            Y: =910
+            X: =330
+            Y: =770
             Width: =200
             Height: =80
       - tabModerne:
@@ -200,7 +200,7 @@ Screens:
             Items: |-
               =Table({Value: "Onglet 1"}, {Value: "Onglet 2"})
             X: =20
-            Y: =1100
+            Y: =870
             Width: =400
             Height: =40
       # StartOfWeek : enum déjà connue du moteur Power Fx, absente de la table d'enums de l'app (ROADMAP « À combler ») ;
@@ -209,275 +209,16 @@ Screens:
           Control: ModernDatePicker
           Properties:
             X: =20
-            Y: =1160
-            Width: =300
+            Y: =930
+            Width: =290
             Height: =32
-      # Mesures du contrôle Image (banniere : PNG 8×4) ; boîte 100×60 non proportionnelle pour départager les offsets
-      - imgFit:
-          Control: Image
-          Properties:
-            Image: =banniere
-            ImagePosition: =ImagePosition.Fit
-            CalculateOriginalDimensions: =true
-            X: =20
-            Y: =1220
-            Width: =100
-            Height: =60
-      - imgFill:
-          Control: Image
-          Properties:
-            Image: =banniere
-            ImagePosition: =ImagePosition.Fill
-            CalculateOriginalDimensions: =true
-            X: =140
-            Y: =1220
-            Width: =100
-            Height: =60
-      - imgStretch:
-          Control: Image
-          Properties:
-            Image: =banniere
-            ImagePosition: =ImagePosition.Stretch
-            CalculateOriginalDimensions: =true
-            X: =260
-            Y: =1220
-            Width: =100
-            Height: =60
-      - imgCenter:
-          Control: Image
-          Properties:
-            Image: =banniere
-            ImagePosition: =ImagePosition.Center
-            CalculateOriginalDimensions: =true
-            X: =380
-            Y: =1220
-            Width: =100
-            Height: =60
       - btnConfirmer:
           Control: Classic/Button@2.2.0
           Properties:
             OnSelect: |-
               =Set(confirme, Confirm("Supprimer la tâche ?", {Title: "Suppression", ConfirmButton: "Supprimer"}))
             Text: =If(IsBlank(confirme), "?", confirme, "confirmé", "non confirmé")
-            X: =500
-            Y: =1220
-            Width: =100
+            X: =330
+            Y: =930
+            Width: =290
             Height: =60
-      - shTriangle:
-          Control: Triangle@2.3.0
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            OnSelect: =Set(forme, "triangle")
-            X: =20
-            Y: =1300
-      - shTriangleDroit:
-          Control: Triangle@2.3.0
-          Variant: RightAngled
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            BorderThickness: =4
-            BorderStyle: =BorderStyle.Dashed
-            X: =140
-            Y: =1300
-      - shQuart:
-          Control: PartialCircle@2.3.0
-          Variant: QuarterCircle
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            X: =260
-            Y: =1300
-      - shDemi:
-          Control: PartialCircle@2.3.0
-          Variant: HalfCircle
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            X: =380
-            Y: =1300
-      - shTroisQuarts:
-          Control: PartialCircle@2.3.0
-          Variant: ThreeQuarterCircle
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            X: =500
-            Y: =1300
-      - shEtoile5:
-          Control: Star@2.4.0
-          Variant: 5Points
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            X: =20
-            Y: =1420
-      - shEtoile6:
-          Control: Star@2.4.0
-          Variant: 6Points
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            HoverFill: =RGBA(184, 0, 0, 1)
-            PressedFill: =RGBA(54, 176, 75, 1)
-            X: =140
-            Y: =1420
-      - shEtoile8:
-          Control: Star@2.4.0
-          Variant: 8Points
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            X: =260
-            Y: =1420
-      - shEtoile12:
-          Control: Star@2.4.0
-          Variant: 12Points
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            X: =380
-            Y: =1420
-      - shOctogone:
-          Control: Octagon@2.3.0
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            BorderThickness: =2
-            X: =500
-            Y: =1420
-      - shPentagone:
-          Control: Pentagon@2.3.0
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            DisabledFill: =RGBA(119, 119, 119, .5)
-            X: =20
-            Y: =1540
-      - shHexagone:
-          Control: Hexagon
-          Properties:
-            Fill: =RGBA(56, 96, 178, 1)
-            BorderColor: =RGBA(0, 18, 107, 1)
-            X: =140
-            Y: =1540
-      # Persona : valeurs explicites (les défauts Name/Caption/Image dépendent de User(), donc de l'utilisateur de test)
-      - prsAna:
-          Control: ModernPersona@1.2.2
-          Properties:
-            Name: ="Ana Martin"
-            Caption: ="ana@contoso.com"
-            Details: ="Service client"
-            Presence: =PresenceBadge.Available
-            X: =20
-            Y: =1660
-      # Carte de mesures : défauts du catalogue (Title/DisplayText/Description/Trend… constants), déterministes ;
-      # seul X/Y est posé, comme le contrôle inséré du relevé
-      - mtrModerne:
-          Control: ModernMetricCard@1.0.0
-          Properties:
-            X: =20
-            Y: =1760
-      # Table (PowerAppsOneGrid) sans source : Items vide, le contrôle affiche son état vide (relevé) ; géométrie
-      # explicite (les défauts Height/Width dépendent de Parent)
-      - oneGrid:
-          Control: Table@1.0.278
-          Properties:
-            X: =20
-            Y: =1990
-            Width: =600
-            Height: =300
-      # Groupe d'avatars : défauts du catalogue (Items constant de 5 personnes, ItemName/ItemColor… en ThisItem.*),
-      # déterministes ; seul X/Y est posé, comme le contrôle inséré du relevé
-      - avgModerne:
-          Control: ModernAvatarGroup@1.3.0
-          Properties:
-            X: =20
-            Y: =2320
-      # Galerie de cartes : Items par défaut, ModernCardGallerySample (données d'exemple du .msapr, relevées d'un export
-      # Studio : six lignes, images en chemins /ctrllib/…) ; Title/Subtitle/Description/Image en ThisItem.*, évalués par ligne ;
-      # GroupBy du relevé (la technique avant « · ») : quatre groupes, Watercolor (2), Digital (2), Acrylic, Mixed media
-      - cdgModerne:
-          Control: ModernCardGallery@1.1.0
-          Properties:
-            GroupBy: =Left(ThisItem.Subtitle, Find(" ·", ThisItem.Subtitle) - 1)
-            X: =20
-            Y: =2420
-            Width: =600
-            Height: =200
-      # Table (PowerAppsOneGrid) avec source : une colonne par enfant TableDataField, au format relevé d'un export Studio
-      # (FieldDisplayName, FieldName, FieldType, Order ; variante textualColumn)
-      - oneGridSource:
-          Control: Table@1.0.278
-          Properties:
-            Items: |-
-              =Table({Nom:"rel_001",Budget:1200},{Nom:"rel_002",Budget:850},{Nom:"rel_003",Budget:Blank()})
-            X: =20
-            Y: =2640
-            Width: =600
-            Height: =200
-          Children:
-            - colNom:
-                Control: TableDataField@1.5.0
-                Variant: textualColumn
-                IsLocked: true
-                Properties:
-                  FieldDisplayName: ="Nom"
-                  FieldName: ="Nom"
-                  FieldType: ="s"
-                  Order: =1
-            - colBudget:
-                Control: TableDataField@1.5.0
-                Variant: textualColumn
-                IsLocked: true
-                Properties:
-                  FieldDisplayName: ="Budget"
-                  FieldName: ="Budget"
-                  FieldType: ="n"
-                  Order: =2
-      # Lecteur de codes-barres : défauts du volet Insérer (280 × 70) ; OnScan lit Barcodes, OnChange compte, OnCancel marque
-      - bcrLecteur:
-          Control: BarcodeReader@1.0.25
-          Properties:
-            OnCancel: =Set(varScanAnnule, true)
-            OnChange: =Set(varScanChange, varScanChange + 1)
-            OnScan: =Set(varScan, First(Self.Barcodes).Value & "/" & First(Self.Barcodes).Type)
-            X: =20
-            Y: =2860
-      # Caméra : défauts du volet Insérer (400 × 300) ; OnSelect compte les photos
-      - camPhoto:
-          Control: Camera@2.4.0
-          Properties:
-            OnSelect: =Set(varPhotos, varPhotos + 1)
-            X: =20
-            Y: =3080
-      # Microphone : défauts du volet Insérer (120 × 120) ; OnStart et OnStop comptent
-      - micEnreg:
-          Control: Microphone@2.2.0
-          Properties:
-            OnStart: =Set(varMicStart, varMicStart + 1)
-            OnStop: =Set(varMicStop, varMicStop + 1)
-            X: =440
-            Y: =3160
-      # Stylet : défauts du volet Insérer (368 × 230)
-      - penSignature:
-          Control: PenInput@2.3.0
-          Properties:
-            BorderColor: =RGBA(0, 18, 107, 1)
-            X: =20
-            Y: =3240
-      # Géolocalisation : défauts du volet Insérer (200 × 64)
-      - geoSuivi:
-          Control: Geolocation@1.0.0
-          Properties:
-            X: =440
-            Y: =3080
-      # Scanneur de codes-barres legacy (relevé : collé en YAML, Control Barcode@2.2.0) ; géométrie réduite
-      - bcdLegacy:
-          Control: Barcode@2.2.0
-          Properties:
-            X: =320
-            Y: =2860
-            Width: =300
-            Height: =200

@@ -1,0 +1,48 @@
+Screens:
+  Capteurs:
+    Children:
+      # Lecteur de codes-barres : défauts du volet Insérer (280 × 70) ; OnScan lit Barcodes, OnChange compte, OnCancel marque
+      - bcrLecteur:
+          Control: BarcodeReader@1.0.25
+          Properties:
+            OnCancel: =Set(varScanAnnule, true)
+            OnChange: =Set(varScanChange, varScanChange + 1)
+            OnScan: =Set(varScan, First(Self.Barcodes).Value & "/" & First(Self.Barcodes).Type)
+            X: =20
+            Y: =20
+      # Géolocalisation : défauts du volet Insérer (200 × 64)
+      - geoSuivi:
+          Control: Geolocation@1.0.0
+          Properties:
+            X: =20
+            Y: =110
+      # Microphone : défauts du volet Insérer (120 × 120) ; OnStart et OnStop comptent
+      - micEnreg:
+          Control: Microphone@2.2.0
+          Properties:
+            OnStart: =Set(varMicStart, varMicStart + 1)
+            OnStop: =Set(varMicStop, varMicStop + 1)
+            X: =320
+            Y: =20
+      # Caméra : défauts du volet Insérer (400 × 300) ; OnSelect compte les photos
+      - camPhoto:
+          Control: Camera@2.4.0
+          Properties:
+            OnSelect: =Set(varPhotos, varPhotos + 1)
+            X: =20
+            Y: =200
+      # Scanneur de codes-barres legacy (relevé : collé en YAML, Control Barcode@2.2.0) ; géométrie réduite
+      - bcdLegacy:
+          Control: Barcode@2.2.0
+          Properties:
+            X: =20
+            Y: =520
+            Width: =300
+            Height: =200
+      # Stylet : défauts du volet Insérer (368 × 230)
+      - penSignature:
+          Control: PenInput@2.3.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            X: =20
+            Y: =740

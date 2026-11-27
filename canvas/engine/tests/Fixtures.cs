@@ -31,4 +31,11 @@ static class Fixtures
     public static CanvasApp Load(string app) => AppLoader.Load(Dir(app));
 
     public static Element Element(this CanvasApp app, string name) => app.Elements.Single(e => e.Name == name);
+
+    // Démarre puis ouvre l'écran donné : seul l'écran affiché est publié
+    public static async Task StartOnAsync(this PpCanvas.Execution.Runtime runtime, string screen)
+    {
+        Xunit.Assert.Null(await runtime.StartAsync());
+        Xunit.Assert.False(await runtime.EvalAsync(null, $"Navigate({screen})", true, null) is Microsoft.PowerFx.Types.ErrorValue);
+    }
 }

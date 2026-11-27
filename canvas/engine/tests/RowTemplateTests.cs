@@ -19,7 +19,7 @@ public class RowTemplateTests
             if (batch.Rows.TryGetValue("cdgModerne", out var cdg) && cdg.Length > 0)
                 batch.Props.TryGetValue($"cdgModerne.Title#{cdg[0]}", out title);
         };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Modernes");
         Assert.Equal("Ava Chen", Assert.IsType<StringValue>(name).Value);
         Assert.Equal("Watercolor Wonders", Assert.IsType<StringValue>(title).Value); // ModernCardGallerySample, défaut de Items
     }
@@ -38,7 +38,7 @@ public class RowTemplateTests
             if (batch.Texts.TryGetValue("oneGridSource", out var t)) total = t;
             foreach (var (k, v) in batch.Props) props[k] = v;
         };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Modernes");
         Assert.Equal(3, rows.Length);
         Assert.Equal(["3"], total); // total de lignes, pour le pied
         Assert.Equal("Budget", ((StringValue)props["colBudget.FieldDisplayName"]).Value);
@@ -152,7 +152,7 @@ public class RowTemplateTests
             foreach (var row in rows)
                 if (batch.Props.TryGetValue($"cdgModerne.GroupBy#{row}", out var g)) groups.Add(((StringValue)g).Value);
         };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Modernes");
         Assert.Equal(["Watercolor", "Digital", "Acrylic", "Mixed media", "Digital", "Watercolor"], groups);
     }
 
@@ -164,7 +164,7 @@ public class RowTemplateTests
         var runtime = new Runtime(Fixtures.Load("Runtime"));
         string[] rows = [];
         runtime.OnUpdate = batch => { if (batch.Rows.TryGetValue("cdgModerne", out var r)) rows = r; };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Modernes");
         async Task<FormulaValue> Eval(string formula) => await runtime.EvalAsync(null, formula, false, null);
         Assert.IsType<BlankValue>(await Eval("cdgModerne.Selected"));
         Assert.IsType<BlankValue>(await Eval("cdgModerne.SelectedItems"));
@@ -197,7 +197,7 @@ public class RowTemplateTests
             if (batch.Rows.TryGetValue("cdgModerne", out var cdg) && cdg.Length > 0)
                 batch.Props.TryGetValue($"cdgModerne.Image#{cdg[0]}", out image);
         };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Modernes");
         if (expected == null) Assert.IsType<BlankValue>(image);
         else Assert.Equal(expected, Assert.IsType<StringValue>(image).Value);
     }

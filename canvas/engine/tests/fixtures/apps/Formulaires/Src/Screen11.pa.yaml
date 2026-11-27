@@ -206,8 +206,8 @@ Screens:
             Item: =First(Taches)
             NumberOfColumns: =1
             Width: =400
-            X: =40
-            Y: =600
+            X: =880
+            Y: =40
           Children:
             - ProjetN:
                 Control: TypedDataCard@1.0.7

@@ -17,7 +17,7 @@ public class EnumBlankTests
         {
             if (batch.Props.TryGetValue("prsAna.BorderStyle", out var v)) value = v;
         };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Modernes");
         Assert.IsType<BlankValue>(value);
     }
 
@@ -31,7 +31,7 @@ public class EnumBlankTests
             if (batch.Props.TryGetValue("oneGrid.EnableMultipleSelection", out var s)) selection = s;
             if (batch.Props.TryGetValue("oneGrid.ReflowBehavior", out var r)) reflow = r;
         };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Modernes");
         Assert.Equal("no", Assert.IsType<OptionSetValue>(selection).Option);
         Assert.Equal("Reflow", Assert.IsType<OptionSetValue>(reflow).Option);
     }

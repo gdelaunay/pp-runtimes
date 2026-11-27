@@ -1,0 +1,77 @@
+Screens:
+  Modernes:
+    Children:
+      # Persona : valeurs explicites (les défauts Name/Caption/Image dépendent de User(), donc de l'utilisateur de test)
+      - prsAna:
+          Control: ModernPersona@1.2.2
+          Properties:
+            Name: ="Ana Martin"
+            Caption: ="ana@contoso.com"
+            Details: ="Service client"
+            Presence: =PresenceBadge.Available
+            X: =20
+            Y: =20
+      # Groupe d'avatars : défauts du catalogue (Items constant de 5 personnes, ItemName/ItemColor… en ThisItem.*),
+      # déterministes ; seul X/Y est posé, comme le contrôle inséré du relevé
+      - avgModerne:
+          Control: ModernAvatarGroup@1.3.0
+          Properties:
+            X: =300
+            Y: =26
+      # Carte de mesures : défauts du catalogue (Title/DisplayText/Description/Trend… constants), déterministes ;
+      # seul X/Y est posé, comme le contrôle inséré du relevé
+      - mtrModerne:
+          Control: ModernMetricCard@1.0.0
+          Properties:
+            X: =20
+            Y: =115
+      # Galerie de cartes : Items par défaut, ModernCardGallerySample (données d'exemple du .msapr, relevées d'un export
+      # Studio : six lignes, images en chemins /ctrllib/…) ; Title/Subtitle/Description/Image en ThisItem.*, évalués par ligne ;
+      # GroupBy du relevé (la technique avant « · ») : quatre groupes, Watercolor (2), Digital (2), Acrylic, Mixed media
+      - cdgModerne:
+          Control: ModernCardGallery@1.1.0
+          Properties:
+            GroupBy: =Left(ThisItem.Subtitle, Find(" ·", ThisItem.Subtitle) - 1)
+            X: =20
+            Y: =335
+            Width: =600
+            Height: =240
+      # Table (PowerAppsOneGrid) sans source : Items vide, le contrôle affiche son état vide (relevé) ; géométrie
+      # explicite (les défauts Height/Width dépendent de Parent)
+      - oneGrid:
+          Control: Table@1.0.278
+          Properties:
+            X: =20
+            Y: =595
+            Width: =600
+            Height: =240
+      # Table (PowerAppsOneGrid) avec source : une colonne par enfant TableDataField, au format relevé d'un export Studio
+      # (FieldDisplayName, FieldName, FieldType, Order ; variante textualColumn)
+      - oneGridSource:
+          Control: Table@1.0.278
+          Properties:
+            Items: |-
+              =Table({Nom:"rel_001",Budget:1200},{Nom:"rel_002",Budget:850},{Nom:"rel_003",Budget:Blank()})
+            X: =20
+            Y: =855
+            Width: =600
+            Height: =200
+          Children:
+            - colNom:
+                Control: TableDataField@1.5.0
+                Variant: textualColumn
+                IsLocked: true
+                Properties:
+                  FieldDisplayName: ="Nom"
+                  FieldName: ="Nom"
+                  FieldType: ="s"
+                  Order: =1
+            - colBudget:
+                Control: TableDataField@1.5.0
+                Variant: textualColumn
+                IsLocked: true
+                Properties:
+                  FieldDisplayName: ="Budget"
+                  FieldName: ="Budget"
+                  FieldType: ="n"
+                  Order: =2

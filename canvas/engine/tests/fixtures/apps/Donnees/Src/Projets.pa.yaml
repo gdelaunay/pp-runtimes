@@ -6,6 +6,10 @@ Screens:
           Variant: Vertical
           Properties:
             Items: ='Projets pp'
+            X: =20
+            Y: =80
+            Width: =290
+            Height: =300
           Children:
             - lblProjet:
                 Control: Label
@@ -15,11 +19,20 @@ Screens:
           Control: Classic/TextInput
           Properties:
             Default: =""
+            HintText: ="Rechercher un projet"
+            X: =20
+            Y: =20
+            Width: =600
+            Height: =44
       - galRech:
           Control: Gallery
           Variant: Vertical
           Properties:
             Items: =Filter('Projets pp', StartsWith(Nom, txtRech.Text))
+            X: =330
+            Y: =80
+            Width: =290
+            Height: =300
           Children:
             - lblRech:
                 Control: Label
@@ -30,6 +43,10 @@ Screens:
           Variant: Vertical
           Properties:
             Items: =Sort('Projets pp', Nom)
+            X: =20
+            Y: =400
+            Width: =290
+            Height: =300
           Children:
             - lblTri:
                 Control: Label
@@ -40,6 +57,10 @@ Screens:
           Variant: Vertical
           Properties:
             Items: ='Tâches pp'
+            X: =330
+            Y: =400
+            Width: =290
+            Height: =300
           Children:
             - lblTacheProjet:
                 Control: Label
@@ -50,16 +71,28 @@ Screens:
           Properties:
             Image: =First('Projets pp').Photo.Full
             CalculateOriginalDimensions: =true
+            X: =20
+            Y: =720
+            Width: =140
+            Height: =140
       - imgMiniature:
           Control: Image
           Properties:
             Image: =First('Projets pp').Photo
+            X: =180
+            Y: =720
+            Width: =140
+            Height: =140
       - frmProjet:
           Control: Form
           Layout: Vertical
           Properties:
             DataSource: ='Projets pp'
             Item: =galProjets.Selected
+            X: =20
+            Y: =880
+            Width: =600
+            Height: =236
           Children:
             - crdNom:
                 Control: TypedDataCard

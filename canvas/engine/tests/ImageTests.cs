@@ -19,7 +19,7 @@ public class ImageTests
         {
             foreach (var (key, value) in batch.Props) props[key] = value;
         };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Formes");
         return props;
     }
 
@@ -68,7 +68,7 @@ public class ImageTests
         var runtime = new Runtime(Fixtures.Load("Runtime"));
         var props = new Dictionary<string, FormulaValue>();
         runtime.OnUpdate = batch => { foreach (var (k, v) in batch.Props) props[k] = v; };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Formes");
         const string png2X1 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGM4YWMDRAAJ3wKBms6QkAAAAABJRU5ErkJggg==";
         await runtime.EvalAsync(null, $"SetProperty(imgFit.Image, \"{png2X1}\")", true, null);
         Assert.Equal(2, Num(props, "imgFit.OriginalWidth"));
@@ -82,7 +82,7 @@ public class ImageTests
         var runtime = new Runtime(Fixtures.Load("Runtime"));
         var props = new Dictionary<string, FormulaValue>();
         runtime.OnUpdate = batch => { foreach (var (k, v) in batch.Props) props[k] = v; };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Formes");
         await runtime.EvalAsync(null, "SetProperty(imgFit.Width, 200)", true, null);
         // Fit : échelle min(200/8, 60/4)=15 → 120×60, centré horizontalement
         Assert.Equal(120, Num(props, "imgFit.DisplayedWidth"));
@@ -133,7 +133,7 @@ public class ImageTests
         var runtime = new Runtime(Fixtures.Load("Runtime"));
         var props = new Dictionary<string, FormulaValue>();
         runtime.OnUpdate = batch => { foreach (var (k, v) in batch.Props) props[k] = v; };
-        await runtime.StartAsync();
+        await runtime.StartOnAsync("Formes");
         await runtime.EvalAsync(null, $"SetProperty(imgFit.Image, \"{image}\"); SetProperty(imgFit.Width, 200); SetProperty(imgFit.Height, 200)" + settings, true, null);
         return [.. new[] { "DisplayedWidth", "DisplayedHeight", "OffsetX", "OffsetY", "OriginalWidth", "OriginalHeight", "EXIFOrientation" }
             .Select(p => Num(props, "imgFit." + p))];
@@ -158,7 +158,7 @@ public class ImageTests
             var runtime = new Runtime(Fixtures.Load("Runtime"), null, ctx);
             var props = new Dictionary<string, FormulaValue>();
             runtime.OnUpdate = batch => { foreach (var (k, v) in batch.Props) props[k] = v; };
-            await runtime.StartAsync();
+            await runtime.StartOnAsync("Formes");
             await runtime.EvalAsync(null, $"SetProperty(imgFit.Image, \"{image}\"); SetProperty(imgFit.Width, 200); SetProperty(imgFit.Height, 200)", true, null);
             if (width is { } w)
             {
