@@ -1,6 +1,6 @@
 # Fiche : contrôles et fonctions remisés
 
-Les 7 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
+Les 6 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne rend pas encore, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)), plus les fonctions sans équivalent local, triés par nature. Chaque catégorie a son propre plan de travail. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) : libellés entre guillemets, catégorie du volet entre parenthèses ;
 - les relevés du player web et des défauts de cinq modernes (20/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés) ;
@@ -8,8 +8,7 @@ Les 7 contrôles du catalogue (`canvas/reference/controls.json`) que le front ne
 
 ## Ordre d'implémentation
 
-1. `ViewIn3D`.
-2. Graphiques (catégorie 3), après une étude.
+1. Graphiques (catégorie 3), après une étude.
 
 ## 1. Natifs mobiles
 
@@ -17,15 +16,11 @@ Ils ne marchent que dans l'app mobile. Tous sont rendus ; ceux qui ont un équiv
 
 ## 2. Réalité mixte
 
-Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont rendus : bouton bleu, bandeau jaune au clic ([support](canvas/docs/fr/support.md#contrôles-rendus)). `ViewIn3D` (« Objet 3D », Média) : relevé, à rendre (ci-dessous).
+Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont rendus : bouton bleu, bandeau jaune au clic ([support](canvas/docs/fr/support.md#contrôles-rendus)). `ViewIn3D` (« Objet 3D », Média) est rendu par Babylon.js, comme au player.
 
 ## 3. Graphiques
 
 `BarChart` (« Histogramme »), `PieChart`, `LineChart`, `Legend`. Chaque entrée du volet insère un groupe titre (`Label`) + graphique + légende. À étudier avant de les rendre (bibliothèque ou SVG maison).
-
-## Relevés, à rendre
-
-- **`ViewIn3D` (« Objet 3D », Média)** (rapport 2 §1) ; le rendu du modèle demande une bibliothèque 3D, à choisir.
 
 ## À relever
 
@@ -43,6 +38,7 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **`PDFViewer`** — rendu au relevé ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; à relever : `ShowControls` (barre), `Page`, `Zoom` et `ActualZoom`, `FindText` et `CurrentFindText`, `CurrentPage` au défilement, `Password` et `ShowPasswordPrompt`, `OnStateChange`, rendu vierge quand `Document` est blank dès le chargement, délai du calque d'échec.
 - **`ModernAttachments`** — rendu à vide ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; à relever : dépôt et choix de fichiers (liste des pièces, suppression, annulation), `Items`, `AcceptedFileTypes`, `MaxAttachments` et `MaxAttachmentsText`, `DropZoneVisibility`, événements, forme des enregistrements (`Attachments`, `LastAddedFile`…), `LastError`, Disabled et View.
 - **`RichTextEditor`** — rendu au relevé ([support](canvas/docs/fr/support.md#contrôles-rendus)), éditeur maison ; à relever : moment d'`OnChange`, `HtmlText` avant toute saisie (`Default` rangé dans un `p` ?), boîte du lien, formats et tailles proposés, HTML des couleurs, de la taille et des alignements, focus.
+- **`ViewIn3D`** — rendu par Babylon.js ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; à relever : éclairage (les points bleus du relevé : reflets ?), cadrage initial, pas des boutons clavier, message d'échec de chargement, pins (`Items`, `Pins*`, `ShowPins`) et `Selected`, effet d'`Object*` et `Units`, moments d'`OnModelLoad`, `OnChange`, `OnSelect`.
 
 ## Table OneGrid : à relever
 

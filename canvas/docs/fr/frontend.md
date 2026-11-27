@@ -49,6 +49,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 - Noms Power Apps conservés tels quels (types, propriétés, enums) ; commentaires en français.
 - Textes du chrome en français ou en anglais selon la langue du navigateur (`i18n.ts`) : ``tr`…` ``, dont la clé est le texte français, l'anglais venant de `en.json` ; le moteur suit la même langue, ses messages arrivent traduits. Les textes que les contrôles affichent (« Aucun élément à afficher », noms accessibles…) passent aussi par ``tr`…` `` ([support](support.md)). Tests : français imposé (`test-setup.ts`).
 - Le chrome (bandeau, sous-fenêtre) est en composants Fluent v9 avec les tokens du thème, sans style propre hors mise en page (`index.css`) ; l'app rendue garde les styles calculés par le moteur, dans son propre `FluentProvider` monté depuis le champ `theme`.
+- Bibliothèque lourde d'un seul contrôle (PDF.js, Babylon.js, lecteur de codes-barres) : importée par `import()` dans sa vue, au premier usage, jamais en tête de fichier ; le build la sort du bundle principal, dans un fichier à son nom (`vite.config.ts` : `LAZY`, Babylon dans `assets/babylon/`). Le chargement de la page n'en paie rien.
 
 ## Où toucher pour…
 

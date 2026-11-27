@@ -11,6 +11,8 @@
     "test:live": "vitest run src/live.test.tsx"
   },
   "dependencies": {
+    "@babylonjs/core": "^9.38.0",
+    "@babylonjs/loaders": "^9.38.0",
     "@fluentui/react-components": "^9.75.1",
     "@fluentui/react-datepicker-compat": "^0.6.41",
     "@fluentui/react-icons": "^2.0.345",

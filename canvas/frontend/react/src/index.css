@@ -489,3 +489,7 @@ button.pp-hover:focus {
 
 /* Zone d'édition du RichTextEditor : paragraphes à marges 11pt (relevé, CKEditor) */
 .rte-body p { margin: 14.6667px 0; }
+
+/* Bouton Réinitialiser de ViewIn3D (relevé) : bleu, plus sombre au survol et au focus */
+.view3d-reset { background: rgb(0, 120, 212); border: 1px solid rgb(0, 120, 212); }
+.view3d-reset:hover, .view3d-reset:focus-visible { background: rgb(0, 90, 158); border-color: rgb(0, 90, 158); }

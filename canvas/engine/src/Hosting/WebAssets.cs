@@ -59,6 +59,9 @@ static class WebAssets
         "wasm" => "application/wasm",
         "mp3" => "audio/mpeg",
         "mp4" => "video/mp4",
+        // modèle 3D et environnement d'éclairage de ViewIn3D (Babylon.js)
+        "glb" => "model/gltf-binary",
+        "env" => "application/octet-stream",
         "pdf" => "application/pdf",
         _ => "text/plain; charset=utf-8",
     };

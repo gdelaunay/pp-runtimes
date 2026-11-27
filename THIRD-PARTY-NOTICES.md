@@ -14,6 +14,10 @@ https://github.com/microsoft/fluentui — `canvas/reference/hue-snapping.json` (
 
 https://github.com/microsoft/fluentui-system-icons — Color icons (`PaintBrush`, `Image`, `Toolbox`, `DesignIdeas`, `SearchVisual`) drawn in `canvas/frontend/react/public/ctrllib/modernCard/images/SampleCardHeaderImage*.svg`, from the `@fluentui/react-icons` package. MIT License, Copyright (c) 2020 Microsoft Corporation.
 
+## BabylonJS/Assets
+
+https://github.com/BabylonJS/Assets — `canvas/frontend/react/public/babylon/environmentSpecular.env`, the default lighting environment of Babylon.js, used by the `ViewIn3D` view. Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/), unmodified.
+
 ## Unsplash images
 
 `canvas/frontend/react/public/placeholders/abstract-*.webp`, placeholder images bundled in the front end, resized to 810×360; some are embedded in `public/ctrllib/modernCard/images/SampleCardImage*.svg`. Used under the Unsplash License (https://unsplash.com/license).

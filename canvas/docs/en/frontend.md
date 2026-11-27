@@ -49,6 +49,7 @@ Entry: `main.tsx` mounts `Host`, which chooses the app (the one in `?app=<id>`, 
 - Power Apps names kept as is (types, properties, enums); comments in French.
 - Chrome texts in French or English depending on the browser language (`i18n.ts`): ``tr`…` ``, whose key is the French text, the English coming from `en.json`; the engine follows the same language, its messages arrive translated. The texts the controls show ("Aucun élément à afficher", accessible names…) also go through ``tr`…` `` ([support](support.md)). Tests: French enforced (`test-setup.ts`).
 - The chrome (bar, viewport) is made of Fluent v9 components with the theme tokens, without its own style apart from layout (`index.css`); the rendered app keeps the styles computed by the engine, in its own `FluentProvider` mounted from the `theme` field.
+- Heavy library of a single control (PDF.js, Babylon.js, barcode reader): imported through `import()` in its view, on first use, never at the top of the file; the build moves it out of the main bundle, into a file named after it (`vite.config.ts`: `LAZY`, Babylon in `assets/babylon/`). Loading the page pays nothing for it.
 
 ## Where to change…
 

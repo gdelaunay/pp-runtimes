@@ -9,6 +9,7 @@ import { AddMediaView, AttachmentsView, LookupView } from './views/classic/media
 import { BarcodeReaderView, BarcodeView, CameraView, MicrophoneView } from './views/classic/camera';
 import { PenInputView } from './views/classic/pen';
 import { PDFViewerView } from './views/classic/pdf';
+import { ViewIn3DView } from './views/view-3d';
 import { RichTextEditorView } from './views/classic/richtext';
 import { DatePickerView } from './views/classic/datepicker';
 import { ComboBoxView, DropDownView, ListBoxView, RadioView, RatingView } from './views/classic/choices';
@@ -89,6 +90,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   Microphone: MicrophoneView,
   PenInput: PenInputView,
   PDFViewer: PDFViewerView,
+  ViewIn3D: ViewIn3DView,
   RichTextEditor: RichTextEditorView,
   NativePenInput: NativePenInputView,
   NativePdfViewer: NativePdfViewerView,

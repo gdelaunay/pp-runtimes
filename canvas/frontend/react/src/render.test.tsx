@@ -85,7 +85,7 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
-    expect(html()).toContain('micNote · ViewIn3D');
+    expect(html()).toContain('micNote · BarChart');
   });
 
   it('contrôle non supporté : un encart le dit, à la place de l emprise annotée', () => {
@@ -677,6 +677,22 @@ describe('NativePenInput', () => {
     store.apply({ ack: 0, busy: false, props: { 'npiDessin.DisplayMode': 'Disabled' } });
     expect(npi()).toContain('background:rgb(200, 198, 196)');
     expect(npi()).toContain('disabled=""');
+  });
+});
+
+describe('ViewIn3D', () => {
+  const v3d = () => html().split('id="v3dCube"')[1]!.split('id="')[0]!;
+
+  it('défauts : canvas nommé par AltText, 10 boutons clavier, Réinitialiser', () => {
+    expect(v3d()).toMatch(/<canvas role="img" tabindex="0"[^>]*aria-label="Canevas interactif pour afficher et manipuler un modèle 3D, avec le texte de remplacement : Exemple de cube d&#x27;objet 3D\."/);
+    expect(v3d().match(/<button type="button" title="[^"]*le modèle[^"]*"/g)).toHaveLength(10);
+    expect(v3d()).toContain('title="Réinitialiser"');
+    expect(v3d()).toContain('Rétablir le modèle à la position initiale');
+  });
+
+  it('ShowReset faux : pas de Réinitialiser', () => {
+    store.apply({ ack: 0, busy: false, props: { 'v3dCube.ShowReset': false } });
+    expect(v3d()).not.toContain('title="Réinitialiser"');
   });
 });
 
