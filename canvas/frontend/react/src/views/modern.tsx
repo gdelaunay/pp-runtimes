@@ -930,6 +930,14 @@ const TREND_PILL: Record<string, CSSProperties> = {
   Neutral: { color: tokens.colorNeutralForeground3, background: tokens.colorNeutralBackground1, borderColor: tokens.colorNeutralStroke2 },
 };
 
+// Nom accessible de la pastille (relevé : « Plus 18,6; Positif », « Négatif », « Neutre » selon TrendType ; le signe ne suit
+// que la valeur). « Moins » d'une valeur négative supposé.
+function trendLabel(value: number, type: string): string {
+  const amount = Math.abs(value).toLocaleString(locale());
+  const kind = type === 'Negative' ? tr`Négatif` : type === 'Positive' ? tr`Positif` : tr`Neutre`;
+  return value < 0 ? tr`Moins ${amount}; ${kind}` : tr`Plus ${amount}; ${kind}`;
+}
+
 // Police d'un texte de la carte : `{préfixe}Font`/`FontWeight`/`Italic`/`Size` (Title, DisplayText, Description) ;
 // graisse et hauteur de ligne par défaut relevées.
 const metricText = (read: Read, prefix: string, size: number, weight: number, lineHeight: number): CSSProperties => ({
@@ -996,6 +1004,8 @@ export function ModernMetricCardView({ id, read, box }: ViewProps) {
         <Badge
           appearance="outline"
           shape="rounded"
+          role="img"
+          aria-label={trendLabel(trendValue, trendType)}
           style={{ ...(TREND_PILL[trendType] ?? TREND_PILL.Neutral), alignSelf: 'flex-start', height: 'auto', padding: '3px 8px', borderRadius: 14, fontSize: 14, fontWeight: 600, lineHeight: '20px' }}
         >
           {`${trendValue > 0 ? '+' : ''}${trendValue.toLocaleString(locale())}`}

@@ -568,6 +568,7 @@ describe('ModernMetricCard', () => {
     expect(out).toContain('>% de plus que le mois dernier<'); // TrendText sous la pastille
     expect(out).toContain('var(--colorPaletteGreenForeground1)'); // TrendType.Positive
     expect(out).not.toContain('<svg'); // relevé : pas de flèche
+    expect(out).toContain('role="img" aria-label="Plus 18,6; Positif"'); // nom accessible relevé
   });
 
   it('TrendType Negative : pastille rouge, valeur inchangée', () => {

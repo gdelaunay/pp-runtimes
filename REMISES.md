@@ -37,13 +37,6 @@ Les boutons MR (`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`) sont
 
 **Conception** : un SVG maison (colonnes, courbes, secteurs, axes, étiquettes inclinées), sans bibliothèque, sauf si le relevé montre que le player en utilise une connue. Le reste se décide au relevé (à relever, plus bas).
 
-## Relevés, à rendre
-
-Relevés au player, pas encore rendus :
-
-- **`ModernMetricCard`, nom accessible de la tendance** : le player annonce « Plus 18,6; Positif » (« Négatif », « Neutre » selon `TrendType`), et le texte « +18,6 » ne change pas avec `TrendType`. Valeur négative non relevée.
-- **`ModernAvatarGroup`, ligne sans `ItemColor`** : avatar sur `#0F6CBD` au player (couleur de marque), couleur Fluent calculée chez nous.
-
 ## À relever
 
 Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)). Une ligne par limite de [support](canvas/docs/fr/support.md) qui n'est pas un écart assumé.
@@ -51,6 +44,7 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 ### Contrôles
 
 - **`ModernCardGallery`** — état de chargement (`IsLoading`, une sortie ; `LoadingStateText`) jamais obtenu au player : ni en changeant le filtre d'`Items`, ni par `Refresh`, ni en affichant une galerie masquée (elle évalue `Items` même masquée et se monte déjà remplie), ni sur réseau lent (l'ancien contenu reste, puis est remplacé d'un coup). Aussi : sens du chevron d'un groupe replié, `OnSelect`.
+- **`ModernMetricCard`** — nom accessible d'une tendance négative (« Moins » supposé).
 - **`ModernAvatarGroup`** — disposition `Spread`.
 - **`ModernNumberInput`** — `Precision`.
 - **`ModernAttachments`** — rendu à vide ; à relever : dépôt et choix de fichiers (liste des pièces, suppression, annulation), `Items`, `AcceptedFileTypes`, `MaxAttachments` et `MaxAttachmentsText`, `DropZoneVisibility` (défaut `Auto`, absente du catalogue), événements, forme des enregistrements (`Attachments`, `LastAddedFile`…), `LastError`, Disabled et View.
