@@ -85,7 +85,7 @@ describe('projection d un lot du runtime', () => {
   });
 
   it('contrôle non encore rendu : une emprise, pas un trou', () => {
-    expect(html()).toContain('micNote · PenInput');
+    expect(html()).toContain('micNote · RichTextEditor');
   });
 
   it('contrôle non supporté : un encart le dit, à la place de l emprise annotée', () => {
@@ -641,6 +641,28 @@ describe('Microphone', () => {
     expect(mic()).toContain('background:rgb(15,108,189)');
     expect(mic()).toContain('>Indisponible</span>');
     expect(mic()).toContain('disabled=""');
+  });
+});
+
+describe('PenInput', () => {
+  const pen = () => html().split('id="penSignature"')[1]!.slice(0, 8000);
+  const box = () => pen().slice(0, 300);
+
+  it('défauts : cadre 2px qui déborde de 1, canvas 368 × 230, barre noire de 60, Dessiner actif', () => {
+    expect(box()).toContain('outline:2px solid rgb(0,18,107)');
+    expect(box()).toContain('outline-offset:-1px');
+    expect(pen()).toContain('width="368" height="230"');
+    expect(pen()).toContain('aria-label="Dessiner" aria-pressed="true"');
+    expect(pen()).toContain('aria-label="Gomme" aria-pressed="false"');
+  });
+
+  it('Mode Erase : Gomme active ; Disabled : barre à 0,35 ; View : sans cadre', () => {
+    store.apply({ ack: 0, busy: false, props: { 'penSignature.Mode': 'Erase' } });
+    expect(pen()).toContain('aria-label="Gomme" aria-pressed="true"');
+    store.apply({ ack: 0, busy: false, props: { 'penSignature.DisplayMode': 'Disabled' } });
+    expect(pen()).toMatch(/role="toolbar" style="[^"]*opacity:0.35/);
+    store.apply({ ack: 0, busy: false, props: { 'penSignature.DisplayMode': 'View' } });
+    expect(box()).not.toContain('outline:');
   });
 });
 

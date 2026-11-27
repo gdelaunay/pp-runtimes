@@ -93,6 +93,16 @@ public class RowTemplateTests
         Assert.Equal("", (await Eval("camPhoto.Photo")).ToObject());
     }
 
+    // Stylet : chaque trait dépose le dessin (data URI PNG) dans Image
+    [Fact]
+    public async Task PenInputImage()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartAsync();
+        Assert.Null(await runtime.FilesAsync("penSignature", [("", "data:image/png;base64,iVBORw0KGgo=")]));
+        Assert.Equal("data:image/png;base64,iVBORw0KGgo=", (await runtime.EvalAsync(null, "penSignature.Image", false, null)).ToObject());
+    }
+
     // Microphone : démarrer joue OnStart ; arrêter dépose l'enregistrement (data URI) dans Audio puis joue OnStop
     [Fact]
     public async Task MicrophoneRecord()

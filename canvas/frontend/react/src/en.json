@@ -1,4 +1,9 @@
 {
+  "Dessiner": "Draw",
+  "Gomme": "Eraser",
+  "Effacer tout": "Clear all",
+  "Épaisseur": "Thickness",
+  "Couleur": "Color",
   "État du runtime": "Runtime status",
   "Changer d'app": "Change app",
   "Explorer les dossiers pour ouvrir une app": "Browse folders to open an app",

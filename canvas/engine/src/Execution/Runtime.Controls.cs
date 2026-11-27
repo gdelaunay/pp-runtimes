@@ -28,7 +28,7 @@ sealed partial class Runtime
     static readonly Dictionary<string, string[]> FileOutputs = new(StringComparer.Ordinal)
     {
         ["AddMedia"] = ["Media", "FileName"], ["Attachments"] = ["Attachments"], ["BarcodeReader"] = ["Barcodes"], ["Barcode"] = ["Text"], ["Camera"] = ["Photo"],
-        ["Microphone"] = ["Audio"],
+        ["Microphone"] = ["Audio"], ["PenInput"] = ["Image"],
     };
 
     static bool IsFileOutput(Element e, string property) =>

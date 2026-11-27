@@ -7,6 +7,7 @@ import { SliderView } from './views/classic/slider';
 import { AudioView, VideoView } from './views/classic/playback';
 import { AddMediaView, AttachmentsView, LookupView } from './views/classic/media';
 import { BarcodeReaderView, BarcodeView, CameraView, MicrophoneView } from './views/classic/camera';
+import { PenInputView } from './views/classic/pen';
 import { DatePickerView } from './views/classic/datepicker';
 import { ComboBoxView, DropDownView, ListBoxView, RadioView, RatingView } from './views/classic/choices';
 import { ArrowView, CircleView, HexagonView, OctagonView, PartialCircleView, PentagonView, StarView, TriangleView } from './views/classic/shapes';
@@ -83,6 +84,7 @@ export const REGISTRY: Record<string, (props: ViewProps) => ReactElement | null>
   BarcodeReader: BarcodeReaderView,
   Camera: CameraView,
   Microphone: MicrophoneView,
+  PenInput: PenInputView,
   Geolocation: GeolocationView,
   Barcode: BarcodeView,
   Circle: CircleView,

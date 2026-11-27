@@ -16,6 +16,7 @@ import * as slider from './views/classic/slider';
 import * as datepicker from './views/classic/datepicker';
 import * as media from './views/classic/media';
 import * as camera from './views/classic/camera';
+import * as pen from './views/classic/pen';
 import * as playback from './views/classic/playback';
 
 // Le moteur synthétise l'écran courant sous ce nom ; le catalogue décrit les contrôles, pas l'écran.
@@ -56,7 +57,7 @@ describe('REGISTRY face au catalogue', () => {
       if (!family || HORS_CATALOGUE.includes(type)) continue;
       if (family === 'React') expect(view.name, type).toMatch(/^Modern/);
       if (family === 'FluentV9' && type !== 'Switch') expect(view.name, type).not.toMatch(/^Modern/);
-      if (family === 'Classic') expect([...Object.values(classic), ...Object.values(gallery), ...Object.values(form), ...Object.values(datatable), ...Object.values(toggles), ...Object.values(shapes), ...Object.values(choices), ...Object.values(slider), ...Object.values(datepicker), ...Object.values(media), ...Object.values(camera), ...Object.values(playback)], `${type} → ${view.name}`).toContain(view);
+      if (family === 'Classic') expect([...Object.values(classic), ...Object.values(gallery), ...Object.values(form), ...Object.values(datatable), ...Object.values(toggles), ...Object.values(shapes), ...Object.values(choices), ...Object.values(slider), ...Object.values(datepicker), ...Object.values(media), ...Object.values(camera), ...Object.values(pen), ...Object.values(playback)], `${type} → ${view.name}`).toContain(view);
     }
   });
 });

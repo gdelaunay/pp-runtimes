@@ -95,6 +95,12 @@ sealed partial class Runtime
             await SetInputAsync(e, "Photo", await KeyAsync(e, "Photo"), FormulaValue.New(files.Count > 0 ? files[^1].Value : ""));
             return await RunAsync(e, "OnSelect");
         }
+        // Stylet : le dessin en data URI PNG à la taille du contrôle (relevé), après chaque trait ; aucun événement
+        if (e.Control == "PenInput")
+        {
+            await SetInputAsync(e, "Image", await KeyAsync(e, "Image"), FormulaValue.New(files.Count > 0 ? files[^1].Value : ""));
+            return FormulaValue.New(true);
+        }
         if (e.Control == "AddMedia")
         {
             if (files.Count == 0) return FormulaValue.New(true);

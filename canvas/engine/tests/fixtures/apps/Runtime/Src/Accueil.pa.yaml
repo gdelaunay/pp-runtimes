@@ -460,6 +460,13 @@ Screens:
             OnStop: =Set(varMicStop, varMicStop + 1)
             X: =440
             Y: =3160
+      # Stylet : défauts du volet Insérer (368 × 230)
+      - penSignature:
+          Control: PenInput@2.3.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            X: =20
+            Y: =3240
       # Géolocalisation : défauts du volet Insérer (200 × 64)
       - geoSuivi:
           Control: Geolocation@1.0.0

@@ -119,7 +119,7 @@ describe('montage dans le DOM', () => {
     expect(field().value).toBe('Nouvelle');
     expect(root.innerHTML).toMatch(/left:\s?20px/); // jsdom sérialise les styles avec un espace
     expect(root.innerHTML).toContain('Écran Accueil');
-    expect(root.innerHTML).toContain('micNote · PenInput');
+    expect(root.innerHTML).toContain('micNote · RichTextEditor');
 
     // L'écran occupe le viewport : `Screen.Width/Height` sont à `null`, et une boîte à hauteur 0
     // avec `overflow: hidden` rogne tous les contrôles (ce que seul un vrai moteur de rendu voit).
@@ -545,6 +545,30 @@ describe('sous-fenêtre de l app', () => {
     button().click();
     await until('arrêté', () => records().length === 2);
     expect(String(records()[1]!.audio)).toMatch(/^data:audio\/webm;base64,/);
+  });
+
+  // Stylet : un trait envoie le dessin (PNG à la taille du contrôle) ; Effacer tout aussi
+  it('PenInput : trait puis effacement, dessin envoyé', async () => {
+    // jsdom n'a ni contexte 2D, ni export, ni capture du pointeur : simulés pour ce test
+    const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
+    const saved = { getContext: proto.getContext, toDataURL: proto.toDataURL };
+    const ctx = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}), set: () => true });
+    Object.assign(proto, { getContext: () => ctx, toDataURL: () => 'data:image/png;base64,iVBORw0KGgo=', setPointerCapture: () => {} });
+    onTestFinished(() => { Object.assign(proto, saved); delete proto.setPointerCapture; });
+    const { socket } = await mount(START);
+    const canvas = () => document.querySelector('#penSignature canvas') as HTMLCanvasElement;
+    await until('stylet rendu', () => canvas() !== null);
+    const sent = () => socket.sent.filter((m) => m.files === 'penSignature');
+    const r = canvas().getBoundingClientRect();
+    const at = (type: string, x: number) =>
+      canvas().dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: r.left + x, clientY: r.top + 40 }));
+    at('pointerdown', 20);
+    at('pointermove', 80);
+    at('pointerup', 80);
+    await until('trait envoyé', () => sent().length === 1);
+    expect((sent()[0]!.items as { value: string }[])[0]!.value).toMatch(/^data:image\/png;base64,/);
+    (document.querySelector('#penSignature button[aria-label="Effacer tout"]') as HTMLButtonElement).click();
+    await until('effacement envoyé', () => sent().length === 2);
   });
 
   // Géolocalisation : un clic démarre le suivi (position du navigateur, envoyée au moteur), un autre l'arrête
