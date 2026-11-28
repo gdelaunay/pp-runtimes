@@ -46,5 +46,4 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 
 `Table` avec source est rendue ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; pas rendus :
 
-- **« Largeur de colonne »** du menu d'en-tête : boîte « Largeur de colonne », « Largeur privilégiée » (10–500, pas de 5).
 - **Symbole de la devise** : celui de la locale (euro en français, dollar en anglais), pas la devise de l'enregistrement.

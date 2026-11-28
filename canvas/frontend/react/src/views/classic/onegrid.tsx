@@ -1,5 +1,5 @@
 import { Children, createContext, isValidElement, memo, useCallback, useContext, useLayoutEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { Menu, MenuDivider, MenuItem, MenuList, MenuPopover, MenuTrigger, tokens } from '@fluentui/react-components';
+import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Menu, MenuDivider, MenuItem, MenuList, MenuPopover, MenuTrigger, SpinButton, tokens } from '@fluentui/react-components';
 import { fromIso } from '../../date';
 import { nameProps } from '../../a11y';
 import { locale, tr } from '../../i18n';
@@ -76,6 +76,8 @@ interface OneGrid {
   sort: Sort | null;
   onSort: (column: string, descending: boolean) => void;
   range: { from: Cell; to: Cell } | null;
+  /** Largeur donnée par « Largeur de colonne » ; les autres colonnes gardent la leur. */
+  onWidth: (column: string, width: number) => void;
   onCell: (row: string, column: string, shift: boolean) => void;
 }
 export const OneGridContext = createContext<OneGrid | null>(null);
@@ -115,7 +117,9 @@ export function OneGridView({ id, read, rowsOf, selectedOf, textsOf, box, templa
   const state = multiple ? STATE_MULTI : STATE;
   const width = typeof box.width === 'number' ? box.width : 0;
   const fitted = fitColumns(order.map((n) => types[n] ?? 's'), width - 64 - state);
-  const widths = Object.fromEntries(order.map((n, i) => [n, fitted[i] ?? 0]));
+  const [chosen, setChosen] = useState<Record<string, number>>({});
+  const widths = Object.fromEntries(order.map((n, i) => [n, chosen[n] ?? fitted[i] ?? 0]));
+  const onWidth = (column: string, w: number) => setChosen((c) => ({ ...c, [column]: w }));
   const rowIndex = (row: string) => rows.indexOf(row);
   const columnIndex = (name: string) => order.indexOf(name);
 
@@ -154,7 +158,7 @@ export function OneGridView({ id, read, rowsOf, selectedOf, textsOf, box, templa
   };
   const toggle = (row: string) => client.pick(id, selected.includes(row) ? selected.filter((r) => r !== row) : [...selected, row]);
 
-  const grid: Omit<OneGrid, 'header'> ={ widths, columnIndex, rowIndex, declare, sortable, sort, onSort, range, onCell };
+  const grid: Omit<OneGrid, 'header'> = { widths, columnIndex, rowIndex, declare, sortable, sort, onSort, range, onWidth, onCell };
   const table: CSSProperties = { borderCollapse: 'collapse', tableLayout: 'fixed', width: 'max-content' };
   const stateCell = <td aria-hidden style={{ width: state, padding: 0 }} />;
   return (
@@ -255,14 +259,15 @@ function sortLabels(type: string): [string, string] {
 /**
  * Colonne d'une Table OneGrid (TableDataField) : en-tête `FieldDisplayName` à 12 du bord, cellule `Text` mise en forme par
  * `FieldType` (`cellText` ; option en étiquette 4 8, nombre et devise à droite) à 12 du bord ; filet bas #E0E0E0, texte
- * tronqué. En-tête triable : menu Fluent (deux ordres, « Filtrer par » désactivé ; multi-choix sans tri), flèche du sens
- * et `aria-sort` sur la colonne triée.
+ * tronqué. En-tête triable : menu Fluent (deux ordres, « Filtrer par » désactivé ; multi-choix sans tri ; « Largeur de
+ * colonne »), flèche du sens et `aria-sort` sur la colonne triée.
  */
 export function OneGridColumnView({ id, name, read }: ViewProps) {
   const grid = useContext(OneGridContext)!;
   const type = word(read('FieldType')) ?? 's';
   const { declare } = grid;
   useLayoutEffect(() => declare(name, type), [declare, name, type]);
+  const [resizing, setResizing] = useState(false);
   const right = type === '$' || type === 'n';
   const style: CSSProperties = {
     width: grid.widths[name], boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -294,9 +299,12 @@ export function OneGridColumnView({ id, name, read }: ViewProps) {
               <MenuItem style={item} icon={<Icon path={ARROW_DOWN} />} disabled={multi} onClick={() => grid.onSort(name, true)}>{descending}</MenuItem>
               <MenuDivider />
               <MenuItem style={item} disabled>{tr`Filtrer par`}</MenuItem>
+              <MenuDivider />
+              <MenuItem style={item} onClick={() => setResizing(true)}>{tr`Largeur de colonne`}</MenuItem>
             </MenuList>
           </MenuPopover>
         </Menu>
+        {resizing && <WidthDialog width={grid.widths[name] ?? 0} onClose={(w) => { setResizing(false); if (w !== undefined) grid.onWidth(name, w); }} />}
       </th>
     );
   }
@@ -306,6 +314,38 @@ export function OneGridColumnView({ id, name, read }: ViewProps) {
     <td id={id} tabIndex={-1} style={{ ...style, outline: 'none', ...rangeStyle(grid, row, name) }} onClick={(e: MouseEvent) => grid.onCell(`${row}`, name, e.shiftKey)} {...nameProps(read)}>
       {type === 'l' && text !== '' ? <span style={{ padding: '4px 8px', borderRadius: 2 }}>{text}</span> : text}
     </td>
+  );
+}
+
+// Boîte « Largeur de colonne » (relevé) : « Largeur privilégiée » de 10 à 500, pas de 5 ; fermée sans valeur si annulée
+function WidthDialog({ width, onClose }: { width: number; onClose: (width?: number) => void }) {
+  const [value, setValue] = useState(Math.min(500, Math.max(10, width)));
+  return (
+    <Dialog open onOpenChange={(_, data) => !data.open && onClose()}>
+      <DialogSurface style={{ maxWidth: 340 }}>
+        <DialogBody>
+          <DialogTitle>{tr`Largeur de colonne`}</DialogTitle>
+          <DialogContent>
+            <Field label={tr`Largeur privilégiée`}>
+              <SpinButton
+                value={value}
+                min={10}
+                max={500}
+                step={5}
+                onChange={(_, data) => {
+                  const next = data.value ?? Number(data.displayValue);
+                  if (Number.isFinite(next)) setValue(Math.min(500, Math.max(10, next)));
+                }}
+              />
+            </Field>
+          </DialogContent>
+          <DialogActions>
+            <Button appearance="primary" onClick={() => onClose(value)}>{tr`Appliquer`}</Button>
+            <Button onClick={() => onClose()}>{tr`Annuler`}</Button>
+          </DialogActions>
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>
   );
 }
 
