@@ -41,9 +41,3 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **Pages d'une galerie sur SQL Server et Excel** : même protocole que SharePoint supposé.
 - **Transitions d'écran inverses** : `Cover` ↔ `UnCoverRight`, `UnCover` ↔ `CoverRight` au retour (`Back`).
 - **Ombre `Semilight`** des conteneurs (`DropShadow`).
-
-## Table OneGrid : reste
-
-`Table` avec source est rendue ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; pas rendus :
-
-- **Symbole de la devise** : celui de la locale (euro en français, dollar en anglais), pas la devise de l'enregistrement.
