@@ -1,43 +1,43 @@
 # Fiche : contrôles et fonctions remisés
 
-Tous les contrôles du catalogue (`canvas/reference/controls.json`) sont rendus, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)). Restent les fonctions sans équivalent local et ce qui reste à relever sur les contrôles rendus. Sources :
+Tous les contrôles du catalogue (`canvas/reference/controls.json`) sont rendus, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)). Restent ce qui est relevé mais pas encore reporté dans le runtime, et ce qui reste à relever. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) ;
-- les relevés du player web et de Studio (20/11/2026, 25/11/2026 et 27/11/2026 : modernes, `Table`, pièces jointes, médias, stylet, PDF, 3D, capteurs, `RichTextEditor`, `Audio`, `Video`, graphiques), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json) et la présente fiche (fichiers bruts non gardés).
+- les relevés du player web et de Studio (20/11/2026, 25/11/2026, 27/11/2026 et 28/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json), la présente fiche et le [rapport du 28/11](RELEVES-STUDIO.md).
 
-## À relever
+## Relevé, à reporter
 
-Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)). Une ligne par limite de [support](canvas/docs/fr/support.md) qui n'est pas un écart assumé.
+Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUDIO.md) (un lot par section) : à reporter dans le rendu, le moteur, [support](canvas/docs/fr/support.md) et le [catalogue](canvas/reference/controls.json).
 
 ### Contrôles
 
-- **`ModernCardGallery`** — état de chargement (`IsLoading`, une sortie ; `LoadingStateText`) jamais obtenu au player : ni en changeant le filtre d'`Items`, ni par `Refresh`, ni en affichant une galerie masquée (elle évalue `Items` même masquée et se monte déjà remplie), ni sur réseau lent (l'ancien contenu reste, puis est remplacé d'un coup). Aussi : sens du chevron d'un groupe replié, `OnSelect`.
-- **`ModernMetricCard`** — nom accessible d'une tendance négative (« Moins » supposé).
-- **`ModernAvatarGroup`** — disposition `Spread`.
-- **`ModernNumberInput`** — `Precision`.
-- **`ModernAttachments`** — rendu à vide ; à relever : dépôt et choix de fichiers (liste des pièces, suppression, annulation), `Items`, `AcceptedFileTypes`, `MaxAttachments` et `MaxAttachmentsText`, `DropZoneVisibility` (défaut `Auto`, absente du catalogue), événements, forme des enregistrements (`Attachments`, `LastAddedFile`…), `LastError`, Disabled et View.
-- **`FluidGrid`** — `AcceptsFocus` vrai.
-- **`Classic/DatePicker`** — survol et appui.
-- **`Classic/Slider`** — appui.
-- **`Image`** — `EXIFOrientation` d'un GIF, d'un BMP, d'un WebP (supposée à 1 comme le PNG).
-- **`Audio`, `Video`** — volume et plein écran, activation des sous-titres, `ImagePosition` Center/Stretch/Tile, `Start` vrai au chargement, `StartTime` à la relance après la fin, `DisplayMode`, bordures et focus.
-- **`Microphone`** — `Image`, `ImagePosition`, `Reset`.
-- **`Camera`, flux continu** (`StreamRate`, `Stream`, `OnStream`) et `AvailableDevices` : `Stream` mis à jour tous les `StreamRate` ms (100 au moins, d'après la doc), format de l'image, rythme d'`OnStream` ; forme de la table `AvailableDevices`.
-- **`Barcode` (legacy)** — `ShowLiveBarcodeDetection` (rectangle sur le code), caméra refusée en Edit.
-- **`PenInput`** — largeur de la gomme, moment d'`OnSelect`, effet de `Reset`, valeur de `Image` avant tout trait, forme de `Strokes`, `RecognizedText`, `Input`, icônes de la barre.
-- **`PDFViewer`** — `ShowControls` (barre), `Page`, `Zoom` et `ActualZoom`, `FindText` et `CurrentFindText`, `CurrentPage` au défilement, `Password` et `ShowPasswordPrompt`, `OnStateChange`, rendu vierge quand `Document` est blank dès le chargement, délai du calque d'échec.
-- **`RichTextEditor`** — moment d'`OnChange`, `HtmlText` avant toute saisie (`Default` rangé dans un `p` ?), effet de `Size` hors du défaut 11, boîte du lien, formats et tailles proposés, HTML des couleurs, de la taille et des alignements, focus.
-- **`ViewIn3D`** — éclairage (les points bleus du relevé : reflets ?), cadrage initial, pas des boutons clavier, message d'échec de chargement, pins (`Items`, `Pins*`, `ShowPins`) et `Selected`, effet d'`Object*` et `Units`, moments d'`OnModelLoad`, `OnChange`, `OnSelect`.
-- **`BarChart`, `LineChart`, `PieChart`, `Legend`** — anneau de focus et parcours des boutons au clavier, `Disabled` d'une courbe, `Items` vide, police où Flotr mesure ses étiquettes (supposée Segoe UI), `DisabledColor` et `DisabledFill` de `Legend`.
-- **`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`** — adresse du lien « Cliquez ici » du bandeau.
-- **`NativePenInput` dans l'app mobile** — rendu, capture supposée ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne fait rien au clic. À relever sur mobile : écran de capture et ses boutons, `Status` et `ErrorCode` avant capture, après validation et annulation, fond dans le PNG de `Result`.
-- **`NativePdfViewer`** — rendu, lecture supposée ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web n'ouvre rien. À relever sur mobile : la visionneuse et ses boutons, `Status`, `ErrorCode` et `LastAction` avant ouverture, après lecture, sans URL et sur un document illisible. Au player web : Disabled, dont le bouton resterait bleu (relevé suspect).
-- **`Geolocation` dans l'app mobile** — rendu, suivi supposé ([support](canvas/docs/fr/support.md#écarts-assumés)) : le player web ne montre que l'échec. À relever sur mobile : textes et pastilles du suivi arrêté, en cours, refusé ; valeurs de `trackingStatus` et `errorCode`.
+- **`ModernCardGallery`** (L1) — chevron d'un groupe replié, `OnSelect` et `OnChange`.
+- **`ModernMetricCard`** (L1) — nom accessible d'une tendance négative (« Minus », en anglais) et neutre.
+- **`ModernAvatarGroup`** (L1) — disposition `Spread`, pas par défaut.
+- **`ModernNumberInput`** (L1) — `Precision`.
+- **`FluidGrid`** (L1) — `AcceptsFocus` vrai.
+- **`ModernAttachments`** (L2) — pièces (ajout, suppression, maximum, types), `Items`, forme des enregistrements, `LastError`, `DropZoneVisibility`, style de la zone de dépôt, Disabled et View.
+- **`Classic/DatePicker`, `Classic/Slider`, `Image`** (L3) — survol et appui, `EXIFOrientation` des GIF, BMP, WebP.
+- **`Audio`, `Video`** (L4) — barre et son masquage, volume, plein écran, sous-titres, `ImagePosition`, `Start` au chargement, relance après la fin, `DisplayMode`, bordure et focus.
+- **`Microphone`, `Camera`, `Barcode` (legacy)** (L5) — `Image` et `ImagePosition`, `Reset`, flux (`StreamRate`, `Stream`, `OnStream`), `AvailableDevices`, caméra refusée, cadre de détection.
+- **`PenInput`** (L6) — `Image`, moment d'`OnSelect`, `Strokes` (inutilisable en formule), `RecognizedText`, gomme, `Reset`, `Input`, icônes.
+- **`PDFViewer`, `NativePdfViewer`** (L7) — barre, `OnStateChange`, `CurrentPage`, `Page`, `Zoom`, `FindText` et `FindNext`, mot de passe, document vide, délai du calque d'échec ; `NativePdfViewer` Disabled.
+- **`RichTextEditor`** (L8) — `HtmlText`, moment d'`OnChange`, `Size`, boîte du lien, listes, HTML des mises en forme, focus.
+- **`ViewIn3D`** (L9) — éclairage, cadrage, boutons clavier, échec de `Source`, pins et `Selected`, `Object*`, événements.
+- **`BarChart`, `LineChart`, `PieChart`, `Legend`** (L10) — focus clavier, `Disabled`, `Items` vide, police des étiquettes, `Legend` désactivée.
+- **`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`** (L11) — « Cliquez ici » sans lien.
 
 ### Fonctions et app
 
-- **Fonction `PDF`** (expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : blob PDF de l'écran visible, d'un conteneur ou d'une galerie verticale, généré sur l'appareil, pour `PDFViewer`, une pièce jointe ou un flux. `PDFViewer` est rendu ([support](canvas/docs/fr/support.md#contrôles-rendus)).
-- **`Import`, `Export`** ([doc](https://learn.microsoft.com/power-apps/maker/canvas-apps/controls/control-export-import)) : une collection écrite dans un `Data.zip`, relu par `Import` (`Data`). Le player web ne gère pas l'export ; on l'implémente quand même ([écart assumé](canvas/docs/fr/support.md#écarts-assumés)). À relever : le format d'un vrai `Data.zip`, exporté depuis l'app mobile, pour lire et écrire les mêmes fichiers.
-- **Pages d'une galerie sur SQL Server et Excel** : même protocole que SharePoint supposé.
-- **Transitions d'écran inverses** : `Cover` ↔ `UnCoverRight`, `UnCover` ↔ `CoverRight` au retour (`Back`).
-- **Ombre `Semilight`** des conteneurs (`DropShadow`).
+- **Fonction `PDF`** (L12, expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : erreur sans l'option, référence de blob avec. `PDFViewer` est rendu ([support](canvas/docs/fr/support.md#contrôles-rendus)).
+- **Transitions d'écran inverses** (L12) : `Cover` ↔ `UnCoverRight`, `UnCover` ↔ `CoverRight` au retour (`Back`).
+- **Ombre `Semilight`** des conteneurs (L12).
+
+## À relever
+
+Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)).
+
+- **`ModernCardGallery`** — état de chargement (`IsLoading`, une sortie ; `LoadingStateText`) jamais obtenu au player : ni en changeant le filtre d'`Items`, ni par `Refresh`, ni en affichant une galerie masquée (elle évalue `Items` même masquée et se monte déjà remplie), ni sur réseau lent (l'ancien contenu reste, puis est remplacé d'un coup). (à noter dans [écarts assumés](canvas/docs/fr/support.md#écarts-assumés).)
+- **Pages d'une galerie sur SQL Server et Excel** : même protocole que SharePoint supposé ; demande une connexion. (à noter dans [écarts assumés](canvas/docs/fr/support.md#écarts-assumés).)
+
+Les contrôles mobiles (`NativePenInput`, `NativePdfViewer`, `Geolocation`) et le format de `Data.zip` (`Import`, `Export`) ne se relèvent pas : [écarts assumés](canvas/docs/fr/support.md#écarts-assumés).
