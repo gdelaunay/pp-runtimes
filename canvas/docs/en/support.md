@@ -421,7 +421,7 @@ What the web player doesn't do and the runtime does anyway, because the browser 
 
 | Element | Web player | Runtime |
 |---|---|---|
-| `Export` | export not supported | `Data.zip` downloaded |
+| `Export` | export not supported | `Data.zip` downloaded, in the runtime's own format: the mobile app's format is not surveyed, a file exported on mobile is not guaranteed to work with `Import` |
 | `BarcodeReader` | no scan; on click, page banner « Pour lire les codes-barres, ouvrez cette application dans l’application mobile Power Apps sur un appareil compatible. … » | on click, a veil over the app viewport and, in the center, the camera (rear, front with `PreferFrontCamera`), automatic reading of the first code seen (`barcode-detector` polyfill, zxing-wasm served by the front, any browser): `Barcodes` (`Value`, `Type`), `OnScan`, `OnChange`; « Annuler »: `OnCancel`; beep and vibration (`BeepOnScan`, `VibrateOnScan`). `ScanningMode`, `ScanningQuality` ignored (like the Windows player, per the docs); `Type` names assumed (`BarcodeType` options) |
 | `Barcode` (legacy) | no scan (stream shown, empty notification) | the stream is analysed `ScanRate` times per second for `BarcodeType`, with the `BarcodeReader`'s detector; a new code becomes `Text` |
 | `BarcodeScanner` (legacy) | — | not rendered: Studio refuses pasting it (« Le type de contrôle barcodeScanner est déconseillé et n'est pas pris en charge pour le collage. »), nothing to observe |

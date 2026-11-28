@@ -421,7 +421,7 @@ Ce que le player web ne fait pas et que le runtime fait quand même, parce que l
 
 | Élément | Player web | Runtime |
 |---|---|---|
-| `Export` | export non géré | `Data.zip` téléchargé |
+| `Export` | export non géré | `Data.zip` téléchargé, au format propre au runtime : celui de l'app mobile n'est pas relevé, un fichier exporté sur mobile n'est pas garanti à l'`Import` |
 | `BarcodeReader` | pas de scan ; au clic, bandeau de la page « Pour lire les codes-barres, ouvrez cette application dans l’application mobile Power Apps sur un appareil compatible. … » | au clic, un voile sur la sous-fenêtre de l'app et, au centre, la caméra (arrière, avant avec `PreferFrontCamera`), lecture automatique du premier code vu (polyfill `barcode-detector`, zxing-wasm servi par le front, tout navigateur) : `Barcodes` (`Value`, `Type`), `OnScan`, `OnChange` ; « Annuler » : `OnCancel` ; bip et vibration (`BeepOnScan`, `VibrateOnScan`). `ScanningMode`, `ScanningQuality` ignorés (comme le player Windows, d'après la doc) ; noms de `Type` supposés (options de `BarcodeType`) |
 | `Barcode` (legacy) | pas de scan (flux affiché, notification vide) | le flux est analysé `ScanRate` fois par seconde pour `BarcodeType`, avec le détecteur du `BarcodeReader` ; un code nouveau devient `Text` |
 | `BarcodeScanner` (legacy) | — | non rendu : Studio refuse son collage (« Le type de contrôle barcodeScanner est déconseillé et n'est pas pris en charge pour le collage. »), rien à relever |
