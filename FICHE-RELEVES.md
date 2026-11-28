@@ -19,6 +19,27 @@ Mesurer au player Power Apps, pour chaque point de la liste fermée ci-dessous, 
 - Conditions : format tablette 1366 × 768, langue fr-FR, thème par défaut de l'app. Noter en tête du rapport la date et la **version de Studio** : Paramètres (engrenage) → Assistance → « Version de création » (forme `3.xxxxx.xx`).
 - **Un écran par lot**, nommé `scrL1`, `scrL2`… (Nouvel écran → Vide, puis renommer). L'écran est gardé à la fin.
 
+## Avancement (session du 28/11/2026)
+
+- Claude in Chrome ne voit pas l'intérieur de l'iframe du player (cross-origin) : il sert à construire les écrans dans Studio ; les relevés restants se font avec chrome-devtools.
+- `App.StartScreen` d'origine : `scrModernes`. Actuellement `Switch(Param("s"); "L1"; scrL1; … "L12"; scrL12; scrModernes)`, publié (28/11, 02:33).
+- **Tous les écrans sont construits et publiés** : `scrL1` à `scrL12` et `scrL12b` (bouton `btnRetour`, `Back()`), vérifiés dans Studio. Aucun réglage « par le volet » de L4 à L12 n'est fait : il reste à faire pendant le relevé.
+- Pour relever un lot : ouvrir le player dans chrome-devtools avec `?s=L…` dans l'URL. Après un réglage par le volet : enregistrer, publier, recharger.
+- Passe 1 du volet (publiée le 28/11 vers 14:34) : `attModerne.Items` = `Table({Name:"x.txt"; Value:"https://example.com/x.txt"})`, `DropZoneVisibility.Visible` ; `vidLecteur.ClosedCaptionsUrl` = WebVTT public (`raw.githubusercontent.com/brenopolanski/html5-video-webvtt-example/master/MIB2-subtitles-pt-BR.vtt`, répliques dès 0,5 s), `BorderThickness` 3 ; `audLecteur.Image` `SampleImage`, `ImagePosition.Center` (défaut `Fill`) ; `micEnreg.ImagePosition.Fit` (défaut `Fill`) ; `pdfVue.ShowControls` true. Déjà au défaut : `bcdLegacy.ShowLiveBarcodeDetection` true, `penDessin.Size` 2. Gardés au défaut pour la passe 2 : `camFlux.StreamRate` (500, pour L5.3), `rteTexte.Size` (11, pour L8.1), pins de L9, `linGraph` (L10.2).
+- Passe 2 (publiée le 28/11) : les valeurs à tester se choisissent par `&v=…` dans l'URL du player (`?s=L4&v=tile`…). Formules posées :
+  - `attModerne` : `DropZoneVisibility` (`hover`, `auto`, `hidden`, sinon `Visible`), `DisplayMode` (`dis`, `view`, sinon `Edit`).
+  - `audLecteur.ImagePosition` (`stretch`, `tile`, `fill`, sinon `Center`) ; `vidLecteur.DisplayMode` (`dis`, `view`).
+  - `micEnreg.ImagePosition` (`center`, `tile`, sinon `Fit`), `micEnreg.Reset: =rMic`, clic sur `lblCam` = `Set(rMic; true);; Set(rMic; false)` ; `camFlux.StreamRate` (`50`, `0`, sinon 500) ; `lblCam` affiche aussi `First(camFlux.AvailableDevices).Name` et `.Id`.
+  - `penDessin.Size` (`10`, sinon 2), `penDessin.Input` (`in1`, `in2`, `in4`, sinon 7).
+  - `pdfVue` : `Zoom` (`zboth`, `zheight`, `z150`, sinon `FitWidth`), `FindText` (`find` → « magna »), `FindNext: =fN`, `Page: =If(vP3; 3; 1)`, `Password` (`pwdok` → « 123456 »), `Document` (`vDoc404` → `https://example.com/nope.pdf` ; `pwd`/`pwdok` → `Doc1.pdf` en data URI ; sinon `SamplePdf`). Clic sur `lblPdf` = `Set(fN; true);; Set(fN; false);; Set(vP3; Param("v")="p3");; Set(vDoc404; Param("v")="404")`.
+  - `rteTexte.Size` (`20`, `8`, sinon 11) ; `linGraph.DisplayMode` (`dis`).
+  - `v3dModele` : `Items: =Table({X:0; Y:1; Z:0; Name:"P1"})`, `PinsX/Y/Z: =ThisItem.X/Y/Z`, `Source` (`404` → `https://example.com/nope.glb`), `ObjectWidth/Height/Depth` (`obj` → 2, sinon 0) ; `lblV3d` avec `Selected.Name`.
+  - Paramètres → Mises à jour → Expérimental → « Fonction PDF » : **activée** (origine : désactivée, à remettre).
+- `lblPen` : la partie `" strokes=" & CountRows(penDessin.Strokes)` était l'erreur (message générique « Il existe une erreur dans cette formule… ») ; retirée. `Strokes` à étudier par IntelliSense (L6.3).
+- Erreur restante : `scrL9` : `lblV3d` (sans doute `Selected.Value`) ; le libellé n'apparaît pas au player, à corriger avant L9.5 et L9.7. Le modèle a déjà 4 pins par défaut (`Items` du contrôle à regarder dans Studio).
+  - `scrL10` : avertissement sur `pieVide` (`Items` vide, attendu).
+  - `scrL12` : aucune ; `PDF(conOmbre)` est acceptée sans réglage expérimental.
+
 ## Méthode (une seule, pour tous les lots)
 
 ### Poser les contrôles
@@ -138,14 +159,7 @@ Règles de réponse :
 
 Cas limite : si `FluidGrid` est refusé au collage, l'insérer par Insérer → rechercher « grille fluide » ; introuvable : ⛔ pour L1.6 et L1.7.
 
-Points :
-1. **L1.1** `galCartes` : cliquer l'en-tête du groupe « G1 » pour le replier. Chevron replié et déplié : nom de l'icône (classe ou `data-icon-name`), orientation (sens de la pointe), rotation CSS éventuelle.
-2. **L1.2** `galCartes` : cliquer une carte. Valeurs de `lblCg` après 1 clic, puis après un 2ᵉ clic sur la même carte, puis après un clic sur une autre carte. Hypothèse : `OnSelect` à chaque clic, `OnChange` seulement quand la sélection change.
-3. **L1.3** `mtrNegatif` : texte de la pastille et son nom accessible (`aria-label` ou texte lu par le snapshot). Hypothèse : « Moins 7,5; Négatif ».
-4. **L1.4** `mtrNeutre` : même lecture qu'en L1.3.
-5. **L1.5** `avgSpread` : taille des cases, pas entre avatars (écart entre les bords gauches), recouvrement éventuel, effet de `Gap` (le passer à 20 par le volet, relire), apparence du « +N ».
-6. **L1.6** `nmbPrecision` : régler `Precision` par le volet sur « 0 », puis « 2 », puis « Auto ». Pour chacune : texte affiché dans le champ au chargement, `lblNmb`, puis texte affiché après avoir tapé `2,71828` et quitté le champ (Tab).
-7. **L1.7** `fgdFocus` : `tabindex`, `role`, nom accessible ; tabuler jusqu'à lui depuis le contrôle précédent : reçoit-il le focus, quel cadre (épaisseur, couleur, débordement) ?
+**État** : lot terminé (rapport). `Gap` de `avgSpread` vidé.
 
 ## L2 : `ModernAttachments` (pièces jointes modernes)
 
@@ -199,19 +213,9 @@ Points :
             Width: =760
 ```
 
-Fichiers de test : créer dans le dossier temporaire de l'OS (pas dans le dépôt) `a.txt` (« a »), `b.png` (une image PNG quelconque), `c.pdf` (un PDF quelconque).
+Fichiers de test : créés dans `%TEMP%\releves-L2\` : `a.txt` (« a »), `b.png` (PNG 1 × 1), `c.pdf`.
 
-Points :
-1. **L2.1** Choisir `a.txt` par le lien « Joindre un fichier » (`upload_file`). Rendu de la pièce dans la liste : hauteur de ligne, icône, nom, taille affichée (texte exact), bouton de suppression (nom accessible), pied. `lblAttEvents`, `lblAttOut`.
-2. **L2.2** Ajouter `b.png`. Mêmes lectures. Le pied (texte exact au pluriel).
-3. **L2.3** Tenter d'ajouter `c.pdf` (type refusé) : message exact, emplacement, durée d'affichage, `LastError`, compteur `error`.
-4. **L2.4** Avec 2 pièces (le maximum), tenter un 3ᵉ fichier : message exact (`MaxAttachmentsText`), état de la zone de dépôt et du lien.
-5. **L2.5** Forme des enregistrements : dans Studio, taper dans la barre de formule d'un label `First(attModerne.Attachments).` et noter les colonnes qu'IntelliSense propose, avec leur type ; même chose pour `attModerne.LastAddedFile.`. Au player, lire la valeur de chaque colonne pour `b.png` (un label par colonne ; une colonne binaire : ses 40 premiers caractères).
-6. **L2.6** Supprimer `a.txt` : rendu après suppression (bouton « annuler » ? texte exact), compteurs, `LastRemovedFile.Name`. Puis annuler la suppression si le player le propose : compteurs.
-7. **L2.7** Cliquer une pièce : effet (ouverture, sélection), compteur `select`, `LastSelectedFile.Name`.
-8. **L2.8** Mettre `Items` par le volet à `=Table({Name:"x.txt", Value:"https://example.com/x.txt"})` (si refusé : message exact et ⛔) : rendu de la pièce venue d'`Items`.
-9. **L2.9** `DropZoneVisibility` : cette propriété existe-t-elle dans le volet (onglet Avancé) ? Valeurs proposées et défaut ; effet de chacune sur la zone de dépôt.
-10. **L2.10** `DisplayMode` par le volet à `DisplayMode.Disabled`, puis `DisplayMode.View` : rendu de la zone, du lien, des pièces, des boutons de suppression ; peut-on ajouter ou supprimer ?
+**État** : lot terminé (rapport). Ajout de fichier : par injection JS dans l'`input type=file` caché (`DataTransfer`), `upload_file` ne l'atteint pas.
 
 ## L3 : classiques (DatePicker, Slider, Image)
 
@@ -267,11 +271,7 @@ Points :
       Width: =800
 ```
 
-Points :
-1. **L3.1** `dteSurvol` au survol (outil `hover`) : fond, bordure (couleur et épaisseur), couleur du texte, de l'icône et de son fond ; même chose au survol de l'icône seule.
-2. **L3.2** `dteSurvol` appuyé (demander à l'utilisateur de maintenir le clic sur le champ) : mêmes lectures.
-3. **L3.3** `sldAppui` appuyé sur la poignée sans bouger (demander à l'utilisateur) : taille de la poignée, couleurs du rail rempli, du rail vide, de la poignée et de sa bordure, bulle de valeur.
-4. **L3.4** `lblExif` : les trois `EXIFOrientation` et largeurs d'origine. Hypothèse : 1, 1, 1 et 1, 1, 1. Une image qui ne s'affiche pas : la noter (la valeur lue reste à rapporter).
+**État** : lot terminé (rapport).
 
 ## L4 : `Audio`, `Video`
 
@@ -314,17 +314,7 @@ Points :
       Width: =640
 ```
 
-Points :
-1. **L4.1** Barre de `vidLecteur` (`ShowControls` vrai) **au repos, avant lecture** : visible ou non ; si visible, ses éléments de gauche à droite (rôle, nom accessible, taille), hauteur et fond de la barre.
-2. **L4.2** Même lecture **au survol** de la vidéo avant lecture, puis **pendant la lecture** souris dessus, puis **pendant la lecture souris sortie** : la barre se cache-t-elle, au bout de combien de temps (mesurer par lectures répétées), par fondu ou d'un coup ? Et souris immobile sur la vidéo pendant la lecture ?
-3. **L4.3** Volume de `vidLecteur` : cliquer le bouton volume : muet ou curseur ? Rendu (taille, orientation, valeur initiale), rendu du bouton en muet.
-4. **L4.4** Plein écran de `vidLecteur` : rendu du bouton, effet du clic (élément passé en plein écran : la vidéo seule ou le contrôle), rendu du bouton pendant le plein écran, sortie.
-5. **L4.5** Sous-titres : mettre `ClosedCaptionsUrl` par le volet sur l'URL publique d'un fichier WebVTT de test joignable (en trouver une ; aucune joignable : ⛔). Bouton de sous-titres présent ? Activés au départ ? Rendu du texte (police, taille, fond, position).
-6. **L4.6** `Image` et `ImagePosition` de `audLecteur` : mettre `Image` par le volet sur `SampleImage`, puis `ImagePosition` sur `Center`, `Stretch`, `Tile` : rendu de l'image dans le lecteur pour chacune (`background-size`, `background-repeat`, `object-fit` ou dimensions mesurées).
-7. **L4.7** `vidDemarre` (`Start` vrai dès le chargement, `StartTime` 5) : au chargement du player sans aucun clic sur la page, la lecture part-elle ? `lblVid` à 1 s et à 3 s.
-8. **L4.8** `vidDemarre` lu jusqu'à la fin, puis relancé par son bouton Lire : repart-il de 0 ou de `StartTime` (5) ? `lblVid`.
-9. **L4.9** `DisplayMode` de `vidLecteur` par le volet à `Disabled`, puis `View` : rendu de la barre et des boutons, peut-on lancer la lecture ?
-10. **L4.10** Bordure et focus de `vidLecteur` : `BorderThickness` 3 par le volet : bordure dessinée où (dedans, débordement) ; tabuler jusqu'au contrôle : quel élément reçoit le focus, cadre `FocusedBorderThickness` (épaisseur, couleur, débordement).
+**État** : lot terminé (rapport).
 
 ## L5 : capture (Microphone, Camera, Barcode legacy)
 
@@ -368,14 +358,7 @@ Prérequis : le navigateur doit avoir une caméra et un micro ; sinon ⛔ pour l
       Height: =240
 ```
 
-Points :
-1. **L5.1** `micEnreg` avec `Image` : où l'image est dessinée (fond du bouton ? derrière l'icône ?), puis `ImagePosition` par le volet sur `Fit`, `Center`, `Tile` : rendu de chacune.
-2. **L5.2** `Reset` de `micEnreg` : enregistrer 2 s, puis mettre `Reset` à vrai (bouton `Set(rMic; true);; Set(rMic; false)` posé par le volet, `Reset: =rMic`) : `Audio` est-il vidé, le libellé revient-il à « Démarrer » ?
-3. **L5.3** `camFlux` : `lblCam` toutes les secondes pendant 5 s. Rythme d'`OnStream` (par seconde), type de `Stream` (début du texte : `data:image/…` ou `blob:` ou autre), longueur.
-4. **L5.4** `StreamRate` par le volet à 50, puis à 0 : rythme d'`OnStream` (hypothèse : 100 ms au plus vite ; 0 : pas de flux).
-5. **L5.5** `AvailableDevices` : nombre de lignes, puis les colonnes, lues une par une par le volet sur un label (`First(camFlux.AvailableDevices).Name`, `.Id`, `.Value`… ; noter le message exact de Studio pour une colonne qui n'existe pas). Proposer d'abord les noms qu'IntelliSense offre après `First(camFlux.AvailableDevices).`.
-6. **L5.6** `bcdLegacy` avec l'autorisation caméra **refusée** (demander à l'utilisateur de la refuser, ou bloquer la caméra dans les réglages du site) : rendu en Edit (texte exact, fond).
-7. **L5.7** `bcdLegacy` avec `ShowLiveBarcodeDetection` vrai et un code-barres montré à la caméra (demander à l'utilisateur, impossible sinon : ⛔) : rectangle dessiné (couleur, épaisseur, durée).
+**État** : lot terminé (rapport).
 
 ## L6 : `PenInput`
 
@@ -409,15 +392,7 @@ Points :
       Width: =640
 ```
 
-Points :
-1. **L6.1** Avant tout trait : `lblPen` (forme exacte de `Image` : vide, data URI d'une image vide, autre).
-2. **L6.2** Un trait (demander à l'utilisateur de tracer une ligne) : `select` augmente-t-il à l'appui, au relâchement, ou pas ?
-3. **L6.3** `Strokes` après 2 traits : nombre de lignes, colonnes (lues une par une par le volet, IntelliSense après `First(penDessin.Strokes).`), valeurs du premier trait.
-4. **L6.4** `RecognizedText` après avoir écrit un mot en lettres (utilisateur) : valeur.
-5. **L6.5** Gomme : sélectionner la gomme, demander à l'utilisateur d'effacer en travers d'un trait : largeur de la zone effacée (mesurer sur `Image` ou sur le canvas : pixels effacés) pour `Size` 2, puis `Size` 10 par le volet.
-6. **L6.6** `btnPenReset` : effet sur le dessin, `Image`, `Strokes`.
-7. **L6.7** `Input` (défaut 7) : valeurs proposées par le volet et effet de chacune (souris, stylet, toucher).
-8. **L6.8** Icônes de la barre : pour chaque bouton, la source de l'icône (balise `img` et son `src`, ou `svg`, ou police d'icônes et son caractère), sa taille.
+**État** : lot terminé (rapport).
 
 ## L7 : `PDFViewer` et `NativePdfViewer` (web)
 
@@ -457,17 +432,7 @@ Points :
       Y: =80
 ```
 
-Points :
-1. **L7.1** `lblPdf` au chargement, puis `OnStateChange` : combien de fois au chargement ?
-2. **L7.2** `ShowControls` vrai par le volet : la barre (position, hauteur, fond, éléments de gauche à droite avec nom accessible et taille, textes exacts).
-3. **L7.3** Défilement à la page 2 à la molette (outil `evaluate_script` : `scrollTop` du conteneur des pages) : `CurrentPage` change-t-il ? À quel seuil (haut de la page 2 au haut de la vue, ou milieu) ?
-4. **L7.4** `Page` par le volet à 3 : la vue va-t-elle à la page 3 ? `CurrentPage`, `OnStateChange`.
-5. **L7.5** `Zoom` par le volet : valeurs proposées ; pour chacune, `ActualZoom` et largeur d'une page en px d'app. Puis `Zoom` à 150 (nombre) si accepté.
-6. **L7.6** `FindText` à « PDF » (ou un mot présent dans l'exemple, à lire d'abord) : surlignage (couleur), `CurrentFindText` ; puis `FindNext` (bouton `Set(fN; true);; Set(fN; false)`, `FindNext: =fN`) : effet.
-7. **L7.7** `Password` et `ShowPasswordPrompt` : sans PDF protégé joignable, ⛔ ; sinon, invite (textes exacts), `PasswordState` avant et après un bon mot de passe.
-8. **L7.8** `pdfVide` (`Document` blank dès le chargement) : rendu (fond, message éventuel exact).
-9. **L7.9** Délai du calque d'échec : `Document` par le volet sur une URL qui répond 404 : temps entre le changement et l'apparition du calque (lectures répétées).
-10. **L7.10** `npdBouton` en Disabled : fond, couleur du texte, curseur, `disabled` du bouton. Hypothèse (relevé antérieur jugé suspect) : fond bleu `rgb(0, 120, 212)` inchangé.
+**État** : lot terminé (rapport).
 
 ## L8 : `RichTextEditor`
 
@@ -494,14 +459,7 @@ Points :
       Height: =400
 ```
 
-Points :
-1. **L8.1** `HtmlText` au chargement, sans saisie (défaut de `Default`) : valeur exacte (le texte est-il rangé dans un `<p>` ?).
-2. **L8.2** Taper un caractère dans la zone : `change` augmente-t-il à la frappe, à la sortie du champ (Tab), ou les deux ?
-3. **L8.3** `Size` par le volet à 20 : taille de police calculée de la zone d'édition (px) ; puis 8.
-4. **L8.4** Bouton Lien : la boîte qui s'ouvre (titre, champs, onglets, boutons : textes exacts, taille de la boîte).
-5. **L8.5** Liste « Format de paragraphe » : entrées proposées (textes exacts) ; liste des tailles de police (barre dépliée) : entrées.
-6. **L8.6** `HtmlText` exact après : texte en couleur rouge (palette), texte surligné, taille 24, alignement centré, alignement à droite.
-7. **L8.7** Focus : tabuler jusqu'au contrôle : élément focalisé, cadre (couleur, épaisseur).
+**État** : lot terminé (rapport).
 
 ## L9 : `ViewIn3D`
 
@@ -529,14 +487,7 @@ Points :
       Width: =640
 ```
 
-Points :
-1. **L9.1** Éclairage : capture du cube au chargement ; couleur du pixel au centre de chaque face visible et des points bleus éventuels (`evaluate_script` : `getContext` n'est pas lisible sur WebGL ; faire une capture zoomée et la décrire). Points bleus : reflets ou objets ?
-2. **L9.2** Cadrage initial : part de la largeur du canvas occupée par le cube (mesure sur capture), angle de vue (de face, de biais).
-3. **L9.3** Boutons clavier : tabuler jusqu'à chacun, Entrée : effet d'un appui (angle tourné, zoom) mesuré sur capture avant/après.
-4. **L9.4** `Source` par le volet sur une URL 404 : message d'échec exact et son rendu.
-5. **L9.5** Pins : `Items` par le volet à `=Table({X:0,Y:1,Z:0,Name:"P1"})`, `PinsX: =ThisItem.X`, etc. (noms proposés par IntelliSense). Rendu d'un pin, clic dessus : `Selected`, compteurs.
-6. **L9.6** `ObjectWidth`/`ObjectHeight`/`ObjectDepth` à 2 et `Units` : effet visible sur le modèle.
-7. **L9.7** `lblV3d` : `OnModelLoad` au chargement (combien de fois) ; `OnChange` en tournant le modèle à la souris (demander à l'utilisateur) ; `OnSelect` à un clic sur le modèle.
+**État** : lot terminé (rapport).
 
 ## L10 : graphiques (`BarChart`, `LineChart`, `PieChart`, `Legend`)
 
@@ -576,13 +527,7 @@ Points :
       Width: =400
 ```
 
-Points :
-1. **L10.1** Tabuler depuis le haut de l'écran : ordre des éléments focalisés dans `barGraph` (barres ? une seule zone ?), anneau de focus (couleur, épaisseur, forme, débordement).
-2. **L10.2** Même lecture pour `linGraph` (points ou séries).
-3. **L10.3** `DisplayMode` de `linGraph` par le volet à `Disabled` : couleurs des courbes, des étiquettes, clic possible ?
-4. **L10.4** `pieVide` (`Items` vide) : rendu (vide, message exact, axes).
-5. **L10.5** Police des étiquettes de `barGraph` : `font-family` calculée des étiquettes d'axe (HTML) ; police passée au canvas si les étiquettes sont dessinées (sinon « non vu »).
-6. **L10.6** `lgdDesactive` : couleur du texte, des pastilles, fond, bordure. Hypothèse : texte `DisabledColor` `rgb(166, 166, 166)`, fond `DisabledFill`.
+**État** : lot terminé (rapport).
 
 ## L11 : réalité mixte, adresse du lien
 
@@ -598,8 +543,7 @@ Points :
       Y: =20
 ```
 
-Points :
-1. **L11.1** Cliquer `mrVoir` au player : `href` exact du lien « Cliquez ici » du bandeau (attribut, pas la page ouverte), `target`.
+**État** : lot terminé (rapport).
 
 ## L12 : app (transitions, ombre, fonction `PDF`)
 
@@ -650,11 +594,7 @@ Points :
 
 Préparer un second écran vide `scrL12b` avec un bouton `Back()` (texte « Retour »).
 
-Points :
-1. **L12.1** `btnCover` puis « Retour » : animation du retour (sens, durée, écran qui bouge) ; lire par captures rapprochées ou par les styles `transform` pendant l'animation. Hypothèse : retour en `UnCoverRight`.
-2. **L12.2** `btnUnCover` puis « Retour ». Hypothèse : retour en `CoverRight`.
-3. **L12.3** `conOmbre` : `box-shadow` exacte.
-4. **L12.4** Fonction `PDF` : si Studio refuse la formule (fonction expérimentale à activer dans Paramètres → Mises à jour → Expérimental), noter le message exact, activer l'option si elle existe (noter son état d'origine), sinon ⛔. Au player : `lblPdfFn` après le clic (forme de la valeur : `data:application/pdf…`, `blob:`, autre).
+**État** : lot terminé (rapport). Option « Fonction PDF » activée : **à remettre désactivée** à la fin.
 
 ---
 
