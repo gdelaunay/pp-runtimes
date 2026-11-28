@@ -470,8 +470,9 @@ sealed class AppLoader
         var value = $"ThisItem.'{field.Replace("'", "''")}'";
         var text = type switch
         {
-            "D" or "d" => $"Text({value}, \"yyyy-mm-ddThh:mm:ss\")",
-            "n" or "$" => $"Text({value}, \"0.##########\", \"en-US\")",
+            // Champ vide : cellule vide (Text d'un blank formaté donnerait « 0 » ou 1899-12-30)
+            "D" or "d" => $"If(IsBlank({value}), \"\", Text({value}, \"yyyy-mm-ddThh:mm:ss\"))",
+            "n" or "$" => $"If(IsBlank({value}), \"\", Text({value}, \"0.##########\", \"en-US\"))",
             _ when type.StartsWith("*[", StringComparison.Ordinal) => $"Concat({value}, Text(Value), \", \")",
             _ => $"Text({value})",
         };

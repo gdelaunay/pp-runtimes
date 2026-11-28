@@ -47,7 +47,9 @@ public class RowTemplateTests
         Assert.Equal("850.5", ((StringValue)props[$"colBudget.Text#{rows[1]}"]).Value);
         Assert.Equal("$", ((StringValue)props["colBudget.FieldType"]).Value);
         Assert.Equal("2026-12-15T00:00:00", ((StringValue)props[$"colFin.Text#{rows[1]}"]).Value);
-        Assert.Equal("A, D", ((StringValue)props[$"colTags.Text#{rows[0]}"]).Value);
+        Assert.Equal("", ((StringValue)props[$"colBudget.Text#{rows[2]}"]).Value);
+        Assert.Equal("", ((StringValue)props[$"colFin.Text#{rows[2]}"]).Value);
+        Assert.Equal("A, D",((StringValue)props[$"colTags.Text#{rows[0]}"]).Value);
         async Task<object?> Eval(string formula) => (await runtime.EvalAsync(null, formula, false, null)).ToObject();
         Assert.IsType<BlankValue>(await runtime.EvalAsync(null, "oneGridSource.Selected", false, null));
         Assert.Null(await runtime.PickAsync("oneGridSource", [rows[1]]));
