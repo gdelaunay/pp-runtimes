@@ -42,13 +42,9 @@ Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même rè
 - **Transitions d'écran inverses** : `Cover` ↔ `UnCoverRight`, `UnCover` ↔ `CoverRight` au retour (`Back`).
 - **Ombre `Semilight`** des conteneurs (`DropShadow`).
 
-## Table OneGrid : à relever
+## Table OneGrid : reste
 
-`Table` avec source est rendue ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; ces comportements n'ont pas été relevés au player, donc pas rendus :
+`Table` avec source est rendue ([support](canvas/docs/fr/support.md#contrôles-rendus)) ; pas rendus :
 
-- **Largeur des colonnes** : 89 fixe chez nous ; au player 90 pour la première, 89 pour les sept autres (8 colonnes, 733 en tout sur une table de 800). La règle (largeur par défaut, partage de la place, `TableDataField` sans largeur) reste à mesurer, avec un autre nombre de colonnes et une autre largeur de table.
-- **Mise en forme par `FieldType`** : date (`D`, `d`), option (`l`), nombre, devise, booléen ; seul le libellé d'une option sans fond (`padding` 4px 8px, `border-radius` 2px) a été vu. Chez nous, `Text` du champ.
-- **Tri** (`EnableSorting`, chevron `ChevronDownSmall` 8px `#616161` après le libellé de l'en-tête) : effet du clic, ordre, indicateur.
-- **Sélection multiple** (`EnableMultipleSelection`, `SelectedItems`), sélection de plage (`EnableRangeSelection`).
-- **Polices** : `Font`, `FontSize`, `FontColor`, `FontWeight`, `HeaderFont*` (défauts « 0 » / « "" »).
-- **`Selected` avant tout clic** : blank chez nous, non vu au player.
+- **« Largeur de colonne »** du menu d'en-tête : boîte « Largeur de colonne », « Largeur privilégiée » (10–500, pas de 5).
+- **Symbole de la devise** : celui de la locale (euro en français, dollar en anglais), pas la devise de l'enregistrement.

@@ -22,9 +22,11 @@ sealed partial class Runtime
 
     // Grille moderne : lignes cochées (plusieurs, dans l'ordre des coches ; Selected : la dernière cochée) et tri par colonne
     static bool IsDataGrid(Element e) => e.Control == "ModernDataGrid";
+    // Tri par colonne : la grille moderne et la Table OneGrid
+    static bool Sorts(Element e) => e.Control is "ModernDataGrid" or "Table";
     // Sélection par lignes cochées, sans ligne par défaut (blank avant le premier choix) : la grille moderne, la galerie de
-    // cartes (relevé : SelectedItems dans l'ordre des clics, Selected la dernière ajoutée ; l'UI envoie l'ensemble choisi) et
-    // la Table OneGrid (un clic choisit sa ligne ; avant tout clic, non relevé)
+    // cartes et la Table OneGrid (relevés : SelectedItems dans l'ordre des choix, Selected la dernière ajoutée ; l'UI envoie
+    // l'ensemble choisi)
     static bool Checks(Element e) => e.Control is "ModernDataGrid" or "ModernCardGallery" or "Table";
     readonly Dictionary<string, List<string>> _checked = new(StringComparer.Ordinal);
     // Tri : colonne, sens, et comparaison du texte (colonne de devise : tri textuel, relevé au player)
@@ -116,10 +118,10 @@ sealed partial class Runtime
         };
     }
 
-    // Tri d'une colonne de la grille (clic sur son en-tête) : champ `FieldName` de la colonne ; sans colonne, retour à l'ordre de Items
+    // Tri d'une colonne de la grille ou de la Table (en-tête) : champ `FieldName` de la colonne ; sans colonne, retour à l'ordre de Items
     public Task<string?> SortAsync(string target, string? column, bool descending) => ActAsync(target, false, true, async (e, _) =>
     {
-        if (!IsDataGrid(e)) return Error(T($"{target} : pas une grille"), null);
+        if (!Sorts(e)) return Error(T($"{target} : pas une grille"), null);
         if (column == null) _sort.Remove(e.Name);
         else
         {

@@ -25,7 +25,8 @@ public class RowTemplateTests
     }
 
     // Table OneGrid avec source : ses TableDataField sont des colonnes (en-tête FieldDisplayName, cellule Text du champ par
-    // ligne) ; Selected blank avant tout clic, la ligne choisie ensuite
+    // ligne, selon FieldType) ; Selected blank avant tout clic ; sélection multiple : Selected la dernière ajoutée, OnSelect
+    // seulement à une ligne sélectionnée ; tri par FieldName, vides en premier en croissant
     [Fact]
     public async Task OneGridColumnsAndSelection()
     {
@@ -43,10 +44,26 @@ public class RowTemplateTests
         Assert.Equal(["3"], total); // total de lignes, pour le pied
         Assert.Equal("Budget", ((StringValue)props["colBudget.FieldDisplayName"]).Value);
         Assert.Equal("rel_002", ((StringValue)props[$"colNom.Text#{rows[1]}"]).Value);
-        Assert.Equal("850", ((StringValue)props[$"colBudget.Text#{rows[1]}"]).Value);
+        Assert.Equal("850.5", ((StringValue)props[$"colBudget.Text#{rows[1]}"]).Value);
+        Assert.Equal("$", ((StringValue)props["colBudget.FieldType"]).Value);
+        Assert.Equal("2026-12-15T00:00:00", ((StringValue)props[$"colFin.Text#{rows[1]}"]).Value);
+        Assert.Equal("A, D", ((StringValue)props[$"colTags.Text#{rows[0]}"]).Value);
+        async Task<object?> Eval(string formula) => (await runtime.EvalAsync(null, formula, false, null)).ToObject();
         Assert.IsType<BlankValue>(await runtime.EvalAsync(null, "oneGridSource.Selected", false, null));
         Assert.Null(await runtime.PickAsync("oneGridSource", [rows[1]]));
-        Assert.Equal("rel_002", ((StringValue)await runtime.EvalAsync(null, "oneGridSource.Selected.Nom", false, null)).Value);
+        Assert.Equal("rel_002", await Eval("oneGridSource.Selected.Nom"));
+        Assert.Equal(1d, await Eval("varOneGridSelect"));
+        Assert.Null(await runtime.PickAsync("oneGridSource", [rows[1], rows[0]]));
+        Assert.Equal("rel_001", await Eval("oneGridSource.Selected.Nom"));
+        Assert.Equal(2d, await Eval("CountRows(oneGridSource.SelectedItems)"));
+        Assert.Equal(1d, await Eval("varOneGridSelect"));
+        Assert.Null(await runtime.PickAsync("oneGridSource", [rows[0]]));
+        Assert.Equal(2d, await Eval("varOneGridSelect"));
+        var nom = (string row) => ((StringValue)props[$"colNom.Text#{row}"]).Value;
+        Assert.Null(await runtime.SortAsync("oneGridSource", "colBudget", false));
+        Assert.Equal(["rel_003", "rel_002", "rel_001"], rows.Select(nom));
+        Assert.Null(await runtime.SortAsync("oneGridSource", "colBudget", true));
+        Assert.Equal(["rel_001", "rel_002", "rel_003"], rows.Select(nom));
     }
 
     // Lecteur de codes-barres : Barcodes vide avant tout scan ; codes lus → Barcodes (Value, Type), OnScan puis OnChange ;

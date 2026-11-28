@@ -814,13 +814,28 @@ describe('Table (OneGrid)', () => {
 
   const grid = () => /id="oneGridSource"[\s\S]*?(?=<[^>]*id="imgDemo"|$)/.exec(html())?.[0] ?? '';
 
-  it('avec source : en-têtes FieldDisplayName, une ligne de 42 par enregistrement, cellules Text, pied', () => {
+  it('avec source : en-têtes FieldDisplayName (600), une ligne de 42 par enregistrement, cellules Text, pied', () => {
     const out = grid();
-    expect(out).toMatch(/<th id="colNom"[^>]*font-weight:600[^>]*>Nom</);
-    expect(out).toContain('>Budget</th>');
+    expect(out).toMatch(/<table role="grid"[^>]*font-weight:600/);
+    expect(out).toMatch(/<th id="colNom"[^>]*>.*Nom</);
+    expect(out).toContain('>Budget</span>');
     expect(out.match(/<tr aria-selected="false" style="height:42px/g)).toHaveLength(3);
-    expect(out).toMatch(/<td id="colNom[^"]*"[^>]*padding:0 10px[^>]*>rel_002</);
+    expect(out).toMatch(/<td id="colNom[^"]*"[^>]*padding:0 12px[^>]*>rel_002</);
     expect(out).toContain('Nb de lignes : 3');
+    expect(out).not.toContain('Sélectionnés');
+  });
+
+  it('devise mise en forme et alignée à droite', () => {
+    const out = grid();
+    expect(out).toMatch(/<td id="colBudget#@23"[^>]*text-align:right[^>]*>850,00\s€</);
+  });
+
+  it('sélection multiple : colonne d\'état de 44, case par ligne, « Sélectionnés : n » au pied', () => {
+    store.apply({ ack: 0, busy: false, selected: { oneGridSource: ['@22', '@23'] }, props: { 'oneGridSource.EnableMultipleSelection': 'yes' } });
+    const out = grid();
+    expect(out.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
+    expect(out).toContain('Sélectionnés : 2');
+    expect(out).toContain('<th aria-hidden="true" style="width:44px');
   });
 
   it('pied : le total publié par le moteur, pas les lignes chargées ; cellules focalisables (cadre au clic)', () => {

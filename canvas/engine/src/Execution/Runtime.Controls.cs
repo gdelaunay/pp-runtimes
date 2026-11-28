@@ -322,7 +322,7 @@ sealed partial class Runtime
     async Task<Lines> LinesAsync(Element e)
     {
         var lines = await ItemLinesAsync(e);
-        return IsDataGrid(e) ? await SearchedAsync(e, await SortedAsync(e, lines)) : lines;
+        return IsDataGrid(e) ? await SearchedAsync(e, await SortedAsync(e, lines)) : Sorts(e) ? await SortedAsync(e, lines) : lines;
     }
 
     async Task<Lines> ItemLinesAsync(Element e)

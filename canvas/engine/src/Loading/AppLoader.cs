@@ -458,19 +458,33 @@ sealed class AppLoader
     }
 
     // Colonne d'une Table OneGrid (TableDataField, relevé : FieldDisplayName, FieldName, FieldType, Order) : une colonne de
-    // table de données, en-tête FieldDisplayName, cellule Text(ThisItem.<FieldName>) ; sans FieldName, ignorée
+    // table de données, en-tête FieldDisplayName, FieldName (tri) et FieldType (mise en forme par le front) ; sans FieldName,
+    // ignorée. Cellule selon FieldType : date (D, d) en ISO local, nombre et devise (n, $) en nombre invariant, multi-choix
+    // (*[…]) valeurs jointes par « , », sinon Text du champ
     void TableField(string name, YamlNode? properties, Container table)
     {
         if (_catalog.Controls.GetValueOrDefault("DataTableColumn") is not { } column
             || properties is not YamlMappingNode map || Scalar(Get(map, "FieldName")) is not { } rule
             || Unquote(rule.TrimStart('=')) is not { } field) return;
+        var type = Unquote(Scalar(Get(map, "FieldType"))?.TrimStart('=')) ?? "s";
+        var value = $"ThisItem.'{field.Replace("'", "''")}'";
+        var text = type switch
+        {
+            "D" or "d" => $"Text({value}, \"yyyy-mm-ddThh:mm:ss\")",
+            "n" or "$" => $"Text({value}, \"0.##########\", \"en-US\")",
+            _ when type.StartsWith("*[", StringComparison.Ordinal) => $"Concat({value}, Text(Value), \", \")",
+            _ => $"Text({value})",
+        };
         var cell = new YamlMappingNode
         {
             { "FieldDisplayName", Scalar(Get(map, "FieldDisplayName")) ?? "=" + rule.TrimStart('=') },
-            { "Text", $"=Text(ThisItem.'{field.Replace("'", "''")}')" },
+            { "FieldName", rule },
+            { "FieldType", $"=\"{type.Replace("\"", "\"\"")}\"" },
+            { "Text", "=" + text },
         };
-        Add(name, ElementKind.Control, column.Name, table.Name, table.Screen, table.Scope, null, Readable(column.Inputs, column.Outputs), NoFunctions, cell,
-            column.Inputs ?? NoInputs, column.Outputs);
+        var inputs = new Dictionary<string, PropertyDef>(column.Inputs ?? []) { ["FieldType"] = new("Text") };
+        Add(name, ElementKind.Control, column.Name, table.Name, table.Screen, table.Scope, null, Readable(inputs, column.Outputs), NoFunctions, cell,
+            inputs, column.Outputs);
     }
 
     // Colonne date-heure d'une ModernDataGrid : le player ignore son Text et affiche le champ FieldName à son format (relevé) ;

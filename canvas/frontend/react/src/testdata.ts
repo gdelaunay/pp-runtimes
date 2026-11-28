@@ -701,6 +701,7 @@ export const PROPS: Record<string, unknown> = {
   'colBudget.Visible': true,
   'colBudget.Text#@22': '1200',
   'colBudget.Text#@23': '850',
+  'colBudget.FieldType': '$',
   'colBudget.Text#@24': null,
   // Lecteur de codes-barres : défauts du catalogue
   ...geometry('bcrLecteur', 20, 2860, 280, 70),

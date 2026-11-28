@@ -9,7 +9,7 @@ import { fluentIcon } from '../icons';
 import type { Value } from '../protocol';
 import { useRuntime } from '../runtime';
 import { itemText, textOf, type ViewProps } from './view';
-import { OneGridView } from './classic/datatable';
+import { OneGridView } from './classic/onegrid';
 import { bool, cssColor, modernFieldCursor, num, word } from '../style';
 
 // ─── Header (FluentV9) ───────────────────────────────────────────────────────────

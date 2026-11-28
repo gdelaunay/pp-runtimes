@@ -51,7 +51,9 @@ Screens:
           Control: Table@1.0.278
           Properties:
             Items: |-
-              =Table({Nom:"rel_001",Budget:1200},{Nom:"rel_002",Budget:850},{Nom:"rel_003",Budget:Blank()})
+              =Table({Nom:"rel_001",Budget:1200,Fin:Date(2026,11,1),Tags:Table({Value:"A"},{Value:"D"})},{Nom:"rel_002",Budget:850.5,Fin:Date(2026,12,15),Tags:Table({Value:"B"})},{Nom:"rel_003",Budget:Blank(),Fin:Blank(),Tags:Table({Value:"C"})})
+            EnableMultipleSelection: ="yes"
+            OnSelect: =Set(varOneGridSelect, varOneGridSelect + 1)
             X: =20
             Y: =855
             Width: =600
@@ -73,5 +75,23 @@ Screens:
                 Properties:
                   FieldDisplayName: ="Budget"
                   FieldName: ="Budget"
-                  FieldType: ="n"
+                  FieldType: ="$"
                   Order: =2
+            - colFin:
+                Control: TableDataField@1.5.0
+                Variant: textualColumn
+                IsLocked: true
+                Properties:
+                  FieldDisplayName: ="Fin"
+                  FieldName: ="Fin"
+                  FieldType: ="D"
+                  Order: =3
+            - colTags:
+                Control: TableDataField@1.5.0
+                Variant: textualColumn
+                IsLocked: true
+                Properties:
+                  FieldDisplayName: ="Tags"
+                  FieldName: ="Tags"
+                  FieldType: ="*[Value:l]"
+                  Order: =4

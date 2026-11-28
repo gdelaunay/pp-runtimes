@@ -148,7 +148,10 @@ sealed partial class Runtime
         {
             var rows = await LinesAsync(e);
             if (ids.FirstOrDefault(id => rows.IndexOf(id) == 0) is { } absent) return Error(T($"{target} : ligne {absent} introuvable"), null);
-            return await CheckAsync(e, ids) ? await RunAsync(e, "OnChange") : FormulaValue.New(true);
+            if (!await CheckAsync(e, ids)) return FormulaValue.New(true);
+            // Table OneGrid : OnSelect, seulement quand la sélection compte une ligne (relevé, code du player)
+            if (e.Control == "Table") return (await CheckedIdsAsync(e)).Length == 1 ? await RunAsync(e, "OnSelect") : FormulaValue.New(true);
+            return await RunAsync(e, "OnChange");
         }
         if (e.Control == null || !Selections.TryGetValue(e.Control, out var list)) return Error(T($"{target} : pas une liste"), null);
         if (await InFormViewAsync(e)) return FormulaValue.New(true);

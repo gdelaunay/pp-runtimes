@@ -1,6 +1,4 @@
 {
-  "{0} : pas un graphique": "{0}: not a chart",
-  "{0} : élément {1} introuvable": "{0}: item {1} not found",
   "--dataverse : URL attendue ({0})": "--dataverse: URL expected ({0})",
   "--env : URL attendue ({0})": "--env: URL expected ({0})",
   "aucune connexion {0} active dans l'environnement": "no active {0} connection in the environment",
@@ -18,6 +16,8 @@
   "relations N-N non prises en charge par un connecteur tabulaire": "N-N relationships not supported by a tabular connector",
   "image téléchargée à part non prise en charge par un connecteur tabulaire": "separately downloaded image not supported by a tabular connector",
   "{0} : page suivante hors du service de connecteurs ({1})": "{0}: next page outside the connector service ({1})",
+  "{0} : pas un graphique": "{0}: not a chart",
+  "{0} : élément {1} introuvable": "{0}: item {1} not found",
   "{0}.{1} : composant inconnu": "{0}.{1}: unknown component",
   "{0}.{1} : appel hors d'une instance du composant": "{0}.{1}: call outside a component instance",
   "{0}.{1} : fichier introuvable": "{0}.{1}: file not found",
