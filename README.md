@@ -70,9 +70,9 @@ Messages en français ou en anglais : `PP_LANG` (`fr`, `en`), sinon la langue du
 | [canvas/docs/fr/support.md](canvas/docs/fr/support.md) | rendu de chaque contrôle, relevé contre le player |
 | [database/docs/fr/database.md](database/docs/fr/database.md) | Dataworld : API, schéma, stockage |
 
-## Non-affiliation et licences tierces
+## Licences tierces
 
-Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft. Les formats et comportements de Power Apps et de Dataverse qu'il prend en charge ont été relevés par observation (fichiers exportés, résultats dans Studio et le player), pour l'interopérabilité. Microsoft, Power Platform, Power Apps, Power Fx et Dataverse sont des marques du groupe Microsoft. Composants tiers redistribués : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Composants tiers redistribués : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Licence
 
@@ -83,3 +83,7 @@ Aucune pour ce dépôt. Les briques qui en sortent sont publiées sous leur lice
 CI : `.github/workflows/`, lu par les deux forges (Forgejo en repli, runners self-hostés Linux et Windows ; tests des deux briques et du front, couverture des traductions). `scripts/dataworld-tests.sh` joue les tests en direct du runtime canvas contre Dataworld, en local comme en CI.
 
 Release (`release.yml`, sur étiquette `v*`) : le tag doit porter la version de `canvas/engine/src/PpCanvas.csproj`, les suites sont rejouées, puis trois binaires autonomes `pp-canvas` (win-x64, linux-x64, osx-arm64) avec le front embarqué sont attachés à la [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) avec les notices tierces — le miroir les reprend sur GitHub. Le badge `pp-canvas` du haut de la page suit l'étiquette. Seule la brique canvas est publiée : Dataworld n'a pas d'artefact (sa version ne sert qu'à `dataworld --version`), et ce dépôt ne publie rien sur NuGet — `Pp.Canvas` et `Pp.Canvas.Fixtures` viennent du [dépôt de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), consommés ici en versions épinglées.
+
+---
+
+<sub>Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft. Les formats et comportements de Power Apps et de Dataverse qu'il prend en charge ont été relevés par observation (fichiers exportés, résultats dans Studio et le player), pour l'interopérabilité. Microsoft, Power Platform, Power Apps, Power Fx et Dataverse sont des marques du groupe Microsoft.</sub>

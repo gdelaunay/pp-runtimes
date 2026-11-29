@@ -70,9 +70,9 @@ Messages in French or English: `PP_LANG` (`fr`, `en`), otherwise the system lang
 | [canvas/docs/en/support.md](canvas/docs/en/support.md) | each control's rendering, documented against the player |
 | [database/docs/en/database.md](database/docs/en/database.md) | Dataworld: API, schema, storage |
 
-## Non-affiliation and third-party licenses
+## Third-party licenses
 
-Independent project, not affiliated with or endorsed by Microsoft. The Power Apps and Dataverse formats and behaviors it supports were documented by observation (exported files, results in Studio and the player), for interoperability. Microsoft, Power Platform, Power Apps, Power Fx and Dataverse are trademarks of the Microsoft group of companies. Third-party components redistributed: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Third-party components redistributed: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## License
 
@@ -83,3 +83,7 @@ None for this repository. The parts that leave it are published under their own 
 CI: `.github/workflows/`, read by both forges (Forgejo as a fallback, self-hosted Linux and Windows runners; both parts' and the front end's tests, translation coverage). `scripts/dataworld-tests.sh` runs the canvas runtime's live tests against Dataworld, locally and in CI.
 
 Release (`release.yml`, on a `v*` tag): the tag must carry the version of `canvas/engine/src/PpCanvas.csproj`, the suites run again, then three standalone `pp-canvas` binaries (win-x64, linux-x64, osx-arm64) with the embedded front end are attached to the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) along with the third-party notices — the mirror picks them up on GitHub. The `pp-canvas` badge at the top of the page follows the tag. Only the canvas brick is released: Dataworld has no artifact (its version only serves `dataworld --version`), and this repository publishes nothing on NuGet — `Pp.Canvas` and `Pp.Canvas.Fixtures` come from [the library's repository](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), consumed here at pinned versions.
+
+---
+
+<sub>Independent project, not affiliated with or endorsed by Microsoft. The Power Apps and Dataverse formats and behaviors it supports were documented by observation (exported files, results in Studio and the player), for interoperability. Microsoft, Power Platform, Power Apps, Power Fx and Dataverse are trademarks of the Microsoft group of companies.</sub>
