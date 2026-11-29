@@ -15,7 +15,7 @@ Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses prop
 | `src/views/fluent-v9.tsx` | famille `FluentV9` : `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView`, `TableView` (`Switch` se rend par `ModernToggleView`) |
 | `src/views/mobile.tsx` | famille `Mobile` : `DataWedgeScannerView` (emprise transparente, rien au clic — relevé au player web) |
 | `src/views/mixed-reality.tsx` | famille `MixedReality` : `ViewInMRView`, `ViewShapeInMRView`, `MeasureInMRView`, `AnnotateInMRView` (bouton bleu, icône et texte selon `DisplayType` ; le bandeau jaune du clic est notifié par le moteur) |
-| `src/views/view-3d.tsx` | `ViewIn3DView` (famille `MixedReality`) : modèle 3D par Babylon.js, chargé au premier modèle ; boutons clavier et Réinitialiser |
+| `src/views/view-3d.tsx` | `ViewIn3DView` (famille `MixedReality`) : modèle 3D par Babylon.js, chargé au premier modèle ; épingles d'`Items`, boutons clavier, Réinitialiser, bloc d'échec |
 | `src/style.ts` | propriétés publiées → CSS : conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, `ALIGN`, `iconSize`, curseurs classiques et modernes |
 | `src/a11y.ts` | focus, noms accessibles et `DisplayMode` d'après les propriétés publiées : `tabIndex`, `nameProps` (`aria-label`, `lang`), `interaction` (`disabled` / `aria-disabled` / `readOnly` / `inert` des modernes), `focusRing` (variables de l'anneau), `classicFocus` (classe) |
 | `src/icons.ts` | nom d'icône → icône Fluent, en trait (`CLASSIC_ICONS`) ou pleine (`fluentIcon(nom, true)`), pour `ModernIcon`, `ModernButton`, la `Toolbar` et les colonnes de grille moderne ; `classic-icons.ts` + `classic-icons.json` : l'atlas des 180 icônes de `Classic/Icon` (SVG relevés) |

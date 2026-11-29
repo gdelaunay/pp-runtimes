@@ -417,6 +417,7 @@ sealed partial class Runtime
     static bool Rendered(Element e, string property, FormulaType type) =>
         type is not (RecordType or TableType) || IsList(e) && property == "Items" || IsForm(e) && property == "Item"
         || (IsChart(e) || e.Control == "Legend") && property is "Items" or "SeriesLabels" or "ItemColorSet"
+        || e.Control == "ViewIn3D" && property == "Items"
         || e.Control == "Classic/ComboBox" && property is "DisplayFields" or "SearchFields"
         || e.Control == "Attachments" && property == "Attachments";
 

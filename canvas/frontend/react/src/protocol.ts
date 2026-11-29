@@ -135,6 +135,8 @@ export type EventFields =
   | { playback: string; time: number; duration: number; paused: boolean; event?: 'Start' | 'Pause' | 'End' }
   | { pdf: string; pages: number; error?: string; page?: number; zoom?: number; state?: boolean }
   | { chart: string; item: number; series: number }
+  | { model: string }
+  | { pin: string; item: number }
   | { viewport: string; from: number; count: number }
   | { sort: string; column: string | null; descending: boolean }
   | { search: string; text: string }

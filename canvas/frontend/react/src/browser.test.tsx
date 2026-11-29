@@ -726,6 +726,22 @@ describe('sous-fenêtre de l app', () => {
     expect(root.querySelector('#rteNote')).not.toBeNull();
   });
 
+  // Objet 3D : une épingle par ligne d'Items ; le clic envoie sa ligne (Selected, OnSelect côté moteur) et la marque
+  it('ViewIn3D : clic d une épingle envoyé, anneau sur la sélectionnée', async () => {
+    const { socket } = await mount(START);
+    const pins = () => [...document.querySelectorAll('#v3dCube [aria-label^="Épingle"]')] as HTMLButtonElement[];
+    await until('vue rendue', () => document.querySelector('#v3dCube canvas') !== null);
+    socket.emit({ ack: 0, busy: false, props: {
+      'v3dCube.Items': [{ Nom: 'P1', __PinsX: 0, __PinsY: 1, __PinsZ: 0 }, { Nom: 'P2', __PinsX: 1, __PinsY: 0, __PinsZ: 0 }],
+    } });
+    await until('épingles rendues', () => pins().length === 2);
+    expect(pins()[0]!.getAttribute('style')).toContain('background: rgb(0, 120, 212)');
+    pins()[1]!.click();
+    await until('clic envoyé', () => socket.sent.some((m) => m.pin === 'v3dCube'));
+    expect(socket.sent.filter((m) => m.pin === 'v3dCube').at(-1)).toMatchObject({ pin: 'v3dCube', item: 1 });
+    await until('anneau', () => pins()[1]!.getAttribute('style')!.includes('background: rgb(255, 255, 255)'));
+  });
+
   // Visionneuse native : le bouton ouvre le calque ; Fermer envoie les pages lues, ou l'échec ; sans URL, l'échec sans calque
   it('NativePdfViewer : calque, pages envoyées à la fermeture, échecs', async () => {
     const { socket } = await mount(START);

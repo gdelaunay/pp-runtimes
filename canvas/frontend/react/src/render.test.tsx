@@ -8,6 +8,7 @@ import { Store } from './store';
 import { ELEMENTS, START } from './testdata';
 import { FluidGridView, GroupContainerView } from './views/classic';
 import { flexibleRows, visibleRows } from './views/classic/gallery';
+import { frameRadius } from './views/view-3d';
 import type { ViewProps } from './views/view';
 
 // Projection d'un lot du runtime, sans navigateur : `react-dom/server` sur le même arbre que
@@ -712,9 +713,31 @@ describe('ViewIn3D', () => {
     expect(v3d()).toContain('Rétablir le modèle à la position initiale');
   });
 
+  // Cadrage relevé : le modèle occupe 24,6 % de la largeur du canvas, quelle que soit sa taille
+  it('cadrage : le modèle à 24,6 % de la largeur, de face et légèrement plongeant', () => {
+    const fov = 0.8;
+    const aspect = 4 / 3;
+    const radius = frameRadius(2, 0.246, fov, aspect);
+    const width = 2 * radius * Math.tan(fov / 2) * aspect;
+    expect(2 / width).toBeCloseTo(0.246);
+    expect(frameRadius(4, 0.246, fov, aspect)).toBeCloseTo(radius * 2);
+  });
+
   it('ShowReset faux : pas de Réinitialiser', () => {
     store.apply({ ack: 0, busy: false, props: { 'v3dCube.ShowReset': false } });
     expect(v3d()).not.toContain('title="Réinitialiser"');
+  });
+
+  // Une épingle par ligne d'Items (colonnes lues), disque bleu à liseré blanc
+  it('épingles d Items : un bouton nommé par son rang, ShowPins faux les retire', () => {
+    store.apply({ ack: 0, busy: false, props: {
+      'v3dCube.Items': [{ Nom: 'P1', __PinsX: 0, __PinsY: 1, __PinsZ: 0 }, { Nom: 'P2', __PinsX: 1, __PinsY: 0, __PinsZ: 0 }],
+    } });
+    expect(v3d()).toContain('aria-label="Épingle 1"');
+    expect(v3d()).toContain('aria-label="Épingle 2"');
+    expect(v3d()).toContain('background:rgb(0, 120, 212)');
+    store.apply({ ack: 0, busy: false, props: { 'v3dCube.ShowPins': false } });
+    expect(v3d()).not.toContain('aria-label="Épingle 1"');
   });
 });
 

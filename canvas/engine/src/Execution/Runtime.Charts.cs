@@ -34,7 +34,7 @@ sealed partial class Runtime
         if (item < 0)
         {
             if (e.Control == "BarChart" || !_charts.Remove(e.Name)) return FormulaValue.New(true);
-            await SetChartOutputAsync(e, e.Control == "PieChart" ? "Selected" : "SelectedItems", null);
+            await SetOutputAsync(e, e.Control == "PieChart" ? "Selected" : "SelectedItems", null);
             return FormulaValue.New(true);
         }
         if (item >= rows.Count) return Error(T($"{target} : élément {item} introuvable"), null);
@@ -52,9 +52,9 @@ sealed partial class Runtime
             var selected = ChartRow(rows[item], column);
             selected["Color"] = FormulaValue.New(color);
             selected["Label"] = label;
-            await SetChartOutputAsync(e, "Selected", [selected]);
+            await SetOutputAsync(e, "Selected", [selected]);
         }
-        if (e.Control != "PieChart") await SetChartOutputAsync(e, "SelectedItems", [.. rows.Select(r => ChartRow(r, column))]);
+        if (e.Control != "PieChart") await SetOutputAsync(e, "SelectedItems", [.. rows.Select(r => ChartRow(r, column))]);
         return await RunAsync(e, "OnSelect");
     });
 
@@ -69,7 +69,7 @@ sealed partial class Runtime
     static FormulaValue? Field(RecordValue row, string name) => row.Fields.FirstOrDefault(f => f.Name == name)?.Value;
 
     // Sortie posée comme une saisie (Selected : la première ligne ; SelectedItems : toutes) ; null : vide
-    async Task SetChartOutputAsync(Element e, string property, List<Dictionary<string, FormulaValue>>? rows)
+    async Task SetOutputAsync(Element e, string property, List<Dictionary<string, FormulaValue>>? rows)
     {
         if (PropertyType(e, property) is not { } type) return;
         var key = await KeyAsync(e, property);

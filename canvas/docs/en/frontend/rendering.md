@@ -15,7 +15,7 @@ Builds the tree of the current screen and renders each control from its publishe
 | `src/views/fluent-v9.tsx` | `FluentV9` family: `HeaderView`, `InteractiveTextView`, `BreadcrumbView`, `ToolbarView`, `SpinButtonView`, `TableView` (`Switch` renders through `ModernToggleView`) |
 | `src/views/mobile.tsx` | `Mobile` family: `DataWedgeScannerView` (transparent footprint, nothing on click — observed in the web player) |
 | `src/views/mixed-reality.tsx` | `MixedReality` family: `ViewInMRView`, `ViewShapeInMRView`, `MeasureInMRView`, `AnnotateInMRView` (blue button, icon and text per `DisplayType`; the yellow banner on click is notified by the engine) |
-| `src/views/view-3d.tsx` | `ViewIn3DView` (`MixedReality` family): 3D model through Babylon.js, loaded with the first model; keyboard buttons and Reset |
+| `src/views/view-3d.tsx` | `ViewIn3DView` (`MixedReality` family): 3D model through Babylon.js, loaded with the first model; `Items` pins, keyboard buttons, Reset, failure block |
 | `src/style.ts` | published properties → CSS: conversions, `textStyle`, `boxStyle`, `chromeStyle`, `paddingStyle`, `valignStyle`, `ALIGN`, `iconSize`, classic and modern cursors |
 | `src/a11y.ts` | focus, accessible names and `DisplayMode` from the published properties: `tabIndex`, `nameProps` (`aria-label`, `lang`), `interaction` (`disabled` / `aria-disabled` / `readOnly` / `inert` of the modern controls), `focusRing` (ring variables), `classicFocus` (class) |
 | `src/icons.ts` | icon name → Fluent icon, outlined (`CLASSIC_ICONS`) or filled (`fluentIcon(name, true)`), for `ModernIcon`, `ModernButton`, the `Toolbar` and the modern grid columns; `classic-icons.ts` + `classic-icons.json`: the atlas of the 180 `Classic/Icon` icons (observed SVGs) |

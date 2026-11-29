@@ -3,6 +3,7 @@
 // bibliothèques importées (libraries/<Lib>/Src/Components) sont lus comme des composants locaux.
 using System.Globalization;
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using PpCanvas.Model;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
@@ -430,6 +431,7 @@ sealed class AppLoader
         var outerScope = ownScope == name ? parent.Scope : null;
         if (typeName == "ModernDataGridColumn" && variant == "DateTime") DateTimeColumn(Get(node, "Properties"));
         if (control?.Name is "BarChart" or "LineChart" or "PieChart" or "Legend") ChartItems(name, control, Get(node, "Properties"));
+        if (control?.Name is "ViewIn3D") PinItems(control, Get(node, "Properties"));
         Add(name, ElementKind.Control, control?.Name, parent.Name, parent.Screen, ownScope, items, props, NoFunctions, Get(node, "Properties"), inputs,
             control?.Outputs, outerScope: outerScope, template: Template(reference), variant: variant, metadataKey: Scalar(Get(node, "MetadataKey")));
         Children(Get(node, "Children"), new Container(name, parent.Screen, childScope, control, variant));
@@ -523,6 +525,27 @@ sealed class AppLoader
                 : $"=FirstN(Table({string.Join(", ", series)}), {name}.NumberOfSeries)");
         }
     }
+
+    // Épingles d'un objet 3D : PinsX/Y/Z sont des formules évaluées sur chaque ligne d'Items (relevé : « ThisItem.X », écrit
+    // ThisRecord dans une projection), qui deviennent les colonnes « __PinsX/Y/Z » d'Items (le front les lit ; Selected et
+    // SelectedItems les retirent)
+    static void PinItems(ControlDef control, YamlNode? properties)
+    {
+        if (properties is not YamlMappingNode map) return;
+        var pins = new[] { "PinsX", "PinsY", "PinsZ" }
+            .Select(p => (Name: p, Rule: Scalar(Get(map, p))))
+            .Where(p => p.Rule?.StartsWith('=') == true)
+            .Select(p => (p.Name, Formula: ThisRecord(p.Rule![1..]))).ToList();
+        foreach (var (name, _) in pins) map.Children.Remove(new YamlScalarNode(name));
+        if (pins.Count == 0) return;
+        var items = Scalar(Get(map, "Items")) is { } rule && rule.StartsWith('=') ? rule[1..] : control.Inputs?.GetValueOrDefault("Items")?.Default;
+        if (items == null) return;
+        map.Children[new YamlScalarNode("Items")] =
+            new YamlScalarNode($"=AddColumns({items}, {string.Join(", ", pins.Select(p => $"'__{p.Name}', {p.Formula}"))})");
+    }
+
+    // `ThisItem` de Studio → `ThisRecord`, le nom de la ligne dans une projection (AddColumns)
+    static string ThisRecord(string formula) => Regex.Replace(formula, @"\bThisItem\b", "ThisRecord");
 
     // Texte d'une règle « "…" » (guillemets doublés à l'intérieur) ; null si ce n'en est pas un
     static string? Unquote(string? rule) =>

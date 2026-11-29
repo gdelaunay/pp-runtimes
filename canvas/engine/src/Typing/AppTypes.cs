@@ -295,6 +295,9 @@ sealed class AppTypes
                 ("Selected", not null) when e.Control is "BarChart" or "PieChart" =>
                     ChartRow(items).Add("Color", FormulaType.Color).Add("Label", FormulaType.String),
                 ("SelectedItems", not null) when e.Control is "BarChart" or "LineChart" => ChartRow(items).ToTable(),
+                // Objet 3D : la ligne d'Items sans les colonnes lues (« __PinsX »…), avec ou sans sélection (Runtime.View3D)
+                ("Selected", not null) when e.Control == "ViewIn3D" => PinRow(items),
+                ("SelectedItems", not null) when e.Control == "ViewIn3D" => PinRow(items).ToTable(),
                 ("Selected" or "LastSubmit" or "Updates", not null) => items.ToRecord(),
                 ("SelectedItems" or "AllItems", not null) => items,
                 // Pièces jointes : nom et URI de chaque fichier (relevé : Name, et Value dont Len vaut 55)
@@ -323,6 +326,10 @@ sealed class AppTypes
     static RecordType ChartRow(TableType items) =>
         items.FieldNames.Where(f => !f.StartsWith("__", StringComparison.Ordinal) && f != "Value")
             .Aggregate(RecordType.Empty(), (r, f) => r.Add(f, items.GetFieldType(f))).Add("Value", FormulaType.Number);
+
+    static RecordType PinRow(TableType items) =>
+        items.FieldNames.Where(f => !f.StartsWith("__", StringComparison.Ordinal))
+            .Aggregate(RecordType.Empty(), (r, f) => r.Add(f, items.GetFieldType(f)));
 
     // Propriété « Table » ou « Record » nu : son schéma vient de l'app (formule ou défaut, inféré). Sans type inféré :
     // différée pendant l'inférence si une formule peut encore le donner (absente du record, une lecture ne fige pas un type

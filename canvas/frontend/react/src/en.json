@@ -232,7 +232,10 @@
   "Déplacer le modèle vers le bas": "Move the model down",
   "Faire pivoter le modèle vers l’arrière": "Rotate the model backward",
   "Canevas interactif pour afficher et manipuler un modèle 3D, avec le texte de remplacement : {0}.": "Interactive canvas to view and manipulate a 3D model, with alt text: {0}.",
-  "Impossible de charger le modèle 3D.": "Unable to load the 3D model.",
+  "Impossible d’afficher le contenu": "Can’t display the content",
+  "Afficher en 3D peut uniquement afficher le contenu 3D aux formats GLB, OBJ ou STL.": "View in 3D can only display 3D content in GLB, OBJ or STL format.",
+  "Découvrez comment convertir votre contenu.": "Learn how to convert your content.",
+  "Épingle {0}": "Pin {0}",
   "Réinitialiser": "Reset",
   "Rétablir le modèle à la position initiale": "Reset the model to its initial position"
 }

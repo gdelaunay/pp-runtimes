@@ -2,7 +2,7 @@
 // n'est pas thread-safe), un message par événement traité avec ce qui a changé. Protocole : docs/fr/protocol.md.
 // Montant : {storage: {nom: lignes}} (données de SaveData gardées par le navigateur, premier message : la session démarre à sa
 // réception), {seq, input, value} (saisie seule ; frappes en attente fusionnées), {seq, change}, {seq, select},
-// {seq, pick, ids}, {seq, sort, column, descending}, {seq, search, text}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
+// {seq, pick, ids}, {seq, sort, column, descending}, {seq, search, text}, {seq, model}, {seq, pin, item}, {seq, viewport, from, count}, {seq, resize: {width, height}} (tailles en attente fusionnées),
 // {seq, heights: {cible: px}} (hauteurs rendues ; en attente, fusionnées), {confirmed, value} (réponse à Confirm, hors file).
 // Descendant : {ack, busy, error?, app?, theme?, focus?, effects?, screen?, rows?, selected?, props?} ; {busy: true} pendant une
 // action lente ; {confirm: {id, message, title, subtitle, confirmButton, cancelButton}}, l'action suspendue jusqu'à la réponse.
@@ -227,6 +227,8 @@ sealed class DevSession
             return await _runtime.PdfAsync(pdf, message["pages"]?.GetValue<double>() ?? 0, Text("error"),
                 Dim(message["page"]), Dim(message["zoom"]), message["state"]?.GetValue<bool>() ?? false);
         if (Text("chart") is { } chart) return await _runtime.ChartAsync(chart, Number("item"), Number("series"));
+        if (Text("model") is { } model) return await _runtime.ModelAsync(model);
+        if (Text("pin") is { } pin) return await _runtime.PinAsync(pin, Number("item"));
         if (Text("pick") is { } pick)
             return await _runtime.PickAsync(pick, message["ids"] is JsonArray ids ? [.. ids.Select(id => id?.GetValue<string>() ?? "")] : []);
         if (Text("sort") is { } sort)

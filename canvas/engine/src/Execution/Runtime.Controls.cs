@@ -122,6 +122,7 @@ sealed partial class Runtime
         if (TimerProperty(e, property) is { } timer) return timer;
         if (PlaybackProperty(e, property) is { } playback) return playback;
         if (PdfProperty(e, property) is { } pdf) return pdf;
+        if (await View3DPropertyAsync(e, property, type) is { } view3d) return view3d;
         if (e.Kind == ElementKind.App && property == "ActiveScreen")
         {
             Track("screen");

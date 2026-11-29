@@ -120,3 +120,23 @@ Screens:
             Y: =960
             Width: =600
             Height: =40
+      # Objet 3D : une épingle par ligne d'Items (PinsX/Y/Z évaluées sur la ligne), OnModelLoad et OnSelect comptés
+      - v3dModele:
+          Control: ViewIn3D
+          Properties:
+            Items: =colPins
+            PinsX: =ThisItem.PX
+            PinsY: =ThisItem.PY
+            PinsZ: =ThisItem.PZ
+            OnModelLoad: =Set(gChargements, gChargements + 1)
+            OnSelect: =Set(gEpingles, gEpingles + 1)
+            X: =20
+            Y: =1040
+      - lblV3d:
+          Control: Label@2.5.1
+          Properties:
+            Text: =gChargements & " · " & gEpingles & " · " & Coalesce(v3dModele.Selected.Nom, "aucune")
+            X: =20
+            Y: =1180
+            Width: =600
+            Height: =40

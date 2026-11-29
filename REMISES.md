@@ -11,7 +11,6 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 
 ### Contrôles
 
-- **`ViewIn3D`** (L9) — éclairage, cadrage, boutons clavier, échec de `Source`, pins et `Selected`, `Object*`, événements.
 - **`BarChart`, `LineChart`, `PieChart`, `Legend`** (L10) — focus clavier, `Disabled`, `Items` vide, police des étiquettes, `Legend` désactivée.
 - **`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`** (L11) — « Cliquez ici » sans lien.
 
@@ -26,3 +25,6 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)).
 
 - **`ModernAttachments`** — fichier plus lourd que `MaxAttachmentSize` : message et ligne d'erreur jamais obtenus (le filtre `AcceptedFileTypes`, lui, ne s'applique pas, relevé).
+- **`ViewIn3D`** — inclinaison initiale de la caméra (vue de face et légèrement plongeante, sans angle mesuré) et pas des déplacements au clavier (haut, bas, gauche, droite).
+- **`ViewIn3D`** — coordonnées des quatre épingles d'exemple montrées quand `Items` est vide (relevé : posées sur le cube, positions en mots seulement).
+- **`ViewIn3D`** — diamètre d'une épingle quand `Object*` redimensionne le modèle : 2 à 3 px pour 2 m contre 11 px au défaut (loi non déduite d'un seul point).
