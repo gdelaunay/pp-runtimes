@@ -55,7 +55,7 @@ Two sets of files are compiled into the assembly and read from memory — nothin
 
 Both are closed tables (path → content): no path traversal is possible, an unknown path answers "absent" (`WebAssets` answers 404). The control catalog and the theme anchor table are no longer here: the library embeds them in `Pp.Canvas.dll`.
 
-## `canvas/reference/`
+## Reference resources kept here
 
 The catalog followed the engine. What remains in this repository, for the front end only:
 

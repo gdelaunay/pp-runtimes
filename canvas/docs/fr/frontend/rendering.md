@@ -1,6 +1,6 @@
 # Rendu des contrôles
 
-Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses propriétés publiées. Ce qui est rendu, contrôle par contrôle : [support](../support.md#rendu). [Retour](../frontend.md)
+Construit l'arbre de l'écran courant et rend chaque contrôle d'après ses propriétés publiées. Ce qui est rendu, contrôle par contrôle : [support](../support.md#contrôles-rendus). [Retour](../frontend.md)
 
 ## Fichiers
 
@@ -73,8 +73,8 @@ Le front ne connaît ni le catalogue ni les contrôles ici : il lit des valeurs 
 
 Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `React`, `FluentV9`, `Mobile`, `MixedReality`. Une famille devient un dossier quand elle passe ~700 lignes ou quand un groupe de ses contrôles partage du code au-delà du simple helper commun — le premier cas est `classic/`, avec les galeries, formulaires et tables que le [ROADMAP](../../../ROADMAP.md#frontend-à-rendre) porte (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). La famille `React` est la seule déjà proche de la borne.
 
-- **Contrôle classique** : une vue dans `views/classic/` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
-- **Contrôle moderne** : une vue dans `views/modern.tsx` (famille `React`) ou `views/fluent-v9.tsx` (famille `FluentV9`), un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#rendu).
+- **Contrôle classique** : une vue dans `views/classic/` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#contrôles-rendus).
+- **Contrôle moderne** : une vue dans `views/modern.tsx` (famille `React`) ou `views/fluent-v9.tsx` (famille `FluentV9`), un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#contrôles-rendus).
 - **Contrôle conteneur** : la vue rend `children` dans sa boîte.
 - **Saisie** : `useField` (`field.ts`) ; le rythme se passe à chaque frappe (`type(next, delay)`), la conversion texte → valeur dans `toValue` si elle diffère du texte.
 - **Icône** : une entrée dans `classic-icons.json` pour `Classic/Icon`, dans la table de `icons.ts` (trait et plein) pour les modernes.

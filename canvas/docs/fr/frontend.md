@@ -1,6 +1,6 @@
 # Frontend
 
-Projette l'état d'une app servie par le runtime de dev, et renvoie les événements de l'utilisateur. Vite + React 19 + TypeScript, `frontend/react/` ; les chemins ci-dessous en partent. Ce qui est rendu : [support](support.md#rendu). [Retour](README.md)
+Projette l'état d'une app servie par le runtime de dev, et renvoie les événements de l'utilisateur. Vite + React 19 + TypeScript, `frontend/react/` ; les chemins ci-dessous en partent. Ce qui est rendu : [support](support.md#contrôles-rendus). [Retour](README.md)
 
 Deux voies, une origine pour le front : `dist/` est produit par `npm run build`, puis embarqué dans le moteur s'il existe au build ([hosting](hosting.md#front-servi)) et servi par `pp-canvas dev` ; en développement, `npm run dev` (Vite) tient la page à chaud — `node dev.mjs` (racine de `canvas/`) lance moteur et Vite ensemble. Origine unique et routes proxées vers le moteur : [protocole](protocol.md#une-origine).
 
@@ -74,4 +74,4 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 Règles communes — format d'une page, maison d'un fait, contenu : [docs](README.md#règles).
 
 - Un fichier par module dans `docs/fr/frontend/`, et sa traduction dans `docs/en/frontend/`.
-- Contrôle ou propriété rendu : [support](support.md#rendu). Point d'entrée qui change : « Où toucher pour… ».
+- Contrôle ou propriété rendu : [support](support.md#contrôles-rendus). Point d'entrée qui change : « Où toucher pour… ».

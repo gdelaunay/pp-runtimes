@@ -1,6 +1,6 @@
 # Frontend
 
-Projects the state of an app served by the dev runtime, and sends back the user's events. Vite + React 19 + TypeScript, `frontend/react/`; the paths below start from there. What is rendered: [support](support.md#rendering). [Back](README.md)
+Projects the state of an app served by the dev runtime, and sends back the user's events. Vite + React 19 + TypeScript, `frontend/react/`; the paths below start from there. What is rendered: [support](support.md#rendered-controls). [Back](README.md)
 
 Two ways, one origin for the front end: `dist/` is produced by `npm run build`, then embedded in the engine if it exists at build time ([hosting](hosting.md#served-front-end)) and served by `pp-canvas dev`; in development, `npm run dev` (Vite) keeps the page hot-reloaded — `node dev.mjs` (root of `canvas/`) launches engine and Vite together. Single origin and routes proxied to the engine: [protocol](protocol.md#one-origin).
 
@@ -74,4 +74,4 @@ Entry: `main.tsx` mounts `Host`, which chooses the app (the one in `?app=<id>`, 
 Common rules — page format, home of a fact, content: [docs](README.md#rules).
 
 - One file per module in `docs/fr/frontend/`, and its translation in `docs/en/frontend/`.
-- Control or property rendered: [support](support.md#rendering). Entry point that changes: "Where to change…".
+- Control or property rendered: [support](support.md#rendered-controls). Entry point that changes: "Where to change…".

@@ -28,16 +28,16 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 ## Lancer
 
 - `npm test` : tout, `live.test.tsx` sauté sans `PP_DEV_WS`. La CI joue les suites (`.github/workflows/`, lu par les deux forges), vertes sur les deux runners self-hosted ([ROADMAP](../../../ROADMAP.md#distribution)).
-- `npm run test:live`, runtime de dev lancé sur `engine/tests/fixtures/apps/Runtime` :
+- `npm run test:live`, runtime de dev lancé sur la fixture `Runtime` (livrée par le paquet `Pp.Canvas.Fixtures` dans la sortie des tests de l'hôte, après un `dotnet build canvas/engine`) :
 
   ```
-  dotnet run --project ../../engine/src -- dev ../../engine/tests/fixtures/apps/Runtime
+  dotnet run --project ../../engine/src -- dev ../../engine/tests/bin/Debug/net10.0/fixtures/apps/Runtime
   PP_DEV_WS=ws://localhost:5180/ws npm run test:live
   ```
 
 - `npm run typecheck` : typage seul (`tsc --noEmit`, `strict` et `noUncheckedIndexedAccess` ; le script `build` l'inclus déjà).
 - `npm run lint` : ESLint (config `eslint.config.js`, plat) avec les règles de `react-hooks` et celles de `typescript-eslint`, volontairement **sans** type-check — `tsc --noEmit` est déjà plus strict sur les types, et il tourne dans `build`. Le linter porte les règles de structure et de hooks que le serveur de langage de l'éditeur ne connaît pas ; il tourne dans `build`.
-- `node scripts/i18n-test.mjs` (racine du dépôt) : chaque texte du chrome a sa traduction anglaise (ceux du moteur et de Dataworld aussi).
+- `node scripts/i18n-test.mjs` (racine du dépôt) : chaque texte du chrome a sa traduction anglaise (ceux de l'hôte et de Dataworld aussi ; ceux du moteur sont vérifiés dans la lib).
 
 ## Méthode
 

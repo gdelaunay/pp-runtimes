@@ -55,7 +55,7 @@ Deux jeux de fichiers sont compilés dans l'assembly et lus en mémoire — rien
 
 Ce sont des tables fermées (chemin → contenu) : aucune traversée de chemin n'est possible, un chemin inconnu répond « absent » (`WebAssets` répond 404). Le catalogue des contrôles et la table d'ancrage du thème ne sont plus ici : la lib les embarque dans `Pp.Canvas.dll`.
 
-## `canvas/reference/`
+## Ressources de référence restées ici
 
 Le catalogue a suivi le moteur. Reste dans ce dépôt, pour le front seul :
 
@@ -82,7 +82,7 @@ Service local séparé sur SQLite qui répond comme la Web API Dataverse. **Zér
 - Format partagé : le `.msapr`. Dataworld en tire le schéma des tables, le moteur en tire le typage.
 - Dataworld sert aussi de **référence de relevé** pour la sémantique des relations N-N, mesurée contre lui ([données](data.md#relations-n-n)).
 - Dataworld ne traduit ni `$expand` d'une navigation N-N, ni filtre lambda (`any` / `all`) : sans conséquence, Studio refuse une colonne N-N dans une condition.
-- Port par défaut 5555. Les tests en direct de l'hôte tournent contre lui (`scripts/dataworld-tests.sh`, [testing](testing.md#tests-de-l-hôte)). Dataworld se pilote aussi par pp-toolkit (`pp data`).
+- Port par défaut 5555. Les tests en direct de l'hôte tournent contre lui (`scripts/dataworld-tests.sh`, [testing](testing.md#tests-de-lhôte)). Dataworld se pilote aussi par pp-toolkit (`pp data`).
 
 ## Services Microsoft
 

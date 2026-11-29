@@ -6,6 +6,8 @@ Exécution locale des canvas apps Power Apps, hors cloud Microsoft, sur l'interp
 
 Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft ; comportements relevés par observation, pour l'interopérabilité ([README racine](../README.md)).
 
+Le **moteur** — chargement d'une app exportée, typage des formules comme Studio, évaluation réactive, suites Test Studio — est la bibliothèque [`Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), consommée comme paquet NuGet. Ce dépôt tient ce qui l'entoure : **l'hôte** (CLI `pp-canvas`, sources de données réseau, runtime de dev) et le **front** React qui affiche l'app dans un navigateur.
+
 Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formules comme Studio, et joue ses **tests Test Studio** dans un terminal ou une CI, avec des données de test en mémoire ou celles d'un environnement réel. Le runtime de dev sert sa page à un navigateur, y laisse choisir l'app à ouvrir, et lui en sert l'état par WebSocket, à la même origine ; suite : [ROADMAP](ROADMAP.md).
 
 ## Ce que ça fait
@@ -14,17 +16,17 @@ Le runtime charge une app exportée (`Src/*.pa.yaml`, `*.msapr`), type ses formu
 - Tables Dataverse et connecteurs tabulaires (SharePoint, SQL Server, Excel) : cache, écritures, contraintes, lookups, relations, délégation.
 - Connecteurs d'action (Office 365, personnalisés), simulés ou en direct.
 - Fonctions canvas à effets (`Patch`, `Collect`, `SubmitForm`, `Navigate`, `Errors`, `Validate`…).
-- Réactivité : valeurs des propriétés en cache avec leurs dépendances, `OnUpdate` pour une UI à l'écoute ([détail](docs/fr/engine/runtime.md#réactivité)).
+- Réactivité : valeurs des propriétés en cache avec leurs dépendances, `OnUpdate` pour une UI à l'écoute ([détail](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/runtime.md)).
 - Rapport JUnit pour la CI.
 - Rendu dans un navigateur (runtime de dev + front React) : écran courant, contrôles classiques et modernes ([liste](docs/fr/support.md)), clic, saisie et focus (`SetFocus`, tabulation, noms accessibles), thème de l'app, sous-fenêtre à l'échelle (Fixe) ou à sa taille (Réactif).
 
-Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : [détail et limites](docs/fr/support.md).
+Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou vérifié dans Studio : limites du moteur dans le [support de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/support.md), limites de rendu dans [docs/fr/support.md](docs/fr/support.md).
 
 ## Quickstart
 
 `MonApp` est le chemin (depuis `canvas/`, ou absolu) d'une app : dossier **dépaqueté** (`Src/*.pa.yaml`, produit par `pac unpack`), `.msapp` exporté de Studio lu tel quel, dossier d'export classique ou son `.zip` ([format](#lapp)).
 
-Faire tourner une app dans un navigateur (prérequis : SDK .NET 10 et Node.js) :
+Faire tourner une app dans un navigateur (prérequis : SDK .NET 10, accès au [feed NuGet Forgejo](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) pour restaurer `Pp.Canvas`, et Node.js pour le front) :
 
 ```
 cd frontend/react && npm ci && npm run build && cd ../..   # front, une fois : il n'est pas dans Git
@@ -75,11 +77,11 @@ Projets
 1 réussi(s), 0 échoué(s)
 ```
 
-Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs/fr/tests.md](docs/fr/tests.md).
+Code de sortie : 0 tout réussi, 1 un cas échoue, 2 chargement impossible. Format des tests, données, réponses simulées, mode direct, CI : [docs de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/tests.md) ; CLI, rapport JUnit et tests de l'hôte : [docs/fr/testing.md](docs/fr/testing.md).
 
 ## Commandes
 
-Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --project engine/src` (ou le binaire `pp-canvas`). Messages en français ou en anglais : `PP_LANG` (`fr`, `en`), sinon la langue du système ; la page suit celle du navigateur.
+Prérequis : SDK .NET 10 et accès au feed Forgejo (sauf pour le binaire publié). `…` = `dotnet run --project engine/src` (ou le binaire `pp-canvas`). Messages en français ou en anglais : `PP_LANG` (`fr`, `en`), sinon la langue du système ; la page suit celle du navigateur.
 
 | Commande | Effet |
 |---|---|
@@ -92,7 +94,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 | `node dev.mjs [<app>]` | helper de dev : le moteur (`dev`, hot reload via `dotnet watch`) et le front à chaud (Vite, 5173, proxy vers 5180), arrêtés ensemble ; prérequis : Node.js |
 | `node publish.mjs [--no-front]` | release : construit le front (dépendances installées par `npm ci` si elles manquent) puis publie le binaire autonome qui l'embarque, toujours à jour ; `--no-front` : publie sans front (pas de npm) ; les autres arguments passent à `dotnet publish` (`-r <rid>`…) |
 | `cd frontend/react && npm run dev` | développement du front seul : serveur Vite sur `http://localhost:5173`, rechargement à chaud, proxy `/ws` vers le runtime de dev, à lancer avec `--front-port 5173` (`VITE_WS_URL` pour une autre URL) ; prérequis : Node.js |
-| `dotnet test engine` | tests du moteur |
+| `dotnet test engine` | tests de l'hôte (données réseau, runtime de dev, CLI) — les suites du moteur vivent avec la lib |
 | `dotnet publish engine/src -c Release` | binaire autonome `pp-canvas` sans SDK : single file, self-contained, compressé, trimming partiel (framework élagué), symboles embarqués (~20 Mo sur win-x64, ~22 Mo sur linux-x64 ; non signé : sous Windows, le premier lancement attend l'analyse antivirus), dans `engine/src/bin/Release/net10.0/<rid>/publish/` (RID de la machine, `-r <rid>` pour une autre cible) ; mêmes commandes : `pp-canvas test <app>`. Embarque le `dist` existant (`-p:IncludeFrontend=false` pour l'exclure) ; `node publish.mjs` le garantit à jour |
 | `npm test` (dans `frontend/react`) | tests du front ([détail](docs/fr/frontend/testing.md)) |
 
@@ -104,7 +106,7 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
                 │                               │
                 ▼                               ▼
     ┌──────────────────────────────────────────────────────────┐
-    │            moteur pp-canvas : charger → typer → évaluer  │
+    │   moteur Pp.Canvas (paquet) : charger → typer → évaluer  │
     └───────────┬───────────────────────────┬──────────────────┘
                 `test`                      `dev`
                 │                           │
@@ -116,26 +118,27 @@ Prérequis : SDK .NET 10 (sauf pour le binaire publié). `…` = `dotnet run --p
 
 | Dossier | Rôle |
 |---|---|
-| `engine/` | moteur C# (.NET 10) et CLI `pp-canvas` : `Model`, `Loading`, `Typing`, `Execution`, `Data`, `Testing` |
-| `reference/` | catalogue des contrôles (types et défauts des propriétés), extrait de Studio par pp-toolkit, embarqué dans le moteur ([origine](docs/fr/engine/reference.md)) |
+| `engine/` | hôte C# (.NET 10) et CLI `pp-canvas` : `Program` (test, dev), `Apps` (chargement), `Data` (stores Dataverse et tabulaires, connecteurs, jetons), `Hosting` (runtime de dev), `Testing` (rapport JUnit). Le moteur vient du paquet `Pp.Canvas` |
+| `reference/` | copies du catalogue, lues par les tests de conformance du front ([origine et sorts](docs/fr/dependencies.md#ressources-de-référence-restées-ici)) |
 | `frontend/` | front React (Vite, Fluent UI v9), construit à part, branché sur le runtime de dev ([protocole](docs/fr/protocol.md)) |
-| `docs/` | documentation : `fr/` (référence), `en/` (traduction) |
+| `docs/` | documentation de l'hôte et du front : `fr/` (référence), `en/` (traduction) |
 
-Principes : valeurs des propriétés gardées en cache avec leurs dépendances, invalidées par les écritures (dépendances suivies par le runtime, pas par `RecalcEngine`), envoyées à l'UI qui écoute, types déduits de toutes les formules (Studio n'en déclare aucun), fonctions canvas déclarées au typage et exécutées par le runtime, sources de lignes interchangeables (`ITableStore`). Détail : [docs/fr/engine.md](docs/fr/engine.md).
+Principes : l'hôte ne suppose rien de l'app et le moteur ne suppose aucun hôte — tout ce qui entre ou sort passe par les ports de la lib (`RunContext`, `ITableStore`, `IConnectorService`, `IChoiceValues`), que `engine/` branche sur le réseau et les fichiers. Détail du moteur : [docs de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/) ; de l'hôte : [docs/fr/dependencies.md](docs/fr/dependencies.md).
 
 ## Documentation
 
 | Page | Contenu |
 |---|---|
-| [docs/fr/tests.md](docs/fr/tests.md) | écrire les tests d'une app, lancer, mode direct, JUnit |
-| [docs/fr/support.md](docs/fr/support.md) | ce qui est reproduit et rendu, limites par thème |
-| [docs/fr/engine.md](docs/fr/engine.md) | architecture du moteur, un fichier par module |
-| [docs/fr/frontend.md](docs/fr/frontend.md) | architecture du front, un fichier par module |
+| [docs/fr/hosting.md](docs/fr/hosting.md) | runtime de dev : HTTP de l'hôte, WebSocket, front servi |
 | [docs/fr/protocol.md](docs/fr/protocol.md) | messages entre le runtime de dev et le front |
-| [docs/fr/dependencies.md](docs/fr/dependencies.md) | dépendances du moteur : paquets, pp-toolkit, Dataworld, services Microsoft, front |
+| [docs/fr/frontend.md](docs/fr/frontend.md) | architecture du front, un fichier par module |
+| [docs/fr/data.md](docs/fr/data.md) | Dataverse, connecteurs tabulaires, mode direct, jetons |
+| [docs/fr/testing.md](docs/fr/testing.md) | CLI `test`, rapport JUnit, langue, tests de l'hôte |
+| [docs/fr/support.md](docs/fr/support.md) | ce qui est rendu, limites du rendu |
+| [docs/fr/dependencies.md](docs/fr/dependencies.md) | dépendances de l'hôte : paquets, feed, pp-toolkit, Dataworld, services Microsoft, front |
 | [docs/fr/references.md](docs/fr/references.md) | sources externes : Power Fx chez Microsoft, player observé, Fluent UI, pp-toolkit |
-| [docs/fr/fluent-theme-calcul.md](docs/fr/fluent-theme-calcul.md) | le calcul de thème Fluent porté par le moteur, confronté au player |
 | [ROADMAP.md](ROADMAP.md) | suite du projet |
+| [lib `Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/) | le moteur : modèle, chargement, typage, runtime, contrôles, tables, délégation, Test Studio, parité |
 
 ## Limites principales
 
@@ -146,8 +149,8 @@ Principes : valeurs des propriétés gardées en cache avec leurs dépendances, 
 - Le moteur Power Fx 1.8.1 diffère de Studio sur quelques cas (ex. `Patch` d'une ligne introuvable réussit sans rien écrire).
 - En direct, les données ne sont pas remises à zéro entre les cas ; en CI, un utilisateur d'application n'a pas de connexion OAuth pour les connecteurs d'action.
 
-Liste complète, par thème : [docs/fr/support.md](docs/fr/support.md).
+Liste complète, par thème : [support de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/support.md) (moteur) et [docs/fr/support.md](docs/fr/support.md) (rendu).
 
 ## Origine
 
-Fork du runtime de tests de pp-toolkit ([provenance et couplages](docs/fr/dependencies.md#pp-toolkit)) ; les deux projets évoluent séparément.
+Le moteur a été extrait de ce dépôt dans [pp-canvas](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), publié en paquets (`Pp.Canvas`, `Pp.Canvas.Fixtures`) ; il venait lui-même du runtime de tests de pp-toolkit ([provenance et couplages](docs/fr/dependencies.md#pp-toolkit)). Les deux projets évoluent séparément.
