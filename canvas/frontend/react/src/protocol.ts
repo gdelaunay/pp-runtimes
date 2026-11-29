@@ -128,6 +128,7 @@ export type EventFields =
   | { select: string }
   | { pick: string; ids: string[] }
   | { scan: string; codes: { value: string; type: string }[] }
+  | { stream: string; value: string; devices?: { name: string; id: string }[] }
   | { locate: string; values: Record<string, Value> }
   | { record: string; audio?: string }
   | { navigate: string }

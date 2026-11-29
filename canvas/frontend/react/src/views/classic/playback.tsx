@@ -324,10 +324,10 @@ export function AudioView({ id, read, box }: ViewProps) {
 
 // `Image` d'un lecteur en fond : Centre sans échelle, Étirer en 100 % 100 %, Mosaïque répétée depuis le coin, Remplir en
 // `cover` (relevé : mêmes correspondances pour l'`Audio` et la caméra)
-type BgPosition = { size: string; repeat: string; position: string };
-const FILL_POSITION: BgPosition = { size: 'cover', repeat: 'no-repeat', position: '50% 50%' };
-const POSITION_SIZE: Record<string, BgPosition> = {
-  Fill: FILL_POSITION,
+export type BgPosition = { size: string; repeat: string; position: string };
+export const MEDIA_FILL: BgPosition = { size: 'cover', repeat: 'no-repeat', position: '50% 50%' };
+export const MEDIA_POSITION: Record<string, BgPosition> = {
+  Fill: MEDIA_FILL,
   Fit: { size: 'contain', repeat: 'no-repeat', position: '50% 50%' },
   Center: { size: 'auto', repeat: 'no-repeat', position: '50% 50%' },
   Stretch: { size: '100% 100%', repeat: 'no-repeat', position: '50% 50%' },
@@ -335,7 +335,7 @@ const POSITION_SIZE: Record<string, BgPosition> = {
 };
 
 // `ImagePosition` du lecteur, `Fill` par défaut
-const position = (read: Read): BgPosition => POSITION_SIZE[word(read('ImagePosition')) ?? ''] ?? FILL_POSITION;
+const position = (read: Read): BgPosition => MEDIA_POSITION[word(read('ImagePosition')) ?? ''] ?? MEDIA_FILL;
 
 // Sous-titres (`ClosedCaptionsUrl`) : une piste `captions` du média, activée au bouton (relevé : bouton présent dès que
 // l'URL est posée, `aria-pressed` faux, piste au mode « disabled », `crossorigin` anonyme)

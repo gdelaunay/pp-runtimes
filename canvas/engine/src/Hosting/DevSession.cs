@@ -209,6 +209,9 @@ sealed class DevSession
         if (Text("files") is { } files)
             return await _runtime.FilesAsync(files, message["items"] is JsonArray items
                 ? [.. items.OfType<JsonObject>().Select(i => (i["name"]?.GetValue<string>() ?? "", i["value"]?.GetValue<string>() ?? ""))] : []);
+        if (Text("stream") is { } stream)
+            return await _runtime.StreamAsync(stream, Text("value") ?? "", message["devices"] is JsonArray devices
+                ? [.. devices.OfType<JsonObject>().Select(d => (d["name"]?.GetValue<string>() ?? "", d["id"]?.GetValue<string>() ?? ""))] : null);
         if (Text("scan") is { } scan)
             return await _runtime.ScanAsync(scan, message["codes"] is JsonArray codes
                 ? [.. codes.OfType<JsonObject>().Select(c => (c["value"]?.GetValue<string>() ?? "", c["type"]?.GetValue<string>() ?? ""))] : []);

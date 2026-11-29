@@ -8,6 +8,7 @@ import { AppOverlay, overlayButton, useOverlaySize } from '../../overlay';
 import { useRuntime } from '../../runtime';
 import { bool, cssColor, displayMode, num, word, WEIGHTS } from '../../style';
 import { textOf, type ViewProps } from '../view';
+import { MEDIA_FILL, MEDIA_POSITION } from './playback';
 
 // Formats du BarcodeDetector → nom du type Power Apps (énumération BarcodeReader.BarcodeType) ; Type publié dans Barcodes.
 // Correspondance supposée : le Type d'un scan n'a pas été relevé (le player web ne scanne pas).
@@ -23,7 +24,9 @@ function formatsOf(barcodeType: string): string[] {
   return wanted.length > 0 && !barcodeType.includes('Auto') ? wanted : Object.keys(TYPES);
 }
 
-type Detector = { detect(source: HTMLVideoElement): Promise<{ rawValue: string; format: string }[]> };
+// Code lu : valeur, format, et sa position dans l'image (coins ou boîte), pour le cadre de détection
+type Detected = { rawValue: string; format: string; cornerPoints?: { x: number; y: number }[]; boundingBox?: { x: number; y: number; width: number; height: number } };
+type Detector = { detect(source: HTMLVideoElement): Promise<Detected[]> };
 
 // Détecteur : polyfill barcode-detector (zxing-wasm, MIT), chargé au premier scan ; le WASM est servi par le front, pas par
 // le CDN que zxing-wasm vise par défaut
@@ -149,6 +152,26 @@ export function BarcodeView({ id, read, box }: ViewProps) {
   const { client } = useRuntime();
   const active = displayMode(read) === 'Edit';
   const { video, ready } = useCamera(active, num(read('Camera')) ?? 0);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const live = bool(read('ShowLiveBarcodeDetection')) !== false;
+  // Cadre de détection (relevé) : contour jaune de 2 px sur le code, dans un canvas à la taille du contrôle ; il n'est pas
+  // effacé quand le code disparaît, seule une nouvelle détection le redessine
+  const frame = (points: { x: number; y: number }[]) => {
+    const c = canvas.current;
+    const v = video.current;
+    if (!c || !v || v.videoWidth === 0 || box.width === undefined || box.height === undefined) return;
+    const context = c.getContext('2d');
+    if (!context) return;
+    const kx = Number(box.width) / v.videoWidth;
+    const ky = Number(box.height) / v.videoHeight;
+    context.clearRect(0, 0, c.width, c.height);
+    context.strokeStyle = '#FFFF00';
+    context.lineWidth = 2;
+    context.beginPath();
+    points.forEach((point, i) => (i === 0 ? context.moveTo(point.x * kx, point.y * ky) : context.lineTo(point.x * kx, point.y * ky)));
+    context.closePath();
+    context.stroke();
+  };
   const rate = Math.max(1, num(read('ScanRate')) ?? 20);
   const barcodeType = word(read('BarcodeType')) ?? 'Upc';
   const formats = useMemo(() => formatsOf(barcodeType), [barcodeType]);
@@ -168,6 +191,13 @@ export function BarcodeView({ id, read, box }: ViewProps) {
       while (!stopped && video.current) {
         try {
           const first = video.current.readyState >= 2 ? (await reader.detect(video.current))[0] : undefined;
+          const points = first?.cornerPoints ?? (first?.boundingBox ? [
+            { x: first.boundingBox.x, y: first.boundingBox.y },
+            { x: first.boundingBox.x + first.boundingBox.width, y: first.boundingBox.y },
+            { x: first.boundingBox.x + first.boundingBox.width, y: first.boundingBox.y + first.boundingBox.height },
+            { x: first.boundingBox.x, y: first.boundingBox.y + first.boundingBox.height },
+          ] : undefined);
+          if (first && live && points) frame(points);
           if (first && first.rawValue !== last) {
             last = first.rawValue;
             client.scan(id, [{ value: first.rawValue, type: TYPES[first.format] ?? first.format }]);
@@ -181,7 +211,9 @@ export function BarcodeView({ id, read, box }: ViewProps) {
     return () => {
       stopped = true;
     };
-  }, [video, ready, formats, rate, client, id]);
+    // `frame` ne lit que des refs et la boîte du contrôle
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video, ready, formats, rate, client, id, live]);
   const thickness = num(read('BorderThickness')) ?? 0;
   const style: CSSProperties = {
     ...box, boxSizing: 'border-box', overflow: 'hidden',
@@ -194,7 +226,12 @@ export function BarcodeView({ id, read, box }: ViewProps) {
           ? tr`Le lecteur de codes-barres est actif. Votre appareil photo recherche en continu des codes-barres. Le lecteur reste actif jusqu'à ce que vous quittiez cette page.`
           : tr`Le lecteur de code-barres n'est pas actif.`}
       </div>
-      {active ? <video ref={video} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <CameraOff />}
+      {active ? (
+        <>
+          <video ref={video} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          {live && <canvas ref={canvas} aria-hidden="true" width={Number(box.width) || 0} height={Number(box.height) || 0} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />}
+        </>
+      ) : <CameraOff />}
     </div>
   );
 }
@@ -275,8 +312,12 @@ export function MicrophoneView({ id, read, box }: ViewProps) {
   const color = cssColor(read(look ? `${look}Color` : 'Color'));
   const borderColor = cssColor(read(look ? `${look}BorderColor` : focused ? 'FocusedBorderColor' : 'BorderColor'));
   const thickness = focused ? num(read('FocusedBorderThickness')) ?? 4 : num(read('BorderThickness')) ?? 0;
+  // `Image` en fond du bouton, tout le contrôle (relevé) : mêmes correspondances que l'`Audio`
+  const image = textOf(read('Image'));
+  const position = MEDIA_POSITION[word(read('ImagePosition')) ?? ''] ?? MEDIA_FILL;
   const style: CSSProperties = {
     ...box, background: fill,
+    ...(image ? { backgroundImage: `url("${image}")`, backgroundSize: position.size, backgroundRepeat: position.repeat, backgroundPosition: position.position } : {}),
     ...(thickness > 0 ? { outline: `${thickness}px ${(word(read('BorderStyle')) ?? 'solid').toLowerCase()} ${borderColor}`, outlineOffset: -thickness / 2 } : {}),
   };
   const Icon = !editable ? MicOff24Filled : recording ? Stop24Filled : Mic24Filled;
@@ -318,6 +359,38 @@ export function CameraView({ id, read, box }: ViewProps) {
   const active = displayMode(read) === 'Edit';
   const { video, ready } = useCamera(active, num(read('Camera')) ?? 0);
   const [focused, setFocused] = useState(false);
+  const rate = num(read('StreamRate')) ?? 0;
+  // Flux (relevé) : une image PNG par `StreamRate` ms, à la taille de la vidéo, dès le chargement ; une cadence sous 100 ms
+  // (50, 0) coupe le flux au lieu d'être ramenée au minimum ; la liste des caméras part avec la première image
+  useEffect(() => {
+    if (!active || !ready || rate < 100) return undefined;
+    let stopped = false;
+    let devices: { name: string; id: string }[] | undefined;
+    void (async () => {
+      try {
+        devices = (await navigator.mediaDevices.enumerateDevices())
+          .filter((d) => d.kind === 'videoinput')
+          .map((d, i) => ({ name: d.label || 'Unknown camera', id: String(i) }));
+      } catch (e) {
+        console.warn('[Camera] périphériques', e);
+      }
+      while (!stopped && video.current) {
+        const v = video.current;
+        if (v.videoWidth > 0) {
+          const canvas = document.createElement('canvas');
+          canvas.width = v.videoWidth;
+          canvas.height = v.videoHeight;
+          canvas.getContext('2d')?.drawImage(v, 0, 0);
+          client.stream(id, canvas.toDataURL('image/png'), devices);
+          devices = undefined;
+        }
+        await new Promise((resolve) => setTimeout(resolve, rate));
+      }
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [active, ready, rate, client, id, video]);
   const shoot = () => {
     const v = video.current;
     let photo = '';

@@ -306,6 +306,7 @@ sealed class AppTypes
                 ("LastError", _) when e.Control == "ModernAttachments" => Types.AttachmentErrorType,
                 ("LastAddedFile" or "LastRemovedFile" or "LastSelectedFile", _) when e.Control == "ModernAttachments" => RecordType.Empty(),
                 ("Barcodes", _) when e.Control == "BarcodeReader" => Types.BarcodesType,
+                ("AvailableDevices", _) when e.Control == "Camera" => Types.DevicesType,
                 _ => type is "Table" or "Record" ? TableProperty(e, prop, items, final) : Types.Property(type, _enums),
             };
             // Type différé : le champ est absent du record pendant l'inférence (le moteur refuse un champ Deferred) —

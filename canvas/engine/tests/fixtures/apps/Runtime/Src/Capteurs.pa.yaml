@@ -24,11 +24,13 @@ Screens:
             OnStop: =Set(varMicStop, varMicStop + 1)
             X: =320
             Y: =20
-      # Caméra : défauts du volet Insérer (400 × 300) ; OnSelect compte les photos
+      # Caméra : défauts du volet Insérer (400 × 300) ; OnSelect compte les photos, OnStream les images du flux (relevé :
+      # Stream en data URI PNG, OnStream à chaque image, AvailableDevices Name/Id)
       - camPhoto:
           Control: Camera@2.4.0
           Properties:
             OnSelect: =Set(varPhotos, varPhotos + 1)
+            OnStream: =Set(varStreams, varStreams + 1)
             X: =20
             Y: =200
       # Scanneur de codes-barres legacy (relevé : collé en YAML, Control Barcode@2.2.0) ; géométrie réduite

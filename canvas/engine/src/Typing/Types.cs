@@ -24,6 +24,10 @@ static class Types
     public static readonly RecordType AttachmentErrorType = RecordType.Empty()
         .Add("Message", FormulaType.String).Add("Source", FormulaType.String).Add("Kind", FormulaType.Number);
 
+    // Sortie AvailableDevices d'une caméra : une ligne par caméra du navigateur (relevé : Name, libellé du périphérique, et
+    // Id, son index — pas l'identifiant du navigateur)
+    public static readonly TableType DevicesType = TableType.Empty().Add("Name", FormulaType.String).Add("Id", FormulaType.String);
+
     // Sortie Barcodes du lecteur de codes-barres : une ligne par code lu, Value (texte du code) et Type (doc Microsoft ; le
     // catalogue la déclare en Record)
     public static readonly TableType BarcodesType = TableType.Empty().Add("Value", FormulaType.String).Add("Type", FormulaType.String);

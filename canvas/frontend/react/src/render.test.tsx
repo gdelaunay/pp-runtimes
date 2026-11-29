@@ -641,6 +641,19 @@ describe('Microphone', () => {
     expect(mic()).toMatch(/height:5px;background:rgb\(69, 69, 69\)/);
   });
 
+  // Relevé (L5.1) : `Image` en fond de tout le bouton, `ImagePosition` aux mêmes correspondances que l'Audio
+  it('Image et ImagePosition : fond du bouton (Fit contain, Center auto, Stretch 100 % 100 %, Tile répétée)', () => {
+    const image = 'http://localhost:5180/ctrllib/image/images/SampleImage.svg';
+    store.apply({ ack: 0, busy: false, props: { 'micEnreg.Image': image, 'micEnreg.ImagePosition': 'Fit' } });
+    expect(mic()).toContain('background-size:contain;background-repeat:no-repeat;background-position:50% 50%');
+    store.apply({ ack: 0, busy: false, props: { 'micEnreg.ImagePosition': 'Center' } });
+    expect(mic()).toContain('background-size:auto;background-repeat:no-repeat');
+    store.apply({ ack: 0, busy: false, props: { 'micEnreg.ImagePosition': 'Stretch' } });
+    expect(mic()).toContain('background-size:100% 100%');
+    store.apply({ ack: 0, busy: false, props: { 'micEnreg.ImagePosition': 'Tile' } });
+    expect(mic()).toContain('background-size:auto;background-repeat:repeat;background-position:0% 0%');
+  });
+
   it('Disabled : couleurs Disabled*, « Indisponible », désactivé ; View : couleurs d Edit, désactivé', () => {
     store.apply({ ack: 0, busy: false, props: { 'micEnreg.DisplayMode': 'Disabled' } });
     expect(mic()).toContain('background:rgb(119,119,119)');
@@ -854,6 +867,13 @@ describe('Barcode (legacy)', () => {
     expect(scanner()).toContain('aria-label="Scanneur de codes-barres"');
     expect(scanner()).toMatch(/<video[^>]*object-fit:contain/);
     expect(scanner()).toContain('Le lecteur de codes-barres est actif.');
+  });
+
+  // Relevé (L5.7) : le cadre de détection est dessiné dans un canvas à la taille du contrôle, au-dessus de la vidéo
+  it('ShowLiveBarcodeDetection : canvas de détection à la taille du contrôle, retiré quand faux', () => {
+    expect(scanner()).toMatch(/<canvas[^>]*aria-hidden="true" width="300" height="200"/);
+    store.apply({ ack: 0, busy: false, props: { 'bcdLegacy.ShowLiveBarcodeDetection': false } });
+    expect(scanner()).not.toContain('<canvas');
   });
 
   it('Disabled : flux arrêté, voile et message noir du player', () => {

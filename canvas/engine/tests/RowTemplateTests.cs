@@ -117,6 +117,27 @@ public class RowTemplateTests
         Assert.Equal("012345678905", ((StringValue)await runtime.EvalAsync(null, "bcdLegacy.Text", false, null)).Value);
     }
 
+    // Caméra : flux (relevé) — Stream reçoit l'image du navigateur, OnStream à chaque image, AvailableDevices (Name, Id)
+    [Fact]
+    public async Task CameraStream()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        await runtime.StartOnAsync("Capteurs");
+        async Task<FormulaValue> Eval(string formula) => await runtime.EvalAsync(null, formula, false, null);
+        Assert.Equal(0d, (await Eval("CountRows(camPhoto.AvailableDevices)")).ToObject());
+        Assert.Null(await runtime.StreamAsync("camPhoto", "data:image/png;base64,AAAA", [("Integrated Webcam (0c45:6a09)", "0")]));
+        Assert.Equal("data:image/png;base64,AAAA", (await Eval("camPhoto.Stream")).ToObject());
+        Assert.Equal(1d, (await Eval("varStreams")).ToObject());
+        Assert.Equal(1d, (await Eval("CountRows(camPhoto.AvailableDevices)")).ToObject());
+        Assert.Equal("Integrated Webcam (0c45:6a09)", (await Eval("First(camPhoto.AvailableDevices).Name")).ToObject());
+        Assert.Equal("0", (await Eval("First(camPhoto.AvailableDevices).Id")).ToObject());
+        // Image suivante sans liste : la liste reste, Stream suit
+        Assert.Null(await runtime.StreamAsync("camPhoto", "data:image/png;base64,BBBB", null));
+        Assert.Equal(2d, (await Eval("varStreams")).ToObject());
+        Assert.Equal(1d, (await Eval("CountRows(camPhoto.AvailableDevices)")).ToObject());
+        Assert.Equal("data:image/png;base64,BBBB", (await Eval("camPhoto.Stream")).ToObject());
+    }
+
     // Caméra : Photo vide sans photo ; un clic dépose la photo (data URI) puis joue OnSelect ; sans flux, Photo vide (relevé)
     [Fact]
     public async Task CameraPhoto()

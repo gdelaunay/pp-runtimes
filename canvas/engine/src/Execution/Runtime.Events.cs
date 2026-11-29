@@ -80,6 +80,22 @@ sealed partial class Runtime
         return await RunAsync(e, "OnStop");
     });
 
+    // Flux d'une caméra (relevé : `Stream` une image PNG par `StreamRate` millisecondes, `OnStream` à chaque image) ; la
+    // liste des caméras du navigateur arrive avec la première (`AvailableDevices` : Name = libellé, Id = index)
+    public Task<string?> StreamAsync(string target, string value, IReadOnlyList<(string Name, string Id)>? devices) => ActAsync(target, false, async (e, _) =>
+    {
+        if (e.Control != "Camera") return Error(T($"{target} : pas une caméra"), null);
+        if (devices is { Count: > 0 } && PropertyType(e, "AvailableDevices") is TableType table)
+        {
+            var record = table.ToRecord();
+            await SetInputAsync(e, "AvailableDevices", await KeyAsync(e, "AvailableDevices"), FormulaValue.NewTable(record,
+                devices.Select(d => FormulaValue.NewRecordFromFields(record,
+                    new NamedValue("Name", FormulaValue.New(d.Name)), new NamedValue("Id", FormulaValue.New(d.Id))))));
+        }
+        await SetInputAsync(e, "Stream", await KeyAsync(e, "Stream"), FormulaValue.New(value));
+        return await RunAsync(e, "OnStream");
+    });
+
     // Position et état du suivi d'un contrôle Geolocation (l'UI suit la position du navigateur, écart assumé : le player web
     // échoue) : les sorties données (latitude, isTracking, trackingStatus…), converties à leur type ; aucune autre n'est écrite
     public Task<string?> LocateAsync(string target, IReadOnlyDictionary<string, FormulaValue> values) => ActAsync(target, false, async (e, _) =>

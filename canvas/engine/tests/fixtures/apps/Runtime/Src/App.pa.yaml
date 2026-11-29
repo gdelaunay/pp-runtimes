@@ -20,4 +20,5 @@ App:
       ClearCollect(gCouleurs, {Value: "Init"});
       Set(varDesc, false);
       Set(varDefaut, "a"); Set(nChange, 0); Set(cdgSelect, 0); Set(cdgChange, 0);
-      Set(attAdd, 0); Set(attRemove, 0); Set(attUndo, 0); Set(attError, 0); Set(attSelect, 0)
+      Set(attAdd, 0); Set(attRemove, 0); Set(attUndo, 0); Set(attError, 0); Set(attSelect, 0);
+      Set(varStreams, 0)

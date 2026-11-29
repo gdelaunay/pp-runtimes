@@ -145,6 +145,14 @@ export class Client {
     return this.send({ locate: target, values });
   }
 
+  /**
+   * Image du flux d'une caméra (`Stream`, puis `OnStream`), à la cadence de `StreamRate` ; `devices` la liste des caméras du
+   * navigateur (`AvailableDevices` : `{ name, id }`), envoyée une fois.
+   */
+  stream(camera: string, value: string, devices?: { name: string; id: string }[]): number {
+    return this.send(devices ? { stream: camera, value, devices } : { stream: camera, value });
+  }
+
   /** Codes lus par un lecteur de codes-barres (`value`, `type`) ; aucun : scan annulé (`OnCancel`). */
   scan(reader: string, codes: { value: string; type: string }[]): number {
     return this.send({ scan: reader, codes });

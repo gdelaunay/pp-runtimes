@@ -11,7 +11,6 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 
 ### Contrôles
 
-- **`Microphone`, `Camera`, `Barcode` (legacy)** (L5) — `Image` et `ImagePosition`, `Reset`, flux (`StreamRate`, `Stream`, `OnStream`), `AvailableDevices`, caméra refusée, cadre de détection.
 - **`PenInput`** (L6) — `Image`, moment d'`OnSelect`, `Strokes` (inutilisable en formule), `RecognizedText`, gomme, `Reset`, `Input`, icônes.
 - **`PDFViewer`, `NativePdfViewer`** (L7) — barre, `OnStateChange`, `CurrentPage`, `Page`, `Zoom`, `FindText` et `FindNext`, mot de passe, document vide, délai du calque d'échec ; `NativePdfViewer` Disabled.
 - **`RichTextEditor`** (L8) — `HtmlText`, moment d'`OnChange`, `Size`, boîte du lien, listes, HTML des mises en forme, focus.
