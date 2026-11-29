@@ -26,7 +26,16 @@ Each behavior is the one of Power Apps, taken from the Microsoft docs or checked
 
 `MyApp` is the path (from `canvas/`, or absolute) of an app: **unpacked** folder (`Src/*.pa.yaml`, produced by `pac unpack`), `.msapp` exported from Studio read as is, classic export folder or its `.zip` ([format](#the-app)).
 
-Run an app in a browser (prerequisites: .NET 10 SDK, access to the [Forgejo NuGet feed](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) to restore `Pp.Canvas`, and Node.js for the front end):
+Without an SDK or a build: the binary published on the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) stands alone — it is standalone and already carries the built front end.
+
+```
+pp-canvas dev MyApp       # the page on http://localhost:5180
+pp-canvas test MyApp      # the app's Test Studio suites
+```
+
+Three targets: `win-x64` (`.exe`), `linux-x64`, `osx-arm64`; nothing to install, .NET is not required. Unsigned: on Windows, the first launch waits for the antivirus scan.
+
+From the repository, run an app in a browser (prerequisites: .NET 10 SDK, access to the [Forgejo NuGet feed](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) to restore `Pp.Canvas`, and Node.js for the front end):
 
 ```
 cd frontend/react && npm ci && npm run build && cd ../..   # front end, once: it is not in Git
@@ -35,7 +44,7 @@ dotnet run --project engine/src -- dev                     # or: dev MyApp, to o
 
 The engine serves its page on `http://localhost:5180`: with no app on the command line, it offers to open one — pasted path, folder browser, or an app already open. With `dev MyApp`, the app is opened at startup and the page shows it directly. The front end (`frontend/react/dist/`) is embedded if it exists at build time; the engine never builds it. Without an embedded front end, `dev` still starts and says what to build. To work on the front end with hot reload: `node dev.mjs` (engine + Vite).
 
-Run its Test Studio tests (.NET 10 SDK only):
+Run its Test Studio tests (.NET 10 SDK alone, or the binary):
 
 ```
 dotnet run --project engine/src -- test MyApp

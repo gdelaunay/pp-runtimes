@@ -9,6 +9,8 @@
 **Faire tourner et tester une canvas app Power Apps sur sa machine ou en CI, sans service Microsoft.**
 
 [![CI](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/ci.yml/badge.svg)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions)
+[![Release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/release.yml/badge.svg)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases)
+[![Paquets](https://img.shields.io/badge/paquets-Pp.Canvas-C93C71?logo=nuget)](https://forgejo.gdelaunay.fr/gdelaunay/-/packages)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4)](https://dotnet.microsoft.com)
 [![Power Fx](https://img.shields.io/badge/Power%20Fx-1.8.1--pp-742774)](https://forgejo.gdelaunay.fr/gdelaunay/pp-power-fx)
 
@@ -30,7 +32,7 @@ Les briques sont indépendantes : le runtime canvas parle à Dataworld comme à 
 
 ## Démarrage
 
-Prérequis : SDK .NET 10 et accès au feed Forgejo (le moteur vient du paquet `Pp.Canvas`) ; Node.js pour le front du runtime canvas.
+Prérequis : SDK .NET 10 et accès au [feed Forgejo](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) (le moteur vient du paquet `Pp.Canvas`) ; Node.js pour le front du runtime canvas.
 
 ```
 # front du runtime canvas, à construire une fois
@@ -45,6 +47,8 @@ dotnet run --project canvas/engine/src -- test chemin/MonApp
 # servir ses tables Dataverse (http://localhost:5555)
 dotnet run --project database/src -- serve chemin/MonApp/MonApp.msapr
 ```
+
+Sans SDK : le binaire `pp-canvas` publié sur la [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) est autonome et embarque le front (`win-x64`, `linux-x64`, `osx-arm64`) — mêmes commandes : `pp-canvas dev chemin/MonApp`, `pp-canvas test chemin/MonApp`. Dataworld n'a pas de binaire publié.
 
 Tests : `dotnet test canvas/engine` (l'hôte — les suites du moteur vivent avec la lib), `dotnet test database`, `npm test` dans `canvas/frontend/react`.
 
@@ -69,4 +73,6 @@ Aucune pour ce dépôt. Les briques qui en sortent sont publiées sous leur lice
 
 ## Développement
 
-CI : `.github/workflows/`, lu par les deux forges (Forgejo en repli, runners self-hostés Linux et Windows ; tests des deux briques et du front, couverture des traductions ; binaires attachés à la release sur étiquette `v*`). `scripts/dataworld-tests.sh` joue les tests en direct du runtime canvas contre Dataworld, en local comme en CI.
+CI : `.github/workflows/`, lu par les deux forges (Forgejo en repli, runners self-hostés Linux et Windows ; tests des deux briques et du front, couverture des traductions). `scripts/dataworld-tests.sh` joue les tests en direct du runtime canvas contre Dataworld, en local comme en CI.
+
+Release (`release.yml`, sur étiquette `v*`) : le tag doit porter la version de `canvas/engine/src/PpCanvas.csproj`, les suites sont rejouées, puis trois binaires autonomes `pp-canvas` (win-x64, linux-x64, osx-arm64) avec le front embarqué sont attachés à la [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) avec les notices tierces — le miroir les reprend sur GitHub. Seule la brique canvas est publiée : Dataworld n'a pas d'artefact (sa version ne sert qu'à `dataworld --version`), et ce dépôt ne publie rien sur NuGet — `Pp.Canvas` et `Pp.Canvas.Fixtures` viennent du [dépôt de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), consommés ici en versions épinglées.

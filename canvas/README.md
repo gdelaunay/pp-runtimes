@@ -26,7 +26,16 @@ Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou v�
 
 `MonApp` est le chemin (depuis `canvas/`, ou absolu) d'une app : dossier **dépaqueté** (`Src/*.pa.yaml`, produit par `pac unpack`), `.msapp` exporté de Studio lu tel quel, dossier d'export classique ou son `.zip` ([format](#lapp)).
 
-Faire tourner une app dans un navigateur (prérequis : SDK .NET 10, accès au [feed NuGet Forgejo](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) pour restaurer `Pp.Canvas`, et Node.js pour le front) :
+Sans SDK ni build : le binaire publié sur la [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) tient tout seul — il est autonome et porte déjà le front construit.
+
+```
+pp-canvas dev MonApp      # la page sur http://localhost:5180
+pp-canvas test MonApp     # les suites Test Studio de l'app
+```
+
+Trois cibles : `win-x64` (`.exe`), `linux-x64`, `osx-arm64` ; rien à installer, .NET n'est pas requis. Non signé : sous Windows, le premier lancement attend l'analyse antivirus.
+
+Depuis le dépôt, faire tourner une app dans un navigateur (prérequis : SDK .NET 10, accès au [feed NuGet Forgejo](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) pour restaurer `Pp.Canvas`, et Node.js pour le front) :
 
 ```
 cd frontend/react && npm ci && npm run build && cd ../..   # front, une fois : il n'est pas dans Git
@@ -35,7 +44,7 @@ dotnet run --project engine/src -- dev                     # ou : dev MonApp, po
 
 Le moteur sert sa page sur `http://localhost:5180` : sans app sur la ligne de commande, elle propose d'en ouvrir une — chemin collé, explorateur de dossiers, ou app déjà ouverte. Avec `dev MonApp`, l'app est ouverte au démarrage et la page l'affiche directement. Le front (`frontend/react/dist/`) est embarqué s'il existe au build ; le moteur ne le construit jamais. Sans front embarqué, `dev` démarre quand même et dit quoi construire. Pour travailler sur le front à chaud : `node dev.mjs` (moteur + Vite).
 
-Jouer ses tests Test Studio (SDK .NET 10 seul) :
+Jouer ses tests Test Studio (SDK .NET 10 seul, ou le binaire) :
 
 ```
 dotnet run --project engine/src -- test MonApp
