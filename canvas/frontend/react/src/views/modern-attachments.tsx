@@ -25,8 +25,8 @@ const UNSAVED = () => tr`Non enregistré`;
 // Taille en octets, comme au player pour ce qui est relevé (« 1 B », « 70 B »)
 function sizeText(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  const units = [tr`Ko`, tr`Mo`];
-  const n = units.findIndex((_, i) => bytes < 1024 ** (i + 2));
+  const units = [tr`Ko`, tr`Mo`, tr`Go`];
+  const n = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)) - 1);
   return `${(bytes / 1024 ** (n + 1)).toLocaleString(locale(), { maximumFractionDigits: 1 })} ${units[n]}`;
 }
 
@@ -103,7 +103,7 @@ export function ModernAttachmentsView({ id, read, box }: ViewProps) {
     setMeta((m) => ({ ...m, ...Object.fromEntries(added.map((a) => [a.value, { name: a.name, size: a.size }])) }));
     send([...pieces, ...added]);
     setError(null);
-    setAnnounced(added.map((a) => tr`${a.name} téléchargé`).join('. '));
+    setAnnounced(added.map((a) => tr`${a.name} téléversé`).join('. '));
   };
 
   const drop = dropped ? {
@@ -241,7 +241,7 @@ export function ModernAttachmentsView({ id, read, box }: ViewProps) {
       {bool(read('ShowFooter')) !== false && (
         <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 8, borderTop: '1px solid #E0E0E0', fontSize: 12, lineHeight: '16px' }}>
           <span style={{ fontWeight: 400, color: '#242424' }}>
-            {pieces.length === 1 ? tr`1 pièce jointe` : tr`${pieces.length} pièces jointes`} - {pieces.length === 1 ? tr`1 non enregistré` : tr`${pieces.length} non enregistré`}
+            {pieces.length === 1 ? tr`1 pièce jointe` : tr`${pieces.length} pièces jointes`} - {pieces.length === 1 ? tr`1 non enregistré` : tr`${pieces.length} non enregistrés`}
           </span>
           {!inert && (
             <Link

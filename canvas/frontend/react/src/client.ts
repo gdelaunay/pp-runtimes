@@ -131,7 +131,7 @@ export class Client {
     return this.send({ model: view });
   }
 
-  /** Épingle cliquée d'un `ViewIn3D` (ligne d'`Items`, -1 : aucune) : `Selected`, puis `OnSelect`. */
+  /** Épingle cliquée d'un `ViewIn3D` (index de la ligne d'`Items`) : `Selected`, puis `OnSelect`. */
   pin(view: string, item: number): number {
     return this.send({ pin: view, item });
   }

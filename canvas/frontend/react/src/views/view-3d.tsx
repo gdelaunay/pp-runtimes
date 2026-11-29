@@ -122,7 +122,8 @@ function act(camera: ArcRotateCamera, action: Action) {
  * clavier transparents aux bords (rotations, zooms, déplacements) ; bouton rond « Réinitialiser » (44, bleu, `ShowReset`)
  * qui rend la position initiale. Épingles (`Items`, `PinsX/Y/Z`, `ShowPins`, `MaxPins`) posées sur le modèle : disque bleu
  * à liseré blanc, anneau et point blancs une fois sélectionnée, clic → `OnSelect` et `Selected` ; quatre épingles d'exemple
- * quand `Items` est vide. `Object*` redimensionne le modèle (`Units`), le cadrage suit. Le modèle chargé joue `OnModelLoad`.
+ * quand `Items` est vide (rien à sélectionner au moteur : elles ne changent que l'affichage). `Object*` redimensionne le
+ * modèle (`Units`), le cadrage suit. Le modèle chargé joue `OnModelLoad`.
  * Échec de `Source` : bloc d'erreur Fluent (icône, titre, formats, lien), sans boutons, et pas d'`OnModelLoad`. Disabled et
  * View comme Edit (relevé).
  */
@@ -301,7 +302,8 @@ export function ViewIn3DView({ id, read, box }: ViewProps) {
           <button
             key={i} type="button" aria-label={tr`Épingle ${i + 1}`} style={pinStyle(current === i)}
             ref={(el) => { pinEls.current[i] = el; }}
-            onClick={() => { setSelected(i); client.pin(id, i); }}
+            // Épingles d'exemple (Items vide) : aucune ligne à désigner, le moteur n'a rien à sélectionner
+            onClick={() => { setSelected(i); if (rows.length > 0) client.pin(id, i); }}
           />
         ))}
         {!error && KEYS.map(([action, title, place]) => (

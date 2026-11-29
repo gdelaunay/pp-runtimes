@@ -40,8 +40,8 @@ sealed partial class Runtime
 
     // Ce que le navigateur a lu : nombre de pages (PDFViewer, à chaque document ouvert) ; pour NativePdfViewer, à la fermeture
     // du calque, avec le code d'échec (vide : ouvert)
-    // `state` : l'UI demande `OnStateChange` (défilement, page imposée, zoom) ; `page` et `zoom` : ce qu'elle rapporte
-    public Task<string?> PdfAsync(string target, double pages, string? error = null, double? page = null, double? zoom = null, bool state = false) =>
+    // `report` : l'UI demande `OnStateChange` (défilement, page imposée, zoom) ; `page` et `zoom` : ce qu'elle rapporte
+    public Task<string?> PdfAsync(string target, double pages, string? error = null, double? page = null, double? zoom = null, bool report = false) =>
         ActAsync(target, false, async (e, _) =>
         {
             if (e.Control == "PDFViewer")
@@ -53,17 +53,13 @@ sealed partial class Runtime
                     _pdf[e.Name] = next;
                     Invalidate("p:" + e.Name);
                 }
-                return state ? await RunAsync(e, "OnStateChange") : FormulaValue.New(true);
+                return report ? await RunAsync(e, "OnStateChange") : FormulaValue.New(true);
             }
-            PdfState? state_ = e.Control switch
+            if (e.Control != "NativePdfViewer") return FormulaValue.New(true);
+            var state = string.IsNullOrEmpty(error) ? new PdfState(pages, "ok", "", "dismissed") : new PdfState(0, "error", error, "dismissed");
+            if (_pdf.GetValueOrDefault(e.Name, PdfIdle) != state)
             {
-                "PDFViewer" => new(pages),
-                "NativePdfViewer" => string.IsNullOrEmpty(error) ? new(pages, "ok", "", "dismissed") : new(0, "error", error, "dismissed"),
-                _ => null,
-            };
-            if (state_ != null && _pdf.GetValueOrDefault(e.Name, PdfIdle) != state_)
-            {
-                _pdf[e.Name] = state_;
+                _pdf[e.Name] = state;
                 Invalidate("p:" + e.Name);
             }
             return FormulaValue.New(true);

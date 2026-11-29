@@ -355,17 +355,19 @@ export function MicrophoneView({ id, read, box }: ViewProps) {
  * non rendus : non relevés.
  */
 export function CameraView({ id, read, box }: ViewProps) {
-  const { client } = useRuntime();
+  const { store, client } = useRuntime();
   const active = displayMode(read) === 'Edit';
   const { video, ready } = useCamera(active, num(read('Camera')) ?? 0);
   const [focused, setFocused] = useState(false);
   const rate = num(read('StreamRate')) ?? 0;
   // Flux (relevé) : une image PNG par `StreamRate` ms, à la taille de la vidéo, dès le chargement ; une cadence sous 100 ms
-  // (50, 0) coupe le flux au lieu d'être ramenée au minimum ; la liste des caméras part avec la première image
+  // (50, 0) coupe le flux au lieu d'être ramenée au minimum ; la liste des caméras part avec la première image. Une image
+  // attend son acquittement : moteur en retard, la suivante est sautée plutôt que mise en file
   useEffect(() => {
     if (!active || !ready || rate < 100) return undefined;
     let stopped = false;
     let devices: { name: string; id: string }[] | undefined;
+    let pending = 0;
     void (async () => {
       try {
         devices = (await navigator.mediaDevices.enumerateDevices())
@@ -376,12 +378,12 @@ export function CameraView({ id, read, box }: ViewProps) {
       }
       while (!stopped && video.current) {
         const v = video.current;
-        if (v.videoWidth > 0) {
+        if (v.videoWidth > 0 && store.getStatus().ack >= pending) {
           const canvas = document.createElement('canvas');
           canvas.width = v.videoWidth;
           canvas.height = v.videoHeight;
           canvas.getContext('2d')?.drawImage(v, 0, 0);
-          client.stream(id, canvas.toDataURL('image/png'), devices);
+          pending = client.stream(id, canvas.toDataURL('image/png'), devices);
           devices = undefined;
         }
         await new Promise((resolve) => setTimeout(resolve, rate));
@@ -390,7 +392,7 @@ export function CameraView({ id, read, box }: ViewProps) {
     return () => {
       stopped = true;
     };
-  }, [active, ready, rate, client, id, video]);
+  }, [active, ready, rate, store, client, id, video]);
   const shoot = () => {
     const v = video.current;
     let photo = '';

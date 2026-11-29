@@ -32,8 +32,9 @@ type Item = { str: string; transform: number[]; width: number; height: number };
  * vrai (relevé : recherche, page précédente et suivante, champ de page, « / n », zoom arrière et avant, sans nom
  * accessible). `url` vide : le document précédent reste affiché. `Page` impose une page (saut immédiat), `Zoom` règle
  * l'échelle (à la largeur par défaut, `FitBoth` et `FitHeight` à la hauteur), `FindText` surligne la première occurrence,
- * `FindNext` la suivante. L'UI rapporte ce qu'elle lit (`onState` : pages, page courante, zoom réel) ; un échec affiche le
- * calque « Impossible d'ouvrir le fichier PDF » et les sorties gardent leurs valeurs.
+ * `FindNext` la suivante, et la recherche de la barre fait de même (elle prime sur `FindText` tant qu'elle est remplie).
+ * L'UI rapporte ce qu'elle lit (`onState` : pages, page courante, zoom réel) ; un échec affiche le calque « Impossible
+ * d'ouvrir le fichier PDF » et les sorties gardent leurs valeurs.
  */
 export function PdfPages({ url, width, height, showControls, pageProp, zoomProp, findText, findNext, password, onState, onFail }: {
   url: string;
@@ -58,16 +59,19 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
   const [zoom, setZoom] = useState(0);
   const [current, setCurrent] = useState(1);
   const [askPassword, setAskPassword] = useState(false);
-  const [typed, setTyped] = useState('');
+  // Saisie de l'invite de mot de passe, celle de la recherche de la barre (elle prime sur `FindText`)
+  const [secret, setSecret] = useState('');
+  const [search, setSearch] = useState('');
   // Mot de passe essayé dans l'invite (relance le chargement) ; `Password` n'y entre pas (relevé)
   const [trial, setTrial] = useState('');
   const [findOpen, setFindOpen] = useState(false);
   const [match, setMatch] = useState<{ page: number; index: number } | null>(null);
   const [texts, setTexts] = useState<Record<number, Item[]>>({});
+  const query = search || findText;
 
   // Ce que le moteur a déjà vu : une valeur posée au chargement n'est pas appliquée (relevé, zoom seulement), sa
   // modification ensuite l'est
-  const seen = useRef({ page: pageProp, zoom: zoomProp, find: findText, next: findNext });
+  const seen = useRef({ page: pageProp, zoom: zoomProp, find: query, next: findNext });
   const arrived = useRef({ page: pageProp, zoom: zoomProp });
   // Largeur utile au moment du chargement, lue sans relancer la lecture du document
   const usableRef = useRef(0);
@@ -155,10 +159,10 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
 
   // Défilement : la page dont le haut passe le milieu de la vue (relevé : page 2 à scrollTop 340 pour une vue de 540)
   const onScroll = () => {
-    const host_ = host.current;
+    const scroller = host.current;
     const list = pages.current;
-    if (!host_ || !list) return;
-    const middle = host_.scrollTop + host_.clientHeight / 2;
+    if (!scroller || !list) return;
+    const middle = scroller.scrollTop + scroller.clientHeight / 2;
     let page = 1;
     for (const node of Array.from(list.children)) {
       const el = node as HTMLElement;
@@ -175,9 +179,9 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
     seen.current.page = pageProp;
     if (pageProp === undefined || arrived.current.page === pageProp) return;
     const target = pages.current?.children[pageProp - 1] as HTMLElement | undefined;
-    const host_ = host.current;
-    if (!target || !host_) return;
-    host_.scrollTop = target.offsetTop - GAP;
+    const scroller = host.current;
+    if (!target || !scroller) return;
+    scroller.scrollTop = target.offsetTop - GAP;
     setCurrent(pageProp);
     onState({ pages: count, page: pageProp });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,7 +189,7 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
 
   // Recherche : textes de la page courante et suivantes, lus à la demande
   useEffect(() => {
-    if (!doc || !findText) return undefined;
+    if (!doc || !query) return undefined;
     let live = true;
     void doc.getPage(current).then(async (page) => {
       if (!live || texts[current]) return;
@@ -195,56 +199,54 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, current, findText]);
+  }, [doc, current, query]);
 
   // Surlignage : la première occurrence à partir de la page courante, `FindNext` la suivante (relevé : une seule à la fois)
   useEffect(() => {
-    if (!findText) return;
+    if (!query || !doc) return;
     const items = texts[current] ?? [];
-    const lower = findText.toLocaleLowerCase();
-    const start = seen.current.find !== findText || !match ? 0 : match.index + 1;
+    const lower = query.toLocaleLowerCase();
+    const start = seen.current.find !== query || !match ? 0 : match.index + 1;
     const index = items.findIndex((item, i) => i >= start && item.str.toLocaleLowerCase().includes(lower));
     if (index >= 0) {
       setMatch({ page: current, index });
-      if (seen.current.find !== findText) seen.current.find = findText;
+      seen.current.find = query;
       return;
     }
     // Page suivante qui contient le mot ; la vue la rejoint
-    for (let page = current + 1; page <= count; page += 1) {
-      void doc?.getPage(page).then(async (p) => {
-        const content = await p.getTextContent();
-        const found = content.items.filter((i) => 'str' in i && i.str.trim() !== '') as unknown as Item[];
-        setTexts((t) => ({ ...t, [page]: found }));
-        const at = found.findIndex((item) => item.str.toLocaleLowerCase().includes(lower));
-        if (at >= 0) {
-          setCurrent(page);
-          setMatch({ page, index: at });
-          onState({ pages: count, page });
-        }
-      });
-      break;
-    }
+    const next = current + 1;
+    if (next > count) return;
+    void doc.getPage(next).then(async (p) => {
+      const content = await p.getTextContent();
+      const found = content.items.filter((i) => 'str' in i && i.str.trim() !== '') as unknown as Item[];
+      setTexts((t) => ({ ...t, [next]: found }));
+      const at = found.findIndex((item) => item.str.toLocaleLowerCase().includes(lower));
+      if (at >= 0) {
+        setCurrent(next);
+        setMatch({ page: next, index: at });
+        onState({ pages: count, page: next });
+      }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [findText, findNext, texts]);
+  }, [query, findNext, texts]);
 
   const step = (by: number) => {
-    const host_ = host.current;
-    if (!host_) return;
+    const scroller = host.current;
+    if (!scroller) return;
     const next = Math.min(Math.max(1, current + by), count || 1);
     const target = pages.current?.children[next - 1] as HTMLElement | undefined;
-    if (target) host_.scrollTop = target.offsetTop - GAP;
+    if (target) scroller.scrollTop = target.offsetTop - GAP;
   };
+  // Zoom des boutons de la barre : l'échelle et ce que rapporte l'UI
   const zoomBy = (factor: number) => {
-    setZoom((z) => {
-      const next = z * factor;
-      onState({ pages: count, zoom: next });
-      return next;
-    });
+    const next = zoom * factor;
+    setZoom(next);
+    onState({ pages: count, zoom: next });
   };
 
   const pageWidth = Math.max(0, usable * (zoom / 100 || 1));
-  const pages_ = doc && pageWidth > 0 && Array.from({ length: doc.numPages }, (_, i) => (
-    <PdfPage key={`${doc.fingerprints[0]}-${i}`} doc={doc} index={i + 1} width={pageWidth} texts={findText ? texts[i + 1] : undefined} match={match?.page === i + 1 ? match.index : -1} />
+  const pageNodes = doc && pageWidth > 0 && Array.from({ length: doc.numPages }, (_, i) => (
+    <PdfPage key={`${doc.fingerprints[0]}-${i}`} doc={doc} index={i + 1} width={pageWidth} texts={query ? texts[i + 1] : undefined} match={match?.page === i + 1 ? match.index : -1} />
   ));
   const button: CSSProperties = { width: 50, height: TOOLBAR, padding: 0, border: 'none', background: 'transparent', color: WHITE, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
   return (
@@ -257,8 +259,8 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
           {findOpen && (
             <input
               type="text"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               style={{ width: 140, height: 28, marginRight: 6, boxSizing: 'border-box', background: 'rgba(255, 255, 255, 0.15)', border: '2px solid rgba(255, 255, 255, 0.15)', borderRadius: 0, color: WHITE, fontSize: 14 }}
             />
           )}
@@ -295,20 +297,20 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
         onScroll={onScroll}
         style={{ width: '100%', height: showControls ? `calc(100% - ${TOOLBAR}px)` : '100%', overflowY: 'auto', overflowX: 'hidden', scrollbarGutter: 'stable', boxSizing: 'border-box', padding: `${GAP}px 0` }}
       >
-        <div ref={pages}>{pages_}</div>
+        <div ref={pages}>{pageNodes}</div>
       </div>
       {askPassword && (
         <div role="dialog" aria-label={tr`Mot de passe`} style={{ position: 'absolute', left: 'calc(50% - 170px)', top: '20%', width: 340, background: '#fff', border: '3px solid #000', borderRadius: 4, padding: 8, boxSizing: 'border-box', color: '#000', fontSize: 12 }}>
           <div>{tr`Veuillez saisir le mot de passe pour ouvrir ce fichier PDF.`}</div>
           <input
             type="password"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
+            value={secret}
+            onChange={(e) => setSecret(e.target.value)}
             style={{ width: 216, height: 26, margin: '8px 0', background: 'rgb(64, 64, 68)', color: 'rgb(250, 250, 250)', border: 'none' }}
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button type="button" onClick={() => setAskPassword(false)} style={{ width: 63, height: 28, border: 'none', background: 'rgb(92, 92, 97)', color: 'rgb(249, 249, 250)' }}>{tr`Annuler`}</button>
-            <button type="button" onClick={() => { setAskPassword(false); setTrial(typed); }} style={{ width: 39, height: 28, border: 'none', background: 'rgb(92, 92, 97)', color: 'rgb(249, 249, 250)' }}>OK</button>
+            <button type="button" onClick={() => { setAskPassword(false); setTrial(secret); }} style={{ width: 39, height: 28, border: 'none', background: 'rgb(92, 92, 97)', color: 'rgb(249, 249, 250)' }}>OK</button>
           </div>
         </div>
       )}
@@ -356,7 +358,7 @@ function PdfPage({ doc, index, width, texts, match }: { doc: PDFDocumentProxy; i
     <div data-pdf-page={index} style={style}>
       <canvas ref={canvas} style={{ display: 'block', width, height }} />
       {texts?.map((item, i) => {
-        const [a, b, c, d, e, f] = item.transform as [number, number, number, number, number, number];
+        const [, , c, d, e, f] = item.transform as [number, number, number, number, number, number];
         const size = Math.hypot(c, d) * font || (item.height || 10) * font;
         return (
           <span
@@ -364,7 +366,7 @@ function PdfPage({ doc, index, width, texts, match }: { doc: PDFDocumentProxy; i
             className={i === match ? 'highlight selected appended' : undefined}
             style={{
               position: 'absolute', left: e * font, top: (height - f * font) - size * 0.1, fontSize: size, lineHeight: 1,
-              fontFamily: a !== 0 || b !== 0 ? undefined : undefined, whiteSpace: 'pre', color: 'transparent',
+              whiteSpace: 'pre', color: 'transparent',
               background: i === match ? 'rgb(255, 146, 0)' : undefined, pointerEvents: 'none',
             }}
           >

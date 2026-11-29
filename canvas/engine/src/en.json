@@ -1,6 +1,4 @@
 {
-  "{0} : pas un objet 3D": "{0}: not a 3D object",
-  "{0} : épingle {1} introuvable": "{0}: pin {1} not found",
   "--dataverse : URL attendue ({0})": "--dataverse: URL expected ({0})",
   "--env : URL attendue ({0})": "--env: URL expected ({0})",
   "aucune connexion {0} active dans l'environnement": "no active {0} connection in the environment",
@@ -71,6 +69,8 @@
   "publication {0} {1} : publiée en trop": "published {0} {1}: published but not expected",
   "{0} : {1} en cache, {2} recalculé": "{0}: {1} cached, {2} recalculated",
   "UpdateIf : changements attendus en record": "UpdateIf: changes expected as a record",
+  "{0} : pas un objet 3D": "{0}: not a 3D object",
+  "{0} : épingle {1} introuvable": "{0}: pin {1} not found",
   "référence circulaire ou imbrication trop profonde": "circular reference or nesting too deep",
   "formule invalide : {0}": "invalid formula: {0}",
   "trop d'évaluations dans une action : boucle de formules ?": "too many evaluations in an action: formula loop?",

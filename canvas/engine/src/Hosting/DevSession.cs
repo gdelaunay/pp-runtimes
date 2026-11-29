@@ -228,7 +228,7 @@ sealed class DevSession
                 Dim(message["page"]), Dim(message["zoom"]), message["state"]?.GetValue<bool>() ?? false);
         if (Text("chart") is { } chart) return await _runtime.ChartAsync(chart, Number("item"), Number("series"));
         if (Text("model") is { } model) return await _runtime.ModelAsync(model);
-        if (Text("pin") is { } pin) return await _runtime.PinAsync(pin, Number("item"));
+        if (Text("pin") is { } pin && Dim(message["item"]) is { } at) return await _runtime.PinAsync(pin, (int)at);
         if (Text("pick") is { } pick)
             return await _runtime.PickAsync(pick, message["ids"] is JsonArray ids ? [.. ids.Select(id => id?.GetValue<string>() ?? "")] : []);
         if (Text("sort") is { } sort)
