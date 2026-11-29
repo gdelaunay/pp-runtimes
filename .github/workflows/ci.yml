@@ -13,7 +13,14 @@ name: CI
 on:
   push:
     branches: [main]
+    # La doc (README, docs/, fiches) ne se joue pas : pas de test à passer.
+    paths-ignore:
+      - '**/*.md'
+      - '**/docs/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - '**/docs/**'
 
 defaults:
   run:
