@@ -38,8 +38,8 @@ curl "http://localhost:5555/api/data/v9.2/pptst_ppprojets?\$select=pptst_nom&\$f
 ## Architecture
 
 ```
-app.msapr ──┬──> pp-canvas (typage, formules) ──HTTP Web API──┐
-            └──> dataworld (schéma, SQLite) <─────────────────┘
+app.msapr ──┬──> pp-canvas-runtime (typage, formules) ──HTTP Web API───────┐
+            └──> dataworld (schéma, SQLite) <──────────────────────────────┘
 data/*.yaml|csv ──> dataworld (si base vide)  ·  pp-toolkit (pp data) ──HTTP──> dataworld
 ```
 

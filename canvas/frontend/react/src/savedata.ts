@@ -13,7 +13,7 @@ export interface SavedData {
 
 /** Dans le `localStorage`, une entrée par app (son chemin) ; illisible ou plein : rien de gardé, avertissement en console. */
 export function browserSavedData(app: string, storage: Storage | undefined = globalThis.localStorage): SavedData {
-  const key = `pp-canvas:savedata:${app}`;
+  const key = `pp-canvas-runtime:savedata:${app}`;
   const read = (): Record<string, unknown> => {
     try {
       const parsed: unknown = JSON.parse(storage?.getItem(key) ?? '{}');

@@ -2,7 +2,7 @@
 
 Projects the state of an app served by the dev runtime, and sends back the user's events. Vite + React 19 + TypeScript, `frontend/react/`; the paths below start from there. What is rendered: [support](support.md#rendered-controls). [Back](README.md)
 
-Two ways, one origin for the front end: `dist/` is produced by `npm run build`, then embedded in the engine if it exists at build time ([hosting](hosting.md#served-front-end)) and served by `pp-canvas dev`; in development, `npm run dev` (Vite) keeps the page hot-reloaded — `node dev.mjs` (root of `canvas/`) launches engine and Vite together. Single origin and routes proxied to the engine: [protocol](protocol.md#one-origin).
+Two ways, one origin for the front end: `dist/` is produced by `npm run build`, then embedded in the engine if it exists at build time ([hosting](hosting.md#served-front-end)) and served by `pp-canvas-runtime dev`; in development, `npm run dev` (Vite) keeps the page hot-reloaded — `node dev.mjs` (root of `canvas/`) launches engine and Vite together. Single origin and routes proxied to the engine: [protocol](protocol.md#one-origin).
 
 Dependencies: `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-datepicker-compat` (date field), `@fluentui/react-icons` (imported per family, `@fluentui/react-icons/svg/mic`: the main entry pulls every icon, 18 MB that Vite loads whole in dev; the lint forbids it), `dompurify` (sanitizing `HtmlViewer`'s `HtmlText`); tests: `vitest`, `jsdom`.
 

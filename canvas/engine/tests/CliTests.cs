@@ -30,7 +30,7 @@ public class CliTests
     [Fact]
     public void JUnit()
     {
-        var report = Path.Combine(Path.GetTempPath(), $"pp-canvas-cli-{Guid.NewGuid():N}.xml");
+        var report = Path.Combine(Path.GetTempPath(), $"pp-canvas-runtime-cli-{Guid.NewGuid():N}.xml");
         try
         {
             Assert.Equal(0, Run("test", Path.Combine(Apps, "Carre"), "--junit", report));

@@ -66,7 +66,7 @@ static class DevServer
         web.Map("/ws/{id}", async (HttpContext http, string id) => await ConnectAsync(http, registry.Find(id)));
         // /ws sans id : la seule app ouverte (dev <app>, bouts d'essai) ; à zéro ou plusieurs, l'id est requis
         web.Map("/ws", async http => await ConnectAsync(http, registry.Sole));
-        Console.WriteLine(T($"pp-canvas dev : http://localhost:{port} (Ctrl+C pour arrêter)"));
+        Console.WriteLine(T($"pp-canvas-runtime dev : http://localhost:{port} (Ctrl+C pour arrêter)"));
         foreach (var entry in registry.Entries) Console.WriteLine($"  app : {entry.Path}");
         if (registry.Entries.Count == 0) Console.WriteLine(T($"  aucune app : la page propose d'en ouvrir une"));
         if (!WebAssets.HasFront) Console.WriteLine(T($"  front non embarqué : lancer « npm install && npm run build » dans frontend/react, puis recompiler"));
@@ -99,7 +99,7 @@ static class DevServer
         http.Response.Headers.CacheControl = "no-store"; // la page de garde suit toujours le binaire
         if (WebAssets.Index is { } index) { await Write(http, index); return; }
         http.Response.ContentType = "text/html; charset=utf-8";
-        await http.Response.WriteAsync(T($"<pre>pp-canvas dev : front non embarqué. Lancer « cd frontend/react && npm install && npm run build », puis recompiler. L'hôte répond sur /app et /fs, le WebSocket sur /ws/&lt;id&gt;.</pre>"));
+        await http.Response.WriteAsync(T($"<pre>pp-canvas-runtime dev : front non embarqué. Lancer « cd frontend/react && npm install && npm run build », puis recompiler. L'hôte répond sur /app et /fs, le WebSocket sur /ws/&lt;id&gt;.</pre>"));
     }
 
     // GET <chemin> : une ressource du front, par son chemin exact dans la table (octets bruts, nom hashe donc cache immuable) ; inconnu : 404

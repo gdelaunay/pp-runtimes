@@ -11,7 +11,7 @@
 [![CI](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/ci.yml/badge.svg)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/ci.yml)
 [![Release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/release.yml/badge.svg)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/release.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4)](https://dotnet.microsoft.com)
-[![pp-canvas](https://img.shields.io/badge/pp--canvas-v0.2.0-C93C71)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases/latest)
+[![pp-canvas-runtime](https://img.shields.io/badge/pp--canvas-runtime-v0.2.0-C93C71)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases/latest)
 [![Power Fx](https://img.shields.io/badge/Power%20Fx-1.8.1--pp-742774)](https://forgejo.gdelaunay.fr/gdelaunay/pp-power-fx)
 
 [**Français**](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/src/branch/main/README.md) · [**Canvas documentation**](canvas/docs/en/README.md) · [**Dataworld documentation**](database/docs/en/database.md) · [**Canvas binary**](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) · [**Third-party notices**](THIRD-PARTY-NOTICES.md)
@@ -32,11 +32,11 @@ The parts are independent: the canvas runtime talks to Dataworld as it would to 
 
 ## Getting started
 
-Nothing to install: `pp-canvas` is a standalone binary, front end embedded, on the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) (`win-x64`, `linux-x64`, `osx-arm64`).
+Nothing to install: `pp-canvas-runtime` is a standalone binary, front end embedded, on the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) (`win-x64`, `linux-x64`, `osx-arm64`).
 
 ```
-pp-canvas dev path/MyApp       # the page on http://localhost:5180
-pp-canvas test path/MyApp      # the app's Test Studio suites
+pp-canvas-runtime dev path/MyApp       # the page on http://localhost:5180
+pp-canvas-runtime test path/MyApp      # the app's Test Studio suites
 ```
 
 Dataworld runs from the repository: it has no published binary.
@@ -82,7 +82,7 @@ None for this repository. The parts that leave it are published under their own 
 
 CI: `.github/workflows/`, read by both forges (Forgejo as a fallback, self-hosted Linux and Windows runners; both parts' and the front end's tests, translation coverage). `scripts/dataworld-tests.sh` runs the canvas runtime's live tests against Dataworld, locally and in CI.
 
-Release (`release.yml`, on a `v*` tag): the tag must carry the version of `canvas/engine/src/PpCanvas.csproj`, the suites run again, then three standalone `pp-canvas` binaries (win-x64, linux-x64, osx-arm64) with the embedded front end are attached to the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) along with the third-party notices — the mirror picks them up on GitHub. The `pp-canvas` badge at the top of the page follows the tag. Only the canvas brick is released: Dataworld has no artifact (its version only serves `dataworld --version`), and this repository publishes nothing on NuGet — `Pp.Canvas` and `Pp.Canvas.Fixtures` come from [the library's repository](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), consumed here at pinned versions.
+Release (`release.yml`, on a `v*` tag): the tag must carry the version of `canvas/engine/src/PpCanvas.csproj`, the suites run again, then three standalone `pp-canvas-runtime` binaries (win-x64, linux-x64, osx-arm64) with the embedded front end are attached to the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) along with the third-party notices — the mirror picks them up on GitHub. The `pp-canvas-runtime` badge at the top of the page follows the tag. Only the canvas brick is released: Dataworld has no artifact (its version only serves `dataworld --version`), and this repository publishes nothing on NuGet — `Pp.Canvas` and `Pp.Canvas.Fixtures` come from [the library's repository](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), consumed here at pinned versions.
 
 ---
 

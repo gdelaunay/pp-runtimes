@@ -3,7 +3,7 @@
 // fournissent le même contexte (GITHUB_SERVER_URL, GITHUB_REPOSITORY,
 // GITHUB_REF_NAME, GITHUB_TOKEN) ; c'est server_url qui départage.
 //
-//   node scripts/ci-release-asset.mjs --file dist/… --name pp-canvas-v1.0.0-linux-x64
+//   node scripts/ci-release-asset.mjs --file dist/… --name pp-canvas-runtime-v1.0.0-linux-x64
 //
 // Idempotent : release créée si absente, asset du même nom remplacé (re-run du
 // tag). Outil de dev : français only.

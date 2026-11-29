@@ -26,7 +26,7 @@ Le pas est fait pour le moteur (paquet, ports, suites de tests) ; il reste à fa
 
 ## Frontend à rendre
 
-Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/fr/support.md#contrôles-rendus)), écarts restants au player de Power Apps dans leurs limites.
+Le moteur tient l'état et le publie ; `pp-canvas-runtime dev` sert le front à la même origine que son WebSocket ; le front rend la sous-fenêtre, les contrôles modernes et les classiques du catalogue ([support](docs/fr/support.md#contrôles-rendus)), écarts restants au player de Power Apps dans leurs limites.
 
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 

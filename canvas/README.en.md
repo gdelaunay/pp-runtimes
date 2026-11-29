@@ -6,7 +6,7 @@ Local execution of Power Apps canvas apps, outside the Microsoft cloud, on the o
 
 Independent project, not affiliated with or endorsed by Microsoft; behaviors documented by observation, for interoperability ([root README](../README.en.md)).
 
-The **engine** — loading an exported app, typing its formulas like Studio, reactive evaluation, Test Studio suites — is the [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), consumed as a NuGet package. This repository holds what surrounds it: the **host** (`pp-canvas` CLI, network data sources, dev runtime) and the React **front end** that displays the app in a browser.
+The **engine** — loading an exported app, typing its formulas like Studio, reactive evaluation, Test Studio suites — is the [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), consumed as a NuGet package. This repository holds what surrounds it: the **host** (`pp-canvas-runtime` CLI, network data sources, dev runtime) and the React **front end** that displays the app in a browser.
 
 The runtime loads an exported app (`Src/*.pa.yaml`, `*.msapr`), types its formulas like Studio, and runs its **Test Studio tests** in a terminal or in CI, with in-memory test data or the data of a real environment. The dev runtime serves its page to a browser, lets you choose the app to open there, and serves it the app's state over WebSocket, on the same origin; what comes next: [ROADMAP](ROADMAP.md) (in French).
 
@@ -29,8 +29,8 @@ Each behavior is the one of Power Apps, taken from the Microsoft docs or checked
 Without an SDK or a build: the binary published on the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) stands alone — it is standalone and already carries the built front end.
 
 ```
-pp-canvas dev MyApp       # the page on http://localhost:5180
-pp-canvas test MyApp      # the app's Test Studio suites
+pp-canvas-runtime dev MyApp       # the page on http://localhost:5180
+pp-canvas-runtime test MyApp      # the app's Test Studio suites
 ```
 
 Three targets: `win-x64` (`.exe`), `linux-x64`, `osx-arm64`; nothing to install, .NET is not required. Unsigned: on Windows, the first launch waits for the antivirus scan.
@@ -90,7 +90,7 @@ Exit code: 0 all passed, 1 a case fails, 2 loading impossible. Test format, data
 
 ## Commands
 
-Prerequisite: .NET 10 SDK and access to the Forgejo feed (except for the published binary). `…` = `dotnet run --project engine/src` (or the `pp-canvas` binary). Messages in French or English: `PP_LANG` (`fr`, `en`), otherwise the system language; the page follows the browser language.
+Prerequisite: .NET 10 SDK and access to the Forgejo feed (except for the published binary). `…` = `dotnet run --project engine/src` (or the `pp-canvas-runtime` binary). Messages in French or English: `PP_LANG` (`fr`, `en`), otherwise the system language; the page follows the browser language.
 
 | Command | Effect |
 |---|---|
@@ -104,7 +104,7 @@ Prerequisite: .NET 10 SDK and access to the Forgejo feed (except for the publish
 | `node publish.mjs [--no-front]` | release: builds the front end (dependencies installed by `npm ci` if missing) then publishes the standalone binary that embeds it, always up to date; `--no-front`: publishes without front end (no npm); the other arguments go to `dotnet publish` (`-r <rid>`…) |
 | `cd frontend/react && npm run dev` | front end development alone: Vite server on `http://localhost:5173`, hot reload, `/ws` proxy to the dev runtime, to run with `--front-port 5173` (`VITE_WS_URL` for another URL); prerequisite: Node.js |
 | `dotnet test engine` | host tests (network data, dev runtime, CLI) — the engine's suites live with the library |
-| `dotnet publish engine/src -c Release` | standalone `pp-canvas` binary without SDK: single file, self-contained, compressed, partial trimming (framework trimmed), embedded symbols (~20 MB on win-x64, ~22 MB on linux-x64; unsigned: on Windows, the first launch waits for the antivirus scan), in `engine/src/bin/Release/net10.0/<rid>/publish/` (the machine's RID, `-r <rid>` for another target); same commands: `pp-canvas test <app>`. Embeds the existing `dist` (`-p:IncludeFrontend=false` to exclude it); `node publish.mjs` guarantees it is up to date |
+| `dotnet publish engine/src -c Release` | standalone `pp-canvas-runtime` binary without SDK: single file, self-contained, compressed, partial trimming (framework trimmed), embedded symbols (~20 MB on win-x64, ~22 MB on linux-x64; unsigned: on Windows, the first launch waits for the antivirus scan), in `engine/src/bin/Release/net10.0/<rid>/publish/` (the machine's RID, `-r <rid>` for another target); same commands: `pp-canvas-runtime test <app>`. Embeds the existing `dist` (`-p:IncludeFrontend=false` to exclude it); `node publish.mjs` guarantees it is up to date |
 | `npm test` (in `frontend/react`) | front end tests ([details](docs/en/frontend/testing.md)) |
 
 ## Architecture
@@ -127,7 +127,7 @@ Prerequisite: .NET 10 SDK and access to the Forgejo feed (except for the publish
 
 | Folder | Role |
 |---|---|
-| `engine/` | C# host (.NET 10) and `pp-canvas` CLI: `Program` (test, dev), `Apps` (loading), `Data` (Dataverse and tabular stores, connectors, tokens), `Hosting` (dev runtime), `Testing` (JUnit report). The engine comes from the `Pp.Canvas` package, which also delivers the control catalog ([origin and fate](docs/en/dependencies.md#the-catalog-comes-from-the-package)) |
+| `engine/` | C# host (.NET 10) and `pp-canvas-runtime` CLI: `Program` (test, dev), `Apps` (loading), `Data` (Dataverse and tabular stores, connectors, tokens), `Hosting` (dev runtime), `Testing` (JUnit report). The engine comes from the `Pp.Canvas` package, which also delivers the control catalog ([origin and fate](docs/en/dependencies.md#the-catalog-comes-from-the-package)) |
 | `frontend/` | React front end (Vite, Fluent UI v9), built separately, plugged into the dev runtime ([protocol](docs/en/protocol.md)) |
 | `docs/` | documentation of the host and the front end: `fr/` (reference), `en/` (translation) |
 

@@ -26,17 +26,17 @@ Tout ce dont `engine/` dépend, et comment. L'hôte n'a plus qu'une dépendance 
 
 `nuget.config` (racine du dépôt) déclare deux sources et une table de correspondance : `nuget.org` pour tout, le feed Forgejo de `gdelaunay` pour `Pp.*` seul. Sans accès à ce feed, rien ne se restaure : ni build, ni tests. Les paquets du dépôt n'existent que là — pas de publication sur nuget.org.
 
-**Versions épinglées.** `Pp.Canvas` et `Pp.Canvas.Fixtures` sont référencés en version exacte (`[0.1.2]`), jamais en plage : une nouvelle version — y compris un correctif `-pp` ou `-patch` du feed — passe par une revue du diff de la lib, puis un bump explicite ici. Les deux paquets portent le même numéro (gate de release unique côté lib).
+**Versions épinglées.** `Pp.Canvas` et `Pp.Canvas.Fixtures` sont référencés en version exacte (`[0.1.4]`), jamais en plage : une nouvelle version — y compris un correctif `-pp` ou `-patch` du feed — passe par une revue du diff de la lib, puis un bump explicite ici. Les deux paquets portent le même numéro (gate de release unique côté lib).
 
-**Contrat de nom.** La lib et le fork ouvrent leurs internes aux assemblies `pp-canvas` et `PpCanvas.Tests` (`InternalsVisibleTo`) : renommer l'exe ou le projet de tests casse l'accès, c'est un changement d'API de la lib.
+**Contrat de nom.** La lib et le fork ouvrent leurs internes aux assemblies `pp-canvas-runtime` et `PpCanvas.Tests` (`InternalsVisibleTo`) : renommer l'exe ou le projet de tests casse l'accès, c'est un changement d'API de la lib.
 
 ## Paquets NuGet
 
-`engine/src/PpCanvas.csproj`, .NET 10, assembly `pp-canvas`, espace de noms `PpCanvas`.
+`engine/src/PpCanvas.csproj`, .NET 10, assembly `pp-canvas-runtime`, espace de noms `PpCanvas`.
 
 | Paquet | Version | Usage |
 |---|---|---|
-| `Pp.Canvas` | `[0.1.2]` | moteur : chargement, typage, évaluation réactive, Test Studio, catalogue embarqué |
+| `Pp.Canvas` | `[0.1.4]` | moteur : chargement, typage, évaluation réactive, Test Studio, catalogue embarqué |
 | `Azure.Identity` | 1.21.0 | `DefaultAzureCredential`, jetons OAuth du mode direct |
 | `Microsoft.AspNetCore.App` | (framework) | Kestrel, WebSocket, HTTP de l'hôte — runtime de dev seulement |
 

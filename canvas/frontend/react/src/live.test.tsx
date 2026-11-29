@@ -7,7 +7,7 @@ import { RuntimeProvider } from './runtime';
 import { Store } from './store';
 import { COMPONENTS, ELEMENTS, PROPS, START, SYNTHETIC } from './testdata';
 
-// Bout d'essai réel : un `Client` branché sur `pp-canvas dev` de la fixture `Runtime`, puis la
+// Bout d'essai réel : un `Client` branché sur `pp-canvas-runtime dev` de la fixture `Runtime`, puis la
 // projection du lot reçu et d'un clic. Sans `PP_DEV_WS`, le serveur de dev n'est pas lancé : la
 // suite est en pause.
 //

@@ -15,8 +15,8 @@ Overview and quickstart: [README](../../README.en.md).
 A service that answers like the Dataverse Web API (`/api/data/v9.2/`), on SQLite. Use: run an app on a local database (development, preview, CI, offline).
 
 ```
-app.msapr ──┬──> pp-canvas (typing, formulas) ──HTTP Web API──┐
-            └──> dataworld (schema, SQLite) <─────────────────┘
+app.msapr ──┬──> pp-canvas-runtime (typing, formulas) ──HTTP Web API───────┐
+            └──> dataworld (schema, SQLite) <──────────────────────────────┘
 data/*.yaml|csv ──> dataworld (if database empty)  ·  pp-toolkit (pp data) ──HTTP──> dataworld
 ```
 
@@ -26,7 +26,7 @@ data/*.yaml|csv ──> dataworld (if database empty)  ·  pp-toolkit (pp data) 
 
 ## With the canvas runtime
 
-`pp-canvas test <app> --dataverse http://localhost:5555`: the app's Dataverse tables are read and written in Dataworld by the runtime's Dataverse client (`Data/DataverseStore`), without a token on a local address. Tabular connector tables and connectors remain mocked.
+`pp-canvas-runtime test <app> --dataverse http://localhost:5555`: the app's Dataverse tables are read and written in Dataworld by the runtime's Dataverse client (`Data/DataverseStore`), without a token on a local address. Tabular connector tables and connectors remain mocked.
 
 The data persists from one test case to the next, as in an environment. Isolated tests (data reset for each case) remain those of the in-memory runtime (`tests/data`).
 

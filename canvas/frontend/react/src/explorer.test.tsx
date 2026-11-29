@@ -118,7 +118,7 @@ describe('explorateur', () => {
     await until('descente', () => browsed.at(-1) === 'C:\\');
     await until('C:\\ affiché', () => root.querySelector('nav[aria-label="Chemin exploré"]') !== null);
     // le dernier dossier visité est mémorisé
-    expect(localStorage.getItem('pp-canvas.lastDir')).toBe('C:\\');
+    expect(localStorage.getItem('pp-canvas-runtime.lastDir')).toBe('C:\\');
 
     // revenir aux racines (miette « / »), puis ouvrir le dossier-app depuis son bouton d'icône seule
     clickButton(root, '/');
@@ -146,7 +146,7 @@ describe('explorateur', () => {
   });
 
   it('repart du dernier dossier visité', async () => {
-    localStorage.setItem('pp-canvas.lastDir', 'D:\\MesApps');
+    localStorage.setItem('pp-canvas-runtime.lastDir', 'D:\\MesApps');
     const browsed: (string | null | undefined)[] = [];
     const api = {
       browse: async (path?: string | null) => {
@@ -165,13 +165,13 @@ describe('explorateur', () => {
         return listing(null, []);
       },
     } as unknown as Api;
-    localStorage.setItem('pp-canvas.lastDir', 'C:\\Disparu');
+    localStorage.setItem('pp-canvas-runtime.lastDir', 'C:\\Disparu');
     const { root } = await mount(api);
     await until('message de l hôte', () => root.textContent?.includes('dossier introuvable') ?? false);
     clickButton(root, 'Reprendre aux racines');
     await until('racines', () => root.textContent?.includes('/') ?? false);
     expect(root.querySelector('nav[aria-label="Chemin exploré"]')).not.toBeNull();
     // le chemin disparu est oublié : le prochain ouverture du panneau repart des racines, sans erreur
-    expect(localStorage.getItem('pp-canvas.lastDir')).toBeNull();
+    expect(localStorage.getItem('pp-canvas-runtime.lastDir')).toBeNull();
   });
 });

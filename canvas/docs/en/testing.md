@@ -1,19 +1,19 @@
 # CLI and host tests
 
-`pp-canvas`: the command line that runs an app's Test Studio suites, and the tests of the host code (network data, dev runtime, file drops). The engine, the reading of `tests/` and the execution of the suites come from the [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/testing.md). [Back](README.md)
+`pp-canvas-runtime`: the command line that runs an app's Test Studio suites, and the tests of the host code (network data, dev runtime, file drops). The engine, the reading of `tests/` and the execution of the suites come from the [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/testing.md). [Back](README.md)
 
 ## Files
 
 | File | Role |
 |---|---|
-| `Program.cs` | `pp-canvas test` / `dev` / `--version` CLI |
+| `Program.cs` | `pp-canvas-runtime test` / `dev` / `--version` CLI |
 | `Apps.cs` | a path → the typed app and its tests, context plugged ([data](data.md#plugging-the-ports)) |
 | `Testing/JUnitReport.cs` | JUnit report |
 | `I18n.cs` | host message catalog, added to the library's |
 
 ## CLI
 
-`pp-canvas test <folder> [--junit <file>] [--env <url> | --dataverse <url>] [--libraries <folder>]` — `dev`: [hosting](hosting.md). `--env` and `--dataverse`: exclusive (code 2).
+`pp-canvas-runtime test <folder> [--junit <file>] [--env <url> | --dataverse <url>] [--libraries <folder>]` — `dev`: [hosting](hosting.md). `--env` and `--dataverse`: exclusive (code 2).
 
 1. `Apps.LoadAsync`: loading and typing by the library, test data and mocked responses, then the live sources when the option is given.
 2. `--dataverse`: a `Dataverse` alone, no token on a local address (Dataworld); the Dataverse tables come from the source, tabular sources stay in memory.

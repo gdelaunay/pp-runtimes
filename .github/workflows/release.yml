@@ -1,6 +1,6 @@
 name: Release
 
-# Sur étiquette v* : gate (tag == version du csproj + tests) puis binaires autonomes pp-canvas, front embarqué,
+# Sur étiquette v* : gate (tag == version du csproj + tests) puis binaires autonomes pp-canvas-runtime, front embarqué,
 # publiés depuis Linux pour les trois cibles, attachés à la release du tag sur LES DEUX forges
 # (voir ci.yml pour le dossier unique et les runners).
 # Pas d'action d'upload/release : scripts/ci-release-asset.mjs parle à l'API de la forge courante
@@ -75,7 +75,7 @@ jobs:
           for rid in win-x64 linux-x64 osx-arm64; do
             exe=""; if [ "$rid" = win-x64 ]; then exe=".exe"; fi
             node scripts/ci-release-asset.mjs \
-              --file "canvas/engine/src/bin/Release/net10.0/$rid/publish/pp-canvas$exe" \
-              --name "pp-canvas-${GITHUB_REF_NAME}-${rid}${exe}"
+              --file "canvas/engine/src/bin/Release/net10.0/$rid/publish/pp-canvas-runtime$exe" \
+              --name "pp-canvas-runtime-${GITHUB_REF_NAME}-${rid}${exe}"
           done
           node scripts/ci-release-asset.mjs --file THIRD-PARTY-NOTICES.md --name THIRD-PARTY-NOTICES.md

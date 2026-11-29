@@ -12,7 +12,7 @@ WebSocket on `ws://localhost:5180/ws/<id>`, JSON text messages. The id is the op
 
 ## One origin
 
-`pp-canvas dev` serves the front end, the host HTTP **and** the WebSocket on the same origin: `GET /` (and its resources, see [hosting](hosting.md#served-front-end)), `/app`, `/fs`, `/media/<id>/<name>`, `/image/<id>/…`, `/blob/<id>` and `/ws/<id>`. The front end plugs into its own origin. In front end development, Vite (`npm run dev`, `http://localhost:5173`) holds the page and proxies these same paths to the engine: an equivalent way, a single origin for the front end.
+`pp-canvas-runtime dev` serves the front end, the host HTTP **and** the WebSocket on the same origin: `GET /` (and its resources, see [hosting](hosting.md#served-front-end)), `/app`, `/fs`, `/media/<id>/<name>`, `/image/<id>/…`, `/blob/<id>` and `/ws/<id>`. The front end plugs into its own origin. In front end development, Vite (`npm run dev`, `http://localhost:5173`) holds the page and proxies these same paths to the engine: an equivalent way, a single origin for the front end.
 
 ## Runtime messages
 

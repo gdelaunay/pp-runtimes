@@ -1,16 +1,16 @@
-// pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>] : joue les
+// pp-canvas-runtime test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>] : joue les
 // tests Test Studio (tests/*.yaml) de la canvas app sur le runtime. --junit : écrit aussi le rapport JUnit
 // (Testing/JUnitReport) ; --env : URL Dataverse d'un environnement, où les tables Dataverse (Data/Dataverse) et les tables des
 // connecteurs tabulaires (Data/TabularStore) sont lues et les connecteurs appelés (Data/ConnectorClient), au lieu des données de
 // test et des réponses simulées ; --dataverse : URL Dataverse (environnement, ou Dataworld en local) où seules les tables
 // Dataverse sont lues ; --libraries : dossier des bibliothèques de composants, <dossier de l'app>/../../libraries par défaut.
 // Code de sortie : 0 si tous les cas réussissent, 1 si un cas échoue, 2 en cas d'erreur d'utilisation ou de chargement.
-// pp-canvas dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>] :
+// pp-canvas-runtime dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>] :
 // runtime de dev (Hosting/DevServer), une UI par WebSocket. Sans dossier, la page sert un accueil où l'on ouvre une app par
 // son chemin (Hosting/AppRegistry) ; avec un dossier, l'app est ouverte au démarrage et la page l'affiche directement. Les
 // options de données valent pour toute app ouverte par ce processus. --front-port : port d'un front de développement (Vite)
 // admis comme origine.
-// pp-canvas --version : la version.
+// pp-canvas-runtime --version : la version.
 using System.Text;
 using Azure.Identity;
 using PpCanvas;
@@ -87,9 +87,9 @@ catch (Exception e) when (e is IOException or InvalidDataException or Unauthoriz
 }
 static void Usage()
 {
-    Console.Error.WriteLine(T($"Usage : pp-canvas test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]"));
-    Console.Error.WriteLine(T($"        pp-canvas --version"));
-    Console.Error.WriteLine(T($"        pp-canvas dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>]"));
+    Console.Error.WriteLine(T($"Usage : pp-canvas-runtime test <dossier de l'app> [--junit <fichier>] [--env <url> | --dataverse <url>] [--libraries <dossier>]"));
+    Console.Error.WriteLine(T($"        pp-canvas-runtime --version"));
+    Console.Error.WriteLine(T($"        pp-canvas-runtime dev [<dossier de l'app>] [--port <n>] [--front-port <n>] [--env <url> | --dataverse <url>] [--libraries <dossier>]"));
 }
 static string Color(string text, int code) => Console.IsOutputRedirected ? text : $"\e[{code}m{text}\e[0m";
 

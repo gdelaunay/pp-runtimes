@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { HostUnreachable, type Api, type Listing } from './api';
 import { tr } from './i18n';
 
-const LAST_DIR_KEY = 'pp-canvas.lastDir';
+const LAST_DIR_KEY = 'pp-canvas-runtime.lastDir';
 
 // Le dernier dossier visité, si le navigateur l'a ; illisible ou absent, on part des racines
 function lastDir(): string | null {

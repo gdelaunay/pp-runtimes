@@ -132,7 +132,7 @@ public class FoldersTests
         Assert.Null(roots.Path);
         Assert.Null(roots.Parent);
         Assert.NotEmpty(roots.Folders);
-        var e = Assert.Throws<DirectoryNotFoundException>(() => Folders.Read(Path.Combine(Path.GetTempPath(), "pp-canvas-absent")));
+        var e = Assert.Throws<DirectoryNotFoundException>(() => Folders.Read(Path.Combine(Path.GetTempPath(), "pp-canvas-runtime-absent")));
         Assert.Contains("dossier introuvable", e.Message);
     }
 

@@ -12,7 +12,7 @@ WebSocket sur `ws://localhost:5180/ws/<id>`, messages texte en JSON. L'id est ce
 
 ## Une origine
 
-`pp-canvas dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>`, `/image/<id>/…`, `/blob/<id>` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
+`pp-canvas-runtime dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>`, `/image/<id>/…`, `/blob/<id>` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
 
 ## Messages du runtime
 

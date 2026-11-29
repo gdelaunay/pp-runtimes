@@ -15,7 +15,7 @@ import { sizeText } from './views/modern-attachments';
 import type { ViewProps } from './views/view';
 
 // Projection d'un lot du runtime, sans navigateur : `react-dom/server` sur le même arbre que
-// l'application. Les valeurs sont celles que publie `pp-canvas dev` sur la fixture `Runtime`.
+// l'application. Les valeurs sont celles que publie `pp-canvas-runtime dev` sur la fixture `Runtime`.
 const store = new Store();
 const runtime = { store, client: new Client(store, 'ws://localhost:1') }; // hors circuit : rien n'est envoyé
 

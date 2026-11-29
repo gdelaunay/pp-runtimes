@@ -4,11 +4,11 @@ Components redistributed with pp-runtimes. Dependencies used only to build or te
 
 ## Front end bundle
 
-The canvas runtime front end (`canvas/frontend/react/dist/`, embedded in the `pp-canvas` binary) bundles npm packages under MIT, 0BSD, Apache-2.0 and MPL-2.0 OR Apache-2.0 licenses. Their notices are generated at build time in `dist/licenses.md` and served by the dev runtime at `/licenses.md`.
+The canvas runtime front end (`canvas/frontend/react/dist/`, embedded in the `pp-canvas-runtime` binary) bundles npm packages under MIT, 0BSD, Apache-2.0 and MPL-2.0 OR Apache-2.0 licenses. Their notices are generated at build time in `dist/licenses.md` and served by the dev runtime at `/licenses.md`.
 
 ## microsoft/fluentui
 
-https://github.com/microsoft/fluentui — the luminance anchor table (`reference/hue-snapping.json`) and its port (`Typing/BrandPalette.cs`, of `packages/react-components/theme-designer/src/{colors,utils}`), both maintained in the [`pp-canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) and embedded in `Pp.Canvas.dll`, which the `pp-canvas` binary ships. MIT License, Copyright (c) Microsoft Corporation (text below).
+https://github.com/microsoft/fluentui — the luminance anchor table (`reference/hue-snapping.json`) and its port (`Typing/BrandPalette.cs`, of `packages/react-components/theme-designer/src/{colors,utils}`), both maintained in the [`pp-canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) and embedded in `Pp.Canvas.dll`, which the `pp-canvas-runtime` binary ships. MIT License, Copyright (c) Microsoft Corporation (text below).
 
 ## microsoft/fluentui-system-icons
 
@@ -47,9 +47,9 @@ https://github.com/BabylonJS/Assets — `canvas/frontend/react/public/babylon/en
 | `abstract-13.webp` | Yue Ma | https://unsplash.com/photos/mQEjK67BCTA |
 | `abstract-14.webp` | Milad Fakurian | https://unsplash.com/photos/rPdxh2xl2-E |
 
-## .NET packages in the `pp-canvas` binary
+## .NET packages in the `pp-canvas-runtime` binary
 
-The self-contained `pp-canvas` binary includes the following NuGet packages, all under the MIT License. It also ships the [`Pp.Canvas` engine library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) (MIT, same author).
+The self-contained `pp-canvas-runtime` binary includes the following NuGet packages, all under the MIT License. It also ships the [`Pp.Canvas` engine library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) (MIT, same author).
 
 ### microsoft/Power-Fx (forked)
 

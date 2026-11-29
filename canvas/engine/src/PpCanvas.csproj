@@ -5,9 +5,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>pp-canvas</AssemblyName>
+    <AssemblyName>pp-canvas-runtime</AssemblyName>
     <RootNamespace>PpCanvas</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <!-- Contractuel : la lib Pp.Canvas et le fork Power Fx ouvrent leurs internes à ce nom d'assembly (et à
          PpCanvas.Tests) ; le renommer casse l'accès, c'est un changement d'API. -->
     <!-- Messages en anglais : satellite de repli du fork (fr-FR servi par défaut) -->
@@ -35,7 +35,7 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Release'">
-    <TrimmerRootAssembly Include="pp-canvas;Pp.Canvas;Pp.PowerFx.Core;Pp.PowerFx.Interpreter;Pp.PowerFx.Json;YamlDotNet;Azure.Identity;Azure.Core" />
+    <TrimmerRootAssembly Include="pp-canvas-runtime;Pp.Canvas;Pp.PowerFx.Core;Pp.PowerFx.Interpreter;Pp.PowerFx.Json;YamlDotNet;Azure.Identity;Azure.Core" />
   </ItemGroup>
 
   <ItemGroup>
@@ -44,8 +44,8 @@
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <!-- Moteur : lib Pp.Canvas sur le feed Forgejo (le fork Pp.PowerFx.* et YamlDotNet viennent par transitivité).
          Épinglée, jamais de range — un -pp/patch du feed passe par une revue de diff. Nom d'assembly de l'exe
-         contractuel : la lib et le fork ouvrent leurs internes à « pp-canvas » et « PpCanvas.Tests » (InternalsVisibleTo). -->
-    <PackageReference Include="Pp.Canvas" Version="[0.1.3]" />
+         contractuel : la lib et le fork ouvrent leurs internes à « pp-canvas-runtime » et « PpCanvas.Tests » (InternalsVisibleTo). -->
+    <PackageReference Include="Pp.Canvas" Version="[0.1.4]" />
   </ItemGroup>
 
   <!-- Front embarqué : « dist » existe au build (npm run build, ou node publish.mjs) -> servi par le runtime de dev.

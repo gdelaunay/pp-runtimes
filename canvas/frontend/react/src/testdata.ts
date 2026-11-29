@@ -1,6 +1,6 @@
 import type { AppTheme, Batch, ScreenElement } from './protocol';
 
-// Lot de démarrage tel que `pp-canvas dev engine/tests/fixtures/apps/Runtime` le publie (écran
+// Lot de démarrage tel que `pp-canvas-runtime dev engine/tests/fixtures/apps/Runtime` le publie (écran
 // Accueil), réduit à ce que les tests regardent ; `live.test.tsx` vérifie que ces valeurs sont bien
 // celles du runtime. Sert aux tests de projection et de DOM.
 export const ELEMENTS: ScreenElement[] = [
@@ -941,7 +941,7 @@ function sampleCard(row: string, title: string, subtitle: string, image: string,
   };
 }
 
-// Thème moderne de l'app, tel que le publie `pp-canvas dev` sur la fixture `Runtime` : aucune règle `Theme` dans
+// Thème moderne de l'app, tel que le publie `pp-canvas-runtime dev` sur la fixture `Runtime` : aucune règle `Theme` dans
 // l'archive, donc `PowerAppsTheme` et sa rampe statique de Fluent (`docs/fr/support.md`).
 export const THEME: AppTheme = {
   Name: 'PowerAppsTheme',
