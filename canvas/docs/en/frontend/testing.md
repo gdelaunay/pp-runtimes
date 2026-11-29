@@ -11,7 +11,7 @@ Vitest, `node` environment by default, `jsdom` for DOM mounting. `npm test` in `
 | `client.test.ts` | reconnection and `close()`, shape of each outgoing message, a batch's effects (`Launch`, `Copy`, `Download`, `Print`, `Notify` banners put in the store), `SaveData` data (sent on connection, `save` and `clear`, one `localStorage` entry per app) |
 | `style.test.ts` | colors, text styles, border and background according to `DisplayMode` |
 | `input.test.ts` | pace of sending the input: immediate, after a pause (a single value), flush before the `change`, stop, delay changed while typing; `triggerDelay` from `TriggerOutput` |
-| `catalog.test.ts` | `REGISTRY` against `reference/controls.json`: each key is a real catalog type (a typo ends as a dashed footprint without saying anything), one view per key, each view in its family's file |
+| `catalog.test.ts` | `REGISTRY` against the catalog restored from the `Pp.Canvas` package (`catalog-file.ts`, read after `dotnet build`): each key is a real catalog type (a typo ends as a dashed footprint without saying anything), one view per key, each view in its family's file |
 | `scale.test.ts` | scale, centering, viewport bounds |
 | `theme.test.ts` | the app's Fluent theme mounted from the `theme` field: ramp → `BrandVariants` (10…160), text on `Primary`, font, fallback to Fluent's default |
 | `i18n.test.ts` | chrome language: French reference, English from the catalog with values in place, any other language in English, missing text in French |
@@ -27,7 +27,7 @@ Vitest, `node` environment by default, `jsdom` for DOM mounting. `npm test` in `
 
 ## Running
 
-- `npm test`: everything, `live.test.tsx` skipped without `PP_DEV_WS`. The CI runs the suites (`.github/workflows/`, read by both forges), green on both self-hosted runners ([ROADMAP](../../../ROADMAP.md#distribution)).
+- `npm test`: everything, `live.test.tsx` skipped without `PP_DEV_WS`. The `pretest` script builds `engine/src` first: the control catalog ships as loose files in the `Pp.Canvas` package, and `catalog.test.ts` and `render.test.tsx` read it from that output (`PP_CANVAS_CATALOG` for another path). The CI runs the suites (`.github/workflows/`, read by both forges), green on both self-hosted runners ([ROADMAP](../../../ROADMAP.md#distribution)).
 - `npm run test:live`, dev runtime launched on the `Runtime` fixture (delivered by the `Pp.Canvas.Fixtures` package into the host tests' output, after a `dotnet build canvas/engine`):
 
   ```

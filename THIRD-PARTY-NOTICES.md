@@ -16,7 +16,7 @@ https://github.com/microsoft/fluentui-system-icons — Color icons (`PaintBrush`
 
 ## Power Apps control catalog descriptions
 
-`reference/controls.json` and `reference/app-screen.json` — one-line property descriptions (2,435 + 26), copied from the Power Apps control catalog (via pp-toolkit) for a future studio front end; maintained in the [`pp-canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) and embedded in `Pp.Canvas.dll`. A copy of `controls.json` is kept in this repository (`canvas/reference/`), read only by the front end's conformance tests. The runtime itself does not read them here. Text © Microsoft Corporation, translated where in French. Not affiliated with or endorsed by Microsoft.
+`reference/controls.json` and `reference/app-screen.json` — one-line property descriptions (2,435 + 26), copied from the Power Apps control catalog (via pp-toolkit) for a future studio front end; maintained in the [`pp-canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), embedded in `Pp.Canvas.dll` and delivered as loose files (`contentFiles`) to consumers that cannot read an embedded resource. No copy is kept in this repository. Text © Microsoft Corporation, translated where in French. Not affiliated with or endorsed by Microsoft.
 
 ## Power Apps classic icons
 

@@ -45,7 +45,7 @@
     <!-- Moteur : lib Pp.Canvas sur le feed Forgejo (le fork Pp.PowerFx.* et YamlDotNet viennent par transitivité).
          Épinglée, jamais de range — un -pp/patch du feed passe par une revue de diff. Nom d'assembly de l'exe
          contractuel : la lib et le fork ouvrent leurs internes à « pp-canvas » et « PpCanvas.Tests » (InternalsVisibleTo). -->
-    <PackageReference Include="Pp.Canvas" Version="[0.1.2]" />
+    <PackageReference Include="Pp.Canvas" Version="[0.1.3]" />
   </ItemGroup>
 
   <!-- Front embarqué : « dist » existe au build (npm run build, ou node publish.mjs) -> servi par le runtime de dev.

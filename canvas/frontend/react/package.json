@@ -7,6 +7,7 @@
     "build": "npm run lint && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "pretest": "dotnet build ../../engine/src --nologo -v q",
     "test": "vitest run",
     "test:live": "vitest run src/live.test.tsx"
   },

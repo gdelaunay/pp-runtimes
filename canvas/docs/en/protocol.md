@@ -66,7 +66,7 @@ Then, after `{"seq": 2, "select": "btnAjouter"}`:
 
 ### Screen tree
 
-- `elements`: the screen, then its controls in source order. `control`: catalog type ([reference/controls.json](../../reference/controls.json), without version); `CanvasComponent` for a component instance, whose `component` names the definition; `null`: unknown type. `variant`: the YAML variant when the control has one (gallery: `VariableHeight`, `BrowseLayout_Flexible_*`…), absent otherwise.
+- `elements`: the screen, then its controls in source order. `control`: catalog type ([`reference/controls.json`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/reference.md), without version); `CanvasComponent` for a component instance, whose `component` names the definition; `null`: unknown type. `variant`: the YAML variant when the control has one (gallery: `VariableHeight`, `BrowseLayout_Flexible_*`…), absent otherwise.
 - `components`: controls of each definition used on the screen (their `parent` goes up to the definition). An instance's values are prefixed by its name: `cmpA/lblValeur.Text`.
 - The children of a gallery (`parent` = the gallery, and their descendants) form its template, repeated for each row. A data table (`DataTable`) and a modern grid (`ModernDataGrid`) follow the same rules: their columns are their template (rows, selection, `viewport`, per-row keys like a gallery).
 

@@ -118,8 +118,7 @@ Prerequisite: .NET 10 SDK and access to the Forgejo feed (except for the publish
 
 | Folder | Role |
 |---|---|
-| `engine/` | C# host (.NET 10) and `pp-canvas` CLI: `Program` (test, dev), `Apps` (loading), `Data` (Dataverse and tabular stores, connectors, tokens), `Hosting` (dev runtime), `Testing` (JUnit report). The engine comes from the `Pp.Canvas` package |
-| `reference/` | copies of the control catalog, read by the front end's conformance tests ([origin and fate](docs/en/dependencies.md#reference-resources-kept-here)) |
+| `engine/` | C# host (.NET 10) and `pp-canvas` CLI: `Program` (test, dev), `Apps` (loading), `Data` (Dataverse and tabular stores, connectors, tokens), `Hosting` (dev runtime), `Testing` (JUnit report). The engine comes from the `Pp.Canvas` package, which also delivers the control catalog ([origin and fate](docs/en/dependencies.md#the-catalog-comes-from-the-package)) |
 | `frontend/` | React front end (Vite, Fluent UI v9), built separately, plugged into the dev runtime ([protocol](docs/en/protocol.md)) |
 | `docs/` | documentation of the host and the front end: `fr/` (reference), `en/` (translation) |
 

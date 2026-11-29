@@ -55,14 +55,16 @@ Deux jeux de fichiers sont compilés dans l'assembly et lus en mémoire — rien
 
 Ce sont des tables fermées (chemin → contenu) : aucune traversée de chemin n'est possible, un chemin inconnu répond « absent » (`WebAssets` répond 404). Le catalogue des contrôles et la table d'ancrage du thème ne sont plus ici : la lib les embarque dans `Pp.Canvas.dll`.
 
-## Ressources de référence restées ici
+## Le catalogue vient du paquet
 
-Le catalogue a suivi le moteur. Reste dans ce dépôt, pour le front seul :
+Le catalogue a suivi le moteur : **aucune copie n'est maintenue ici**. `Pp.Canvas` le livre par deux voies :
 
-| Fichier | Consommateur | Note |
+| Voie | Contenu | Lu par |
 |---|---|---|
-| `controls.json` | `frontend/react/src/catalog.test.ts`, `render.test.tsx` (Vitest, lecture disque) | copie du catalogue de la lib — la source est [là](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) |
-| `studio/insert-pane.json` | aucun pour l'instant | volet Insérer de Studio, gardé pour un futur éditeur |
+| ressource embarquée dans `Pp.Canvas.dll` | `reference/controls.json`, `reference/app-screen.json`, `reference/hue-snapping.json` | le moteur (`Loading/Catalog`, `Typing/BrandPalette`) |
+| fichiers libres (`contentFiles`, copiés dans la sortie du projet) | `reference/controls.json`, `reference/studio/insert-pane.json` | les tests de conformance du front (`catalog.test.ts`, `render.test.tsx`, par `catalog-file.ts`) ; le volet Insérer de Studio pour un futur éditeur |
+
+La voie fichier existe parce que Node ne lit pas une ressource embarquée : `npm test` construit d'abord le projet qui référence `Pp.Canvas` (script `pretest`), qui restaure le paquet, puis lit `<sortie>/reference/controls.json`. `PP_CANVAS_CATALOG` en donne un autre chemin (autre configuration de build, autre machine).
 
 ## pp-toolkit
 

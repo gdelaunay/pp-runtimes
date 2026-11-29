@@ -1,9 +1,9 @@
-// Cohérence d'écriture entre le front et le catalogue des contrôles (`reference/controls.json`, maintenu d'après
-// les relevés dans Studio). Le front ne lit pas le catalogue à l'exécution — c'est un principe : il ne projette que ce que
+// Cohérence d'écriture entre le front et le catalogue des contrôles (`reference/controls.json` du paquet
+// `Pp.Canvas`, maintenu d'après les relevés dans Studio). Le front ne lit pas le catalogue à l'exécution — c'est un principe : il ne projette que ce que
 // publie le moteur. Mais une clé de `REGISTRY` qui n'est pas un type du catalogue est un typo, et son effet est
 // silencieux : le contrôle part en emprise pointillée, comme un type non rendu.
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readCatalog } from './catalog-file';
 import { REGISTRY, UNSUPPORTED } from './render';
 import * as classic from './views/classic';
 import * as gallery from './views/classic/gallery';
@@ -25,9 +25,7 @@ import * as richtext from './views/classic/richtext';
 // Le moteur synthétise l'écran courant sous ce nom ; le catalogue décrit les contrôles, pas l'écran.
 const HORS_CATALOGUE = ['Screen'];
 
-const catalog = JSON.parse(
-  readFileSync(new URL('../../../reference/controls.json', import.meta.url), 'utf-8'),
-) as Record<string, { family?: string }>;
+const catalog = readCatalog();
 
 describe('REGISTRY face au catalogue', () => {
   it('le catalogue est bien lu', () => expect(Object.keys(catalog).length).toBeGreaterThan(50));

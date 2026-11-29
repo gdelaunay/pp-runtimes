@@ -118,8 +118,7 @@ Prérequis : SDK .NET 10 et accès au feed Forgejo (sauf pour le binaire publié
 
 | Dossier | Rôle |
 |---|---|
-| `engine/` | hôte C# (.NET 10) et CLI `pp-canvas` : `Program` (test, dev), `Apps` (chargement), `Data` (stores Dataverse et tabulaires, connecteurs, jetons), `Hosting` (runtime de dev), `Testing` (rapport JUnit). Le moteur vient du paquet `Pp.Canvas` |
-| `reference/` | copies du catalogue, lues par les tests de conformance du front ([origine et sorts](docs/fr/dependencies.md#ressources-de-référence-restées-ici)) |
+| `engine/` | hôte C# (.NET 10) et CLI `pp-canvas` : `Program` (test, dev), `Apps` (chargement), `Data` (stores Dataverse et tabulaires, connecteurs, jetons), `Hosting` (runtime de dev), `Testing` (rapport JUnit). Le moteur vient du paquet `Pp.Canvas`, qui livre aussi le catalogue des contrôles ([origine et sorts](docs/fr/dependencies.md#le-catalogue-vient-du-paquet)) |
 | `frontend/` | front React (Vite, Fluent UI v9), construit à part, branché sur le runtime de dev ([protocole](docs/fr/protocol.md)) |
 | `docs/` | documentation de l'hôte et du front : `fr/` (référence), `en/` (traduction) |
 

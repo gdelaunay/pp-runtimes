@@ -55,14 +55,16 @@ Two sets of files are compiled into the assembly and read from memory — nothin
 
 Both are closed tables (path → content): no path traversal is possible, an unknown path answers "absent" (`WebAssets` answers 404). The control catalog and the theme anchor table are no longer here: the library embeds them in `Pp.Canvas.dll`.
 
-## Reference resources kept here
+## The catalog comes from the package
 
-The catalog followed the engine. What remains in this repository, for the front end only:
+The catalog followed the engine: **no copy is maintained here**. `Pp.Canvas` delivers it two ways:
 
-| File | Consumer | Note |
+| Way | Content | Read by |
 |---|---|---|
-| `controls.json` | `frontend/react/src/catalog.test.ts`, `render.test.tsx` (Vitest, read from disk) | copy of the library's catalog — the source is [there](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) |
-| `studio/insert-pane.json` | none yet | Studio's Insert pane, kept for a future editor |
+| resource embedded in `Pp.Canvas.dll` | `reference/controls.json`, `reference/app-screen.json`, `reference/hue-snapping.json` | the engine (`Loading/Catalog`, `Typing/BrandPalette`) |
+| loose files (`contentFiles`, copied to the project's output) | `reference/controls.json`, `reference/studio/insert-pane.json` | the front end's conformance tests (`catalog.test.ts`, `render.test.tsx`, through `catalog-file.ts`); Studio's Insert pane for a future editor |
+
+The file way exists because Node cannot read an embedded resource: `npm test` first builds the project that references `Pp.Canvas` (the `pretest` script), which restores the package, then reads `<output>/reference/controls.json`. `PP_CANVAS_CATALOG` gives another path (another build configuration, another machine).
 
 ## pp-toolkit
 
