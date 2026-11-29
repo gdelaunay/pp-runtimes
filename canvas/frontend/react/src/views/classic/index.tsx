@@ -339,12 +339,14 @@ export function GroupContainerView({ id, read, box, children }: ViewProps) {
   );
 }
 
-// FluidGrid : conteneur à bordure (2 px noire par défaut), à part de `Form`. Pas un arrêt de tabulation : `FocusedBorderThickness`
-// ne s'applique pas, le focus sort du contrôle (relevé)
+// FluidGrid : conteneur à bordure (2 px noire par défaut), à part de `Form`. `AcceptsFocus` (relevé) : la zone d'affichage
+// devient un arrêt de tabulation (`tabindex=0`, sans rôle ni nom), au cadre par défaut du navigateur — pas de bordure de
+// focus ; sans lui, le focus sort du contrôle. `FocusedBorderThickness` ne s'applique pas.
 export function FluidGridView({ id, read, box, children }: ViewProps) {
+  const focusable = bool(read('AcceptsFocus')) === true;
   return (
     <div id={id} style={{ ...box, ...boxStyle(read), boxSizing: 'border-box', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', inset: 0 }}>{children}</div>
+      <div className="scrollContainer" tabIndex={focusable ? 0 : undefined} style={{ position: 'absolute', inset: 0, overflow: 'auto' }}>{children}</div>
     </div>
   );
 }

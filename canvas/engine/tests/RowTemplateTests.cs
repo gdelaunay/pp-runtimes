@@ -24,6 +24,26 @@ public class RowTemplateTests
         Assert.Equal("Watercolor Wonders", Assert.IsType<StringValue>(title).Value); // ModernCardGallerySample, défaut de Items
     }
 
+    // Galerie de cartes : chaque clic joue OnSelect, même sur une carte déjà choisie ; OnChange seulement quand la
+    // sélection change (relevé : select=1 change=1, re-clic select=2 change=1, autre carte select=3 change=2)
+    [Fact]
+    public async Task CardGalleryEvents()
+    {
+        var runtime = new Runtime(Fixtures.Load("Runtime"));
+        string[] rows = [];
+        runtime.OnUpdate = batch => { if (batch.Rows.TryGetValue("cdgModerne", out var r)) rows = r; };
+        await runtime.StartOnAsync("Modernes");
+        Assert.Equal(new[] { "0", "0" }, new[] { await Eval("cdgSelect"), await Eval("cdgChange") });
+        Assert.Null(await runtime.PickAsync("cdgModerne", [rows[0]]));
+        Assert.Equal(new[] { "1", "1" }, new[] { await Eval("cdgSelect"), await Eval("cdgChange") });
+        Assert.Null(await runtime.PickAsync("cdgModerne", [rows[0]]));
+        Assert.Equal(new[] { "2", "1" }, new[] { await Eval("cdgSelect"), await Eval("cdgChange") });
+        Assert.Null(await runtime.PickAsync("cdgModerne", [rows[1]]));
+        Assert.Equal(new[] { "3", "2" }, new[] { await Eval("cdgSelect"), await Eval("cdgChange") });
+
+        async Task<string> Eval(string name) => (await runtime.EvalAsync(null, $"Text({name})", false, null)).ToObject()?.ToString() ?? "";
+    }
+
     // Table OneGrid avec source : ses TableDataField sont des colonnes (en-tête FieldDisplayName, cellule Text du champ par
     // ligne, selon FieldType) ; Selected blank avant tout clic ; sélection multiple : Selected la dernière ajoutée, OnSelect
     // seulement à une ligne sélectionnée ; tri par FieldName, vides en premier en croissant

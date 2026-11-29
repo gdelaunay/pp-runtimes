@@ -148,10 +148,13 @@ sealed partial class Runtime
         {
             var rows = await LinesAsync(e);
             if (ids.FirstOrDefault(id => rows.IndexOf(id) == 0) is { } absent) return Error(T($"{target} : ligne {absent} introuvable"), null);
-            if (!await CheckAsync(e, ids)) return FormulaValue.New(true);
+            var changed = await CheckAsync(e, ids);
             // Table OneGrid : OnSelect, seulement quand la sélection compte une ligne (relevé, code du player)
             if (e.Control == "Table") return (await CheckedIdsAsync(e)).Length == 1 ? await RunAsync(e, "OnSelect") : FormulaValue.New(true);
-            return await RunAsync(e, "OnChange");
+            // Galerie de cartes : chaque clic joue OnSelect (même carte ou choix déjà fait compris), puis OnChange si la
+            // sélection a changé (relevé : select=1 change=1, re-clic select=2 change=1, autre carte select=3 change=2)
+            if (e.Control == "ModernCardGallery" && await RunAsync(e, "OnSelect") is ErrorValue selectError) return selectError;
+            return changed ? await RunAsync(e, "OnChange") : FormulaValue.New(true);
         }
         if (e.Control == null || !Selections.TryGetValue(e.Control, out var list)) return Error(T($"{target} : pas une liste"), null);
         if (await InFormViewAsync(e)) return FormulaValue.New(true);

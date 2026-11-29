@@ -1,7 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from 'react';
 import { Avatar, AvatarGroup, AvatarGroupItem, AvatarGroupPopover, Badge, Button, Card, CardHeader, CardPreview, Checkbox, Combobox, Dropdown, InfoLabel, Input, Link, Option, Persona, ProgressBar, Radio, RadioGroup, Rating, Slider, SpinButton, Spinner, Switch, Tab, TabList, Textarea, tokens, type AvatarProps, type AvatarSize, type PresenceBadgeStatus } from '@fluentui/react-components';
-import { ChevronDown16Regular } from '@fluentui/react-icons/svg/chevron-down';
-import { ChevronRight16Regular } from '@fluentui/react-icons/svg/chevron-right';
+import { ChevronRight20Regular } from '@fluentui/react-icons/svg/chevron-right';
 import { Dismiss20Regular } from '@fluentui/react-icons/svg/dismiss';
 import { interaction, nameProps } from '../a11y';
 import { DatePicker, defaultDatePickerStrings } from '@fluentui/react-datepicker-compat';
@@ -535,6 +534,15 @@ export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
   // s'affiche vide — un champ effacé ne doit pas voir sa valeur par défaut revenir.
   const published = read('Value');
   const value = published === undefined ? num(read('Default')) : num(published);
+  // `Precision` (relevé) : nombre de décimales du texte affiché, y compris la valeur reçue (`3.14159` → `3` à 0, `3.14`
+  // à 2) ; `Auto` garde ce qui est saisi ou reçu. La saisie n'est pas arrondie pendant la frappe, seulement au blur.
+  const decimals = word(read('Precision'));
+  const precision = decimals && decimals !== 'Auto' && /^\d+$/.test(decimals) ? Number(decimals) : null;
+  const format = (text: string) => {
+    if (precision === null || text === '') return text;
+    const n = Number(text);
+    return Number.isNaN(n) ? text : String(Number(n.toFixed(precision)));
+  };
   const min = num(read('Min'));
   const max = num(read('Max'));
   const { disabled, view } = interaction(read);
@@ -542,7 +550,8 @@ export function ModernNumberInputView({ id, cell, read, box }: ViewProps) {
   const trigger = word(read('TriggerOutput'));
   const delay = triggerDelay(trigger);
 
-  const field = useField({ cell: key, target: id, remote: value === undefined ? '' : String(value), toValue: numberValue });
+  const field = useField({ cell: key, target: id, remote: value === undefined ? '' : format(String(value)), toValue: numberValue });
+  // Le brouillon de la frappe s'affiche tel quel ; sans brouillon, la valeur publiée est arrondie à `Precision`
   const display = field.value;
 
   const send = (next: string) => {
@@ -930,11 +939,12 @@ const TREND_PILL: Record<string, CSSProperties> = {
   Neutral: { color: tokens.colorNeutralForeground3, background: tokens.colorNeutralBackground1, borderColor: tokens.colorNeutralStroke2 },
 };
 
-// Nom accessible de la pastille (relevé : « Plus 18,6; Positif », « Négatif », « Neutre » selon TrendType ; le signe ne suit
-// que la valeur). « Moins » d'une valeur négative supposé.
+// Nom accessible de la pastille (relevé : « Plus 18,6; Positif », « Minus 7,5; Négatif » — le player laisse le mot en
+// anglais —, « 0; Neutre » : ni Plus ni Moins à zéro ; le mot ne suit que la valeur, la nature vient de TrendType).
 function trendLabel(value: number, type: string): string {
   const amount = Math.abs(value).toLocaleString(locale());
   const kind = type === 'Negative' ? tr`Négatif` : type === 'Positive' ? tr`Positif` : tr`Neutre`;
+  if (value === 0) return `${amount}; ${kind}`;
   return value < 0 ? tr`Moins ${amount}; ${kind}` : tr`Plus ${amount}; ${kind}`;
 }
 
@@ -1034,6 +1044,11 @@ const groupSize = (read: Read): AvatarSize => {
 // hauteur), les cases suivantes à −16 px — pas de 28 px, recouvrement de 4 px. `Gap` est sans effet en pile.
 const stackItem = (first: boolean): CSSProperties => ({ width: 44, height: 44, boxSizing: 'border-box', padding: '6px 12px 6px 0', marginLeft: first ? 0 : -16 });
 
+// Relevé en « Spread » (taille 32) : bords gauches à 52 d'écart (avatar de 32 + 20), `Gap` sans effet (52 avec ou sans),
+// le « +N » à la suite, pastille de 32 dans un bouton transparent de 44 centré sur la rangée.
+const SPREAD_STEP = 52;
+const spreadItem = (size: number, first: boolean): CSSProperties => ({ marginLeft: first ? 0 : SPREAD_STEP - size });
+
 // Une ligne du groupe : ses champs Item* publiés par ligne (cible `id#ligne`), rendus en AvatarGroupItem.
 function AvatarGroupRow({ target, shape, showPresence, appearance, style }: { target: string; shape: 'circular' | 'square'; showPresence: boolean; appearance: string; style?: CSSProperties }) {
   const { read } = useTarget(target);
@@ -1070,39 +1085,59 @@ export function ModernAvatarGroupView({ id, read, box, rowsOf }: ViewProps) {
   const overflow = rows.slice(maxInline);
   const indicator = word(read('OverflowIndicator'));
   const stack = word(read('Layout')) === 'Stack';
+  const size = groupSize(read);
   const style: CSSProperties = { ...box, ...paddingStyle(read), ...valignStyle(read) };
   return (
     <AvatarGroup
       id={id}
       layout={stack ? 'stack' : 'spread'}
-      size={groupSize(read)}
+      size={size}
       style={style}
       aria-disabled={view || undefined}
       onClick={inert ? undefined : () => client.select(id)}
       {...nameProps(read)}
     >
-      {inline.map((row, i) => <AvatarGroupRow key={row} target={`${id}#${row}`} shape={shape} showPresence={showPresence} appearance={appearance} style={stack ? stackItem(i === 0) : undefined} />)}
+      {inline.map((row, i) => <AvatarGroupRow key={row} target={`${id}#${row}`} shape={shape} showPresence={showPresence} appearance={appearance} style={stack ? stackItem(i === 0) : spreadItem(size, i === 0)} />)}
       {overflow.length > 0 && (
-        // Relevé : bouton « +N » au pas des avatars, pastille 32 blanche, bordure #D1D1D1, texte 14/600 #424242 ;
-        // fenêtre 260 de large, 320 au plus, une ligne de 44 par personne cachée, nom en 14/600.
+        // Relevé : bouton « +N » à la suite des avatars (44 × 44 transparent, pastille de 32 blanche, bordure #D1D1D1,
+        // texte 14/600 #424242), nom accessible « Afficher 2 personnes supplémentaires » ; fenêtre 260 de large, 320 au
+        // plus, une ligne de 44 par personne cachée, nom en 14/600.
         <AvatarGroupPopover
           indicator={indicator === 'Icon' ? 'icon' : indicator === 'Count' ? 'count' : undefined}
           count={overflow.length}
+          tooltip={{ content: tr`Afficher ${overflow.length} personnes supplémentaires`, relationship: 'label' }}
           triggerButton={{
             style: {
-              marginLeft: stack ? -16 : undefined,
-              width: 32,
-              height: 32,
-              minWidth: 32,
+              marginLeft: stack ? -16 : SPREAD_STEP - size,
+              width: 44,
+              height: 44,
+              minWidth: 44,
               padding: 0,
-              borderRadius: '50%',
-              background: tokens.colorNeutralBackground1,
-              border: `1px solid ${tokens.colorNeutralStroke1}`,
-              color: tokens.colorNeutralForeground2,
-              fontSize: 14,
-              fontWeight: 600,
-              lineHeight: '14px',
+              border: 'none',
+              background: 'transparent',
+              alignSelf: 'center',
             },
+            children: (
+              <span
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 32,
+                  height: 32,
+                  boxSizing: 'border-box',
+                  borderRadius: '50%',
+                  background: tokens.colorNeutralBackground1,
+                  border: `1px solid ${tokens.colorNeutralStroke1}`,
+                  color: tokens.colorNeutralForeground2,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  lineHeight: '14px',
+                }}
+              >
+                {`+${overflow.length}`}
+              </span>
+            ),
           }}
           content={{ style: { width: 260, maxHeight: 320, boxSizing: 'border-box', padding: 4, gap: 2 } }}
         >
@@ -1281,8 +1316,9 @@ function groups(rows: readonly string[], values: readonly string[]): { label: st
   return [...byLabel].map(([label, members]) => ({ label, rows: members }));
 }
 
-// En-tête d'un groupe (relevé) : rangée de 32 sur toute la largeur, bouton aria-expanded — chevron 16 #242424, écart 4,
-// libellé 16/600 #242424 (heading), compte « (n) » 16/400 #616161. Sens du chevron replié supposé (droite), non relevé.
+// En-tête d'un groupe (relevé) : rangée de 32 sur toute la largeur, bouton aria-expanded — chevron à droite (20, 1em)
+// qui pivote de 90° en 0,12 s une fois déplié, écart 4, libellé 16/600 #242424 (heading de niveau 2), compte « (n) »
+// 16/400 #616161.
 function CardGroupHeader({ label, count, expanded, toggle }: { label: string; count: number; expanded: boolean; toggle: () => void }) {
   return (
     <div role="row" style={{ gridColumn: '1 / -1', height: 32, display: 'flex', alignItems: 'center' }}>
@@ -1293,8 +1329,8 @@ function CardGroupHeader({ label, count, expanded, toggle }: { label: string; co
           onClick={toggle}
           style={{ display: 'flex', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: tokens.colorNeutralForeground1, fontFamily: 'inherit' }}
         >
-          {expanded ? <ChevronDown16Regular /> : <ChevronRight16Regular />}
-          <span role="heading" aria-level={3} style={{ fontSize: 16, fontWeight: 600 }}>{label}</span>
+          <ChevronRight20Regular style={{ fontSize: 16, transform: expanded ? 'rotate(90deg)' : undefined, transition: 'transform 0.12s' }} />
+          <span role="heading" aria-level={2} style={{ fontSize: 16, fontWeight: 600 }}>{label}</span>
           <span style={{ fontSize: 16, color: tokens.colorNeutralForeground3 }}>({count})</span>
         </button>
       </div>

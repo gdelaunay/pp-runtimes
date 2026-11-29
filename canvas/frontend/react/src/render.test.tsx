@@ -6,7 +6,7 @@ import { formatDate, fromIso } from './date';
 import { RuntimeProvider } from './runtime';
 import { Store } from './store';
 import { ELEMENTS, START } from './testdata';
-import { GroupContainerView } from './views/classic';
+import { FluidGridView, GroupContainerView } from './views/classic';
 import { flexibleRows, visibleRows } from './views/classic/gallery';
 import type { ViewProps } from './views/view';
 
@@ -577,6 +577,14 @@ describe('ModernMetricCard', () => {
     expect(metric()).toContain('+18,6');
   });
 
+  it('nom accessible : « Moins » pour une valeur négative, ni Plus ni Moins à zéro (relevé)', () => {
+    store.apply({ ack: 0, busy: false, props: { 'mtrModerne.TrendValue': -7.5, 'mtrModerne.TrendType': 'Negative' } });
+    expect(metric()).toContain('aria-label="Moins 7,5; Négatif"');
+    expect(metric()).toContain('>-7,5<');
+    store.apply({ ack: 0, busy: false, props: { 'mtrModerne.TrendValue': 0, 'mtrModerne.TrendType': 'Neutral' } });
+    expect(metric()).toContain('aria-label="0; Neutre"');
+  });
+
   it('HighlightColor en bande de 4px sur le bord HighlightPosition', () => {
     store.apply({ ack: 0, busy: false, props: { 'mtrModerne.HighlightColor': '#ff0000ff', 'mtrModerne.HighlightPosition': 'Bottom' } });
     expect(metric()).toMatch(/position:absolute;bottom:0;left:0;right:0;height:4px;background:rgb\(255,0,0\)/);
@@ -869,6 +877,18 @@ describe('ModernAvatarGroup', () => {
     expect(out).toMatch(/margin-left:-16px/);
   });
 
+  it('spread : pas de 52 (32 + 20), « +N » dans un bouton transparent de 44 et son nom accessible', () => {
+    store.apply({ ack: 0, busy: false, props: { 'avgModerne.Layout': 'Spread', 'avgModerne.MaxInlineItems': 3, 'avgModerne.Gap': 20 } });
+    const out = group();
+    expect(out).toMatch(/margin-left:0/);
+    expect(out.match(/margin-left:20px/g)).toHaveLength(3); // deux avatars après le premier, puis la pastille « +N »
+    expect(out).toMatch(/width:44px;height:44px;min-width:44px;padding:0;border:none;background:transparent/);
+    expect(out).toContain('aria-label="Afficher 2 personnes supplémentaires"');
+    // Gap vidé : même pas (relevé)
+    store.apply({ ack: 0, busy: false, props: { 'avgModerne.Gap': null } });
+    expect(group().match(/margin-left:20px/g)).toHaveLength(3);
+  });
+
   it('ShowPresence faux : pas de badge', () => {
     store.apply({ ack: 0, busy: false, props: { 'avgModerne.ShowPresence': false } });
     expect(group()).not.toContain('fui-PresenceBadge');
@@ -919,6 +939,14 @@ describe('ModernCardGallery', () => {
     expect(titles).toEqual(['Watercolor Wonders', 'Studio Collection', 'Sketch &amp; Story', 'Live Demo Piece', 'Abstract Study', 'Gallery Highlights']);
     expect(out).toMatch(/role="row" style="grid-column:1 \/ -1;height:32px/);
     expect(out.match(/aria-expanded="true"/g)).toHaveLength(4);
+  });
+
+  // Relevé : chevron de 20 qui pivote de 90° une fois déplié, titre de niveau 2
+  it('en-tête de groupe : chevron pivoté à 90° en 0,12 s, libellé en titre de niveau 2', () => {
+    const out = gallery();
+    expect(out.match(/<svg/g)).toHaveLength(4); // un chevron par groupe, tous dépliés
+    expect(out).toContain('transform:rotate(90deg);transition:transform 0.12s');
+    expect(out).toContain('role="heading" aria-level="2"');
   });
 
   it('GroupBy vide : pas d en-tête', () => {
@@ -1063,6 +1091,17 @@ describe('conteneur', () => {
     expect(out).toContain('box-shadow:rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px');
     expect(out).toContain('overflow-x:auto;overflow-y:hidden');
     expect(out).not.toContain('role=');
+  });
+
+  // Relevé : `AcceptsFocus` vrai rend la zone d'affichage focalisable (ni rôle ni nom, cadre par défaut du navigateur)
+  it('FluidGrid : AcceptsFocus rend la zone focalisable, sinon rien', () => {
+    const grid = (values: Record<string, unknown>) => {
+      const props = { id: 'fg', name: 'fg', box: {}, read: (p: string) => values[p] } as unknown as ViewProps;
+      return renderToStaticMarkup(<FluidGridView {...props}><span /></FluidGridView>);
+    };
+    expect(grid({ AcceptsFocus: true })).toContain('class="scrollContainer" tabindex="0"');
+    expect(grid({ AcceptsFocus: true })).not.toContain('role=');
+    expect(grid({ AcceptsFocus: false })).not.toContain('tabindex');
   });
 });
 

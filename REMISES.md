@@ -1,6 +1,6 @@
 # Fiche : contrôles et fonctions remisés
 
-Tous les contrôles du catalogue (`canvas/reference/controls.json`) sont rendus, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)). Restent ce qui est relevé mais pas encore reporté dans le runtime, et ce qui reste à relever. Sources :
+Tous les contrôles du catalogue (`canvas/reference/controls.json`) sont rendus, hors non supportés ([support](canvas/docs/fr/support.md#non-rendu)). Restent les points relevés mais pas encore reportés dans le runtime. Sources :
 - la doc Microsoft Learn ;
 - le volet Insérer de Studio 3.26112.12, relevé le 20/11/2026 ([insert-pane.json](canvas/reference/studio/insert-pane.json)) ;
 - les relevés du player web et de Studio (20/11/2026, 25/11/2026, 27/11/2026 et 28/11/2026), reportés dans [support](canvas/docs/fr/support.md), le [catalogue](canvas/reference/controls.json), la présente fiche et le [rapport du 28/11](RELEVES-STUDIO.md).
@@ -11,11 +11,6 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 
 ### Contrôles
 
-- **`ModernCardGallery`** (L1) — chevron d'un groupe replié, `OnSelect` et `OnChange`.
-- **`ModernMetricCard`** (L1) — nom accessible d'une tendance négative (« Minus », en anglais) et neutre.
-- **`ModernAvatarGroup`** (L1) — disposition `Spread`, pas par défaut.
-- **`ModernNumberInput`** (L1) — `Precision`.
-- **`FluidGrid`** (L1) — `AcceptsFocus` vrai.
 - **`ModernAttachments`** (L2) — pièces (ajout, suppression, maximum, types), `Items`, forme des enregistrements, `LastError`, `DropZoneVisibility`, style de la zone de dépôt, Disabled et View.
 - **`Classic/DatePicker`, `Classic/Slider`, `Image`** (L3) — survol et appui, `EXIFOrientation` des GIF, BMP, WebP.
 - **`Audio`, `Video`** (L4) — barre et son masquage, volume, plein écran, sous-titres, `ImagePosition`, `Start` au chargement, relance après la fin, `DisplayMode`, bordure et focus.
@@ -33,11 +28,3 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 - **Transitions d'écran inverses** (L12) : `Cover` ↔ `UnCoverRight`, `UnCover` ↔ `CoverRight` au retour (`Back`).
 - **Ombre `Semilight`** des conteneurs (L12).
 
-## À relever
-
-Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)).
-
-- **`ModernCardGallery`** — état de chargement (`IsLoading`, une sortie ; `LoadingStateText`) jamais obtenu au player : ni en changeant le filtre d'`Items`, ni par `Refresh`, ni en affichant une galerie masquée (elle évalue `Items` même masquée et se monte déjà remplie), ni sur réseau lent (l'ancien contenu reste, puis est remplacé d'un coup). (à noter dans [écarts assumés](canvas/docs/fr/support.md#écarts-assumés).)
-- **Pages d'une galerie sur SQL Server et Excel** : même protocole que SharePoint supposé ; demande une connexion. (à noter dans [écarts assumés](canvas/docs/fr/support.md#écarts-assumés).)
-
-Les contrôles mobiles (`NativePenInput`, `NativePdfViewer`, `Geolocation`) et le format de `Data.zip` (`Import`, `Export`) ne se relèvent pas : [écarts assumés](canvas/docs/fr/support.md#écarts-assumés).
