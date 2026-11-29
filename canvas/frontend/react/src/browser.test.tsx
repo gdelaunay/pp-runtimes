@@ -726,6 +726,24 @@ describe('sous-fenêtre de l app', () => {
     expect(root.querySelector('#rteNote')).not.toBeNull();
   });
 
+  // Graphiques : le bouton d'accessibilité qui prend le focus vient en haut à gauche du graphique, et sa barre prend un
+  // cadre noir (relevé L10.1) ; le clic envoie la barre
+  it('BarChart : bouton focalisé visible, cadre sur la barre, clic envoyé', async () => {
+    const { socket } = await mount(START);
+    const buttons = () => [...document.querySelectorAll('#barGraph button')] as HTMLButtonElement[];
+    const rects = () => [...document.querySelectorAll('#barGraph svg rect')].map((r) => r.getAttribute('stroke'));
+    await until('histogramme rendu', () => buttons().length === 3);
+    expect(buttons()[0]!.getAttribute('style')).toContain('left: -380px');
+    buttons()[1]!.focus();
+    await until('bouton visible', () => buttons()[1]!.getAttribute('style')!.includes('left: 0'));
+    await until('cadre noir', () => rects().includes('#000000'));
+    buttons()[1]!.click();
+    await until('clic envoyé', () => socket.sent.some((m) => m.chart === 'barGraph'));
+    expect(socket.sent.filter((m) => m.chart === 'barGraph').at(-1)).toMatchObject({ chart: 'barGraph', item: 1, series: 0 });
+    buttons()[1]!.blur();
+    await until('bouton hors de la vue', () => buttons()[1]!.getAttribute('style')!.includes('left: -380px'));
+  });
+
   // Objet 3D : une épingle par ligne d'Items ; le clic envoie sa ligne (Selected, OnSelect côté moteur) et la marque
   it('ViewIn3D : clic d une épingle envoyé, anneau sur la sélectionnée', async () => {
     const { socket } = await mount(START);

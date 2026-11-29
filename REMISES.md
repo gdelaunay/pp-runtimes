@@ -11,7 +11,6 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 
 ### Contrôles
 
-- **`BarChart`, `LineChart`, `PieChart`, `Legend`** (L10) — focus clavier, `Disabled`, `Items` vide, police des étiquettes, `Legend` désactivée.
 - **`ViewInMR`, `ViewShapeInMR`, `MeasureInMR`, `AnnotateInMR`** (L11) — « Cliquez ici » sans lien.
 
 ### Fonctions et app

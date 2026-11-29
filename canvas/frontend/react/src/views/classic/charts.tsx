@@ -300,10 +300,10 @@ function Axes({ f, grid, xLabels, xAngle, yAngle, margin, children, overlay }: {
 
 // ---- Accessibilité (Charts.js) : un tableau des données et un bouton par élément, hors de la vue ----
 
-function DataTable({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }): ReactElement {
+function DataTable({ id, caption, head, rows }: { id?: string; caption: string; head: string[]; rows: string[][] }): ReactElement {
   return (
     <table style={visuallyHidden}>
-      <caption>{caption}</caption>
+      <caption id={id}>{caption}</caption>
       <tbody>
         <tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr>
         {rows.map((r, i) => (
@@ -316,6 +316,17 @@ function DataTable({ caption, head, rows }: { caption: string; head: string[]; r
     </table>
   );
 }
+
+/**
+ * Bouton d'accessibilité d'un élément de graphique (Charts.js) : hors de la vue à gauche, il vient en haut à gauche du
+ * graphique quand il a le focus (relevé : x -380 px, puis visible à (20, 104)), au style natif du navigateur, dans la police
+ * du contrôle.
+ */
+const a11yButton = (focused: boolean): CSSProperties => ({ position: 'absolute', left: focused ? 0 : -380, top: 0, font: 'inherit' });
+
+// Le graphique lui-même n'est pas un arrêt de tabulation (relevé : Tab entre directement dans la première barre), seuls ses
+// boutons le sont ; un `TabIndex` positif reste honoré
+const chartTabIndex = (read: Read) => ((num(read('TabIndex')) ?? 0) > 0 ? 0 : -1);
 
 const ariaValue = (label: string, v: unknown) =>
   v === null || v === undefined ? tr`${label}, aucune valeur` : tr`${label}, valeur ${typeof v === 'number' ? numberText(v) : String(v)}`;
@@ -348,6 +359,9 @@ export function BarChartView({ id, read, box }: ViewProps): ReactElement {
   const items = read('Items');
   const rows = rowsOf(items);
   const [selected, setSelected] = useSelection<{ item: number; series: number }>(items);
+  // Bouton d'accessibilité qui a le focus : sa barre prend un cadre noir (relevé)
+  const [focused, setFocused] = useState<string | null>(null);
+  const tableId = `${id}-donnees`;
   const size = num(read('Size')) ?? 10;
   const width = num(read('Width')) ?? 400;
   const height = num(read('Height')) ?? 400;
@@ -423,6 +437,8 @@ export function BarChartView({ id, read, box }: ViewProps): ReactElement {
     client.chart(id, p.item, p.series);
   };
   const chosen = selected && points.find((p) => p.item === selected.item && p.series === selected.series);
+  // Barre du bouton d'accessibilité qui a le focus
+  const keyboardBar = focused && points.find((p) => `${p.item}-${p.series}` === focused);
 
   const markerFor = (p: { x: number; y: number }, i: number) => {
     const label = numberText(p.y) + suffix;
@@ -438,7 +454,7 @@ export function BarChartView({ id, read, box }: ViewProps): ReactElement {
 
   const head = ['', ...seriesNames];
   return (
-    <div id={id} style={{ ...box, ...boxStyle(read), boxSizing: 'border-box' }} tabIndex={tabIndex(read)} {...nameProps(read)}>
+    <div id={id} style={{ ...box, ...boxStyle(read), boxSizing: 'border-box' }} tabIndex={chartTabIndex(read)} {...nameProps(read)}>
       <div style={{ ...font, boxSizing: 'border-box', width: '100%', height: '100%', padding: `${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px` }}>
         <div aria-hidden="true" style={{ width: width - pad.left - pad.right + 50, height: canvasH, overflowX: 'auto', overflowY: 'hidden' }}>
           <div style={{ position: 'relative', width: canvasW, height: canvasH, paddingRight: needed > room ? xPad : 0 }}>
@@ -460,16 +476,27 @@ export function BarChartView({ id, read, box }: ViewProps): ReactElement {
                 const g = geometry(chosen);
                 return <rect x={g.x} y={g.y} width={g.w} height={g.h} fill="none" stroke={css(fade(colors[chosen.series % colors.length]!, -0.5))} strokeWidth={2} pointerEvents="none" />;
               })()}
+              {keyboardBar && (() => {
+                const g = geometry(keyboardBar);
+                return <rect x={g.x} y={g.y} width={g.w} height={g.h} fill="none" stroke="#000000" strokeWidth={3} pointerEvents="none" />;
+              })()}
             </Axes>
           </div>
         </div>
         {displayMode(read) !== 'View' && (
-          <div style={visuallyHidden}>
+          <div style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0 }}>
             {rows.flatMap((r, i) =>
               Array.from({ length: shown }, (_, s) => {
                 const label = typeof column(r, 'Labels') === 'string' ? (column(r, 'Labels') as string) : `[${i + 1}]`;
+                const key = `${i}-${s}`;
                 return (
-                  <button key={`${i}-${s}`} type="button" tabIndex={-1} disabled={!edit} aria-label={ariaValue(label, column(r, `Series${s + 1}`))} onClick={() => pick({ item: i, series: s })}>
+                  <button
+                    key={key} type="button" disabled={!edit} aria-label={ariaValue(label, column(r, `Series${s + 1}`))}
+                    aria-describedby={tableId} style={a11yButton(focused === key)}
+                    onFocus={() => setFocused(key)}
+                    onBlur={() => setFocused((f) => (f === key ? null : f))}
+                    onClick={() => pick({ item: i, series: s })}
+                  >
                     {tr`Sélectionner ${label}, ${seriesNames[s] ?? ''}`}
                   </button>
                 );
@@ -478,6 +505,7 @@ export function BarChartView({ id, read, box }: ViewProps): ReactElement {
           </div>
         )}
         <DataTable
+          id={tableId}
           caption={tr`Données du graphique à barres`}
           head={head}
           rows={rows.map((r) => [String(column(r, 'Labels') ?? ''), ...seriesNames.map((_, s) => String(column(r, `Series${s + 1}`) ?? ''))])}
@@ -552,6 +580,9 @@ export function LineChartView({ id, read, box }: ViewProps): ReactElement {
   };
   // Info-bulle « (valeur) » : suit le dernier point visé tant que la souris reste sur le graphique ; celle du point cliqué reste
   const [hover, setHover] = useState<{ item: number; series: number } | null>(null);
+  // Bouton d'accessibilité qui a le focus : il vient en haut à gauche, sans surligner la courbe (relevé)
+  const [focused, setFocused] = useState<number | null>(null);
+  const tableId = `${id}-donnees`;
   const track = !showValues && displayMode(read) !== 'Disabled';
   const click = (e: MouseEvent<HTMLDivElement>) => {
     if (!edit || rows.length === 0) return;
@@ -600,7 +631,7 @@ export function LineChartView({ id, read, box }: ViewProps): ReactElement {
   const sameAsSelected = hover && selected && hover.item === selected.item && hover.series === selected.series;
 
   return (
-    <div id={id} style={{ ...box, ...boxStyle(read), boxSizing: 'border-box' }} tabIndex={tabIndex(read)} {...nameProps(read)}>
+    <div id={id} style={{ ...box, ...boxStyle(read), boxSizing: 'border-box' }} tabIndex={chartTabIndex(read)} {...nameProps(read)}>
       <div style={{ ...font, boxSizing: 'border-box', width: '100%', height: '100%', padding: `${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px` }}>
         <div
           aria-hidden="true"
@@ -648,13 +679,16 @@ export function LineChartView({ id, read, box }: ViewProps): ReactElement {
           </Axes>
         </div>
         {displayMode(read) !== 'View' && (
-          <div style={visuallyHidden}>
+          <div style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0 }}>
             {seriesNames.map((name, s) => (
               <button
                 key={s}
                 type="button"
-                tabIndex={-1}
                 disabled={!edit}
+                aria-describedby={tableId}
+                style={a11yButton(focused === s)}
+                onFocus={() => setFocused(s)}
+                onBlur={() => setFocused((f) => (f === s ? null : f))}
                 onClick={() => {
                   if (!edit || rows.length === 0) return;
                   setSelected({ item: 0, series: s });
@@ -667,6 +701,7 @@ export function LineChartView({ id, read, box }: ViewProps): ReactElement {
           </div>
         )}
         <DataTable
+          id={tableId}
           caption={tr`Données du graphique en courbes`}
           head={['', ...seriesNames]}
           rows={rows.map((r) => [String(column(r, 'Labels') ?? ''), ...seriesNames.map((_, s) => String(column(r, `Series${s + 1}`) ?? ''))])}

@@ -770,6 +770,53 @@ describe('RichTextEditor', () => {
   });
 });
 
+// Graphiques : boutons d'accessibilité (Charts.js), tableau caché, secteur vide, légende désactivée (relevé L10)
+describe('Graphiques', () => {
+  const chart = (name: string) => html().split(`id="${name}"`)[1]!.split('id="')[0]!;
+
+  it('histogramme : un bouton par barre, décrit par le tableau des données', () => {
+    const bar = chart('barGraph');
+    expect(bar).toContain('aria-label="Cairo, valeur 31"');
+    expect(bar).toContain('aria-label="Delhi, valeur 15"');
+    expect(bar).toContain('aria-label="Tokyo, valeur 6"');
+    expect(bar).toContain('aria-describedby="barGraph-donnees"');
+    expect(html()).toContain('<caption id="barGraph-donnees">Données du graphique à barres</caption>');
+    // Hors de la vue à gauche tant qu il n a pas le focus (relevé : x -380)
+    expect(bar).toContain('left:-380');
+    // Valeurs et étiquettes : police du contrôle (10 pt, Open Sans, noir), étiquettes d axe plus petites (relevé : 11,11 px
+    // contre 13,33 px)
+    expect(bar).toContain('font-family:Open Sans, sans-serif');
+    expect(bar).toContain('font-size:10pt');
+    expect(bar).toContain('color:rgb(0,0,0)');
+    expect(bar).toContain('font-size:smaller');
+    // Le graphique n est pas un arrêt de tabulation, ses boutons le sont
+    expect(bar).toContain('tabindex="-1"');
+  });
+
+  it('courbe : un bouton par série, désactivé en Disabled, sans cadre sur la courbe', () => {
+    const lin = () => chart('linGraph');
+    expect(lin()).toContain('Sélectionner Area');
+    expect(lin()).not.toContain('stroke="#000000" stroke-width="3"');
+    store.apply({ ack: 0, busy: false, props: { 'linGraph.DisplayMode': 'Disabled' } });
+    expect(lin()).toMatch(/<button type="button" disabled=""[^>]*>Sélectionner Area/);
+  });
+
+  it('secteurs sans données : rien de dessiné, tableau des données seul', () => {
+    const pie = chart('pieVide');
+    expect(pie).not.toContain('<path');
+    expect(pie).not.toContain('Item(');
+    expect(pie).toContain('<caption>Données du graphique en secteurs</caption>');
+  });
+
+  it('légende désactivée : libellés gris, pastilles inchangées, fond transparent', () => {
+    const lgd = chart('lgdDesactive');
+    expect(lgd).toContain('color:rgb(166,166,166)');
+    expect(lgd).toContain('background:rgba(0,0,0,0)');
+    expect(lgd).toContain('fill="rgba(1,176,241,1)"');
+    expect(lgd).toContain('Lorem ipsum');
+  });
+});
+
 describe('ModernAttachments', () => {
   const att = () => html().split('id="attModerne"')[1]!.split('id="')[0]!;
 
