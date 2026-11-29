@@ -1,0 +1,39 @@
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- brique non créée : affichée grise et atténuée -->
+<g filter="url(#gray)" opacity="0.55">
+<g transform="matrix(0 1 1 0 0 0)"><g mask="url(#volume)">
+<!-- face arrière -->
+<rect width="96" height="96" fill="url(#back)"/>
+<!-- face gauche -->
+<path d="M81.4 -4L21.4 100H-10V-4Z" fill="#0C1F6B" fill-opacity="0.6" filter="url(#blur)"/>
+<path d="M81.4 -4L21.4 100H-10V-4Z" fill="url(#left)"/>
+<!-- face droite, translucide, symétrique -->
+<path d="M14.6 -4L74.6 100H110V-4Z" fill="#0C1F6B" fill-opacity="0.35" filter="url(#blur)"/>
+<path d="M14.6 -4L74.6 100H110V-4Z" fill="url(#right)" fill-opacity="0.75"/>
+</g>
+</g>
+<defs>
+<filter id="gray"><feColorMatrix type="saturate" values="0.45"/></filter>
+<mask id="volume" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96">
+<path d="M48 84L22 39L35 16.5H61L74 39Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+</mask>
+<filter id="blur" x="-20" y="-20" width="136" height="136" filterUnits="userSpaceOnUse">
+<feGaussianBlur stdDeviation="4"/>
+</filter>
+<linearGradient id="back" x1="48" y1="92" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1B44B1"/>
+<stop offset="1" stop-color="#0C1F6B"/>
+</linearGradient>
+<linearGradient id="left" x1="18" y1="18" x2="50" y2="62" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0FAFFF"/>
+<stop offset="0.31" stop-color="#2764E7"/>
+<stop offset="1" stop-color="#1B44B1"/>
+</linearGradient>
+<linearGradient id="right" x1="46" y1="62" x2="78" y2="18" gradientUnits="userSpaceOnUse">
+<stop stop-color="#2052CB"/>
+<stop offset="0.35" stop-color="#58AAFE"/>
+<stop offset="1" stop-color="#6CE0FF"/>
+</linearGradient>
+</defs>
+</g>
+</svg>

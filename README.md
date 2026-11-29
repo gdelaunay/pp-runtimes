@@ -1,17 +1,32 @@
+<div align="center">
+
+<img src="assets/canvas.svg" alt="Canvas" width="72" height="72" />
+<img src="assets/dataworld.svg" alt="Dataworld" width="72" height="72" />
+<img src="assets/flow.svg" alt="Flow, à venir" width="72" height="72" />
+
 # pp-runtimes
 
-[English](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/src/branch/main/README.en.md)
+**Faire tourner et tester une canvas app Power Apps sur sa machine ou en CI, sans service Microsoft.**
 
-Runtimes locaux pour Power Platform : faire tourner et tester une canvas app Power Apps sur sa machine ou en CI, sans service Microsoft.
+[![CI](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/ci.yml/badge.svg)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions)
+[![.NET](https://img.shields.io/badge/.NET-10-512bd4)](https://dotnet.microsoft.com)
+[![Power Fx](https://img.shields.io/badge/Power%20Fx-1.8.1-742774)](https://learn.microsoft.com/en-us/power-platform/power-fx/overview)
+
+[**English**](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/src/branch/main/README.en.md) · [**Documentation canvas**](canvas/docs/fr/README.md) · [**Documentation Dataworld**](database/docs/fr/database.md) · [**Notices tierces**](THIRD-PARTY-NOTICES.md)
+
+</div>
+
+---
+
+Le runtime canvas ouvre une app exportée (`.msapp` ou `.msapr`) et la restitue dans un navigateur : formules évaluées en Power Fx, typé par inférence comme Studio le fait, écran par écran. Les comportements du player ont été relevés par observation et reproduits fidèlement, jusqu'aux messages et aux pixels. Ses tests Test Studio tournent en tête à tête avec le même moteur.
 
 | Brique | Rôle |
 |---|---|
-| [canvas/](canvas/README.md) | runtime des canvas apps : charge une app exportée, type ses formules comme Studio, joue ses tests Test Studio, l'affiche dans un navigateur |
-| [database/](database/README.md) | Dataworld : service local qui répond comme la Web API Dataverse, sur SQLite, d'après le `.msapr` d'une app |
+| <img src="assets/canvas.svg" width="28" alt="" /> [canvas/](canvas/README.md) | runtime des canvas apps : charge une app exportée, type ses formules comme Studio, joue ses tests Test Studio, l'affiche dans un navigateur |
+| <img src="assets/dataworld.svg" width="28" alt="" /> [database/](database/README.md) | Dataworld : service local qui répond comme la Web API Dataverse, sur SQLite, d'après le `.msapr` d'une app |
+| <img src="assets/flow.svg" width="28" alt="" /> *flow* | runtime local des flux — pas encore créé dans ce dépôt |
 
-Les deux briques sont indépendantes : le runtime canvas parle à Dataworld comme à un environnement Dataverse, par HTTP.
-
-Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft. Les formats et comportements de Power Apps et de Dataverse qu'il prend en charge ont été relevés par observation (fichiers exportés, résultats dans Studio et le player), pour l'interopérabilité. Microsoft, Power Platform, Power Apps, Power Fx et Dataverse sont des marques du groupe Microsoft.
+Les briques sont indépendantes : le runtime canvas parle à Dataworld comme à un environnement Dataverse, par HTTP. Un cœur canvas partagé (modèle, typage, évaluation) doit en être extrait pour servir aussi un pp-studio.
 
 ## Démarrage
 
@@ -35,9 +50,22 @@ Tests : `dotnet test canvas/engine`, `dotnet test database`, `npm test` dans `ca
 
 Messages en français ou en anglais : `PP_LANG` (`fr`, `en`), sinon la langue du système ; la page du runtime canvas suit celle du navigateur.
 
+## Documentation
+
+| Page | Contenu |
+|---|---|
+| [canvas/docs/fr/README.md](canvas/docs/fr/README.md) | index de la documentation du runtime canvas |
+| [canvas/docs/fr/engine.md](canvas/docs/fr/engine.md) | moteur : formules, réactivité, contrôles, tests |
+| [canvas/docs/fr/support.md](canvas/docs/fr/support.md) | rendu de chaque contrôle, relevé contre le player |
+| [database/docs/fr/database.md](database/docs/fr/database.md) | Dataworld : API, schéma, stockage |
+
+## Non-affiliation et licences tierces
+
+Projet indépendant, non affilié à Microsoft ni approuvé par Microsoft. Les formats et comportements de Power Apps et de Dataverse qu'il prend en charge ont été relevés par observation (fichiers exportés, résultats dans Studio et le player), pour l'interopérabilité. Microsoft, Power Platform, Power Apps, Power Fx et Dataverse sont des marques du groupe Microsoft. Composants tiers redistribués : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 ## Licence
 
-À définir. Composants tiers redistribués : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Aucune. Le projet restera sans licence jusqu'à son démembrement en briques réutilisables.
 
 ## Développement
 

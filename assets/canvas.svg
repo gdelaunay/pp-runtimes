@@ -1,0 +1,44 @@
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g mask="url(#volume)">
+<rect width="96" height="96" fill="url(#back)"/>
+<!-- trois voiles translucides, tournés de 120° -->
+<g>
+<path d="M-40 59H136V140H-40Z" fill="#4C1E4C" fill-opacity="0.45" filter="url(#blur)"/>
+<path d="M-40 59H136V140H-40Z" fill="url(#veil1)" fill-opacity="0.92"/>
+</g>
+<g transform="rotate(120 48 52.3)">
+<path d="M-40 59H136V140H-40Z" fill="#4C1E4C" fill-opacity="0.45" filter="url(#blur)"/>
+<path d="M-40 59H136V140H-40Z" fill="url(#veil2)" fill-opacity="0.88"/>
+</g>
+<g transform="rotate(240 48 52.3)">
+<path d="M-40 59H136V140H-40Z" fill="#4C1E4C" fill-opacity="0.45" filter="url(#blur)"/>
+<path d="M-40 59H136V140H-40Z" fill="url(#veil3)" fill-opacity="0.88"/>
+</g>
+</g>
+<defs>
+<mask id="volume" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96">
+<path d="M58 17.7L83 61L73 78.3H23L13 61L38 17.7Z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>
+</mask>
+<filter id="blur" x="-60" y="-60" width="220" height="220" filterUnits="userSpaceOnUse">
+<feGaussianBlur stdDeviation="4"/>
+</filter>
+<linearGradient id="back" x1="48" y1="90" x2="48" y2="10" gradientUnits="userSpaceOnUse">
+<stop stop-color="#520B56"/>
+<stop offset="1" stop-color="#742774"/>
+</linearGradient>
+<linearGradient id="veil1" x1="14" y1="92" x2="80" y2="58" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D467B9"/>
+<stop offset="0.4" stop-color="#982F90"/>
+<stop offset="1" stop-color="#742774"/>
+</linearGradient>
+<linearGradient id="veil2" x1="14" y1="92" x2="80" y2="58" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E9A1CB"/>
+<stop offset="0.41" stop-color="#D467B9"/>
+<stop offset="1" stop-color="#BB35A4"/>
+</linearGradient>
+<linearGradient id="veil3" x1="14" y1="92" x2="80" y2="58" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F7C4E2"/>
+<stop offset="1" stop-color="#E48CC7"/>
+</linearGradient>
+</defs>
+</svg>
