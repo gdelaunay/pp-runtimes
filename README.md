@@ -22,9 +22,9 @@ Le runtime canvas ouvre une app exportée (`.msapp` ou `.msapr`) et la restitue 
 
 | Brique | Rôle |
 |---|---|
-| <img src="assets/canvas.svg" width="28" alt="" /> [canvas/](canvas/README.md) | runtime des canvas apps : charge une app exportée, type ses formules comme Studio, joue ses tests Test Studio, l'affiche dans un navigateur |
-| <img src="assets/dataworld.svg" width="28" alt="" /> [database/](database/README.md) | Dataworld : service local qui répond comme la Web API Dataverse, sur SQLite, d'après le `.msapr` d'une app |
-| <img src="assets/flow.svg" width="28" alt="" /> *flow* | runtime local des flux — pas encore créé dans ce dépôt |
+| <img src="assets/canvas.svg" width="28" align="absmiddle" alt="" /> [canvas/](canvas/README.md) | runtime des canvas apps : charge une app exportée, type ses formules comme Studio, joue ses tests Test Studio, l'affiche dans un navigateur |
+| <img src="assets/dataworld.svg" width="28" align="absmiddle" alt="" /> [database/](database/README.md) | Dataworld : service local qui répond comme la Web API Dataverse, sur SQLite, d'après le `.msapr` d'une app |
+| <img src="assets/flow.svg" width="28" align="absmiddle" alt="" /> *flow* | runtime local des flux — pas encore créé dans ce dépôt |
 
 Les briques sont indépendantes : le runtime canvas parle à Dataworld comme à un environnement Dataverse, par HTTP. Un cœur canvas partagé (modèle, typage, évaluation) doit en être extrait pour servir aussi un pp-studio.
 

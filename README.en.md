@@ -22,9 +22,9 @@ The canvas runtime opens an exported app (`.msapp` or `.msapr`) and renders it i
 
 | Part | Role |
 |---|---|
-| <img src="assets/canvas.svg" width="28" alt="" /> [canvas/](canvas/README.en.md) | canvas app runtime: loads an exported app, types its formulas like Studio, runs its Test Studio tests, displays it in a browser |
-| <img src="assets/dataworld.svg" width="28" alt="" /> [database/](database/README.en.md) | Dataworld: local service that answers like the Dataverse Web API, on SQLite, from an app's `.msapr` |
-| <img src="assets/flow.svg" width="28" alt="" /> *flow* | local runtime for flows — not created in this repository yet |
+| <img src="assets/canvas.svg" width="28" align="absmiddle" alt="" /> [canvas/](canvas/README.en.md) | canvas app runtime: loads an exported app, types its formulas like Studio, runs its Test Studio tests, displays it in a browser |
+| <img src="assets/dataworld.svg" width="28" align="absmiddle" alt="" /> [database/](database/README.en.md) | Dataworld: local service that answers like the Dataverse Web API, on SQLite, from an app's `.msapr` |
+| <img src="assets/flow.svg" width="28" align="absmiddle" alt="" /> *flow* | local runtime for flows — not created in this repository yet |
 
 The parts are independent: the canvas runtime talks to Dataworld as it would to a Dataverse environment, over HTTP. A shared canvas core (model, typing, evaluation) is to be extracted from it, to serve a pp-studio as well.
 
