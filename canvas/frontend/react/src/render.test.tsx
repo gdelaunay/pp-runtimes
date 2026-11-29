@@ -827,7 +827,7 @@ describe('NativePdfViewer', () => {
 });
 
 describe('PDFViewer', () => {
-  const pdf = () => html().split('id="pdfDoc"')[1]!.slice(0, 2000);
+  const pdf = () => html().split('id="pdfDoc"')[1]!.slice(0, 8000);
 
   it('défauts : fond gris à 0,5, pas de bordure, ni barre ni calque', () => {
     expect(pdf()).toContain('background:rgba(0,0,0,0.50');

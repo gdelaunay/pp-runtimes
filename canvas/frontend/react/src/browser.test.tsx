@@ -13,7 +13,15 @@ vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: {},
   getDocument: ({ url }: { url: string }) => ({
     promise: url.includes('echec') ? Promise.reject(new Error('CORS'))
-      : Promise.resolve({ numPages: 3, fingerprints: ['f'], loadingTask: { destroy: async () => {} }, getPage: () => new Promise(() => {}) }),
+      : Promise.resolve({
+        numPages: 3, fingerprints: ['f'], loadingTask: { destroy: async () => {} },
+        // Page de 600 × 800 points ; son texte porte le mot cherché
+        getPage: async () => ({
+          getViewport: () => ({ width: 600, height: 800 }),
+          render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
+          getTextContent: async () => ({ items: [{ str: 'Fusce magna sed', transform: [1, 0, 0, 1, 30, 760], width: 90, height: 12 }] }),
+        }),
+      }),
   }),
 }));
 
@@ -573,13 +581,60 @@ describe('sous-fenêtre de l app', () => {
     const { socket } = await mount(START);
     const sent = () => socket.sent.filter((m) => m.pdf === 'pdfDoc');
     socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.Document': 'http://hote/ctrllib/pdfViewer/data/SamplePdf.pdf' } });
-    await until('pages envoyées', () => sent().length === 1);
-    expect(sent()[0]!.pages).toBe(3);
+    // Relevé : deux OnStateChange au chargement, l'échelle à la largeur rapportée avec eux
+    await until('pages envoyées', () => sent().length === 2);
+    expect(sent().map((m) => m.pages)).toEqual([3, 3]);
+    expect(sent()[0]!.zoom).toBeGreaterThan(0);
     socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.Document': 'https://x.fr/echec.pdf' } });
-    await until('calque d échec', () => document.querySelector('#pdfDoc [data-pdf-error]') !== null);
+    // Relevé : quatre tentatives, 2,5 s d'écart, le calque n'apparaît qu'après la dernière (≈ 10 s)
+    const deadline = Date.now() + 15000;
+    while (document.querySelector('#pdfDoc [data-pdf-error]') === null && Date.now() < deadline) await new Promise((r) => setTimeout(r, 250));
     expect(document.querySelector<HTMLAnchorElement>('#pdfDoc a.pdf-open')!.href).toBe('https://x.fr/echec.pdf');
-    expect(sent()).toHaveLength(1);
+    expect(sent()).toHaveLength(2); // un échec ne rapporte rien de plus
+  }, 20000);
+
+  // Relevé (L7) : `Page` imposée saute à sa page, `Zoom` d'une valeur posée en cours de session s'applique, `FindText`
+  // surligne la première occurrence ; chacun rapporte un `OnStateChange`
+  it('PDFViewer : page imposée, zoom de session, texte cherché', async () => {
+    const { socket } = await mount(START);
+    const sent = () => socket.sent.filter((m) => m.pdf === 'pdfDoc').map(({ seq: _, ...m }) => m);
+    socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.Document': 'http://hote/ctrllib/pdfViewer/data/SamplePdf.pdf' } });
+    await until('document lu', () => sent().length === 2);
+    const zoom0 = sent()[0]!.zoom as number;
+
+    // Page imposée : un état avec la page 2
+    socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.Page': 2 } });
+    await until('page rapportée', () => sent().some((m) => m.page === 2));
+
+    // Zoom de session : FitBoth donne une échelle plus petite que la largeur
+    socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.Zoom': 'FitBoth' } });
+    await until('zoom rapporté', () => sent().some((m) => typeof m.zoom === 'number' && (m.zoom as number) < zoom0));
+
+    // Recherche : la première occurrence est surlignée en orange
+    socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.FindText': 'magna' } });
+    await until('occurrence surlignée', () => document.querySelector('#pdfDoc span.highlight') !== null);
+    const span = document.querySelector('#pdfDoc span.highlight') as HTMLSpanElement;
+    expect(span.style.background).toBe('rgb(255, 146, 0)');
+    expect(span.textContent).toBe('Fusce magna sed');
   });
+
+  // Relevé (L7) : le zoom posé dès le chargement ne s'applique pas, modifié ensuite il l'est et chaque changement joue
+  // OnStateChange ; FindText surligne la première occurrence en orange
+  it('PDFViewer : zoom appliqué seulement après le chargement, recherche surlignée', async () => {
+    const { root, socket } = await mount({ ...START, props: { ...START.props, 'pdfDoc.Zoom': 'FitBoth' } } as Batch);
+    const sent = () => socket.sent.filter((m) => m.pdf === 'pdfDoc');
+    socket.emit({ ack: 0, busy: false, props: { 'pdfDoc.Document': 'http://hote/doc.pdf' } });
+    await until('pages envoyées', () => sent().length === 2);
+    // Largeur utile 640 − 2 × 18 − 2 × 2 = 600 : à la largeur, le zoom vaut 600 / 600 = 100 %, pas la hauteur
+    expect(sent()[0]!.zoom).toBe(100);
+    socket.emit({ ack: null, busy: false, props: { 'pdfDoc.Zoom': 300 } });
+    await until('zoom appliqué', () => sent().some((m) => m.zoom === 300 && m.state === true));
+    socket.emit({ ack: null, busy: false, props: { 'pdfDoc.FindText': 'magna' } });
+    await until('occurrence surlignée', () => root.querySelector('#pdfDoc .highlight.selected') !== null);
+    const span = root.querySelector('#pdfDoc .highlight.selected') as HTMLElement;
+    expect(span.style.background).toBe('rgb(255, 146, 0)');
+    expect(span.textContent).toContain('magna');
+  }, 20000);
 
   // Stylet : un trait envoie le dessin (PNG à la taille du contrôle) ; Effacer tout aussi
   it('PenInput : trait puis effacement, dessin envoyé', async () => {
@@ -641,7 +696,9 @@ describe('sous-fenêtre de l app', () => {
     expect(dialog()).toBeNull();
     socket.emit({ ack: 0, busy: false, props: { 'npdfDoc.PdfUrl': 'https://x.fr/echec.pdf' } });
     open();
-    await until('échec affiché', () => dialog()?.querySelector('[data-pdf-error]') != null);
+    // Relevé : le calque d'échec n'apparaît qu'après les quatre tentatives (≈ 10 s)
+    const deadline = Date.now() + 15000;
+    while (dialog()?.querySelector('[data-pdf-error]') == null && Date.now() < deadline) await new Promise((r) => setTimeout(r, 250));
     close();
     await until('échec envoyé', () => sent().length === 2);
     socket.emit({ ack: 0, busy: false, props: { 'npdfDoc.PdfUrl': '' } });
@@ -654,7 +711,7 @@ describe('sous-fenêtre de l app', () => {
       { pdf: 'npdfDoc', pages: 0, error: 'LoadFailed' },
       { pdf: 'npdfDoc', pages: 0, error: 'NoUrl' },
     ]);
-  });
+  }, 30000);
 
   // Stylet natif : le bouton ouvre le calque ; Annuler n'envoie rien, Valider (après un trait) envoie le dessin
   it('NativePenInput : calque, annulation, capture validée', async () => {

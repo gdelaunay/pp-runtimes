@@ -223,7 +223,9 @@ sealed class DevSession
         if (Text("playback") is { } playback)
             return await _runtime.PlaybackAsync(playback, message["time"]?.GetValue<double>() ?? 0, message["duration"]?.GetValue<double>() ?? 0,
                 message["paused"]?.GetValue<bool>() ?? true, Enum.TryParse<Runtime.PlaybackEvent>(Text("event"), out var happened) ? happened : null);
-        if (Text("pdf") is { } pdf) return await _runtime.PdfAsync(pdf, message["pages"]?.GetValue<double>() ?? 0, Text("error"));
+        if (Text("pdf") is { } pdf)
+            return await _runtime.PdfAsync(pdf, message["pages"]?.GetValue<double>() ?? 0, Text("error"),
+                Dim(message["page"]), Dim(message["zoom"]), message["state"]?.GetValue<bool>() ?? false);
         if (Text("chart") is { } chart) return await _runtime.ChartAsync(chart, Number("item"), Number("series"));
         if (Text("pick") is { } pick)
             return await _runtime.PickAsync(pick, message["ids"] is JsonArray ids ? [.. ids.Select(id => id?.GetValue<string>() ?? "")] : []);

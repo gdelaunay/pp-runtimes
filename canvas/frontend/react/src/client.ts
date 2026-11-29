@@ -117,8 +117,8 @@ export class Client {
   }
 
   /** Ce qu'un `PDFViewer` a lu (`PageCount`) ; `NativePdfViewer` à la fermeture de son calque, avec le code d'échec. */
-  pdf(target: string, pages: number, error?: string): number {
-    return this.send({ pdf: target, pages, ...(error && { error }) });
+  pdf(target: string, pages: number, error?: string, state?: { page?: number; zoom?: number }): number {
+    return this.send({ pdf: target, pages, ...(error && { error }), ...(state ?? {}), ...(state && { state: true }) });
   }
 
   /** Clic d'un graphique : élément (ligne d'`Items`) et série ; élément -1, clic hors des données. */

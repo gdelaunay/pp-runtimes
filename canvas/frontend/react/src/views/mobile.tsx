@@ -95,7 +95,19 @@ function Reader({ url, title, done }: { url: string; title: string; done: (pages
     <AppOverlay label={title || tr`Visionneuse PDF`}>
       {title && <span style={{ color: '#fff', fontFamily: "'Segoe UI', sans-serif", fontSize: 18, fontWeight: 600 }}>{title}</span>}
       <div style={{ flex: 'none', ...size, background: 'rgba(0, 0, 0, 0.5)' }}>
-        <PdfPages url={url} size={size.width} onRead={setPages} />
+        <PdfPages
+          url={url}
+          width={size.width}
+          height={size.height}
+          showControls={false}
+          pageProp={undefined}
+          zoomProp={undefined}
+          findText=""
+          findNext={false}
+          password=""
+          onState={(state) => setPages(state.pages)}
+          onFail={() => setPages(null)}
+        />
       </div>
       <button type="button" onClick={() => done(pages)} style={{ ...overlayButton, background: 'rgb(0, 120, 212)', color: '#fff' }}>{tr`Fermer`}</button>
     </AppOverlay>

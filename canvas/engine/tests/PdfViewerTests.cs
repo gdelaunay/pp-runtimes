@@ -44,7 +44,17 @@ public class PdfViewerTests
         Assert.Equal(3.0, await Eval("pdfDoc.PageCount"));
         Assert.Equal(0.0, await Eval("pdfDoc.CurrentPage"));
         Assert.Equal("", await Eval("pdfDoc.CurrentFindText"));
-        Assert.Equal("3 pages, page 0", await Eval("lblPdfPages.Text"));
+        // Page courante et zoom rapportés par l'UI, chacun avec OnStateChange (relevé)
+        Assert.Equal(0.0, await Eval("varPdfStates"));
+        Assert.Null(await runtime.PdfAsync("pdfDoc", 3, null, 2, 219.375, true));
+        Assert.Equal(2.0, await Eval("pdfDoc.CurrentPage"));
+        Assert.Equal(219.375, await Eval("pdfDoc.ActualZoom"));
+        Assert.Equal(1.0, await Eval("varPdfStates"));
+        Assert.Null(await runtime.PdfAsync("pdfDoc", 3, null, 3, null, true));
+        Assert.Equal(3.0, await Eval("pdfDoc.CurrentPage"));
+        Assert.Equal(219.375, await Eval("pdfDoc.ActualZoom"));
+        Assert.Equal(2.0, await Eval("varPdfStates"));
+        Assert.Equal("3 pages, page 3", await Eval("lblPdfPages.Text"));
     }
 
     // Visionneuse native : idle avant ouverture ; fermée après lecture → ok, PageCount, dismissed ; échec → error et son code

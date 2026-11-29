@@ -7,6 +7,7 @@ Screens:
           Properties:
             Document: =If(varPdf = 1, Blank(), varPdf = 2, "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", SamplePdf)
             DisplayMode: =If(varPdfDisabled, DisplayMode.Disabled, DisplayMode.Edit)
+            OnStateChange: =Set(varPdfStates, varPdfStates + 1)
             X: =20
             Y: =20
       - btnPdfSuivant:

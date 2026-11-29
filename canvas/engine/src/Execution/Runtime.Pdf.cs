@@ -12,7 +12,7 @@ namespace PpCanvas.Execution;
 
 sealed partial class Runtime
 {
-    sealed record PdfState(double Pages, string Status = "idle", string ErrorCode = "", string LastAction = "");
+    sealed record PdfState(double Pages, string Status = "idle", string ErrorCode = "", string LastAction = "", double Page = 0, double Zoom = 0);
 
     readonly Dictionary<string, PdfState> _pdf = new(StringComparer.Ordinal);
 
@@ -25,7 +25,9 @@ sealed partial class Runtime
         FormulaValue? value = (e.Control, property) switch
         {
             ("PDFViewer" or "NativePdfViewer", "PageCount") => FormulaValue.New(state.Pages),
-            ("PDFViewer", "CurrentPage") => FormulaValue.New(0.0),
+            // CurrentPage 0 au chargement (relevé, la barre affichant déjà 1), puis la page rapportée par l'UI
+            ("PDFViewer", "CurrentPage") => FormulaValue.New(state.Page),
+            ("PDFViewer", "ActualZoom") => FormulaValue.New(state.Zoom),
             ("PDFViewer", "CurrentFindText") => FormulaValue.New(""),
             ("NativePdfViewer", "Status") => FormulaValue.New(state.Status),
             ("NativePdfViewer", "ErrorCode") => FormulaValue.New(state.ErrorCode),
@@ -38,20 +40,32 @@ sealed partial class Runtime
 
     // Ce que le navigateur a lu : nombre de pages (PDFViewer, à chaque document ouvert) ; pour NativePdfViewer, à la fermeture
     // du calque, avec le code d'échec (vide : ouvert)
-    public Task<string?> PdfAsync(string target, double pages, string? error = null) =>
-        ActAsync(target, false, (e, _) =>
+    // `state` : l'UI demande `OnStateChange` (défilement, page imposée, zoom) ; `page` et `zoom` : ce qu'elle rapporte
+    public Task<string?> PdfAsync(string target, double pages, string? error = null, double? page = null, double? zoom = null, bool state = false) =>
+        ActAsync(target, false, async (e, _) =>
         {
-            PdfState? state = e.Control switch
+            if (e.Control == "PDFViewer")
+            {
+                var known = _pdf.GetValueOrDefault(e.Name, PdfIdle);
+                var next = known with { Pages = pages, Page = page ?? known.Page, Zoom = zoom ?? known.Zoom };
+                if (next != known)
+                {
+                    _pdf[e.Name] = next;
+                    Invalidate("p:" + e.Name);
+                }
+                return state ? await RunAsync(e, "OnStateChange") : FormulaValue.New(true);
+            }
+            PdfState? state_ = e.Control switch
             {
                 "PDFViewer" => new(pages),
                 "NativePdfViewer" => string.IsNullOrEmpty(error) ? new(pages, "ok", "", "dismissed") : new(0, "error", error, "dismissed"),
                 _ => null,
             };
-            if (state != null && _pdf.GetValueOrDefault(e.Name, PdfIdle) != state)
+            if (state_ != null && _pdf.GetValueOrDefault(e.Name, PdfIdle) != state_)
             {
-                _pdf[e.Name] = state;
+                _pdf[e.Name] = state_;
                 Invalidate("p:" + e.Name);
             }
-            return Task.FromResult<FormulaValue>(FormulaValue.New(true));
+            return FormulaValue.New(true);
         });
 }

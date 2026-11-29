@@ -115,6 +115,8 @@
   "Largeur de colonne": "Column width",
   "Largeur privilégiée": "Preferred width",
   "Appliquer": "Apply",
+  "Mot de passe": "Password",
+  "Veuillez saisir le mot de passe pour ouvrir ce fichier PDF.": "Please enter the password to open this PDF file.",
   "Impossible d'ouvrir le fichier PDF": "Unable to open the PDF file",
   "Ouvrir dans mon navigateur à la place": "Open in my browser instead",
   "Dessiner": "Draw",
