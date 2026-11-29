@@ -40,4 +40,4 @@ Le JS servi par le player d'une app publiée :
 ## pp-toolkit
 
 - `docs/fr/tests.md` : les limites des tests côté Microsoft — pas d'exécution locale, Test Engine déprécié depuis avril 2026 —, que ce runtime lève.
-- `reference/controls/README.md` et `scripts/controls-*.mjs` : la génération du catalogue des contrôles ([reference](engine/reference.md)). Un instantané se trouve dans `_upstream/pp-toolkit/`.
+- `reference/controls/README.md` et `scripts/controls-*.mjs` : la génération du catalogue des contrôles ([reference](engine/reference.md)) — [gdelaunay/pp-toolkit](https://forgejo.gdelaunay.fr/gdelaunay/pp-toolkit.git), commit `8534f58`.

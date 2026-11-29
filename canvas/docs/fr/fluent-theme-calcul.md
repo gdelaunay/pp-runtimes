@@ -165,7 +165,7 @@ Mécanismes propres à Power Apps, absents du Designer, relevés au player et po
 
 ## Apps de relevé
 
-Sept exports d'une même app (`Essai Nouvelle App`, export **hors solution** : `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`, une archive aux mêmes entrées que le `.msapr` des fixtures, sans le préfixe `msapp/`), sous `_upstream/`. Seul le thème change de l'un à l'autre ; c'est la base des verdicts ci-dessus et de la fixture `engine/tests/fixtures/apps/Themes` (testée par `ThemeTests`).
+Sept exports d'une même app (export **hors solution** : `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`, une archive aux mêmes entrées que le `.msapr` des fixtures, sans le préfixe `msapp/`). Seul le thème change de l'un à l'autre ; c'est la base des verdicts ci-dessus et de la fixture `engine/tests/fixtures/apps/Themes` (testée par `ThemeTests`).
 
 | Export | Thème actif | Ce qu'il établit |
 |---|---|---|

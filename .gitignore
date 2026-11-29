@@ -1,6 +1,6 @@
 bin/
 obj/
-_upstream/
+_reference/
 desktop.ini
 .releves/
 node_modules/

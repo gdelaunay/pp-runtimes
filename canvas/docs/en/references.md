@@ -40,4 +40,4 @@ The JS served by the player of a published app:
 ## pp-toolkit
 
 - `docs/en/tests.md`: the limits of tests on the Microsoft side — no local execution, Test Engine deprecated since April 2026 —, which this runtime lifts.
-- `reference/controls/README.md` and `scripts/controls-*.mjs`: generation of the control catalog ([reference](engine/reference.md)). A snapshot is in `_upstream/pp-toolkit/`.
+- `reference/controls/README.md` and `scripts/controls-*.mjs`: generation of the control catalog ([reference](engine/reference.md)) — [gdelaunay/pp-toolkit](https://forgejo.gdelaunay.fr/gdelaunay/pp-toolkit.git), commit `8534f58`.

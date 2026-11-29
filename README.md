@@ -42,5 +42,3 @@ Messages en français ou en anglais : `PP_LANG` (`fr`, `en`), sinon la langue du
 ## Développement
 
 CI : `.github/workflows/`, lu par les deux forges (Forgejo en repli, runners self-hostés Linux et Windows ; tests des deux briques et du front, couverture des traductions ; binaires attachés à la release sur étiquette `v*`). `scripts/dataworld-tests.sh` joue les tests en direct du runtime canvas contre Dataworld, en local comme en CI.
-
-`_upstream/` (ignoré de Git) : clones de référence, à faire à la main : pp-toolkit (fiches de relevé Studio, dont `reference/app-settings.md`), [winjs](https://github.com/winjs/winjs) (comportement des contrôles classiques), [fluentui](https://github.com/microsoft/fluentui) (`@fluentui/react-components` v9), [canvas-app-visualizer](https://github.com/ECas95/canvas-app-visualizer) (analyseur statique Blazor WASM + Power Fx).

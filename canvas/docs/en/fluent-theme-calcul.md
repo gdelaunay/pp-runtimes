@@ -165,7 +165,7 @@ Power Apps-specific mechanisms, absent from the Designer, observed on the player
 
 ## Observation apps
 
-Seven exports of the same app (`Essai Nouvelle App`, export **outside a solution**: `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`, an archive with the same entries as the fixtures' `.msapr`, without the `msapp/` prefix), under `_upstream/`. Only the theme changes from one to the next; it is the basis of the verdicts above and of the fixture `engine/tests/fixtures/apps/Themes` (tested by `ThemeTests`).
+Seven exports of the same app (export **outside a solution**: `manifest.json` + `Microsoft.PowerApps/apps/<id>/<guid>-document.msapp`, an archive with the same entries as the fixtures' `.msapr`, without the `msapp/` prefix). Only the theme changes from one to the next; it is the basis of the verdicts above and of the fixture `engine/tests/fixtures/apps/Themes` (tested by `ThemeTests`).
 
 | Export | Active theme | What it establishes |
 |---|---|---|

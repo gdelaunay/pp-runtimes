@@ -89,7 +89,7 @@ The catalog and the front end are closed tables (path → content): no path trav
 
 **Correction rule.** The catalog is fixed here, in the file, from observations, not by a workaround in the code. The differences from `describe_control` are listed in [reference](engine/reference.md#differences-from-describe_control).
 
-**Other links**: the engine is a fork of the pp-toolkit test runtime (commit `8534f58`, November 2026), the two evolve separately; a snapshot is in `_upstream/pp-toolkit/`, and `pa-cli/src/pa_cli/licensing.py` serves as reference for license questions.
+**Other links**: the engine comes from the pp-toolkit test runtime ([gdelaunay/pp-toolkit](https://forgejo.gdelaunay.fr/gdelaunay/pp-toolkit.git), commit `8534f58`, November 2026), the two evolve separately; `pa-cli/src/pa_cli/licensing.py` in the upstream repository serves as reference for license questions.
 
 ## Dataworld (`database/`)
 

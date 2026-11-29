@@ -89,7 +89,7 @@ Le catalogue et le front sont des tables fermées (chemin → contenu) : aucune 
 
 **Règle de correction.** Le catalogue se corrige ici, dans le fichier, d'après les relevés, et non par une rustine dans le code. Les écarts à `describe_control` sont listés dans [reference](engine/reference.md#écarts-à-describe_control).
 
-**Autres liens** : le moteur est un fork du runtime de tests de pp-toolkit (commit `8534f58`, novembre 2026), les deux évoluent séparément ; un instantané se trouve dans `_upstream/pp-toolkit/`, et `pa-cli/src/pa_cli/licensing.py` sert de référence pour les questions de licence.
+**Autres liens** : le moteur provient du runtime de tests de pp-toolkit ([gdelaunay/pp-toolkit](https://forgejo.gdelaunay.fr/gdelaunay/pp-toolkit.git), commit `8534f58`, novembre 2026), les deux évoluent séparément ; `pa-cli/src/pa_cli/licensing.py` du dépôt amont sert de référence pour les questions de licence.
 
 ## Dataworld (`database/`)
 
