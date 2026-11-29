@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { Client } from './client';
 import { formatDate, fromIso } from './date';
+import { locale } from './i18n';
 import { RuntimeProvider } from './runtime';
 import { Store } from './store';
 import { ELEMENTS, START } from './testdata';
 import { FluidGridView, GroupContainerView } from './views/classic';
 import { flexibleRows, visibleRows } from './views/classic/gallery';
 import { frameRadius } from './views/view-3d';
+import { sizeText } from './views/modern-attachments';
 import type { ViewProps } from './views/view';
 
 // Projection d'un lot du runtime, sans navigateur : `react-dom/server` sur le même arbre que
@@ -1949,5 +1951,20 @@ describe('formulaire', () => {
     expect(champ).toContain('readOnly');
     expect(champ).toContain('border-style:hidden');
     expect(champ).toContain('background:#ffffff');
+  });
+});
+
+describe('sizeText', () => {
+  it('octets sous le Ko, Ko et Mo, borne du Go', () => {
+    expect(sizeText(70)).toBe('70 B');
+    expect(sizeText(1023)).toBe('1023 B');
+    expect(sizeText(1024)).toBe('1 Ko');
+    expect(sizeText(1048576)).toBe('1 Mo');
+    expect(sizeText(1073741824)).toBe('1 Go');
+  });
+
+  it('au-delà du Go : clampé à la dernière unité', () => {
+    const bytes = 5 * 1024 ** 4;
+    expect(sizeText(bytes)).toBe(`${(bytes / 1024 ** 3).toLocaleString(locale(), { maximumFractionDigits: 1 })} Go`);
   });
 });

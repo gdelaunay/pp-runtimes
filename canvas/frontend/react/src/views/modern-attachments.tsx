@@ -22,8 +22,8 @@ const padding = (read: ViewProps['read']) =>
 // Texte de l'état d'une pièce : jamais enregistrée (aucune pièce vue au player ne l'était)
 const UNSAVED = () => tr`Non enregistré`;
 
-// Taille en octets, comme au player pour ce qui est relevé (« 1 B », « 70 B »)
-function sizeText(bytes: number): string {
+// Taille en octets, comme au player pour ce qui est relevé (« 1 B », « 70 B ») ; bornes testées dans render.test.tsx
+export function sizeText(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const units = [tr`Ko`, tr`Mo`, tr`Go`];
   const n = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)) - 1);

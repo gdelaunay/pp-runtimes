@@ -56,7 +56,13 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
   const [count, setCount] = useState(0);
   // Échec par URL : le calque ne s'affiche que pour le document qui a échoué, un nouveau document repart sans lui
   const [failed, setFailed] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(0);
+  const [zoom, setZoomState] = useState(0);
+  // Dernière échelle posée, tenue à jour hors render : deux clics de zoom dans la même tick comptent chacun
+  const zoomNow = useRef(0);
+  const setZoom = (value: number) => {
+    zoomNow.current = value;
+    setZoomState(value);
+  };
   const [current, setCurrent] = useState(1);
   const [askPassword, setAskPassword] = useState(false);
   // Saisie de l'invite de mot de passe, celle de la recherche de la barre (elle prime sur `FindText`)
@@ -239,7 +245,7 @@ export function PdfPages({ url, width, height, showControls, pageProp, zoomProp,
   };
   // Zoom des boutons de la barre : l'échelle et ce que rapporte l'UI
   const zoomBy = (factor: number) => {
-    const next = zoom * factor;
+    const next = zoomNow.current * factor;
     setZoom(next);
     onState({ pages: count, zoom: next });
   };
