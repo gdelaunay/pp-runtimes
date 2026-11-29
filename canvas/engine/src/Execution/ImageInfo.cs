@@ -35,19 +35,20 @@ readonly record struct ImageInfo(int Width, int Height, int Exif)
         return new ImageInfo(Le32(b, 18), Math.Abs(height), 1); // hauteur négative : bitmap descendant (top-down)
     }
 
+    // WebP : dimensions lues, orientation 0 (relevé au player : webp=0, là où GIF et BMP donnent 1)
     static ImageInfo? Webp(byte[] b)
     {
         if (b.Length < 30) return null;
         var fourcc = System.Text.Encoding.ASCII.GetString(b, 12, 4);
         if (fourcc == "VP8 " && b.Length >= 30)
-            return new ImageInfo(Le16(b, 26) & 0x3FFF, Le16(b, 28) & 0x3FFF, 1);
+            return new ImageInfo(Le16(b, 26) & 0x3FFF, Le16(b, 28) & 0x3FFF, 0);
         if (fourcc == "VP8L" && b.Length >= 25)
         {
             var bits = Le32(b, 21);
-            return new ImageInfo((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1, 1);
+            return new ImageInfo((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1, 0);
         }
         if (fourcc == "VP8X" && b.Length >= 30)
-            return new ImageInfo(1 + Le24(b, 24), 1 + Le24(b, 27), 1);
+            return new ImageInfo(1 + Le24(b, 24), 1 + Le24(b, 27), 0);
         return null;
     }
 

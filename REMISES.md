@@ -11,7 +11,6 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 
 ### Contrôles
 
-- **`Classic/DatePicker`, `Classic/Slider`, `Image`** (L3) — survol et appui, `EXIFOrientation` des GIF, BMP, WebP.
 - **`Audio`, `Video`** (L4) — barre et son masquage, volume, plein écran, sous-titres, `ImagePosition`, `Start` au chargement, relance après la fin, `DisplayMode`, bordure et focus.
 - **`Microphone`, `Camera`, `Barcode` (legacy)** (L5) — `Image` et `ImagePosition`, `Reset`, flux (`StreamRate`, `Stream`, `OnStream`), `AvailableDevices`, caméra refusée, cadre de détection.
 - **`PenInput`** (L6) — `Image`, moment d'`OnSelect`, `Strokes` (inutilisable en formule), `RecognizedText`, gomme, `Reset`, `Input`, icônes.

@@ -104,6 +104,8 @@ public class ImageTests
         Assert.True(jpeg!.Value.QuarterTurn);
         Assert.Equal(new ImageInfo(10, 4, 1), ImageInfo.Decode(Convert.FromBase64String(Gif)));
         Assert.Equal(new ImageInfo(10, 4, 1), ImageInfo.Decode(Convert.FromBase64String(Bmp)));
+        // WebP : dimensions lues, orientation 0 (relevé au player : gif=1 bmp=1 webp=0)
+        Assert.Equal(new ImageInfo(1, 1, 0), ImageInfo.Decode(Webp(1, 1)));
         Assert.Null(ImageInfo.Decode(null));
         Assert.Null(ImageInfo.Decode([1, 2, 3]));
     }
@@ -119,6 +121,15 @@ public class ImageTests
     }
 
     static byte[] Bytes(string dataUri) => Convert.FromBase64String(dataUri.Split(',')[1]);
+
+    // En-tête VP8X : RIFF, taille, « WEBP », « VP8X », taille du bloc, drapeaux, largeur et hauteur moins 1 (24 bits)
+    static byte[] Webp(int w, int h)
+    {
+        byte[] b = [(byte)'R', (byte)'I', (byte)'F', (byte)'F', 0, 0, 0, 0, (byte)'W', (byte)'E', (byte)'B', (byte)'P',
+            (byte)'V', (byte)'P', (byte)'8', (byte)'X', 10, 0, 0, 0, 0, 0, 0, 0,
+            (byte)(w - 1), (byte)((w - 1) >> 8), (byte)((w - 1) >> 16), (byte)(h - 1), (byte)((h - 1) >> 8), (byte)((h - 1) >> 16)];
+        return b;
+    }
 
     static string JpegWithoutExif(int w, int h)
     {

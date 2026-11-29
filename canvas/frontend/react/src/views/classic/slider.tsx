@@ -4,6 +4,17 @@ import { useField } from '../../field';
 import { bool, boxStyle, cssColor, displayMode, isDisabled, num, textStyle, word } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
+// Survol et appui (relevé) : les teintes du rail et de la poignée s'éclaircissent de 15 % vers le blanc (15,108,189 →
+// 51,130,198 ; 128,130,133 → 147,148,151) quand l'app possède ne donne pas de `*HoverFill` ; à l'appui, la bordure du cadre
+// s'assombrit de 30 % (12,59,94 → 8,41,65)
+const RGB = /^rgba?\((\d+),(\d+),(\d+)/;
+function shade(color: string | undefined, toward: number, amount: number): string | undefined {
+  const m = color ? RGB.exec(color) : null;
+  if (!m) return color;
+  const mix = (v: string) => Math.trunc(Number(v) * (1 - amount) + toward * amount);
+  return `rgb(${mix(m[1]!)},${mix(m[2]!)},${mix(m[3]!)})`;
+}
+
 // Touches qui déplacent la poignée : chacune est un cran, donc un `OnChange` (relevé : flèche droite × 5 → +5)
 const STEP_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
 
@@ -42,15 +53,23 @@ export function SliderView({ id, cell, read, box }: ViewProps) {
   const along = Math.min(Math.max(fraction * length - knob / 2, 0), Math.max(length - knob, 0));
   const knobAt = (band - knob) / 2;
 
-  const valueFill = (hovered && cssColor(read('ValueHoverFill'))) || cssColor(read('ValueFill'));
-  const railFill = (hovered && cssColor(read('RailHoverFill'))) || cssColor(read('RailFill'));
+  const pressed = dragging && live;
+  // Une teinte de survol posée par l'app l'emporte ; sinon le player éclaircit de 15 %, à l'appui comme au survol
+  const lifted = (state: boolean, on: string, off: string) =>
+    (state && cssColor(read(on))) || shade(cssColor(read(off)), 255, state ? 0.15 : 0);
+  const valueFill = lifted(hovered, 'ValueHoverFill', 'ValueFill');
+  const railFill = lifted(hovered, 'RailHoverFill', 'RailFill');
   const handleFill = (hovered && cssColor(read('HandleHoverFill'))) || cssColor(read('HandleFill'));
 
   // Positions sur l'axe du curseur (`a` depuis le début, `l` longueur) et en travers (`c`, `t`) → boîte CSS
   const place = (a: number, l: number, c: number, t: number): CSSProperties =>
     vertical ? { position: 'absolute', bottom: a, height: l, left: c, width: t } : { position: 'absolute', left: a, width: l, top: c, height: t };
 
-  const style: CSSProperties = { ...box, ...boxStyle(read), ...textStyle(read), position: 'absolute', overflow: 'visible' };
+  const base = boxStyle(read);
+  const style: CSSProperties = {
+    ...box, ...base, ...textStyle(read), position: 'absolute', overflow: 'visible',
+    ...(pressed ? { borderColor: shade(base.borderColor as string | undefined, 0, 0.3) } : {}),
+  };
   const inner: CSSProperties = vertical
     ? { position: 'absolute', top: 0, height: '100%', left: (across - band) / 2, width: band }
     : { position: 'absolute', left: 0, width: '100%', top: (across - band) / 2, height: band };

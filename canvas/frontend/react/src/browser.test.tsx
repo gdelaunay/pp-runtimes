@@ -822,6 +822,23 @@ describe('sous-fenêtre de l app', () => {
     }
   });
 
+  // Curseur classique appuyé (relevé) : rail et poignée éclaircis de 15 % vers le blanc (la forme ne bouge pas), bordure du
+  // cadre assombrie de 30 % — le relevé : rgb(15,108,189) → rgb(51,130,198), rgb(128,130,133) → rgb(147,148,151)
+  it('curseur appuyé : teintes éclaircies de 15 %, cadre assombri', async () => {
+    await mount(START);
+    const input = () => document.getElementById('sldCurseur') as HTMLInputElement;
+    await until('curseur rendu', () => input() !== null);
+    const drawn = () => input().parentElement!.querySelector('[aria-hidden="true"]') as HTMLElement;
+    const bars = () => [...drawn().children].map((c) => (c as HTMLElement).style.background);
+    expect(bars()[0]).toBe('rgb(121, 102, 24)'); // rail rempli au repos
+    expect(bars()[1]).toBe('rgb(128, 130, 133)');
+    input().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await until('appui pris', () => bars()[0] === 'rgb(141, 124, 58)');
+    expect(bars()[1]).toBe('rgb(147, 148, 151)');
+    input().dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    await until('appui relâché', () => bars()[0] === 'rgb(121, 102, 24)');
+  });
+
   // Pièces jointes modernes (relevé) : dépôt chez l'hôte puis `files` (liste entière, nom vide) ; la ligne porte le nom
   // du fichier déposé (« a.txt », « 1 B - Non enregistré ») ; au-delà du maximum, ligne d'erreur et aucune pièce ajoutée ;
   // le × retire la pièce
