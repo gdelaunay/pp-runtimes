@@ -71,7 +71,7 @@ Le front ne connaît ni le catalogue ni les contrôles ici : il lit des valeurs 
 
 ## Étendre
 
-Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `React`, `FluentV9`, `Mobile`, `MixedReality`. Une famille devient un dossier quand elle passe ~700 lignes ou quand un groupe de ses contrôles partage du code au-delà du simple helper commun — le premier cas est `classic/`, avec les galeries, formulaires et tables que le [ROADMAP](../../../ROADMAP.md#frontend-à-rendre) porte (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). La famille `React` est la seule déjà proche de la borne.
+Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `React`, `FluentV9`, `Mobile`, `MixedReality`. Une famille devient un dossier quand elle passe ~700 lignes ou quand un groupe de ses contrôles partage du code au-delà du simple helper commun — le premier cas est `classic/`, avec les galeries, formulaires et tables (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). La famille `React` est la seule déjà proche de la borne.
 
 - **Contrôle classique** : une vue dans `views/classic/` (styles par `style.ts`), une entrée `'Type/Du/Catalogue': Vue` dans `REGISTRY`, une ligne dans [support](../support.md#contrôles-rendus).
 - **Contrôle moderne** : une vue dans `views/modern.tsx` (famille `React`) ou `views/fluent-v9.tsx` (famille `FluentV9`), un composant Fluent v9 câblé sur les propriétés publiées et ses modes d'interaction par `interaction` (`a11y.ts`), une entrée dans `REGISTRY`, une ligne dans [support](../support.md#contrôles-rendus).
@@ -79,4 +79,4 @@ Un fichier par famille du catalogue (`reference/controls.json`) : `Classic`, `Re
 - **Saisie** : `useField` (`field.ts`) ; le rythme se passe à chaque frappe (`type(next, delay)`), la conversion texte → valeur dans `toValue` si elle diffère du texte.
 - **Icône** : une entrée dans `classic-icons.json` pour `Classic/Icon`, dans la table de `icons.ts` (trait et plein) pour les modernes.
 - **Focus et noms** : `a11y.ts` (valeurs publiées → attributs) et `index.css` (la classe `classicFocus`) ; une vue qui rend un élément interactif étale `nameProps(read)`, une vue classique prend `tabIndex`, `focusRing` et la classe.
-- **Focus et tabulation** : cablés ([#focus-et-noms-accessibles](#focus-et-noms-accessibles)) ; ce qui reste avec les galeries rendues est porté par le [ROADMAP](../../../ROADMAP.md#frontend-à-rendre).
+- **Focus et tabulation** : câblés ([#focus-et-noms-accessibles](#focus-et-noms-accessibles)), les galeries sont rendues.

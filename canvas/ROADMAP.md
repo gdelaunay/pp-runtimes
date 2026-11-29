@@ -30,6 +30,8 @@ Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même
 
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 
+Hors cette passe, le travail restant sur les contrôles tient dans la [fiche de relevé de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/FICHE-RELEVES.md) : quatre mesures (ViewIn3D, ModernAttachments).
+
 ## Distribution
 
 - **Binaire `osx-arm64` jamais lancé** : seule cible sans preuve d'exécution — publié depuis Linux, non signé, donc Gatekeeper et attribut de quarantaine au téléchargement.
