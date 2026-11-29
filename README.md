@@ -11,7 +11,7 @@
 [![CI](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/ci.yml/badge.svg)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/ci.yml)
 [![Release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/release.yml/badge.svg)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/release.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4)](https://dotnet.microsoft.com)
-[![pp-canvas-runtime](https://img.shields.io/badge/pp--canvas-runtime-v0.2.0-C93C71)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases/latest)
+[![pp-canvas-runtime](https://img.shields.io/badge/pp--canvas-runtime-v0.2.1-C93C71)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases/latest)
 [![Power Fx](https://img.shields.io/badge/Power%20Fx-1.8.1--pp-742774)](https://forgejo.gdelaunay.fr/gdelaunay/pp-power-fx)
 
 [**English**](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/src/branch/main/README.en.md) · [**Documentation canvas**](canvas/docs/fr/README.md) · [**Documentation Dataworld**](database/docs/fr/database.md) · [**Binaire canvas**](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) · [**Notices tierces**](THIRD-PARTY-NOTICES.md)
