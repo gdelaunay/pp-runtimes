@@ -666,7 +666,8 @@ describe('sous-fenêtre de l app', () => {
     await until('select au relâchement', () => selects().length === 2);
   });
 
-  // Éditeur de texte enrichi : la frappe envoie HtmlText (balises de CKEditor, texte dans un paragraphe), la sortie OnChange
+  // Éditeur de texte enrichi : la frappe envoie HtmlText (balises de CKEditor, texte dans un paragraphe, styles
+  // normalisés), la sortie OnChange
   it('RichTextEditor : saisie envoyée en HTML, OnChange à la sortie', async () => {
     const { socket } = await mount(START);
     const body = () => document.querySelector('#rteNote .rte-body') as HTMLDivElement;
@@ -676,8 +677,53 @@ describe('sous-fenêtre de l app', () => {
     body().dispatchEvent(new Event('input', { bubbles: true }));
     await until('saisie envoyée', () => socket.sent.some((m) => m.input === 'rteNote.HtmlText'));
     expect(socket.sent.filter((m) => m.input === 'rteNote.HtmlText').at(-1)!.value).toBe('<p><strong>test</strong></p>');
+    // Relevé : couleurs en hexadécimal minuscule, taille en px, alignement sans espace
+    body().innerHTML = '<p style="text-align: center;"><span style="color: rgb(192, 57, 43); font-size: 24px;">abc</span></p>';
+    body().dispatchEvent(new Event('input', { bubbles: true }));
+    await until('styles envoyés', () => socket.sent.some((m) => m.input === 'rteNote.HtmlText' && String(m.value).includes('#c0392b')));
+    expect(socket.sent.filter((m) => m.input === 'rteNote.HtmlText').at(-1)!.value)
+      .toBe('<p style="text-align:center"><span style="color:#c0392b;font-size:24px">abc</span></p>');
     body().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await until('OnChange envoyé', () => socket.sent.some((m) => m.change === 'rteNote'));
+  });
+
+  // Relevé : « Format de paragraphe » à quatre entrées, barre dépliée dans l'ordre relevé
+  it('RichTextEditor : formats relevés, barre dépliée dans l ordre', async () => {
+    const { root } = await mount(START);
+    const frame = () => document.getElementById('rteNote') as HTMLDivElement;
+    await until('éditeur rendu', () => frame().querySelector('.rte-body') !== null);
+    const labels = () => [...frame().querySelectorAll('[role="toolbar"] button, [role="toolbar"] select, [role="toolbar"] input')]
+      .map((el) => el.getAttribute('aria-label'));
+    expect([...frame().querySelectorAll('[aria-label="Format de paragraphe"] option')].map((o) => o.textContent))
+      .toEqual(['Format', 'Normal', 'Titre 1', 'Titre 2', 'Titre 3']);
+    expect(labels()).not.toContain('Barré');
+    (frame().querySelector('[aria-label="Dérouler la barre d\'outils"]') as HTMLButtonElement).click();
+    await until('barre dépliée', () => labels().includes('Barré'));
+    expect(labels()).toEqual([
+      'Format de paragraphe', 'Gras (Ctrl+B)', 'Italique (Ctrl+I)', 'Souligné (Ctrl+U)',
+      'Barré', 'Exposant', 'Indice', 'Couleur du texte', "Couleur d'arrière-plan", 'Taille de police',
+      'Lien (Ctrl+K)', 'Supprimer le lien', 'Supprimer la mise en forme',
+      'Aligner à gauche', 'Centrer', 'Aligner à droite', 'Justifier', 'Augmenter le retrait', 'Diminuer le retrait',
+      'Insérer/Supprimer une liste à puces', 'Insérer/Supprimer une liste numérotée', "Enrouler la barre d'outils",
+    ]);
+    expect(root.querySelector('#rteNote')).not.toBeNull();
+  });
+
+  // Relevé : le cadre passe de 2 à 4 px tant que le focus est dans l'éditeur, et la barre ne prend pas le Tab
+  it('RichTextEditor : cadre au focus, barre hors du parcours de Tab', async () => {
+    const { root } = await mount(START);
+    const frame = () => document.getElementById('rteNote') as HTMLDivElement;
+    const body = () => frame().querySelector('.rte-body') as HTMLDivElement;
+    await until('éditeur rendu', () => body() !== null);
+    const toolbar = frame().querySelector('[role="toolbar"]')!;
+    expect([...toolbar.querySelectorAll('button, select, input')].every((el) => el.getAttribute('tabindex') === '-1')).toBe(true);
+    expect(body().getAttribute('tabindex')).toBe('0');
+    expect(frame().getAttribute('style')).toContain('border: 2px solid');
+    body().focus();
+    await until('cadre épais', () => frame().getAttribute('style')!.includes('border: 4px solid'));
+    body().blur();
+    await until('cadre fin', () => frame().getAttribute('style')!.includes('border: 2px solid'));
+    expect(root.querySelector('#rteNote')).not.toBeNull();
   });
 
   // Visionneuse native : le bouton ouvre le calque ; Fermer envoie les pages lues, ou l'échec ; sans URL, l'échec sans calque

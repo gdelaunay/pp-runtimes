@@ -730,6 +730,14 @@ describe('RichTextEditor', () => {
     expect(rte()).toContain('aria-label="Dérouler la barre d&#x27;outils"');
     expect(rte()).not.toContain('aria-label="Barré"');
     expect(rte()).toContain('contentEditable="true"');
+    // Barre hors du parcours de Tab (relevé : le premier Tab va dans la zone d'édition)
+    expect(rte()).toMatch(/class="rte-body"[^>]*tabindex="0"/);
+  });
+
+  it('Size en points : 11 pt par défaut, 20 pt à 20 (relevé : 26,67 px)', () => {
+    expect(rte()).toContain('font-size:11pt');
+    store.apply({ ack: 0, busy: false, props: { 'rteNote.Size': 20 } });
+    expect(rte()).toContain('font-size:20pt');
   });
 
   it('Disabled : non éditable, boutons désactivés à 0,3, barre affichée', () => {
