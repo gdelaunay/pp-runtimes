@@ -14,6 +14,14 @@ https://github.com/microsoft/fluentui — `canvas/reference/hue-snapping.json` (
 
 https://github.com/microsoft/fluentui-system-icons — Color icons (`PaintBrush`, `Image`, `Toolbox`, `DesignIdeas`, `SearchVisual`) drawn in `canvas/frontend/react/public/ctrllib/modernCard/images/SampleCardHeaderImage*.svg`, from the `@fluentui/react-icons` package. MIT License, Copyright (c) 2020 Microsoft Corporation.
 
+## Power Apps control catalog descriptions
+
+`canvas/reference/controls.json` and `canvas/reference/app-screen.json` — one-line property descriptions (2,435 + 26), copied from the Power Apps control catalog (via pp-toolkit) for a future studio front end; not read by the canvas runtime. Text © Microsoft Corporation, translated where in French. Not affiliated with or endorsed by Microsoft.
+
+## Power Apps classic icons
+
+`canvas/frontend/react/src/classic-icons.json` and `canvas/reference/icons-rendered.json` — the 180 classic `Icon` control pictograms, traced from the Power Apps web player. Artwork © Microsoft Corporation; no license is published for this set (the modern `Icon` control equivalents are Fluent, MIT). Reproduced solely to render apps the way the player does; not affiliated with or endorsed by Microsoft. Used for internal rendering only, never as this project's identity.
+
 ## BabylonJS/Assets
 
 https://github.com/BabylonJS/Assets — `canvas/frontend/react/public/babylon/environmentSpecular.env`, the default lighting environment of Babylon.js, used by the `ViewIn3D` view. Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/), unmodified.
