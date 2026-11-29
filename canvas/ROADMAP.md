@@ -31,7 +31,7 @@ Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même
 
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 
-Tous les contrôles du catalogue sont rendus, hors non supportés ; tout ce qui a été relevé au player est reporté. Les mesures qui manquent encore au player sont dans la fiche de relevé locale (`.releves/mesures-restantes.md`, hors dépôt), avec les mêmes règles de relevé et de fixture.
+Tous les contrôles du catalogue sont rendus, hors non supportés ; tout ce qui a été relevé au player est reporté. Les mesures qui manquent encore au player sont dans la [fiche de relevé](../FICHE-RELEVES.md), avec les mêmes règles de relevé et de fixture.
 
 ## Distribution
 
