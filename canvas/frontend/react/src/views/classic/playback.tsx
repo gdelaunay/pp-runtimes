@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { nameProps } from '../../a11y';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { focusRing, nameProps } from '../../a11y';
 import { tr } from '../../i18n';
 import { useRuntime } from '../../runtime';
-import { bool, boxStyle, cssColor, num, word, type Read } from '../../style';
+import { bool, boxStyle, cssColor, isDisabled, num, word, type Read } from '../../style';
 import { textOf, type ViewProps } from '../view';
 
 // Lecteurs `Audio` et `Video` du player (relevé) : l'élément natif sans `controls`, `preload` metadata, volume 0.5 au
-// chargement ; la barre est dessinée en HTML, texte blanc sur le `Fill` du contrôle. Volume et plein écran : boutons
-// affichés, comportement non relevé (inertes).
+// chargement ; la barre est dessinée en HTML, texte blanc sur le `Fill` du contrôle. Relevés : la barre est un calque qui
+// s'efface après 3 s sans mouvement de souris pendant la lecture et revient au premier mouvement, à l'arrêt et à la fin ;
+// le volume ouvre un curseur (36 → 111 de large, 50 au départ, muet à 0) ; le plein écran couvre la sous-fenêtre de l'app ;
+// les sous-titres d'une piste `captions` s'activent au bouton.
 
 type Media = HTMLAudioElement | HTMLVideoElement;
 
@@ -37,9 +39,10 @@ function usePlayback(id: string, read: Read, ref: RefObject<Media | null>): Play
   const startTime = num(read('StartTime')) ?? 0;
   const autoStart = bool(read('AutoStart')) === true;
   const loop = bool(read('Loop')) === true;
+  const start = bool(read('Start')) === true;
   // Lus par les écouteurs natifs, posés une fois : la dernière valeur publiée
-  const settings = useRef({ startTime, autoStart, loop });
-  useEffect(() => { settings.current = { startTime, autoStart, loop }; }, [startTime, autoStart, loop]);
+  const settings = useRef({ startTime, autoStart, loop, start });
+  useEffect(() => { settings.current = { startTime, autoStart, loop, start }; }, [startTime, autoStart, loop, start]);
   useEffect(() => {
     const m = ref.current;
     if (!m) return;
@@ -54,9 +57,11 @@ function usePlayback(id: string, read: Read, ref: RefObject<Media | null>): Play
       client.playback(id, { time: m.currentTime, duration: length(), paused: m.paused && !m.ended }, EVENTS[e.type]);
     };
     const loaded = () => {
-      const { startTime, autoStart } = settings.current;
+      const { startTime, autoStart, start: started } = settings.current;
       if (startTime > 0) m.currentTime = startTime;
-      if (!autoStart) return;
+      // `Start` vrai au chargement tente la lecture comme `AutoStart` (relevé : elle est bloquée par le navigateur, le
+      // contrôle affiche alors l'état de lecture sans `OnStart`)
+      if (!autoStart && !started) return;
       m.play().catch(() => {
         setBlocked(true);
         client.playback(id, { time: m.currentTime, duration: length(), paused: false });
@@ -79,8 +84,7 @@ function usePlayback(id: string, read: Read, ref: RefObject<Media | null>): Play
       m.removeEventListener('ended', ended);
     };
   }, [id, ref, client]);
-  // Start : ses passages seulement, pas sa valeur au chargement
-  const start = bool(read('Start')) === true;
+  // Start : ses passages seulement, sa valeur au chargement étant déjà traitée par les métadonnées
   const previous = useRef(start);
   useEffect(() => {
     const m = ref.current;
@@ -120,15 +124,19 @@ const PlayIcon = ({ size }: { size: number }) => (
 const PauseIcon = ({ size }: { size: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
 );
-const VolumeIcon = () => (
+const VolumeIcon = ({ muted }: { muted: boolean }) => (
   <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-    <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    {muted
+      ? <path d="M16 9.5l5 5m0-5l-5 5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+      : <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />}
   </svg>
 );
-const FullscreenIcon = () => (
+const FullscreenIcon = ({ exit }: { exit: boolean }) => (
   <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" strokeWidth="1.8" fill="none" />
+    {exit
+      ? <path d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5" stroke="currentColor" strokeWidth="1.8" fill="none" />
+      : <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" strokeWidth="1.8" fill="none" />}
   </svg>
 );
 
@@ -140,9 +148,9 @@ const CaptionsIcon = () => (
 );
 
 // Temps affiché, avec son libellé masqué (« Temps écoulé », « Heure totale »)
-function Clock({ label, seconds }: { label: string; seconds: number }) {
+function Clock({ label, seconds, width }: { label: string; seconds: number; width?: number }) {
   return (
-    <div style={{ flex: 'none', position: 'relative', font: '12px "Segoe UI", sans-serif', color: WHITE }}>
+    <div style={{ flex: 'none', position: 'relative', width, font: '12px "Segoe UI", sans-serif', color: WHITE }}>
       <span style={hidden}>{label}</span>
       {clock(seconds)}
     </div>
@@ -163,6 +171,7 @@ function Progress({ p, style }: { p: Playback; style?: CSSProperties }) {
         max={p.duration || 0}
         step="any"
         value={p.time}
+        aria-label={tr`Barre de progression`}
         onChange={(e) => p.seek(Number(e.target.value))}
         onClick={(e) => e.stopPropagation()}
         style={{ position: 'absolute', inset: 0, width: '100%', margin: 0, opacity: 0, cursor: 'pointer' }}
@@ -171,11 +180,68 @@ function Progress({ p, style }: { p: Playback; style?: CSSProperties }) {
   );
 }
 
-function VolumeButton({ size }: { size: number }) {
+// Boutons de droite : volume (avec son curseur), sous-titres, plein écran (relevé : 36 × 36, le volume s'ouvre en 36 → 111)
+function RightControls({ volume, onVolume, muted, captions, captionsOn, onCaptions, fullscreen, onFullscreen, dead, size }: {
+  volume: number;
+  onVolume: (v: number) => void;
+  muted: boolean;
+  captions: boolean;
+  captionsOn: boolean;
+  onCaptions: () => void;
+  fullscreen: boolean;
+  onFullscreen: () => void;
+  dead: boolean;
+  size: number;
+}) {
+  const [open, setOpen] = useState(false);
   return (
-    <button type="button" style={{ ...iconButton, width: size, height: size }} aria-label={tr`Activer/désactiver le contrôle du volume`} title={tr`Activer/désactiver le contrôle du volume`}>
-      <VolumeIcon />
-    </button>
+    <>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', width: open ? size * 3 + 3 : size, overflow: 'hidden', transition: 'width 0.2s' }}>
+        <button
+          type="button"
+          style={{ ...iconButton, width: size, height: size }}
+          aria-label={tr`Activer/désactiver le contrôle du volume`}
+          title={tr`Activer/désactiver le contrôle du volume`}
+          aria-expanded={open}
+          disabled={dead}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <VolumeIcon muted={muted} />
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={volume}
+          aria-label={tr`Niveau du volume`}
+          disabled={dead}
+          onChange={(e) => onVolume(Number(e.target.value))}
+          style={{ width: size * 2 - 7, height: size, margin: 0, flex: 'none', opacity: open ? 1 : 0, visibility: open ? 'visible' : 'hidden', transition: 'visibility 0.2s, opacity 0.2s cubic-bezier(0, 1, 0.3, 1)' }}
+        />
+      </div>
+      {captions && (
+        <button
+          type="button"
+          style={{ ...iconButton, width: size, height: size }}
+          aria-pressed={captionsOn}
+          aria-label={tr`Légendes du bouton bascule`}
+          title={tr`Légendes du bouton bascule`}
+          onClick={onCaptions}
+        >
+          <CaptionsIcon />
+        </button>
+      )}
+      <button
+        type="button"
+        style={{ ...iconButton, width: size, height: size }}
+        aria-label={fullscreen ? tr`Quitter le plein écran` : tr`Plein écran`}
+        title={fullscreen ? tr`Quitter le plein écran` : tr`Plein écran`}
+        disabled={dead}
+        onClick={onFullscreen}
+      >
+        <FullscreenIcon exit={fullscreen} />
+      </button>
+    </>
   );
 }
 
@@ -184,15 +250,55 @@ const playLabel = (playing: boolean) => (playing ? tr`Interrompre` : tr`Lire`);
 const source = (read: Read) => textOf(read('Media')) || undefined;
 
 function frame(read: Read, box: CSSProperties): CSSProperties {
-  return { ...box, ...boxStyle(read), background: cssColor(read('Fill')), overflow: 'hidden', boxSizing: 'border-box' };
+  return { ...box, ...boxStyle(read), ...focusRing(read), background: cssColor(read('Fill')), overflow: 'hidden', boxSizing: 'border-box', position: 'relative' };
+}
+
+// Calque de la barre : caché 3 s après le début de la lecture ou le dernier mouvement de souris, revenu au mouvement suivant,
+// à l'arrêt et à la fin (relevé) ; fondu de 0,25 s
+function useOverlay(playing: boolean) {
+  const [shown, setShown] = useState(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const live = useRef(playing);
+  useEffect(() => { live.current = playing; }, [playing]);
+  const touch = useCallback(() => {
+    setShown(true);
+    if (timer.current) clearTimeout(timer.current);
+    if (live.current) timer.current = setTimeout(() => setShown(false), 3000);
+  }, []);
+  // Départ, arrêt et fin de lecture : la barre revient, puis s'efface 3 s après le départ si la lecture continue
+  useEffect(() => {
+    if (timer.current) clearTimeout(timer.current);
+    if (!playing) return undefined;
+    timer.current = setTimeout(() => setShown(false), 3000);
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, [playing]);
+  return { shown, touch };
 }
 
 export function AudioView({ id, read, box }: ViewProps) {
   const ref = useRef<HTMLAudioElement>(null);
   const p = usePlayback(id, read, ref);
   const label = playLabel(p.playing);
+  const disabled = isDisabled(read);
+  const [volume, setVolume] = useState(50);
+  const poster = textOf(read('Image'));
+  const size = position(read);
+  useEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    m.volume = volume / 100;
+    m.muted = volume === 0;
+  }, [volume]);
   return (
-    <div id={id} className="appmagic-audio-playback" style={{ ...frame(read, box), display: 'flex', alignItems: 'center' }} {...nameProps(read)}>
+    <div
+      id={id}
+      className="appmagic-audio-playback"
+      style={{
+        ...frame(read, box), display: 'flex', alignItems: 'center',
+        ...(poster ? { backgroundImage: `url("${poster}")`, backgroundSize: size.size, backgroundRepeat: size.repeat, backgroundPosition: size.position } : {}),
+      }}
+      {...nameProps(read)}
+    >
       <audio ref={ref} src={source(read)} preload="metadata" style={{ display: 'none' }} />
       {bool(read('ShowControls')) !== false && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '0 10px', boxSizing: 'border-box' }}>
@@ -201,6 +307,7 @@ export function AudioView({ id, read, box }: ViewProps) {
             style={{ ...iconButton, width: 35, height: 35, borderRadius: '50%', border: `2px solid ${WHITE}`, boxSizing: 'border-box' }}
             aria-label={label}
             title={label}
+            disabled={disabled}
             onClick={p.toggle}
           >
             {p.playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
@@ -208,57 +315,96 @@ export function AudioView({ id, read, box }: ViewProps) {
           <Clock label={tr`Temps écoulé`} seconds={p.time} />
           <Progress p={p} style={{ flex: 1, minWidth: 0 }} />
           <Clock label={tr`Heure totale`} seconds={p.duration} />
-          <VolumeButton size={35} />
+          <RightControls volume={volume} onVolume={setVolume} muted={volume === 0} captions={false} captionsOn={false} onCaptions={() => {}} fullscreen={false} onFullscreen={() => {}} dead={disabled} size={35} />
         </div>
       )}
     </div>
   );
 }
 
-// Affiche (`Image`) : l'attribut `poster` et le fond du conteneur à la fois ; `ImagePosition` règle la taille du fond, Fill
-// `cover`, Fit `contain` (relevé) ; les autres positions ne sont pas relevées : pas de fond, l'affiche seule
-const POSTER_SIZE: Record<string, string | undefined> = { Fill: 'cover', Fit: 'contain' };
+// `Image` d'un lecteur en fond : Centre sans échelle, Étirer en 100 % 100 %, Mosaïque répétée depuis le coin, Remplir en
+// `cover` (relevé : mêmes correspondances pour l'`Audio` et la caméra)
+type BgPosition = { size: string; repeat: string; position: string };
+const FILL_POSITION: BgPosition = { size: 'cover', repeat: 'no-repeat', position: '50% 50%' };
+const POSITION_SIZE: Record<string, BgPosition> = {
+  Fill: FILL_POSITION,
+  Fit: { size: 'contain', repeat: 'no-repeat', position: '50% 50%' },
+  Center: { size: 'auto', repeat: 'no-repeat', position: '50% 50%' },
+  Stretch: { size: '100% 100%', repeat: 'no-repeat', position: '50% 50%' },
+  Tile: { size: 'auto', repeat: 'repeat', position: '0% 0%' },
+};
 
-// Sous-titres (`ClosedCaptionsUrl`) : un `<track kind="captions">` toujours présent, `crossorigin` et bouton sous-titres
-// seulement avec une URL ; bouton inerte, l'activation n'est pas relevée (piste désactivée au player)
+// `ImagePosition` du lecteur, `Fill` par défaut
+const position = (read: Read): BgPosition => POSITION_SIZE[word(read('ImagePosition')) ?? ''] ?? FILL_POSITION;
+
+// Sous-titres (`ClosedCaptionsUrl`) : une piste `captions` du média, activée au bouton (relevé : bouton présent dès que
+// l'URL est posée, `aria-pressed` faux, piste au mode « disabled », `crossorigin` anonyme)
 export function VideoView({ id, read, box }: ViewProps) {
   const ref = useRef<HTMLVideoElement>(null);
+  const track = useRef<HTMLTrackElement>(null);
   const p = usePlayback(id, read, ref);
+  const disabled = isDisabled(read);
+  const [volume, setVolume] = useState(50);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [captionsOn, setCaptionsOn] = useState(false);
+  const { shown, touch } = useOverlay(p.playing);
   const label = playLabel(p.playing);
   const captions = textOf(read('ClosedCaptionsUrl'));
   const poster = textOf(read('Image'));
-  const size = POSTER_SIZE[word(read('ImagePosition')) ?? 'Fill'];
-  const controls: ReactNode = bool(read('ShowControls')) !== false && (
-    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', ...(p.playing && { opacity: 0 }) }}>
-      <button type="button" style={{ ...iconButton, flex: 1, width: '100%', minHeight: 0 }} aria-label={label} title={label} onClick={p.toggle}>
+  const size = position(read);
+
+  useEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    m.volume = volume / 100;
+    m.muted = volume === 0;
+  }, [volume]);
+  // Mode de la piste, comme au player : « disabled » au départ, « showing » une fois le bouton pressé
+  useEffect(() => {
+    if (track.current?.track) track.current.track.mode = captionsOn ? 'showing' : 'disabled';
+  }, [captionsOn, captions]);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setFullscreen(false); };
+    globalThis.addEventListener('keydown', escape);
+    return () => globalThis.removeEventListener('keydown', escape);
+  }, [fullscreen]);
+
+  const controls = bool(read('ShowControls')) !== false && (
+    <div
+      className={shown ? 'appmagic-video-playback-controls-container show-overlay' : 'appmagic-video-playback-controls-container'}
+      style={{ position: 'absolute', inset: 0, display: disabled ? 'none' : 'flex', flexDirection: 'column', opacity: shown ? 1 : 0, transition: 'opacity 0.25s' }}
+    >
+      <button type="button" style={{ ...iconButton, flex: 1, width: '100%', minHeight: 0 }} aria-label={`${label} `} title={label} aria-hidden={!shown} tabIndex={shown ? undefined : -1} onClick={p.toggle}>
         {p.playing ? <PauseIcon size={100} /> : <PlayIcon size={100} />}
       </button>
       <div style={{ flex: 'none', height: 50, padding: '0 24px', boxSizing: 'border-box', background: 'rgba(0, 0, 0, 0.5)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
         <Progress p={p} style={{ height: 8 }} />
         <div style={{ height: 42, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Clock label={tr`Temps écoulé`} seconds={p.time} />
-          <Clock label={tr`Heure totale`} seconds={p.duration} />
+          <Clock label={tr`Temps écoulé`} seconds={p.time} width={48} />
+          <span style={{ flex: 'none', font: '12px "Segoe UI", sans-serif', color: WHITE }}>/</span>
+          <Clock label={tr`Heure totale`} seconds={p.duration} width={48} />
           <div style={{ flex: 1 }} />
-          {captions && (
-            <button type="button" style={{ ...iconButton, width: 36, height: 36 }} aria-pressed={false} aria-label={tr`Légendes du bouton bascule`} title={tr`Légendes du bouton bascule`}>
-              <CaptionsIcon />
-            </button>
-          )}
-          <VolumeButton size={36} />
-          <button type="button" style={{ ...iconButton, width: 36, height: 36 }} aria-label={tr`Plein écran`} title={tr`Plein écran`}>
-            <FullscreenIcon />
-          </button>
+          <RightControls
+            volume={volume} onVolume={setVolume} muted={volume === 0}
+            captions={!!captions} captionsOn={captionsOn} onCaptions={() => setCaptionsOn((on) => !on)}
+            fullscreen={fullscreen} onFullscreen={() => setFullscreen((f) => !f)}
+            dead={disabled} size={36}
+          />
         </div>
       </div>
     </div>
   );
+
+  // Plein écran dans la sous-fenêtre de l'app (relevé : le plein écran du navigateur n'est pas demandé), sur le `Fill`
+  const outer: CSSProperties = fullscreen
+    ? { position: 'fixed', inset: 0, zIndex: 3001, background: cssColor(read('Fill')) ?? '#0f6cbd', display: 'flex' }
+    : {
+        ...frame(read, box),
+        ...(poster ? { backgroundImage: `url("${poster}")`, backgroundSize: size.size, backgroundRepeat: size.repeat, backgroundPosition: size.position } : {}),
+      };
   return (
-    <div
-      id={id}
-      className="appmagic-video-playback"
-      style={{ ...frame(read, box), ...(poster && size && { backgroundImage: `url("${poster}")`, backgroundSize: size, backgroundRepeat: 'no-repeat', backgroundPosition: 'center center' }) }}
-      {...nameProps(read)}
-    >
+    <div id={id} className="appmagic-video-playback" style={outer} {...nameProps(read)} onMouseMove={touch} onFocus={touch}>
       <video
         ref={ref}
         src={source(read)}
@@ -268,7 +414,7 @@ export function VideoView({ id, read, box }: ViewProps) {
         crossOrigin={captions ? 'anonymous' : undefined}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
       >
-        <track kind="captions" src={captions || undefined} />
+        <track ref={track} kind="captions" src={captions || undefined} />
       </video>
       {controls}
     </div>

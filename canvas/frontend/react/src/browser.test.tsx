@@ -1128,6 +1128,74 @@ describe('sous-fenêtre de l app', () => {
   });
 });
 
+// Barre du lecteur vidéo (relevé L4) : volume en curseur, plein écran dans la sous-fenêtre, sous-titres au bouton, calque
+// effacé après 3 s de lecture sans mouvement de souris et revenu au premier mouvement
+describe('barre du lecteur vidéo', () => {
+  async function video(props: Record<string, unknown> = {}) {
+    await mount({ ...START, props: { ...START.props, ...props } } as Batch);
+    await until('lecteur rendu', () => document.querySelector('#vidLecteur video') !== null);
+    await wait(); // effets passifs : les écouteurs du lecteur
+    const el = document.querySelector('#vidLecteur video') as HTMLVideoElement;
+    const state = { currentTime: 0, duration: 13, paused: true, ended: false };
+    for (const key of Object.keys(state) as (keyof typeof state)[]) Object.defineProperty(el, key, { get: () => state[key] });
+    el.play = () => Promise.resolve();
+    el.pause = () => {};
+    const fire = (type: string) => el.dispatchEvent(new Event(type));
+    const volume = () => document.querySelector('#vidLecteur [aria-label="Niveau du volume"]') as HTMLInputElement;
+    const button = (label: string) => [...document.querySelectorAll('#vidLecteur button')].find((b) => b.getAttribute('aria-label') === label) as HTMLButtonElement | undefined;
+    return { el, state, fire, volume, button };
+  }
+
+  it('volume : le bouton ouvre un curseur de 36 à 111, 50 au départ, muet à 0', async () => {
+    const { el, volume, button } = await video();
+    expect(volume().value).toBe('50');
+    expect(el.volume).toBeCloseTo(0.5);
+    expect(volume().style.visibility).toBe('hidden');
+    const volumeButton = button('Activer/désactiver le contrôle du volume')!;
+    expect(volumeButton.getAttribute('aria-expanded')).toBe('false');
+    volumeButton.click();
+    await until('curseur ouvert', () => volume().style.visibility === 'visible');
+    expect(volumeButton.getAttribute('aria-expanded')).toBe('true');
+    expect((volume().parentElement as HTMLElement).style.width).toBe('111px');
+    const input = volume();
+    Object.defineProperty(input, 'value', { value: '0', configurable: true, writable: true });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait();
+    expect(el.muted).toBe(true);
+  });
+
+  it('plein écran : la sous-fenêtre est couverte, Échap en sort', async () => {
+    const { button } = await video();
+    const root = () => document.getElementById('vidLecteur') as HTMLElement;
+    expect(root().style.position).toBe('relative');
+    button('Plein écran')!.click();
+    await until('plein écran', () => root().style.position === 'fixed');
+    expect(button('Quitter le plein écran')).not.toBeUndefined();
+    globalThis.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await until('sorti du plein écran', () => root().style.position === 'relative');
+  });
+
+  it('sous-titres : bouton pressé une fois activé', async () => {
+    const { button } = await video({ 'vidLecteur.ClosedCaptionsUrl': 'https://example.com/sous-titres.vtt' });
+    const captions = () => button('Légendes du bouton bascule')!;
+    expect(captions().getAttribute('aria-pressed')).toBe('false');
+    captions().click();
+    await until('sous-titres activés', () => captions().getAttribute('aria-pressed') === 'true');
+  });
+
+  it('la barre s efface 3 s après le départ et revient au mouvement', async () => {
+    const { state, fire } = await video();
+    const controls = () => document.querySelector('.appmagic-video-playback-controls-container') as HTMLElement;
+    expect(controls().style.opacity).toBe('1');
+    state.paused = false;
+    fire('play');
+    await new Promise((resolve) => setTimeout(resolve, 3300)); // la barre s'efface 3 s après le départ
+    expect(controls().style.opacity).toBe('0');
+    (document.getElementById('vidLecteur') as HTMLElement).dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    await until('barre revenue', () => controls().style.opacity === '1');
+  });
+});
+
 // Lecteur Audio : l'état natif rapporté au moteur (Time, Duration, Paused) et les événements Power Apps (relevé du player)
 describe('lecteur audio', () => {
   it('rapporte métadonnées, lecture, pause et fin ; à la fin, pas de Pause et Paused reste faux', async () => {
@@ -1193,6 +1261,16 @@ describe('pilotage du lecteur audio', () => {
     await until('bouton Interrompre', () => document.querySelector('#audLecteur button')?.getAttribute('aria-label') === 'Interrompre');
     (document.querySelector('#audLecteur button') as HTMLButtonElement).click();
     expect(calls).toEqual(['play', 'play']);
+  });
+
+  // Start vrai au chargement (relevé) : la lecture est tentée puis bloquée, l'état de lecture s'affiche sans OnStart
+  it('Start vrai au chargement : lecture tentée, état de lecture affiché', async () => {
+    const { calls, fire, playback } = await player({ 'audLecteur.Start': true }, () => Promise.reject(new Error('NotAllowedError')));
+    fire('loadedmetadata');
+    await until('blocage rapporté', () => playback().length === 2);
+    expect(calls).toEqual(['play']);
+    expect(playback().every((m) => !('event' in m))).toBe(true);
+    await until('bouton Interrompre', () => document.querySelector('#audLecteur button')?.getAttribute('aria-label') === 'Interrompre');
   });
 
   it('Loop : à la fin, retour à 0 et relance', async () => {

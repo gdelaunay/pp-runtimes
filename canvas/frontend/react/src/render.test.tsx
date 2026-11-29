@@ -1635,7 +1635,7 @@ describe('lecteurs audio et vidéo', () => {
     expect(out).toContain('preload="metadata"');
     expect(out).not.toMatch(/<audio[^>]*(controls|autoplay|loop)/);
     expect(html()).toMatch(/id="audLecteur"[^>]*style="[^"]*background:rgb\(15, ?108, ?189\)/);
-    expect(out).toContain('aria-label="Lire"');
+    expect(out).toContain('aria-label="Lire "'); // espace final du relevé
     expect(out).toContain('Temps écoulé</span>00:00:00');
     expect(out).toContain('Heure totale</span>00:00:00');
     expect(out).toContain('type="range"');
@@ -1647,7 +1647,7 @@ describe('lecteurs audio et vidéo', () => {
     expect(out).toMatch(/<video [^>]*src="http:\/\/localhost:5180\/ctrllib\/videoPlayback\/media\/SampleVideo.mp4"/);
     expect(out).toContain('playsInline=""');
     expect(out).toContain('object-fit:contain');
-    expect(out).toContain('aria-label="Lire"');
+    expect(out).toContain('aria-label="Lire "'); // espace final du relevé
     expect(out).toContain('background:rgba(0, 0, 0, 0.5)');
     expect(out).toContain('aria-label="Plein écran"');
   });
@@ -1665,11 +1665,16 @@ describe('lecteurs audio et vidéo', () => {
     const image = 'http://localhost:5180/ctrllib/image/images/SampleImage.svg';
     store.apply({ ack: 0, busy: false, props: { 'vidLecteur.Image': image, 'vidLecteur.ImagePosition': 'Fill' } });
     expect(part('vidLecteur')).toContain(`poster="${image}"`);
-    expect(html()).toMatch(/id="vidLecteur"[^>]*background-image:url\(&quot;http:\/\/localhost:5180\/ctrllib\/image\/images\/SampleImage.svg&quot;\);background-size:cover;background-repeat:no-repeat;background-position:center center/);
+    expect(html()).toMatch(/id="vidLecteur"[^>]*background-image:url\(&quot;http:\/\/localhost:5180\/ctrllib\/image\/images\/SampleImage.svg&quot;\);background-size:cover;background-repeat:no-repeat;background-position:50% 50%/);
     store.apply({ ack: 0, busy: false, props: { 'vidLecteur.ImagePosition': 'Fit' } });
     expect(html()).toMatch(/id="vidLecteur"[^>]*background-size:contain/);
+    // Relevé (L4.6) : Center sans échelle, Stretch en 100 % 100 %, Tile répétée depuis le coin
+    store.apply({ ack: 0, busy: false, props: { 'vidLecteur.ImagePosition': 'Center' } });
+    expect(html()).toMatch(/id="vidLecteur"[^>]*background-size:auto;background-repeat:no-repeat;background-position:50% 50%/);
+    store.apply({ ack: 0, busy: false, props: { 'vidLecteur.ImagePosition': 'Stretch' } });
+    expect(html()).toMatch(/id="vidLecteur"[^>]*background-size:100% 100%/);
     store.apply({ ack: 0, busy: false, props: { 'vidLecteur.ImagePosition': 'Tile' } });
-    expect(html()).not.toMatch(/id="vidLecteur"[^>]*background-image/);
+    expect(html()).toMatch(/id="vidLecteur"[^>]*background-size:auto;background-repeat:repeat;background-position:0% 0%/);
     expect(part('vidLecteur')).toContain(`poster="${image}"`);
   });
 
