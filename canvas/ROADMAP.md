@@ -31,7 +31,7 @@ Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même
 
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 
-Tous les contrôles du catalogue sont rendus, hors non supportés ; tout ce qui a été relevé au player est reporté. Les mesures qui manquent encore pour le rendu sont dans la [fiche de relevé](../FICHE-RELEVES.md), avec les mêmes règles de relevé et de fixture ; celles du moteur se relèvent dans la fiche de [la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas).
+Tous les contrôles du catalogue sont rendus, hors non supportés ; tout ce qui a été relevé au player est reporté. Les mesures qui manquent encore — rendu et moteur — se relèvent dans la fiche de relevé de [la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), avec les mêmes règles de relevé et de fixture.
 
 ## Distribution
 
