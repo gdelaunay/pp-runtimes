@@ -105,7 +105,7 @@ All optional, reached only in **live mode** (`--env <url>`). No business SDK: `H
 
 ## Front end
 
-**The host does not depend on the front end to run.** The link is a JSON protocol over WebSocket, documented as a contract for any consumer ([protocol](protocol.md)) — a second front end (htmx + Fluent Web Components) is carried in the [ROADMAP](../../ROADMAP.md#plus-tard).
+**The host does not depend on the front end to run.** The link is a JSON protocol over WebSocket, documented as a contract for any consumer ([protocol](protocol.md)) — the separated front end will be a second consumer of it ([ROADMAP](../../ROADMAP.md#sortie-de-ce-dépôt)).
 
 - **At run time** (`dev` only): the [protocol](protocol.md) messages. The front end computes nothing, holds no catalog, anticipates no state.
 - **At build time**: `frontend/react/dist` is embedded under `web/…` if it exists — the host never builds it (no npm in its build). A distribution convenience, not a runtime dependency; `node publish.mjs` builds the front end before publishing to keep the embedded copy current, `-p:IncludeFrontend=false` excludes it ([hosting](hosting.md#served-front-end)).

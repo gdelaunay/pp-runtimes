@@ -105,7 +105,7 @@ Tous optionnels, atteints seulement en **mode direct** (`--env <url>`). Aucun SD
 
 ## Front
 
-**L'hôte ne dépend pas du front pour tourner.** Le lien est un protocole JSON sur WebSocket, documenté comme contrat pour tout consommateur ([protocole](protocol.md)) — un second front (htmx + Web Components Fluent) est prévu au [ROADMAP](../../ROADMAP.md#plus-tard).
+**L'hôte ne dépend pas du front pour tourner.** Le lien est un protocole JSON sur WebSocket, documenté comme contrat pour tout consommateur ([protocole](protocol.md)) — le front séparé en sera un second consommateur ([ROADMAP](../../ROADMAP.md#sortie-de-ce-dépôt)).
 
 - **À l'exécution** (`dev` seulement) : les messages du [protocole](protocol.md). Le front ne calcule rien, n'a pas de catalogue, n'anticipe aucun état.
 - **Au build** : `frontend/react/dist` est embarqué sous `web/…` s'il existe — l'hôte ne le construit jamais (pas de npm dans son build). Commodité de distribution, pas dépendance d'exécution ; `node publish.mjs` construit le front avant de publier pour garantir un embarqué à jour, `-p:IncludeFrontend=false` l'exclut ([hosting](hosting.md#front-servi)).
