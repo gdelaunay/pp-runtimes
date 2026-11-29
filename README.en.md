@@ -10,7 +10,7 @@
 
 [![CI](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions/workflows/ci.yml/badge.svg)](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/actions)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4)](https://dotnet.microsoft.com)
-[![Power Fx](https://img.shields.io/badge/Power%20Fx-1.8.1-742774)](https://learn.microsoft.com/en-us/power-platform/power-fx/overview)
+[![Power Fx](https://img.shields.io/badge/Power%20Fx-1.8.1--pp-742774)](https://forgejo.gdelaunay.fr/gdelaunay/pp-power-fx)
 
 [**Français**](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/src/branch/main/README.md) · [**Canvas documentation**](canvas/docs/en/README.md) · [**Dataworld documentation**](database/docs/en/database.md) · [**Third-party notices**](THIRD-PARTY-NOTICES.md)
 
@@ -26,11 +26,11 @@ The canvas runtime opens an exported app (`.msapp` or `.msapr`) and renders it i
 | <img src="assets/dataworld.svg" width="28" align="absmiddle" alt="" /> [database/](database/README.en.md) | Dataworld: local service that answers like the Dataverse Web API, on SQLite, from an app's `.msapr` |
 | <img src="assets/flow.svg" width="28" align="absmiddle" alt="" /> *flow* | local runtime for flows — not created in this repository yet |
 
-The parts are independent: the canvas runtime talks to Dataworld as it would to a Dataverse environment, over HTTP. A shared canvas core (model, typing, evaluation) is to be extracted from it, to serve a pp-studio as well.
+The parts are independent: the canvas runtime talks to Dataworld as it would to a Dataverse environment, over HTTP. The shared canvas core (model, typing, evaluation, Test Studio) has left this repository: it is the [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), published as packages on the [Forgejo feed](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) and consumed here like any package — it will serve a pp-studio as well.
 
 ## Getting started
 
-Prerequisites: .NET 10 SDK; Node.js for the canvas runtime front end.
+Prerequisites: .NET 10 SDK and access to the Forgejo feed (the engine comes from the `Pp.Canvas` package); Node.js for the canvas runtime front end.
 
 ```
 # canvas runtime front end, built once
@@ -46,7 +46,7 @@ dotnet run --project canvas/engine/src -- test path/MyApp
 dotnet run --project database/src -- serve path/MyApp/MyApp.msapr
 ```
 
-Tests: `dotnet test canvas/engine`, `dotnet test database`, `npm test` in `canvas/frontend/react`.
+Tests: `dotnet test canvas/engine` (the host — the engine's suites live with the library), `dotnet test database`, `npm test` in `canvas/frontend/react`.
 
 Messages in French or English: `PP_LANG` (`fr`, `en`), otherwise the system language; the canvas runtime page follows the browser's.
 
@@ -55,7 +55,7 @@ Messages in French or English: `PP_LANG` (`fr`, `en`), otherwise the system lang
 | Page | Contents |
 |---|---|
 | [canvas/docs/en/README.md](canvas/docs/en/README.md) | index of the canvas runtime documentation |
-| [canvas/docs/en/engine.md](canvas/docs/en/engine.md) | engine: formulas, reactivity, controls, tests |
+| [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/) | engine: formulas, reactivity, controls, tables, Test Studio, parity |
 | [canvas/docs/en/support.md](canvas/docs/en/support.md) | each control's rendering, documented against the player |
 | [database/docs/en/database.md](database/docs/en/database.md) | Dataworld: API, schema, storage |
 
@@ -65,7 +65,7 @@ Independent project, not affiliated with or endorsed by Microsoft. The Power App
 
 ## License
 
-None. The project will remain unlicensed until it is split into reusable parts.
+None for this repository. The parts that leave it are published under their own license: [MIT](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/LICENSE) for `Pp.Canvas` and the Power Fx fork.
 
 ## Development
 

@@ -64,7 +64,7 @@ Non pris en charge : tables des connecteurs tabulaires, vues comme sources (`Cds
 - `tests/WebApiTests.cs` : app `Donnees.msapr` (copie de la fixture du runtime) et données `data/` ; les requêtes de pp-toolkit y sont reprises telles quelles.
 - `tests/ManyToManyTests.cs` : relations N-N sur un schéma réel, `Dataverse.msapr` (copie de la fixture `Dataverse` du runtime) — seule app du dépôt dont deux tables sont reliées par un rapport N-N (`pptst_ppessai ↔ contact`) ; données `dataverse/` avec une clé `ManyToMany`. Les formes que cette app ne porte pas (relation d'une table vers elle-même, plusieurs relations entre les mêmes deux tables, navigation distincte de l'intersection) sont ajoutées à son schéma dans les tests concernés.
 
-Contre le runtime (`PP_CANVAS_ENV=http://localhost:5555`, une instance par suite — [testing](../../../canvas/docs/fr/engine/testing.md#tests-du-moteur)) :
+Contre le runtime (`PP_CANVAS_ENV=http://localhost:5555`, une instance par suite — [testing](../../../canvas/docs/fr/testing.md#tests-de-lhôte)) :
 
 - `DataverseTests` : `dataworld serve tests/fixtures/Donnees.msapr --db :memory: --data tests/fixtures/data` (ligne `DATA-001` et tâches liées fournies par `data/`).
 - `DataverseN2NTests` : `dataworld serve tests/fixtures/Dataverse.msapr --db :memory: --data tests/fixtures/dataverse` (même app et mêmes données que la fixture `N2N` du runtime).

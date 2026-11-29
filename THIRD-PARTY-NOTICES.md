@@ -8,7 +8,7 @@ The canvas runtime front end (`canvas/frontend/react/dist/`, embedded in the `pp
 
 ## microsoft/fluentui
 
-https://github.com/microsoft/fluentui — `canvas/reference/hue-snapping.json` (from `packages/react-components/theme-designer/src/colors/hueMap.ts`) and `canvas/engine/src/Typing/BrandPalette.cs` (port of `packages/react-components/theme-designer/src/{colors,utils}`), both in the `pp-canvas` binary. MIT License, Copyright (c) Microsoft Corporation (text below).
+https://github.com/microsoft/fluentui — the luminance anchor table (`reference/hue-snapping.json`) and its port (`Typing/BrandPalette.cs`, of `packages/react-components/theme-designer/src/{colors,utils}`), both maintained in the [`pp-canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) and embedded in `Pp.Canvas.dll`, which the `pp-canvas` binary ships. MIT License, Copyright (c) Microsoft Corporation (text below).
 
 ## microsoft/fluentui-system-icons
 
@@ -16,11 +16,11 @@ https://github.com/microsoft/fluentui-system-icons — Color icons (`PaintBrush`
 
 ## Power Apps control catalog descriptions
 
-`canvas/reference/controls.json` and `canvas/reference/app-screen.json` — one-line property descriptions (2,435 + 26), copied from the Power Apps control catalog (via pp-toolkit) for a future studio front end; not read by the canvas runtime. Text © Microsoft Corporation, translated where in French. Not affiliated with or endorsed by Microsoft.
+`reference/controls.json` and `reference/app-screen.json` — one-line property descriptions (2,435 + 26), copied from the Power Apps control catalog (via pp-toolkit) for a future studio front end; maintained in the [`pp-canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) and embedded in `Pp.Canvas.dll`. A copy of `controls.json` is kept in this repository (`canvas/reference/`), read only by the front end's conformance tests. The runtime itself does not read them here. Text © Microsoft Corporation, translated where in French. Not affiliated with or endorsed by Microsoft.
 
 ## Power Apps classic icons
 
-`canvas/frontend/react/src/classic-icons.json` and `canvas/reference/icons-rendered.json` — the 180 classic `Icon` control pictograms, traced from the Power Apps web player. Artwork © Microsoft Corporation; no license is published for this set (the modern `Icon` control equivalents are Fluent, MIT). Reproduced solely to render apps the way the player does; not affiliated with or endorsed by Microsoft. Used for internal rendering only, never as this project's identity.
+`canvas/frontend/react/src/classic-icons.json` (and its source, `reference/icons-rendered.json` in the [`pp-canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas)) — the 180 classic `Icon` control pictograms, traced from the Power Apps web player. Artwork © Microsoft Corporation; no license is published for this set (the modern `Icon` control equivalents are Fluent, MIT). Reproduced solely to render apps the way the player does; not affiliated with or endorsed by Microsoft. Used for internal rendering only, never as this project's identity.
 
 ## BabylonJS/Assets
 
@@ -49,11 +49,11 @@ https://github.com/BabylonJS/Assets — `canvas/frontend/react/public/babylon/en
 
 ## .NET packages in the `pp-canvas` binary
 
-The self-contained `pp-canvas` binary includes the following NuGet packages, all under the MIT License.
+The self-contained `pp-canvas` binary includes the following NuGet packages, all under the MIT License. It also ships the [`Pp.Canvas` engine library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) (MIT, same author).
 
-### microsoft/Power-Fx
+### microsoft/Power-Fx (forked)
 
-https://github.com/microsoft/Power-Fx — Microsoft.PowerFx.Core, Microsoft.PowerFx.Interpreter, Microsoft.PowerFx.Json, Microsoft.PowerFx.Transport.Attributes.
+https://github.com/microsoft/Power-Fx — Pp.PowerFx.Core, Pp.PowerFx.Interpreter, Pp.PowerFx.Json, Microsoft.PowerFx.Transport.Attributes. The first three come from [gdelaunay/pp-power-fx](https://forgejo.gdelaunay.fr/gdelaunay/pp-power-fx), a fork of microsoft/Power-Fx 1.8.1 that publishes the members its consumers need; the upstream project and its MIT license (text below) apply to the rest.
 
 ### Azure/azure-sdk-for-net
 

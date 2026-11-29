@@ -8,6 +8,12 @@
 - Restent en français seulement : `canvas/ROADMAP.md`, les fiches de relevé. Les citations relevées sur le player (« Aucun élément à afficher », messages de Studio et de Dataverse) restent en français dans la doc anglaise : c'est ce que l'app affiche.
 - Règles de contenu (une information, une maison ; état courant, pas l'historique) : [canvas/docs/fr/README.md](canvas/docs/fr/README.md#règles).
 
+## Le moteur est dans la lib `Pp.Canvas`
+
+- Les faits du moteur — formules, contrôles, tables, connecteurs, Test Studio, relevés au player, couplage à Power Fx — ont leur maison dans le dépôt [`pp-canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) (`docs/fr`, `docs/en`). Ici on les nomme et on les lie, on ne les réécrit pas.
+- `canvas/docs/` documente l'hôte (`Program`, `Apps`, `Data`, `Hosting`, `Testing`) et le front ; `canvas/ROADMAP.md` porte l'hôte et le front.
+- Un changement de comportement du moteur se fait dans la lib, puis par bump de la version épinglée ici (`[0.1.2]`) — voir `canvas/docs/fr/dependencies.md#le-feed-forgejo`.
+
 ## Commits
 
 Une ligne en français, préfixée par le type et la brique : `feat(canvas) : …`, `docs(canvas) : …`, `fix(dataworld) : …`.

@@ -11,7 +11,7 @@ import { COMPONENTS, ELEMENTS, PROPS, START, SYNTHETIC } from './testdata';
 // projection du lot reçu et d'un clic. Sans `PP_DEV_WS`, le serveur de dev n'est pas lancé : la
 // suite est en pause.
 //
-//   dotnet run --project ../../engine/src -- dev ../../engine/tests/fixtures/apps/Runtime
+//   dotnet run --project ../../engine/src -- dev ../../engine/tests/bin/Debug/net10.0/fixtures/apps/Runtime
 //   PP_DEV_WS=ws://localhost:5180/ws npm run test:live        (bash)
 //   $env:PP_DEV_WS='ws://localhost:5180/ws'; npm run test:live (PowerShell)
 const url = process.env.PP_DEV_WS;

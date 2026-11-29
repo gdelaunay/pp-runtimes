@@ -64,7 +64,7 @@ Not supported: tabular connector tables, views as sources (`CdsView`), custom ac
 - `tests/WebApiTests.cs`: app `Donnees.msapr` (copy of the runtime fixture) and data `data/`; pp-toolkit's requests are reproduced there as is.
 - `tests/ManyToManyTests.cs`: N-N relationships on a real schema, `Dataverse.msapr` (copy of the runtime's `Dataverse` fixture) — the only app in the repository with two tables linked by an N-N relationship (`pptst_ppessai ↔ contact`); data `dataverse/` with a `ManyToMany` key. The shapes this app does not carry (relationship of a table to itself, several relationships between the same two tables, navigation distinct from the intersect) are added to its schema in the tests concerned.
 
-Against the runtime (`PP_CANVAS_ENV=http://localhost:5555`, one instance per suite — [testing](../../../canvas/docs/en/engine/testing.md#engine-tests)):
+Against the runtime (`PP_CANVAS_ENV=http://localhost:5555`, one instance per suite — [testing](../../../canvas/docs/en/testing.md#host-tests)):
 
 - `DataverseTests`: `dataworld serve tests/fixtures/Donnees.msapr --db :memory: --data tests/fixtures/data` (row `DATA-001` and linked tasks provided by `data/`).
 - `DataverseN2NTests`: `dataworld serve tests/fixtures/Dataverse.msapr --db :memory: --data tests/fixtures/dataverse` (same app and same data as the runtime's `N2N` fixture).
