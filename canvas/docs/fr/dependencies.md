@@ -1,26 +1,34 @@
-# Dépendances du moteur
+# Dépendances de l'hôte
 
-Tout ce dont `engine/` dépend, et comment. Le moteur a une propriété qui commande le reste : **il ne suppose aucun hôte** — ni réseau vers une UI, ni fichiers, ni horloge réelle, ni processus. Tout ce qui entre ou sort passe par `RunContext` ([runtime](engine/runtime.md#runcontext)), et seule `Hosting/` suppose un hôte. Aucune dépendance n'est donc obligatoire à l'exécution : un moteur lancé sur des données de test ne touche ni réseau, ni service Microsoft, ni front. [Retour](README.md)
+Tout ce dont `engine/` dépend, et comment. L'hôte n'a plus qu'une dépendance qui commande le reste : **le moteur vient d'un paquet**, [`Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas). Rien de la sémantique canvas n'est écrit ici : l'hôte branche les ports de la lib (`RunContext`, `ITableStore`, `IConnectorService`, `IChoiceValues`) sur de vraies capacités d'hôte — réseau, fichiers, serveur, format de sortie — et sert une UI. [Retour](README.md)
 
 ## D'un coup d'œil
 
 | Dépendance | Nature | Obligatoire ? | Confinée à |
 |---|---|---|---|
-| Power Fx 1.8.1 (`Core`, `Interpreter`, `Json`) | paquet NuGet, MIT | oui, au cœur | `Typing/`, `Execution/` |
-| Krafs.Publicizer 2.3.0 | paquet NuGet, build | oui (accès aux internes Power Fx) | `PpCanvas.csproj` |
-| YamlDotNet 18.1 | paquet NuGet | oui, à la lecture | `Loading/`, `Testing/` |
+| `Pp.Canvas` 0.1.2 | paquet NuGet (feed Forgejo), MIT | oui, c'est le moteur | `PpCanvas.csproj` |
+| `Pp.Canvas.Fixtures` 0.1.2 | paquet de contenu (feed Forgejo) | tests seulement | `engine/tests/` |
+| `Pp.PowerFx.*` 1.8.1-pp.2, `YamlDotNet` | transitifs de la lib | oui, par elle | — (aucune référence directe ici) |
+| `Azure.Identity` 1.21.0 | paquet NuGet | mode direct (`--env`) seulement | `Data/TokenHandler.cs`, `Apps.cs` |
 | ASP.NET Core (Kestrel) | référence de framework | `dev` seulement | `Hosting/` |
-| Azure.Identity 1.21.0 | paquet NuGet | mode direct (`--env`) seulement | `Data/TokenHandler.cs` |
-| `reference/*.json` (hors `icons-rendered.json`, relevé source des icônes du front) | ressources embarquées (copies : pp-toolkit, `microsoft/fluentui`) | oui, au chargement et au typage | `Loading/Catalog.cs`, `Typing/BrandPalette.cs` |
-| `en.json` | ressource embarquée | oui, pour les messages en anglais | `I18n.cs` |
+| feed Forgejo | source NuGet (`nuget.config`) | oui, au restore | voir [§ Le feed](#le-feed-forgejo) |
+| `en.json` | ressource embarquée | oui, pour les messages en anglais de l'hôte | `I18n.cs` |
 | `frontend/react/dist` | ressource embarquée | `dev` seulement | `Hosting/WebAssets.cs` |
-| Node.js / Vite | build du front, jamais lancé par le moteur | non | `frontend/react`, `publish.mjs` |
+| Node.js / Vite | build du front, jamais lancé par l'hôte | non | `frontend/react`, `publish.mjs` |
 | SDK .NET 10 | outil de build | oui (sauf binaire publié) | — |
-| pp-toolkit | formats et artefacts, aucun code | indirect | voir [§ pp-toolkit](#pp-toolkit) |
 | Dataworld (`database/`) | protocole OData, aucun code | non (`--dataverse`) | `Data/DataverseStore.cs` |
 | Services Microsoft | HTTP, aucun code | non (`--env`) | `Data/` |
 | Front React | protocole WebSocket, aucun code | non | `Hosting/DevSession.cs` |
 | xUnit 2.9.3 | paquet NuGet | tests seulement | `engine/tests/` |
+| pp-toolkit | formats et référence de licence, aucun code | non | voir [§ pp-toolkit](#pp-toolkit) |
+
+## Le feed Forgejo
+
+`nuget.config` (racine du dépôt) déclare deux sources et une table de correspondance : `nuget.org` pour tout, le feed Forgejo de `gdelaunay` pour `Pp.*` seul. Sans accès à ce feed, rien ne se restaure : ni build, ni tests. Les paquets du dépôt n'existent que là — pas de publication sur nuget.org.
+
+**Versions épinglées.** `Pp.Canvas` et `Pp.Canvas.Fixtures` sont référencés en version exacte (`[0.1.2]`), jamais en plage : une nouvelle version — y compris un correctif `-pp` ou `-patch` du feed — passe par une revue du diff de la lib, puis un bump explicite ici. Les deux paquets portent le même numéro (gate de release unique côté lib).
+
+**Contrat de nom.** La lib et le fork ouvrent leurs internes aux assemblies `pp-canvas` et `PpCanvas.Tests` (`InternalsVisibleTo`) : renommer l'exe ou le projet de tests casse l'accès, c'est un changement d'API de la lib.
 
 ## Paquets NuGet
 
@@ -28,78 +36,53 @@ Tout ce dont `engine/` dépend, et comment. Le moteur a une propriété qui comm
 
 | Paquet | Version | Usage |
 |---|---|---|
-| `Microsoft.PowerFx.Core` | 1.8.1 | parseur, typage, `DType`, IR, liaison |
-| `Microsoft.PowerFx.Interpreter` | 1.8.1 | `RecalcEngine`, évaluation, valeurs (`RecordValue`, `TableValue`), fonctions de données |
-| `Microsoft.PowerFx.Json` | 1.8.1 | `ParseJSON`, objet non typé des réponses de connecteurs |
-| `Krafs.Publicizer` | 2.3.0 | rend publics les internes des trois précédents (`PrivateAssets=all`, build seulement) |
-| `YamlDotNet` | 18.1 | lecture de `Src/*.pa.yaml`, `tests/*.yaml`, `tests/data/*`, `tests/connectors/*` |
+| `Pp.Canvas` | `[0.1.2]` | moteur : chargement, typage, évaluation réactive, Test Studio, catalogue embarqué |
 | `Azure.Identity` | 1.21.0 | `DefaultAzureCredential`, jetons OAuth du mode direct |
 | `Microsoft.AspNetCore.App` | (framework) | Kestrel, WebSocket, HTTP de l'hôte — runtime de dev seulement |
 
-`InternalsVisibleTo PpCanvas.Tests`.
+`InternalsVisibleTo PpCanvas.Tests`. `PpCanvas.Tests` ajoute `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4, `Microsoft.NET.Test.Sdk` 17.14.1 et `Pp.Canvas.Fixtures` `[0.1.2]`.
 
-### Ce qui n'est pas utilisé
-
-- **`Microsoft.PowerFx.Connectors`** (client OData/HTTP vers de vrais services) : volontairement écarté. Les sources se branchent par `ITableStore` ([stores](engine/stores.md)), ce qui garde la main sur la délégation et permet le mode simulé.
-- **Le recalcul de `RecalcEngine`** : `SetFormula` n'est pas appelé. Power Fx ne connaît que des noms de premier niveau — ni ligne de galerie, ni instance de composant, ni état de contrôle — ; le runtime suit ses propres dépendances ([réactivité](engine/runtime.md#réactivité)). L'`Engine` ne sert qu'à exposer les fonctions implémentées.
-
-### Power Fx et ses internes
-
-`Krafs.Publicizer` ouvre les internes de `Core`, `Interpreter` et `Json`. C'est ce qui permet de déclarer les fonctions canvas au typage (`Typing/CanvasLibrary`, `Typing/ConnectorFunction`), d'intercepter l'IR pour la délégation (`Execution/Runtime.Delegation`) et de construire des tables locales.
-
-**Surface mesurée** : retirer les `<Publicize>` du `.csproj` donne 264 erreurs de compilation sur **26 types internes**.
-
-| Famille | Types | Usage |
-|---|---|---|
-| IR, délégation | `IntermediateNode`, `IRTransform`, `RewritingIRVisitor<,>`, `CallNode`, `BinaryOpNode`, `BinaryOpKind`, `ScopeAccessNode`, `ScopeSymbol` | `Execution/Runtime.Delegation` : formule → requête déléguée |
-| Typage, valeurs | `DType`, `DKind`, `TexlBinding`, `BuiltinFunction`, `FilterFunctionBase`, `CheckTypesContext`, `ParseUserDefinitionResult`, `TexlStrings`, `InMemoryTableValue` | `Typing/`, `Execution/Runtime.Data`, `Runtime.Tables` : fonctions canvas, types, tables locales |
-| Résolution de noms | `INameResolver`, `NameLookupInfo`, `IErrorContainer`, `ComposedReadOnlySymbolTable` | `Typing/AppTypes` : les éléments de l'app en symboles Power Fx |
-| Intégration hôte | `IExternalControl`, `IExternalControlTemplate`, `IExternalEntity`, `IExternalOptionSet`, `IExternalRule` | `Typing/StudioEngine`, `AppTypes` : le contrat « hôte canvas » |
-
-S'y ajoute `RecordValue.TryGetField` / `TryGetFieldAsync`, `protected` en surface publique et substitués avec une accessibilité élargie par `ControlRecord`, `LinkedRecord` et `RecordView` : le mécanisme « un contrôle est une valeur Power Fx » ne compile pas non plus sans les internes.
-
-**Version 1.8.1 figée.** Le couplage porte sur des détails d'implémentation : une montée de version est un chantier, pas un bump — d'autant que les écarts connus avec Studio sont relevés et contournés (par exemple `Patch` d'une ligne introuvable réussit sans rien écrire, [support](support.md)). La rétrocompatibilité de Power Fx est excellente : le risque n'est pas la casse, c'est de prendre du retard. La version est la propriété `PowerFxVersion` du `.csproj` ; `scripts/powerfx-latest.sh` (CI, chaque lundi) joue les tests avec la dernière publiée sur nuget.org pour mesurer l'écart. Rendre ces membres publics dans un fork, ou upstreamer la famille `IExternal*` et le hook `IRTransform`, est au [ROADMAP](../../ROADMAP.md#plus-tard).
+**Ce que l'hôte ne fait pas** : il ne publicise rien (Krafs.Publicizer n'est pas ici) et ne référence pas Power Fx directement — l'accès aux internes du moteur Power Fx est une affaire de la lib et du [fork](https://forgejo.gdelaunay.fr/gdelaunay/pp-power-fx), détaillé dans ses dépendances à elle.
 
 ## Ressources embarquées
 
-Trois jeux de fichiers sont compilés dans l'assembly et lus en mémoire — rien n'est lu du disque à l'exécution.
+Deux jeux de fichiers sont compilés dans l'assembly et lus en mémoire — rien n'est lu du disque à l'exécution.
 
 | Ressource | Nom logique | Lu par |
 |---|---|---|
-| `reference/controls.json`, `reference/app-screen.json` | `reference/<nom>` | `Loading/Catalog.cs` |
-| `reference/hue-snapping.json` | `reference/<nom>` | `Typing/BrandPalette.cs` ([origine](engine/reference.md)) |
-| `en.json` | `i18n/en.json` | `I18n.cs` |
+| `en.json` (messages de l'hôte) | `i18n/en.json` | `I18n.cs`, additionné au catalogue de la lib au démarrage |
 | `frontend/react/dist/**` | `web/<chemin>` | `Hosting/WebAssets.cs` |
 
-Le catalogue et le front sont des tables fermées (chemin → contenu) : aucune traversée de chemin n'est possible, un chemin inconnu répond « absent » (`Catalog` lève, `WebAssets` répond 404).
+Ce sont des tables fermées (chemin → contenu) : aucune traversée de chemin n'est possible, un chemin inconnu répond « absent » (`WebAssets` répond 404). Le catalogue des contrôles et la table d'ancrage du thème ne sont plus ici : la lib les embarque dans `Pp.Canvas.dll`.
+
+## `canvas/reference/`
+
+Le catalogue a suivi le moteur. Reste dans ce dépôt, pour le front seul :
+
+| Fichier | Consommateur | Note |
+|---|---|---|
+| `controls.json` | `frontend/react/src/catalog.test.ts`, `render.test.tsx` (Vitest, lecture disque) | copie du catalogue de la lib — la source est [là](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas) |
+| `studio/insert-pane.json` | aucun pour l'instant | volet Insérer de Studio, gardé pour un futur éditeur |
 
 ## pp-toolkit
 
-**Aucune référence de code, aucun appel réseau, rien qui puisse manquer à l'exécution.** Cinq couplages, tous par format ou par artefact.
+**Aucune référence de code, aucun appel réseau, rien qui puisse manquer à l'exécution.**
 
-| # | Ce qui vient de pp-toolkit | Où c'est lu | Ce que ça conditionne |
-|---|---|---|---|
-| 1 | `reference/controls.json`, `reference/app-screen.json` — copies de `pp-toolkit/reference/controls/`, corrigées ici | `Loading/Catalog` (embarqué) | Types et défauts des propriétés des 113 contrôles, d'`App` et de `Screen` : le typage de toute app |
-| 2 | Layout de projet `libraries/<Lib>/Src/Components/*.pa.yaml` | `Loading/AppLoader.LibraryRoots`, défaut `<app>/../../libraries`, sinon `--libraries` | Composants de bibliothèque : typage et exécution. Introuvable → instances opaques, sans erreur |
-| 3 | Format des données de test `tests/data/*.yaml`, `*.csv` — format de `pp data`, spec `docs/fr/data.md` | `Testing/TestData` | Alimentation des tables en mémoire |
-| 4 | Format des tests Test Studio `tests/*.yaml` — spec `docs/fr/tests.md` | `Testing/TestLoader` | Commande `test`, rapport JUnit, CI. Extensions locales : `_app.yaml`, `_runtime.yaml` |
-| 5 | Fixtures `TestStudio`, `Dataverse` — copies d'apps pp-toolkit | `engine/tests/fixtures/apps/` | Couverture de test du moteur |
+- Les formats que lit l'hôte (sources `pa.yaml`, `.msapr`, WADL, `tests/`) sont lus **par la lib** ; leur couplage à pp-toolkit est documenté avec elle.
+- Les fixtures d'app et de bibliothèques de composants viennent du paquet `Pp.Canvas.Fixtures` : la source est le dépôt de la lib.
+- `pa-cli/src/pa_cli/licensing.py` du dépôt amont sert de référence pour les questions de licence ([README racine](../../../README.md)).
 
-**Provenance du catalogue** : amorcé par le MCP `canvas-authoring` de Studio (`describe_control`, scripts de pp-toolkit), maintenu ici depuis. `app-screen.json` est écrit à la main, le MCP ne décrivant ni `App` ni `Screen`. Détail : [reference](engine/reference.md).
-
-**Règle de correction.** Le catalogue se corrige ici, dans le fichier, d'après les relevés, et non par une rustine dans le code. Les écarts à `describe_control` sont listés dans [reference](engine/reference.md#écarts-à-describe_control).
-
-**Autres liens** : le moteur provient du runtime de tests de pp-toolkit ([gdelaunay/pp-toolkit](https://forgejo.gdelaunay.fr/gdelaunay/pp-toolkit.git), commit `8534f58`, novembre 2026), les deux évoluent séparément ; `pa-cli/src/pa_cli/licensing.py` du dépôt amont sert de référence pour les questions de licence.
+**Provenance** : le moteur a été extrait de ce dépôt dans `pp-canvas` (novembre 2026), où il évolue seul ; l'hôte et la lib ont le même auteur, mais deux dépôts, deux CI et deux publications.
 
 ## Dataworld (`database/`)
 
-Service local séparé sur SQLite qui répond comme la Web API Dataverse. **Zéro référence de code entre les deux** : le runtime utilise son `DataverseStore` habituel, pointé par `--dataverse <url>`.
+Service local séparé sur SQLite qui répond comme la Web API Dataverse. **Zéro référence de code entre les deux** : l'hôte utilise son `DataverseStore` habituel, pointé par `--dataverse <url>`.
 
 - Contrat partagé : protocole OData v4 sur `/api/data/v9.2/` et sémantique d'erreur Dataverse. Aucune authentification côté Dataworld (adresse locale : aucun jeton).
-- Format partagé : le `.msapr`. Dataworld en tire le schéma des tables, le runtime en tire le typage ([loading](engine/loading.md)).
-- Dataworld sert aussi de **référence de relevé** pour la sémantique des relations N-N, mesurée contre lui ([stores](engine/stores.md#relations-n-n)).
-- Dataworld ne traduit ni `$expand` d'une navigation N-N, ni filtre lambda (`any` / `all`) : sans conséquence, Studio refuse une colonne N-N dans une condition ([délégation](engine/delegation.md)).
-- Port par défaut 5555. Dataworld se pilote aussi par pp-toolkit (`pp data`), les deux dépendances se recoupent.
+- Format partagé : le `.msapr`. Dataworld en tire le schéma des tables, le moteur en tire le typage.
+- Dataworld sert aussi de **référence de relevé** pour la sémantique des relations N-N, mesurée contre lui ([données](data.md#relations-n-n)).
+- Dataworld ne traduit ni `$expand` d'une navigation N-N, ni filtre lambda (`any` / `all`) : sans conséquence, Studio refuse une colonne N-N dans une condition.
+- Port par défaut 5555. Les tests en direct de l'hôte tournent contre lui (`scripts/dataworld-tests.sh`, [testing](testing.md#tests-de-l-hôte)). Dataworld se pilote aussi par pp-toolkit (`pp data`).
 
 ## Services Microsoft
 
@@ -112,21 +95,19 @@ Tous optionnels, atteints seulement en **mode direct** (`--env <url>`). Aucun SD
 | API Hub | `apihub.azure.com` | appels des connecteurs d'action et tabulaires (`Data/ConnectorClient.cs`, `TabularStore.cs`) |
 | Entra ID | via `DefaultAzureCredential` | jetons OAuth (`Data/TokenHandler.cs`) |
 
-**Authentification** : `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` en CI ; session `az` en dev. Jeton gardé jusqu'à 5 minutes avant expiration. En CI, un utilisateur d'application n'a pas de connexion OAuth pour les connecteurs d'action ([support](support.md)).
+**Authentification** : `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` en CI ; session `az` en dev. Jeton gardé jusqu'à 5 minutes avant expiration. En CI, un utilisateur d'application n'a pas de connexion OAuth pour les connecteurs d'action.
 
-**Connecteurs tabulaires** : SharePoint en OData v3, SQL Server et Excel en OData v4 — même `TabularStore`, deux dialectes ([stores](engine/stores.md#tabularstore)).
+**Formats d'entrée Microsoft** : les quatre formes d'app, le `.msapr` et la WADL des connecteurs — lus par la lib, ouverts par l'hôte ([README](../../README.md#lapp)). L'ensemble est lecteur, jamais producteur.
 
-**Formats d'entrée Microsoft** : les quatre formes d'app du chargeur ([loading](engine/loading.md#formes-dune-app)), le `.msapr` et la WADL des connecteurs. Le runtime en est lecteur, pas producteur.
-
-**Contraintes connues** : en direct, les données ne sont pas remises à zéro entre les cas ([tests](tests.md#exécution)) ; brancher Dataverse en direct entraîne une facturation à la capacité côté client ([ROADMAP](../../ROADMAP.md#et-autour-prospectif)).
+**Contraintes connues** : en direct, les données ne sont pas remises à zéro entre les cas ; brancher Dataverse en direct entraîne une facturation à la capacité côté client ([ROADMAP](../../ROADMAP.md#et-autour-prospectif)).
 
 ## Front
 
-**Le moteur ne dépend pas du front.** Le lien est un protocole JSON sur WebSocket, documenté comme contrat pour tout consommateur ([protocole](protocol.md)) — un second front (htmx + Web Components Fluent) est prévu au [ROADMAP](../../ROADMAP.md#plus-tard) sans changement du moteur.
+**L'hôte ne dépend pas du front pour tourner.** Le lien est un protocole JSON sur WebSocket, documenté comme contrat pour tout consommateur ([protocole](protocol.md)) — un second front (htmx + Web Components Fluent) est prévu au [ROADMAP](../../ROADMAP.md#plus-tard).
 
 - **À l'exécution** (`dev` seulement) : les messages du [protocole](protocol.md). Le front ne calcule rien, n'a pas de catalogue, n'anticipe aucun état.
-- **Au build** : `frontend/react/dist` est embarqué sous `web/…` s'il existe — le moteur ne le construit jamais (pas de npm dans son build). Commodité de distribution, pas dépendance d'exécution ; `node publish.mjs` construit le front avant de publier pour garantir un embarqué à jour, `-p:IncludeFrontend=false` l'exclut ([hosting](engine/hosting.md#front-servi)).
-- **En dev du front** : Vite (port 5173) sert la page et proxie `/ws`, `/app`, `/fs`, `/media` vers le moteur (port 5180) — deux voies, une seule origine pour le front.
+- **Au build** : `frontend/react/dist` est embarqué sous `web/…` s'il existe — l'hôte ne le construit jamais (pas de npm dans son build). Commodité de distribution, pas dépendance d'exécution ; `node publish.mjs` construit le front avant de publier pour garantir un embarqué à jour, `-p:IncludeFrontend=false` l'exclut ([hosting](hosting.md#front-servi)).
+- **En dev du front** : Vite (port 5173) sert la page et proxie `/ws`, `/app`, `/fs`, `/media`, `/blob` vers le moteur (port 5180) — deux voies, une seule origine pour le front.
 
 Les dépendances propres au front (React 19, Fluent UI v9, Vite, Vitest) sont décrites dans [frontend](frontend.md).
 
@@ -135,55 +116,37 @@ Les dépendances propres au front (React 19, Fluent UI v9, Vite, Vitest) sont d�
 | Outil | Requis pour | Contournable ? |
 |---|---|---|
 | SDK .NET 10 | compiler, `dotnet run`, `dotnet test` | non, sauf avec le binaire publié |
-| Node.js + npm | construire le front | oui : le build du moteur ne lance jamais npm ; sans `dist`, `dev` démarre et dit quoi construire ([hosting](engine/hosting.md#front-servi)) |
-| `npm install` / `npm run build` | front | à la main dans `frontend/react`, ou `node publish.mjs` (release) |
+| accès au feed Forgejo | restaurer `Pp.Canvas` | non : le moteur n'est pas dans ce dépôt |
+| Node.js + npm | construire le front | oui : le build de l'hôte ne lance jamais npm ; sans `dist`, `dev` démarre et dit quoi construire ([hosting](hosting.md#front-servi)) |
+| `npm ci` / `npm run build` | front | à la main dans `frontend/react`, ou `node publish.mjs` (release) |
+| `node scripts/i18n-test.mjs` | vérifier les traductions (CI) | les textes non traduits sont ajoutés par `--write` |
 
 **Publication** : `node publish.mjs` construit le front puis publie le binaire qui l'embarque (`--no-front` : sans front, sans npm) ; `dotnet publish engine/src -c Release` publie tel quel (le `dist` existant est embarqué, `-p:IncludeFrontend=false` pour l'exclure). Binaire autonome single file, self-contained, compressé, symboles embarqués, ~20 Mo sur win-x64. RID de la machine par défaut, `-r <rid>` pour une autre cible.
 
-**Trimming partiel** (`TrimMode=partial`) : seul le framework est élagué. Le moteur, Power Fx, YamlDotNet et Azure, qui passent par la réflexion (Publicizer compris), sont gardés entiers (`TrimmerRootAssembly`), comme la sérialisation JSON par réflexion ; la suite des fixtures jouée sur le binaire publié en fait foi.
+**Trimming partiel** (`TrimMode=partial`) : seul le framework est élagué. `Pp.Canvas`, le fork Power Fx, `YamlDotNet` et Azure, qui passent par la réflexion, sont gardés entiers (`TrimmerRootAssembly`), comme la sérialisation JSON par réflexion ; la suite de tests jouée sur le binaire publié en fait foi.
 
-## Tests du moteur
-
-`engine/tests/PpCanvas.Tests.csproj`, référence de projet vers `../src/PpCanvas.csproj` (qui déclare `InternalsVisibleTo PpCanvas.Tests`).
-
-| Paquet | Version |
-|---|---|
-| `xunit` | 2.9.3 |
-| `xunit.runner.visualstudio` | 3.1.4 |
-| `Microsoft.NET.Test.Sdk` | 17.14.1 |
-
-Fixtures dans `engine/tests/fixtures/` : 12 apps dépaquetées, un `.msapp` seul, un dossier d'export et son `.zip`, et les bibliothèques de composants — copiées à la sortie. Les tests en direct (`DataverseTests`, `SharePointTests`, `TabularTests`, `DataverseN2NTests`, `Live.cs`) appellent de vrais services ou Dataworld et sont exclus par défaut ([testing](engine/testing.md#tests-du-moteur)).
-
-## Dépendances internes entre couches
-
-Rappel du graphe, vérifié sur les `using` — détail et points d'extension dans [engine](engine.md#dépendances-entre-couches).
+## Dépendances internes dans l'hôte
 
 ```
-Model  (aucune dépendance)
-  ↑
-Loading → Model            Data → Model            Typing → Model
-                             ↑                         ↑
-              Execution → Model, Typing, Data ─────────┘
-                 ↑
-    Hosting → Execution, Loading, Model
-    Testing → tout (Loading, Typing, Execution, Data, Model)
-                 ↑
-              Program
+lib Pp.Canvas (Model, Loading, Typing, Execution, Testing, Data — ports)
+      ↑
+Program (CLI) ──▶ Apps (chargement) ──▶ Data (stores, connecteurs, jetons)
+      │                                      ↑
+      └──▶ Hosting (dev server) ─────────────┘
 ```
 
-`Apps.cs` (racine, partagé par la CLI et par `Hosting/AppRegistry`) dépend de `Loading`, `Testing`, `Data`, `Execution` et `Model` : c'est la voie de chargement unique décrite dans [hosting](engine/hosting.md#http-de-lhôte).
-
-`Hosting/` est la seule couche qui suppose un hôte (réseau, horloge réelle). C'est ce qui rend le runtime WASM en production possible sans refonte ([ROADMAP](../../ROADMAP.md#plus-tard)) : `Azure.Identity` y serait remplacé par MSAL.js, et les médias servis autrement que par `GET /media/<id>/<nom>`.
+- `Apps.cs` est la voie de chargement unique : `Program` (`test`, `dev <app>`) et `Hosting/AppRegistry` (app ouverte depuis la page) passent par lui.
+- `Data/` ne dépend que des types de la lib : il implémente ses ports.
+- `Hosting/` est la seule couche qui suppose un réseau et un disque ; c'est aussi la seule à dépendre d'ASP.NET Core.
+- Un nouveau consommateur du moteur (pp-studio, runtime WebAssembly) reprend `Apps.cs` et `Data/`, et remplace `Hosting/`.
 
 ## Ajouter ou remplacer une dépendance
 
 | Besoin | Où |
 |---|---|
-| Nouvelle source de lignes | classe `ITableStore` dans `Data/`, branchée par `RunContext.Store` — aucune dépendance ajoutée au moteur |
-| Nouveau transport de connecteur | implémentation d'`IConnectorService`, fournie par `RunContext.Connectors` |
-| Nouveau front | second consommateur du [protocole](protocol.md) — le moteur ne change pas |
-| Nouvelle condition déléguée | `Condition` dans `Data/TableQuery.cs` + traduction dans les **trois** stores (`MemoryStore.Matches`, `DataverseStore.Filter`, `TabularStore.Filter`), qui doivent rester équivalents ([stores](engine/stores.md#étendre)) |
-| Nouveau type de colonne | conversions lecture/écriture dans chaque store, plus les six autres endroits listés dans [engine](engine.md#où-toucher-pour) |
-| Nouvelle propriété de contrôle | `reference/controls.json`, écart à `describe_control` noté dans [reference](engine/reference.md#écarts-à-describe_control) |
-| Nouveau format d'entrée d'app | `Loading/`, puis `Apps.LoadAsync` — la CLI, `dev <app>`, le panneau d'exploration et le dépôt partagent cette voie |
-| Monter Power Fx de version | prévoir le chantier : 26 types internes utilisés (tableau ci-dessus), plus l'accessibilité de `RecordValue.TryGetField`, et les écarts de comportement avec Studio à re-relever |
+| Nouvelle version du moteur | bump de `[0.1.2]` après lecture du diff de la lib, puis `dotnet test canvas/engine` et la suite en direct |
+| Nouvelle source de lignes | classe dans `Data/` + branchement dans `Apps.LoadAsync` ([données](data.md#étendre)) |
+| Nouveau transport de connecteur | implémentation d'`IConnectorService` fournie par `RunContext.Connectors` |
+| Nouveau front | second consommateur du [protocole](protocol.md) — l'hôte ne change pas |
+| Nouveau format d'entrée d'app | dans la lib ; ici, seulement `Apps.cs` et l'explorateur de dossiers |
+| Paquet nouveau | `engine/src/PpCanvas.csproj` (runtime) ou `engine/tests/PpCanvas.Tests.csproj` (build), version épinglée, et une ligne ici |

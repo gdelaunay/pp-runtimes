@@ -1,6 +1,6 @@
 # Sous-fenêtre de l'app
 
-La page hôte (chrome) et l'app qu'elle affiche dans une sous-fenêtre, à l'échelle en Fixe, à la taille de la sous-fenêtre en Réactif. Le moteur tient `App.Width/Height` et `Screen.Width/Height` ([hosting](../engine/hosting.md)). [Retour](../frontend.md)
+La page hôte (chrome) et l'app qu'elle affiche dans une sous-fenêtre, à l'échelle en Fixe, à la taille de la sous-fenêtre en Réactif. Le moteur tient `App.Width/Height` et `Screen.Width/Height` ([hosting](../hosting.md)). [Retour](../frontend.md)
 
 ## Fichiers
 

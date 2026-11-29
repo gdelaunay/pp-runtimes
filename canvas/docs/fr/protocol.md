@@ -1,6 +1,6 @@
 # Protocole UI ↔ runtime
 
-Contrat entre une UI et le runtime de dev ([hosting](engine/hosting.md)), le même pour tout front. Le moteur tient l'état de l'app ; l'UI affiche ce qu'il publie et renvoie les événements de l'utilisateur. [Retour](README.md)
+Contrat entre une UI et le runtime de dev ([hosting](hosting.md)), le même pour tout front. Le moteur tient l'état de l'app ; l'UI affiche ce qu'il publie et renvoie les événements de l'utilisateur. [Retour](README.md)
 
 ## Connexion
 
@@ -8,11 +8,11 @@ Contrat entre une UI et le runtime de dev ([hosting](engine/hosting.md)), le mê
 dotnet run --project engine/src -- dev [<dossier de l'app>] [--port 5180]
 ```
 
-WebSocket sur `ws://localhost:5180/ws/<id>`, messages texte en JSON. L'id est celui de l'app ouverte : la page la choisit par HTTP (`POST /app`) avant de se brancher ([hosting](engine/hosting.md#http-de-lhôte)) ; `/ws` sans id ne répond que s'il n'y a qu'une app ouverte. Chaque connexion a son propre état de l'app (deux onglets : deux états, éventuellement deux apps différentes). À la connexion, le runtime démarre l'app (`App.OnStart`, écran de départ) et envoie tout l'écran.
+WebSocket sur `ws://localhost:5180/ws/<id>`, messages texte en JSON. L'id est celui de l'app ouverte : la page la choisit par HTTP (`POST /app`) avant de se brancher ([hosting](hosting.md#http-de-lhôte)) ; `/ws` sans id ne répond que s'il n'y a qu'une app ouverte. Chaque connexion a son propre état de l'app (deux onglets : deux états, éventuellement deux apps différentes). À la connexion, le runtime démarre l'app (`App.OnStart`, écran de départ) et envoie tout l'écran.
 
 ## Une origine
 
-`pp-canvas dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](engine/hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>`, `/image/<id>/…`, `/blob/<id>` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
+`pp-canvas dev` sert le front, l'HTTP de l'hôte **et** le WebSocket à la même origine : `GET /` (et ses ressources, voir [hosting](hosting.md#front-servi)), `/app`, `/fs`, `/media/<id>/<nom>`, `/image/<id>/…`, `/blob/<id>` et `/ws/<id>`. Le front se branche sur sa propre origine. En développement du front, Vite (`npm run dev`, `http://localhost:5173`) tient la page et proxie ces mêmes chemins vers le moteur : voie équivalente, une seule origine pour le front.
 
 ## Messages du runtime
 
@@ -178,13 +178,13 @@ Réponse à `Confirm`, sans `seq` (ce n'est pas un événement, l'action qui l'a
 ## Côté runtime
 
 - Une action à la fois (le moteur n'est pas thread-safe) ; une saisie qui suit une saisie en attente de la même cible la remplace, un resize qui suit un resize en attente le remplace (seule la dernière taille compte), des hauteurs qui suivent des hauteurs en attente s'y ajoutent (la dernière par cible).
-- Une valeur n'est renvoyée que si elle change ; seules les valeurs dont une dépendance a changé sont relues ([réactivité](engine/runtime.md#réactivité)).
+- Une valeur n'est renvoyée que si elle change ; seules les valeurs dont une dépendance a changé sont relues ([réactivité](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/runtime.md)).
 - `Select` et `SetProperty` des tests prennent le même chemin dans le moteur que `select`, `input` + `change` : le protocole ne demande rien de plus que les tests.
-- Les messages du moteur (`error`) sont dans la langue du navigateur (`Accept-Language` de l'ouverture du WebSocket, [hosting](engine/hosting.md#session)).
+- Les messages du moteur (`error`) sont dans la langue du navigateur (`Accept-Language` de l'ouverture du WebSocket, [hosting](hosting.md#session)).
 
 ## Limites actuelles
 
 - Images : les médias de l'app sont servis par l'hôte de dev (`GET /media/<id>/<nom>`) ; une valeur d'`Image` qui nomme un média arrive comme son URL, une URL ou une data URI telle quelle. Image d'une colonne Dataverse : son URL sur l'hôte (`/image/<id>/…`), miniature (`Value`) ou format réel (`Full`) ([support](support.md#navigation-et-app)).
 - Thème : le champ `theme` porte le record `App.Theme` complet (rampe calculée par le moteur), que l'UI monte en thème Fluent pour l'app ([frontend/layout](frontend/layout.md)). Limites de parité des thèmes : [support](support.md#navigation-et-app).
 - Tailles d'écran : `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` et `App.MinScreenWidth/Height` arrivent calculés. `App.Size` n'existe pas dans Power Apps, le protocole ne la porte pas ; la table `App.SizeBreakpoints` n'arrive pas sur le fil, le protocole n'envoie pas de table. Formules par défaut et relevés : [support](support.md#navigation-et-app).
-- Sources lues à l'ouverture de l'app : le bouton « Recharger » de la page les relit (`POST /app/<id>/reload`), sans relancer le runtime ([hosting](engine/hosting.md#http-de-lhôte)).
+- Sources lues à l'ouverture de l'app : le bouton « Recharger » de la page les relit (`POST /app/<id>/reload`), sans relancer le runtime ([hosting](hosting.md#http-de-lhôte)).

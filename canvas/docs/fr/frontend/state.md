@@ -19,10 +19,10 @@ Tient le miroir de l'état publié par le runtime, et envoie les événements de
 
 ## Hôte, choisir une app
 
-Ce que la page fait avant et autour du protocole ([hosting](../engine/hosting.md#http-de-lhôte) pour les routes) :
+Ce que la page fait avant et autour du protocole ([hosting](../hosting.md#http-de-lhôte) pour les routes) :
 
 - `api.ts` : `apps()`, `open(path)`, `upload(file)` (dépôt d'un `.msapp`/`.zip`, octets bruts avec le nom en `X-File-Name`), `reload(id)`, `close(id)` (route exposée par l'hôte, sans appelant dans la page), `browse(path)`. Un refus arrive en `HostError` avec le message du moteur, affiché tel quel ; `HostUnreachable` dit que c'est le moteur qui n'a pas répondu du tout (l'explorateur remonte alors aux racines). `fetch` est injectable (tests).
-- `host.tsx` : au démarrage, l'app de `?app=<id>`, sinon la seule ouverte (`dev <app>`), sinon la vue app vide — « Changer d'app » pose et referme le panneau d'exploration sur la scène, le cadre restant visible et vivant dessous. Brancher une app fabrique un couple `Store`/`Client` neuf sur `/ws/<id>` et écrit l'id dans l'URL ; le socket vit le temps de la session. Recharger relit les sources sous le même id, donc refait un couple neuf ; un échec débranche et affiche le message. Glisser un `.msapp` ou un `.zip` sur la page voile la scène et pose une carte centrée, au style des panneaux ([hôte](../engine/hosting.md#http-de-lhôte)).
+- `host.tsx` : au démarrage, l'app de `?app=<id>`, sinon la seule ouverte (`dev <app>`), sinon la vue app vide — « Changer d'app » pose et referme le panneau d'exploration sur la scène, le cadre restant visible et vivant dessous. Brancher une app fabrique un couple `Store`/`Client` neuf sur `/ws/<id>` et écrit l'id dans l'URL ; le socket vit le temps de la session. Recharger relit les sources sous le même id, donc refait un couple neuf ; un échec débranche et affiche le message. Glisser un `.msapp` ou un `.zip` sur la page voile la scène et pose une carte centrée, au style des panneaux ([hôte](../hosting.md#http-de-lhôte)).
 - `explorer.tsx` : panneau flottant à gauche, du même style que les réglages à droite ; les niveaux arrivent à la demande (`GET /fs`, `openItems` + `onOpenChange`), une liste par niveau, les miettes ramènent en arrière, le navigateur garde le dernier dossier visité (`localStorage`) et le panneau s'y rouvre — un dossier disparu se dit, avec reprise aux racines. Dossiers dépaquetés (repérés à `Src/*.pa.yaml`), dossiers d'export, `.msapp` et `.zip` d'export sont ouvrables : bouton « Ouvrir » sur un dossier-app, un clic sur un fichier ouvre directement (on ne descend pas dans un fichier), le `.zip` portant une icône d'archive. Le navigateur ne donnant aucun chemin de système de fichiers, c'est le moteur qui liste les siens — noms seulement. Un chemin refusé à l'ouverture s'affiche en `MessageBar` sous le bandeau.
 
 ## Clés
@@ -69,4 +69,4 @@ Ce que la page fait avant et autour du protocole ([hosting](../engine/hosting.md
 
 - **Message descendant** : champ dans `Batch`, traité par `apply` ; statut global → `Status`.
 - **Message montant** : variante d'`EventFields`, méthode du `Client`.
-- Dans les deux cas : [protocol.md](../protocol.md) et `DevSession` côté runtime ([hosting](../engine/hosting.md)).
+- Dans les deux cas : [protocol.md](../protocol.md) et `DevSession` côté runtime ([hosting](../hosting.md)).

@@ -29,7 +29,7 @@ Le JS servi par le player d'une app publiée :
 
 ## Fluent UI
 
-- [microsoft/fluentui](https://github.com/microsoft/fluentui) (branche `master`) : `packages/react-components/theme-designer/src` et `packages/tokens/src`, le calcul du thème que Power Apps applique à ses thèmes modernes — relevé, expliqué et confronté au player dans [calcul du thème Fluent](fluent-theme-calcul.md), porté par `engine/src/Typing/BrandPalette.cs`.
+- [microsoft/fluentui](https://github.com/microsoft/fluentui) (branche `master`) : `packages/react-components/theme-designer/src` et `packages/tokens/src`, le calcul du thème que Power Apps applique à ses thèmes modernes — relevé, expliqué et confronté au player dans [calcul du thème Fluent](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/fluent-theme-calcul.md), porté par `engine/src/Typing/BrandPalette.cs`.
 
 ## Power Fx dans le navigateur
 
@@ -40,4 +40,4 @@ Le JS servi par le player d'une app publiée :
 ## pp-toolkit
 
 - `docs/fr/tests.md` : les limites des tests côté Microsoft — pas d'exécution locale, Test Engine déprécié depuis avril 2026 —, que ce runtime lève.
-- `reference/controls/README.md` et `scripts/controls-*.mjs` : la génération du catalogue des contrôles ([reference](engine/reference.md)) — [gdelaunay/pp-toolkit](https://forgejo.gdelaunay.fr/gdelaunay/pp-toolkit.git), commit `8534f58`.
+- `reference/controls/README.md` et `scripts/controls-*.mjs` : la génération du catalogue des contrôles ([reference](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/reference.md)) — [gdelaunay/pp-toolkit](https://forgejo.gdelaunay.fr/gdelaunay/pp-toolkit.git), commit `8534f58`.

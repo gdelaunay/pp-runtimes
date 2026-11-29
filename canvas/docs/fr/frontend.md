@@ -2,7 +2,7 @@
 
 Projette l'état d'une app servie par le runtime de dev, et renvoie les événements de l'utilisateur. Vite + React 19 + TypeScript, `frontend/react/` ; les chemins ci-dessous en partent. Ce qui est rendu : [support](support.md#rendu). [Retour](README.md)
 
-Deux voies, une origine pour le front : `dist/` est produit par `npm run build`, puis embarqué dans le moteur s'il existe au build ([hosting](engine/hosting.md#front-servi)) et servi par `pp-canvas dev` ; en développement, `npm run dev` (Vite) tient la page à chaud — `node dev.mjs` (racine de `canvas/`) lance moteur et Vite ensemble. Origine unique et routes proxées vers le moteur : [protocole](protocol.md#une-origine).
+Deux voies, une origine pour le front : `dist/` est produit par `npm run build`, puis embarqué dans le moteur s'il existe au build ([hosting](hosting.md#front-servi)) et servi par `pp-canvas dev` ; en développement, `npm run dev` (Vite) tient la page à chaud — `node dev.mjs` (racine de `canvas/`) lance moteur et Vite ensemble. Origine unique et routes proxées vers le moteur : [protocole](protocol.md#une-origine).
 
 Dépendances : `react`, `react-dom`, `@fluentui/react-components` v9 (`FluentProvider`), `@fluentui/react-datepicker-compat` (champ date), `@fluentui/react-icons` (importé par famille, `@fluentui/react-icons/svg/mic` : l'entrée principale tire toutes les icônes, 18 Mo que Vite charge en entier en dev ; le lint l'interdit), `dompurify` (nettoyage du `HtmlText` de `HtmlViewer`) ; tests : `vitest`, `jsdom`.
 
@@ -62,7 +62,7 @@ Entrée : `main.tsx` monte `Host`, qui choisit l'app (celle de `?app=<id>`, la s
 | `DisplayMode` d'un moderne (`disabled`, `aria-disabled`, `readOnly`, gestes refusés) | `interaction` (`a11y.ts`) |
 | Icône classique | `classic-icons.json` (`classic-icons.ts`) ; `ModernIcon` : `CLASSIC_ICONS` (`icons.ts`) |
 | Nouveau message du protocole | `protocol.ts` (types), `client.ts` (envoi) ou `store.ts` (réception), [protocole](protocol.md) |
-| Nouvel appel à l'hôte (ouvrir, explorer) | `api.ts` (route et types), `explorer.tsx` (l'UI qui s'en sert), [hosting](engine/hosting.md#http-de-lhôte) |
+| Nouvel appel à l'hôte (ouvrir, explorer) | `api.ts` (route et types), `explorer.tsx` (l'UI qui s'en sert), [hosting](hosting.md#http-de-lhôte) |
 | Champ d'état global | `Status` (`store.ts`), lu par `useStatus` |
 | Sous-fenêtre, ratio d'affichage, presets, échelle | `frame.tsx`, `scale.ts` |
 | Thème du chrome (clair/sombre/auto) | `useTheme` (`theme.ts`) |
