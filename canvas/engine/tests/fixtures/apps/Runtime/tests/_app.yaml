@@ -1,3 +1,0 @@
-OnTestCaseComplete: |-
-  If(StartsWith(TestCaseResult.TestCaseName, "Erreur de OnTestCaseComplete"), Error({Kind: ErrorKind.Custom, Message: "hook"}))
-OnTestSuiteComplete: Trace(TestSuiteResult.TestSuiteName)

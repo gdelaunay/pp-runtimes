@@ -1,4 +1,0 @@
-App:
-  Properties:
-    OnStart: |-
-      =Set(depart, App.Width);

@@ -1,3 +1,0 @@
-OnTestCaseStart: Trace("start")
-OnTestCaseComplete: Trace("case done")
-OnTestSuiteComplete: Trace("suite done")

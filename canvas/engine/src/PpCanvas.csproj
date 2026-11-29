@@ -8,13 +8,10 @@
     <AssemblyName>pp-canvas</AssemblyName>
     <RootNamespace>PpCanvas</RootNamespace>
     <Version>0.1.0</Version>
-    <!-- Figée : le moteur ouvre ses internes (Publicize). Autre version : -p:PowerFxVersion=<v> (scripts/powerfx-latest.sh) -->
-    <PowerFxVersion Condition="'$(PowerFxVersion)' == ''">1.8.1</PowerFxVersion>
-    <!-- Messages du moteur : anglais (ressource de repli) et français -->
+    <!-- Contractuel : la lib Pp.Canvas et le fork Power Fx ouvrent leurs internes à ce nom d'assembly (et à
+         PpCanvas.Tests) ; le renommer casse l'accès, c'est un changement d'API. -->
+    <!-- Messages en anglais : satellite de repli du fork (fr-FR servi par défaut) -->
     <SatelliteResourceLanguages>en-US;fr-FR</SatelliteResourceLanguages>
-    <!-- Membres internes du moteur (TexlFunction, DType, liaison ; table en mémoire de l'interpréteur) : fonctions et tables propres aux canvas -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <NoWarn>$(NoWarn);CS0618</NoWarn>
     <!-- switch sur un enum sans cas par défaut : une valeur nommée oubliée est une erreur (CS8509) ; valeur hors enum ignorée (CS8524) -->
     <NoWarn>$(NoWarn);CS8524</NoWarn>
     <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
@@ -22,8 +19,8 @@
 
   <!-- Distribution (voir ROADMAP) : en Release, binaire autonome sans SDK. Pas de RID fixé : celui de la machine
        hôte est repris, passer -r <rid> au publish pour une autre cible. Trimming partiel : seul le framework est élagué ;
-       le moteur, Power Fx, YamlDotNet et Azure, qui passent par la réflexion (Publicizer compris), sont gardés entiers,
-       comme la sérialisation JSON par réflexion (catalogue, messages) -->
+       la lib Pp.Canvas, le fork Power Fx, YamlDotNet et Azure, qui passent par la réflexion, sont gardés entiers,
+       comme la sérialisation JSON par réflexion (messages) -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
@@ -38,22 +35,17 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Release'">
-    <TrimmerRootAssembly Include="pp-canvas;Microsoft.PowerFx.Core;Microsoft.PowerFx.Interpreter;Microsoft.PowerFx.Json;YamlDotNet;Azure.Identity;Azure.Core" />
+    <TrimmerRootAssembly Include="pp-canvas;Pp.Canvas;Pp.PowerFx.Core;Pp.PowerFx.Interpreter;Pp.PowerFx.Json;YamlDotNet;Azure.Identity;Azure.Core" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Runtime de dev (Hosting) : Kestrel, WebSocket -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
-    <PackageReference Include="Microsoft.PowerFx.Core" Version="$(PowerFxVersion)" />
-    <PackageReference Include="Microsoft.PowerFx.Interpreter" Version="$(PowerFxVersion)" />
-    <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.PowerFx.Json" Version="$(PowerFxVersion)" />
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
-    <Publicize Include="Microsoft.PowerFx.Core" />
-    <Publicize Include="Microsoft.PowerFx.Interpreter" />
-    <!-- Objet non typé lu dans du JSON (réponses des connecteurs) -->
-    <Publicize Include="Microsoft.PowerFx.Json" />
+    <!-- Moteur : lib Pp.Canvas sur le feed Forgejo (le fork Pp.PowerFx.* et YamlDotNet viennent par transitivité).
+         Épinglée, jamais de range — un -pp/patch du feed passe par une revue de diff. Nom d'assembly de l'exe
+         contractuel : la lib et le fork ouvrent leurs internes à « pp-canvas » et « PpCanvas.Tests » (InternalsVisibleTo). -->
+    <PackageReference Include="Pp.Canvas" Version="[0.1.1]" />
   </ItemGroup>
 
   <!-- Front embarqué : « dist » existe au build (npm run build, ou node publish.mjs) -> servi par le runtime de dev.
@@ -63,11 +55,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Catalogue des contrôles (Loading/Catalog) et table d'ancrage du thème (Typing/BrandPalette) ; icons-rendered.json,
-         relevé source des icônes du front, n'est pas lu par le moteur -->
-    <EmbeddedResource Include="../../reference/*.json" Exclude="../../reference/icons-rendered.json"
-                      LogicalName="reference/%(Filename)%(Extension)" />
-    <!-- Messages en anglais (I18n) -->
+    <!-- Messages en anglais de l'hôte (CLI, dev server) : additionnés à ceux de la lib par I18n.AddCatalog (Program) -->
     <EmbeddedResource Include="en.json" LogicalName="i18n/en.json" />
     <!-- Front construit (dist), embarqué sous web/ quand il existe : servi par le runtime de dev à la même origine -->
     <EmbeddedResource Include="../../frontend/react/dist/**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)"

@@ -1,3 +1,0 @@
-App:
-  Properties:
-    OnStart: =Set(gN, 30);Set(gChg, 0);Set(gStart, 0);Set(gEnd, 0);Set(gSl0, 0);Set(gSl30, 0)
