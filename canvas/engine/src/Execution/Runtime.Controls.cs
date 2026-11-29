@@ -19,8 +19,9 @@ sealed partial class Runtime
         ["Classic/Slider"] = ("Value", "Default"), ["ModernSlider"] = ("Value", "Default"), ["Rating"] = ("Value", "Default"),
         ["ModernRating"] = ("Value", "Default"), ["ModernNumberInput"] = ("Value", "Default"),
         ["Classic/DatePicker"] = ("SelectedDate", "DefaultDate"), ["ModernDatePicker"] = ("SelectedDate", "DefaultDate"),
-        // Pièces jointes : les pièces de la ligne (Items), puis celles ajoutées ou retirées
-        ["Attachments"] = ("Attachments", "Items"),
+        // Pièces jointes : les pièces de la ligne (Items), puis celles ajoutées ou retirées ; le contrôle moderne prend les
+        // siennes dans son `Items` aussi (relevé : une pièce d'Items s'affiche, « Non enregistré »)
+        ["Attachments"] = ("Attachments", "Items"), ["ModernAttachments"] = ("Attachments", "Items"),
     };
 
     // Sorties des contrôles de dépôt de fichiers (FilesAsync) et des lecteurs de codes-barres (ScanAsync) : rien d'autre ne
@@ -149,6 +150,9 @@ sealed partial class Runtime
         if (property == "Error" && IsCard(e)) return FormulaValue.New(await CardErrorAsync(e));
         if (e.Control != null && Selections.ContainsKey(e.Control) && property is "Selected" or "SelectedItems" or "SelectedText")
             return await SelectionPropertyAsync(e, property, type);
+        // Pièces jointes modernes : le compte suit `Attachments` (relevé : 1 pièce jointe → AttachmentsCount 1)
+        if (e.Control == "ModernAttachments" && property == "AttachmentsCount" && PropertyType(e, "Attachments") is TableType pieces)
+            return FormulaValue.New((double)((await PropertyAsync(e, "Attachments", pieces) as TableValue)?.Rows.Count(r => r.IsValue) ?? 0));
         if (TryInput(key, out var value)) return Coerce(await InputOrNewEntryAsync(e, property, key, value), type);
         if (Formula(e, property) is { } text)
             return !e.Formulas.ContainsKey(property) && IsConstant(text) ? await ConstantAsync(e, text, type)
@@ -163,13 +167,9 @@ sealed partial class Runtime
         // des sorties : le player web ne capture pas)
         if (e.Control == "NativePenInput" && FileOutputs["NativePenInput"].Contains(property))
             return Coerce(FormulaValue.New(property == "Status" ? "idle" : ""), type);
-        // Pièces jointes modernes, à vide (pied relevé « 0 pièces jointes ») : aucune pièce, compte 0, pas de téléversement
-        if (e.Control == "ModernAttachments")
-        {
-            if (property == "Attachments" && type is TableType none) return FormulaValue.NewTable(none.ToRecord());
-            if (property == "AttachmentsCount") return FormulaValue.New(0.0);
-            if (property == "IsUploading") return FormulaValue.New(false);
-        }
+        // Pièces jointes modernes : pas de téléversement en cours (l'UI dépose le fichier chez l'hôte puis envoie son URI,
+        // relevé : IsUploading faux après l'ajout)
+        if (e.Control == "ModernAttachments" && property == "IsUploading") return FormulaValue.New(false);
         if (e.Control == "Geolocation" && GeoOutputs.TryGetValue(property, out var initial))
             return initial switch
             {
@@ -218,9 +218,13 @@ sealed partial class Runtime
     // autre propriété
     async Task<FormulaValue?> EntryAsync(Element e, string property)
     {
-        if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || io.Output != property || Formula(e, io.Input) is not { } text) return null;
-        var entry = PropertyType(e, io.Input) is { } type ? await PropertyAsync(e, io.Input, type) : await EvalAsync(e, text, false, null);
-        if (e.Control == "Attachments") return AttachmentRows(entry);
+        if (e.Control == null || !Inputs.TryGetValue(e.Control, out var io) || io.Output != property) return null;
+        // Entrée posée par une formule ou par l'UI (SetProperty, saisie) : l'une comme l'autre initialise la sortie
+        var text = Formula(e, io.Input);
+        var entry = PropertyType(e, io.Input) is { } type
+            ? await PropertyAsync(e, io.Input, type)
+            : text is { } formula ? await EvalAsync(e, formula, false, null) : null;
+        if (e.Control is "Attachments" or "ModernAttachments") return AttachmentRows(entry);
         return entry is DateValue d && await InUtcAsync(e) ? FormulaValue.NewDateOnly(d.GetConvertedValue(null).ToUniversalTime().Date) : entry;
     }
 

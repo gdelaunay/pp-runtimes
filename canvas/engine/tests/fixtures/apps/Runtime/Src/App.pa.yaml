@@ -19,4 +19,5 @@ App:
       ClearCollect(colItems, {Id: 1, Nom: "A"}, {Id: 2, Nom: "B"}, {Id: 3, Nom: "C"}, {Id: 4, Nom: "D"}, {Id: 5, Nom: "E"});
       ClearCollect(gCouleurs, {Value: "Init"});
       Set(varDesc, false);
-      Set(varDefaut, "a"); Set(nChange, 0); Set(cdgSelect, 0); Set(cdgChange, 0)
+      Set(varDefaut, "a"); Set(nChange, 0); Set(cdgSelect, 0); Set(cdgChange, 0);
+      Set(attAdd, 0); Set(attRemove, 0); Set(attUndo, 0); Set(attError, 0); Set(attSelect, 0)

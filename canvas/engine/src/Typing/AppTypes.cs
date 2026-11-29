@@ -301,6 +301,10 @@ sealed class AppTypes
                 ("Attachments", _) when e.Control == "Attachments" => Types.AttachmentsType,
                 // Pièces jointes modernes : même forme supposée (non relevée, le contrôle n'a été vu qu'à vide)
                 ("Attachments", _) when e.Control == "ModernAttachments" => Types.AttachmentsType,
+                // Pièces jointes modernes : LastError typé ; les trois « Last…File » n'exposent aucune colonne (relevé Studio :
+                // « Aucune suggestion », un ThisItem.Name sur une galerie d'Attachments est refusé)
+                ("LastError", _) when e.Control == "ModernAttachments" => Types.AttachmentErrorType,
+                ("LastAddedFile" or "LastRemovedFile" or "LastSelectedFile", _) when e.Control == "ModernAttachments" => RecordType.Empty(),
                 ("Barcodes", _) when e.Control == "BarcodeReader" => Types.BarcodesType,
                 _ => type is "Table" or "Record" ? TableProperty(e, prop, items, final) : Types.Property(type, _enums),
             };

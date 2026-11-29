@@ -822,6 +822,57 @@ describe('sous-fenêtre de l app', () => {
     }
   });
 
+  // Pièces jointes modernes (relevé) : dépôt chez l'hôte puis `files` (liste entière, nom vide) ; la ligne porte le nom
+  // du fichier déposé (« a.txt », « 1 B - Non enregistré ») ; au-delà du maximum, ligne d'erreur et aucune pièce ajoutée ;
+  // le × retire la pièce
+  it('ModernAttachments : ajout, maximum atteint, retrait', async () => {
+    const realFetch = globalThis.fetch;
+    let posted = 0;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ uri: `appres://blobmanager/${'a'.repeat(32)}/${++posted}` }))) as typeof fetch;
+    try {
+      const { socket } = await mount(START);
+      const att = () => document.getElementById('attModerne') as HTMLElement;
+      await until('pièces jointes rendues', () => att() !== null);
+      const choose = (files: File[]) => {
+        const input = att().querySelector('input[type="file"]') as HTMLInputElement;
+        Object.defineProperty(input, 'files', { value: files, configurable: true });
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      const sent = () => socket.sent.filter((m) => m.files === 'attModerne');
+      const uri = `appres://blobmanager/${'a'.repeat(32)}/1`;
+
+      choose([new File(['a'], 'a.txt')]);
+      await until('fichier envoyé', () => sent().length === 1);
+      expect(sent()[0]).toMatchObject({ items: [{ name: '', value: uri }] });
+      socket.emit({ ack: sent()[0]!.seq as number, busy: false, props: { 'attModerne.Attachments': [{ Name: '', Value: uri }] } });
+      const name = () => att().querySelector('[title="a.txt"]') as HTMLElement | null;
+      await until('ligne de la pièce', () => name() !== null);
+      expect(name()!.textContent).toBe('a.txt');
+      expect(att().querySelector('[aria-label="a.txt, 1 B, Non enregistré"]')).not.toBeNull();
+      expect(att().textContent).toContain('1 B - Non enregistré');
+      expect(att().textContent).toContain('1 pièce jointe - 1 non enregistré');
+
+      // Maximum de 1 pièce, déjà atteint : le fichier suivant est refusé, la ligne d'erreur le nomme
+      socket.emit({ ack: null, busy: false, props: { 'attModerne.MaxAttachments': 1 } });
+      await wait();
+      choose([new File(['x'], 'x.txt')]);
+      await until('ligne d erreur', () => att().textContent!.includes('Le nombre maximal de pièces jointes a été atteint.'));
+      expect(sent()).toHaveLength(1); // rien de déposé
+      expect(posted).toBe(1);
+      expect(att().textContent).toContain('x.txt');
+      expect(att().textContent).toContain('Échec du chargement pour x.txt');
+      (att().querySelector('[aria-label="Ignorer l’erreur pour x.txt"]') as HTMLButtonElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await until('erreur ignorée', () => att().querySelector('[aria-label="Ignorer l’erreur pour x.txt"]') === null);
+
+      // Retrait : la liste repart sans la pièce
+      (att().querySelector('[aria-label="Supprimer a.txt"]') as HTMLButtonElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await until('retrait envoyé', () => sent().length === 2);
+      expect(sent()[1]).toMatchObject({ items: [] });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   // `DisplayMode.View` d'un moderne : le geste est refusé au moteur, le contrôle reste atteignable.
   // Le cas « Edit » ci-dessus sert de témoin : si jsdom ne transmettait pas le clic, il échouerait.
   it('View moderne : clic refusé, contrôle toujours atteignable', async () => {

@@ -11,7 +11,6 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 
 ### Contrôles
 
-- **`ModernAttachments`** (L2) — pièces (ajout, suppression, maximum, types), `Items`, forme des enregistrements, `LastError`, `DropZoneVisibility`, style de la zone de dépôt, Disabled et View.
 - **`Classic/DatePicker`, `Classic/Slider`, `Image`** (L3) — survol et appui, `EXIFOrientation` des GIF, BMP, WebP.
 - **`Audio`, `Video`** (L4) — barre et son masquage, volume, plein écran, sous-titres, `ImagePosition`, `Start` au chargement, relance après la fin, `DisplayMode`, bordure et focus.
 - **`Microphone`, `Camera`, `Barcode` (legacy)** (L5) — `Image` et `ImagePosition`, `Reset`, flux (`StreamRate`, `Stream`, `OnStream`), `AvailableDevices`, caméra refusée, cadre de détection.
@@ -28,3 +27,8 @@ Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUD
 - **Transitions d'écran inverses** (L12) : `Cover` ↔ `UnCoverRight`, `UnCover` ↔ `CoverRight` au retour (`Back`).
 - **Ombre `Semilight`** des conteneurs (L12).
 
+## À relever
+
+Bloqués sur un relevé au player : sans mesure, pas de rendu fidèle (même règle de relevé et de fixture que le reste, [ROADMAP](canvas/ROADMAP.md#frontend-à-rendre)).
+
+- **`ModernAttachments`** — fichier plus lourd que `MaxAttachmentSize` : message et ligne d'erreur jamais obtenus (le filtre `AcceptedFileTypes`, lui, ne s'applique pas, relevé).

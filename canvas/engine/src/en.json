@@ -42,6 +42,7 @@
   "{0} : pas un microphone": "{0}: not a microphone",
   "{0} : pas un contrôle de géolocalisation": "{0}: not a geolocation control",
   "{0} : pas un dépôt de fichiers": "{0}: not a file drop",
+  "Le nombre maximal de pièces jointes a été atteint.": "The maximum number of attachments has been reached.",
   "{0} : ligne {1} introuvable": "{0}: row {1} not found",
   "{0} : pas une liste": "{0}: not a list",
   "{0}.{1} : propriété inconnue": "{0}.{1}: unknown property",

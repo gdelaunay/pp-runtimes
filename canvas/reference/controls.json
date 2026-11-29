@@ -20795,6 +20795,17 @@
     "type": "Text",
     "default": "\"Faites glisser les fichiers ici ou cliquez pour parcourir\""
    },
+   "DropZoneVisibility": {
+    "type": "Enum",
+    "default": "DropZoneVisibility.Auto",
+    "enum": "DropZoneVisibility",
+    "values": [
+     "Auto",
+     "Hidden",
+     "Hover",
+     "Visible"
+    ]
+   },
    "Fill": {
     "type": "Color"
    },

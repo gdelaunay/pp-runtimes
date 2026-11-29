@@ -739,10 +739,64 @@ describe('ModernAttachments', () => {
     expect(att()).toContain('Joindre un fichier');
   });
 
-  it('ShowFooter faux : pas de pied ; Disabled : zone désactivée', () => {
+  it('ShowFooter faux : pas de pied ; Disabled : zone retirée', () => {
     store.apply({ ack: 0, busy: false, props: { 'attModerne.ShowFooter': false, 'attModerne.DisplayMode': 'Disabled' } });
     expect(att()).not.toContain('pièces jointes');
-    expect(att()).toMatch(/<button type="button" disabled=""/);
+    expect(att()).not.toContain('2px dashed');
+  });
+
+  // Relevé : une ligne de 52 par pièce, icône de 18, nom en bouton découpé base/extension, état, bouton de 24 ; le nom
+  // d'une pièce venue d'Items n'est pas lu par le contrôle (« Fichier inconnu », 0 B)
+  it('pièce d Items : « Fichier inconnu », 0 B, « Non enregistré », pied au compte', () => {
+    store.apply({ ack: 0, busy: false, props: { 'attModerne.Attachments': [{ Name: 'x.txt', Value: 'https://example.com/x.txt' }] } });
+    const out = att();
+    expect(out).toContain('Fichier inconnu');
+    expect(out).toContain('aria-label="Fichier inconnu, 0 B, Non enregistré"');
+    expect(out).toContain('role="listitem"');
+    expect(out).toContain('height:52px');
+    expect(out).toContain('aria-label="Supprimer Fichier inconnu"');
+    expect(out).toContain('1 pièce jointe - 1 non enregistré');
+    expect(out).not.toContain('Aucune pièce jointe');
+  });
+
+  it('maximum atteint : zone au message du maximum, désactivée ; lien grisé', () => {
+    store.apply({ ack: 0, busy: false, props: { 'attModerne.MaxAttachments': 1, 'attModerne.Attachments': [{ Value: 'appres://blobmanager/aa/1' }] } });
+    const out = att();
+    expect(out).toContain('Nombre maximal de pièces jointes atteint');
+    expect(out).toContain('Max 1 fichiers');
+    expect(out).toMatch(/<button type="button" disabled=""/);
+    expect(out).toMatch(/color:rgb\(189, 189, 189\)/);
+  });
+
+  // DropZoneVisibility (relevé) : Hidden retire la zone, Hover ne l'affiche qu'au glisser ; Auto et Visible l'affichent
+  it('DropZoneVisibility : Hidden sans zone, Hover au glisser seulement, Auto et Visible avec', () => {
+    store.apply({ ack: 0, busy: false, props: { 'attModerne.DropZoneVisibility': 'Hidden' } });
+    expect(att()).not.toContain('2px dashed');
+    expect(att()).toContain('Aucune pièce jointe');
+    store.apply({ ack: 0, busy: false, props: { 'attModerne.DropZoneVisibility': 'Hover' } });
+    expect(att()).not.toContain('2px dashed');
+    for (const value of ['Auto', 'Visible']) {
+      store.apply({ ack: 0, busy: false, props: { 'attModerne.DropZoneVisibility': value } });
+      expect(att()).toContain('2px dashed');
+    }
+  });
+
+  // Relevé : Disabled retire zone, lien et boutons de suppression sans griser, le nom n'est plus un bouton ; View retire
+  // les mêmes, le nom reste un bouton (le clic joue OnSelect)
+  it('Disabled : ni zone ni suppression, nom en texte ; View : nom en bouton, sans suppression', () => {
+    const piece = { 'attModerne.Attachments': [{ Value: 'appres://blobmanager/aa/1' }] };
+    store.apply({ ack: 0, busy: false, props: { ...piece, 'attModerne.DisplayMode': 'Disabled' } });
+    const off = att();
+    expect(off).not.toContain('2px dashed');
+    expect(off).not.toContain('Joindre un fichier');
+    expect(off).not.toContain('Supprimer');
+    expect(off).toContain('>Fichier inconnu</span>');
+    expect(off).toContain('1 pièce jointe - 1 non enregistré');
+    store.apply({ ack: 0, busy: false, props: { ...piece, 'attModerne.DisplayMode': 'View' } });
+    const ro = att();
+    expect(ro).not.toContain('2px dashed');
+    expect(ro).not.toContain('Supprimer');
+    expect(ro).toContain('aria-label="Fichier inconnu, 0 B, Non enregistré"');
   });
 });
 

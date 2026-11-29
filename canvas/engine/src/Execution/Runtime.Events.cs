@@ -124,7 +124,16 @@ sealed partial class Runtime
             await SetInputAsync(e, "FileName", await KeyAsync(e, "FileName"), FormulaValue.New(name));
             return await RunAsync(e, "OnChange");
         }
-        if (e.Control != "Attachments" || PropertyType(e, "Attachments") is not TableType type) return Error(T($"{target} : pas un dépôt de fichiers"), null);
+        if (e.Control == "Attachments" || e.Control == "ModernAttachments") return await AttachmentsAsync(e, target, files);
+        return Error(T($"{target} : pas un dépôt de fichiers"), null);
+    });
+
+    // Pièces jointes (contrôle classique et moderne) : le front envoie la liste entière, dans l'ordre ; le retour compare
+    // l'avant et l'après pour OnAddFile, OnRemoveFile et OnUndoRemoveFile
+    async Task<FormulaValue> AttachmentsAsync(Element e, string target, IReadOnlyList<(string Name, string Value)> files)
+    {
+        if (e.Control == "ModernAttachments") return await ModernAttachmentsAsync(e, target, files);
+        if (PropertyType(e, "Attachments") is not TableType type) return Error(T($"{target} : pas un dépôt de fichiers"), null);
         var before = (await PropertyAsync(e, "Attachments", type) as TableValue)?.Rows
             .Select(r => r.IsValue && r.Value.GetField("Value") is StringValue s ? s.Value : null).ToHashSet() ?? [];
         var record = type.ToRecord();
@@ -138,7 +147,43 @@ sealed partial class Runtime
         if (back.Any(v => !saved.Contains(v)) && await RunAsync(e, "OnAddFile") is ErrorValue error) return error;
         if (back.Any(saved.Contains) && await RunAsync(e, "OnUndoRemoveFile") is ErrorValue undoError) return undoError;
         return before.Except(after).Any() ? await RunAsync(e, "OnRemoveFile") : FormulaValue.New(true);
-    });
+    }
+
+    // Pièces jointes modernes (relevé) : `Name` reste vide sur un fichier déposé (JSON de la ligne : {"Value":"appres://
+    // blobmanager/…"}), et garde celui que porte `Items` pour une pièce venue de là ; au-delà de `MaxAttachments`, les
+    // fichiers en trop sont refusés, `LastError` porte le message, le nom du premier refusé et `Kind` 11, puis `OnError`
+    async Task<FormulaValue> ModernAttachmentsAsync(Element e, string target, IReadOnlyList<(string Name, string Value)> files)
+    {
+        if (PropertyType(e, "Attachments") is not TableType type) return Error(T($"{target} : pas un dépôt de fichiers"), null);
+        var current = (await PropertyAsync(e, "Attachments", type) as TableValue)?.Rows
+            .Where(r => r.IsValue).Select(r => Text(r.Value, "Value")).ToList() ?? [];
+        var saved = (await EntryAsync(e, "Attachments") as TableValue)?.Rows.Where(r => r.IsValue).Select(r => r.Value).ToList() ?? [];
+        var max = (int)(PropertyType(e, "MaxAttachments") is NumberType number ? (await PropertyAsync(e, "MaxAttachments", number))?.ToObject() as double? ?? 10 : 10);
+        var kept = files.Take(Math.Max(0, max)).ToList();
+        var refused = files.Skip(kept.Count).ToList();
+        var record = type.ToRecord();
+        var rows = kept.Select(f => FormulaValue.NewRecordFromFields(record,
+            new NamedValue("Name", saved.FirstOrDefault(r => Text(r, "Value") == f.Value)?.GetField("Name") ?? FormulaValue.New("")),
+            new NamedValue("Value", FormulaValue.New(f.Value))));
+        await SetInputAsync(e, "Attachments", await KeyAsync(e, "Attachments"), FormulaValue.NewTable(record, rows));
+        if (refused.Count > 0)
+        {
+            await SetInputAsync(e, "LastError", await KeyAsync(e, "LastError"), FormulaValue.NewRecordFromFields(Types.AttachmentErrorType,
+                new NamedValue("Message", FormulaValue.New(T($"Le nombre maximal de pièces jointes a été atteint."))),
+                new NamedValue("Source", FormulaValue.New(refused[0].Name)),
+                new NamedValue("Kind", FormulaValue.New(11d))));
+            return await RunAsync(e, "OnError");
+        }
+        var after = kept.Select(f => f.Value).ToHashSet();
+        var back = after.Except(current).ToList();
+        if (back.Any(v => saved.All(r => Text(r, "Value") != v)) && await RunAsync(e, "OnAddFile") is ErrorValue error) return error;
+        if (back.Any(v => saved.Any(r => Text(r, "Value") == v)) && await RunAsync(e, "OnUndoRemoveFile") is ErrorValue undoError) return undoError;
+        return current.Except(after).Any() ? await RunAsync(e, "OnRemoveFile") : FormulaValue.New(true);
+    }
+
+    // Texte d'un champ d'un enregistrement (vide s'il manque)
+    static string Text(RecordValue record, string field) =>
+        record.Type.FieldNames.Contains(field) && record.GetField(field) is StringValue s ? s.Value : "";
 
     // Choix dans une liste (DropDown, ComboBox…) : lignes de Items désignées par leur identité (Selected : la première ;
     // SelectedItems pour une liste à choix multiple), puis OnChange si la sélection a changé
