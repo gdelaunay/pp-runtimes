@@ -174,7 +174,7 @@ Actions :
 
 ## Livrable
 
-Le rapport `RELEVES-STUDIO.md` à la racine (il remplace celui de la passe précédente, déjà consommé), autonome, en tête : date, environnement, version de Studio (URL de l'iframe, `/v3.xxxxx/`), app et écrans créés, taille et langue. Puis une section par mesure (M1 à M4), et un tableau unique aux colonnes fixées, une ligne par point :
+Le rapport `RELEVES-STUDIO.md` à la racine, autonome, en tête : date, environnement, version de Studio (URL de l'iframe, `/v3.xxxxx/`), app et écrans créés, taille et langue. Puis une section par mesure (M1 à M4), et un tableau unique aux colonnes fixées, une ligne par point :
 
 | Id | Point | YAML ou formule posé | Action | Valeur exacte observée | Lecture (DOM, capture, label) | Verdict |
 |---|---|---|---|---|---|---|
