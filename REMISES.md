@@ -7,13 +7,7 @@ Tous les contrôles du catalogue (`canvas/reference/controls.json`) sont rendus,
 
 ## Relevé, à reporter
 
-Mesures faites le 28/11/2026, détaillées dans [RELEVES-STUDIO.md](RELEVES-STUDIO.md) (un lot par section) : à reporter dans le rendu, le moteur, [support](canvas/docs/fr/support.md) et le [catalogue](canvas/reference/controls.json).
-
-### Fonctions et app
-
-- **Fonction `PDF`** (L12, expérimentale, [doc](https://learn.microsoft.com/power-platform/power-fx/reference/function-pdf)) : erreur sans l'option, référence de blob avec. `PDFViewer` est rendu ([support](canvas/docs/fr/support.md#contrôles-rendus)).
-- **Transitions d'écran inverses** (L12) : `Cover` ↔ `UnCoverRight`, `UnCover` ↔ `CoverRight` au retour (`Back`).
-- **Ombre `Semilight`** des conteneurs (L12).
+Aucun point en attente : les lots L1 à L12 du [rapport du 28/11](RELEVES-STUDIO.md) sont reportés dans le rendu, le moteur, [support](canvas/docs/fr/support.md) et le [catalogue](canvas/reference/controls.json).
 
 ## À relever
 

@@ -82,7 +82,7 @@ static class CanvasLibrary
         ("GroupBy", 3, -1, Ret.GroupedArg0, false, "TI"),
         ("Ungroup", 2, 2, Ret.UngroupedArg0, false, "TI"),
         ("HashTags", 1, 1, Ret.TextTable, false, "S"),
-        ("PDF", 1, 2, Ret.Untyped, false, "C*"),
+        ("PDF", 1, 2, Ret.Text, false, "C*"),
         // Test Studio (doc Microsoft : Assert, SetProperty, Trace)
         ("Assert", 1, 2, Ret.Bool, true, "BS"),
         ("SetProperty", 2, 2, Ret.Bool, true, "*"),

@@ -1245,6 +1245,16 @@ describe('conteneur', () => {
     expect(out).not.toContain('role=');
   });
 
+  // Relevé L12.3 : Semilight = deux ombres Fluent, rayon de 4 px, fond blanc
+  it('ombre Semilight relevée', () => {
+    const values: Record<string, unknown> = { DropShadow: 'Semilight', Fill: '#ffffffff', BorderThickness: 0 };
+    const props = { id: 'cS', name: 'cS', box: {}, read: (p: string) => values[p] } as unknown as ViewProps;
+    const out = renderToStaticMarkup(<GroupContainerView {...props}><span /></GroupContainerView>);
+    expect(out).toContain('box-shadow:rgba(0, 0, 0, 0.14) 0px 2px 4px 0px, rgba(0, 0, 0, 0.12) 0px 0px 2px 0px');
+    expect(out).toContain('border-radius:4px');
+    expect(out).toContain('background:rgb(255,255,255)');
+  });
+
   // Relevé : `AcceptsFocus` vrai rend la zone d'affichage focalisable (ni rôle ni nom, cadre par défaut du navigateur)
   it('FluidGrid : AcceptsFocus rend la zone focalisable, sinon rien', () => {
     const grid = (values: Record<string, unknown>) => {

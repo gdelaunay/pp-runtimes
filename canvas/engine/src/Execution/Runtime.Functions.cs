@@ -3,6 +3,7 @@
 // mémoire, propre au cas ; avec une UI, gardé par le navigateur : effets save / clear, Restore au démarrage), Errors et Revert (erreurs du dernier SubmitForm, Patch ou Collect en échec par table), Choices
 // (valeurs d'un choix), DataSourceInfo (métadonnées du .msapr), RecordInfo, HashTags, Validate, Defaults et Relate / Unrelate
 // (Runtime.Data).
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Types;
@@ -28,6 +29,11 @@ sealed partial class Runtime
         if (!_restored.Remove(key, out var restore)) return null;
         return _saved[key] = restore(type);
     }
+    // PDF(contrôle) : référence de blob d'un contrôle rendu en PDF, une par contrôle et stable (relevé : appres://blobmanager/
+    // <32 hex>/<n>, comme Image du stylet et les pièces jointes)
+    readonly Dictionary<string, string> _pdfRefs = new(StringComparer.Ordinal);
+    readonly string _pdfStore = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+
     // Erreurs du dernier enregistrement en échec, par table
     readonly Dictionary<string, List<(string Message, string Kind, RecordValue? Record, string? Column)>> _sourceErrors = new(StringComparer.Ordinal);
 
@@ -78,6 +84,16 @@ sealed partial class Runtime
                 return RecordInfo(record, returnType);
             case "User":
                 return User();
+            // PDF(contrôle, nom?) : le player rend le contrôle en PDF et renvoie la référence du fichier ; sans contenu produit
+            // ici, la référence seule, la même pour un même contrôle (relevé)
+            case "PDF" when args is [var printed, ..]:
+                var printedName = printed is ControlRecord recordArg ? recordArg.Element.Name : Canonical(printed);
+                if (!_pdfRefs.TryGetValue(printedName, out var reference))
+                {
+                    reference = $"appres://blobmanager/{_pdfStore}/{_pdfRefs.Count + 1}";
+                    _pdfRefs[printedName] = reference;
+                }
+                return FormulaValue.New(reference);
             case "Param" when args is [var p]:
                 return _context.Params.TryGetValue(Text(p), out var value) ? FormulaValue.New(value) : FormulaValue.NewBlank(returnType);
             case "Launch" when args.Count > 0:
