@@ -4,7 +4,7 @@ Ce que l'on **va** faire, pour l'hôte et le front de ce dépôt. Ce qui existe 
 
 ## Cible
 
-Le runtime complet : le moteur (la lib [`Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas)), réactif, qui pousse l'état vers un front ; un hôte par usage — processus local en dev, dans le navigateur en prod ([plus tard](#plus-tard)).
+Le runtime complet : le moteur (la lib [`Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas)), réactif, qui pousse l'état vers un front ; un hôte par usage — processus local en dev (le futur [studio](#sortie-de-ce-dépôt)), dans le navigateur en prod ([plus tard](#plus-tard)), sur mobile ([à concevoir](#sortie-de-ce-dépôt)).
 
 ```
 app : Src/*.pa.yaml + *.msapr (+ tests/*.yaml)
@@ -24,6 +24,22 @@ app : Src/*.pa.yaml + *.msapr (+ tests/*.yaml)
 ```
 
 Le front ne fait que projeter l'état du moteur : rien d'évalué, pas de catalogue, rien d'anticipé ([frontend](docs/fr/frontend.md)). Contrôles modernes : mapping quasi 1:1 vers Fluent v9 ; classiques : CSS brut, comportement d'après [WinJS](https://github.com/winjs/winjs) (MIT, archivé), look relevé contre le player. Hors périmètre : composants PCF.
+
+## Sortie de ce dépôt
+
+Le moteur est sorti et publié ; il reste à faire sortir le reste. Ce dépôt est voué à se vider, puis à disparaître — `v0.2.0` est sa baseline (trois binaires, CI sur les deux forges). Les mouvements sont décidés ; leur ordre ne l'est pas.
+
+**Le front part, la fenêtre seulement.** Le front extrait ne tient que la fenêtre de l'app : l'écran courant, les vues des contrôles, et tout le câblage du fil (`protocol.ts`, `keys.ts`, `store.ts`, `client.ts`, `runtime.tsx`, `render.tsx`, `views/`). Le cadre reste avec l'hôte, donc dans le studio : la sous-fenêtre (`frame.tsx`, `scale.ts` — poignées, zoom, `App.Width`/`App.Height`), le choix de l'app (`api.ts`, `host.tsx`), l'explorateur et le panneau des écrans (`explorer.tsx`, `screens.tsx`), le bandeau, la barre d'erreur, le thème du chrome ([frontend](docs/fr/frontend.md#modules)). Le cadre rend sa taille au moteur par `resize` : le studio devient consommateur du client du front extrait, rien de plus que le fil ne passe. Conséquences : le [contrat du fil](#contrat-du-fil) devient une dépendance de la séparation, plus une intention ; `live.test.tsx` compare deux dépôts au lieu de deux modules ; et ajouter un champ de message se paiera dans les deux. Que l'hôte se build sans Node et se publie sans front (`publish.mjs --no-front`) dit que la voie est libre.
+
+**Dataworld part, en `pp-dataworld`.** La brique quitte ce dépôt comme le moteur l'a quitté : dépôt et lib propres, paquets sur le feed Forgejo, version épinglée chez les consommateurs, contenus livrés en fichiers libres — le geste est connu, il a été joué pour `Pp.Canvas`. Le runtime canvas la consommera par HTTP comme il consomme un environnement Dataverse ([README](../README.md) : les briques sont indépendantes) ; `database/docs/` part avec elle.
+
+**Le runtime de dev devient le studio.** Nom à vérifier (`pp-canvas-studio`). Tout le code de l'hôte est réutilisé, déplacé, pas réécrit : CLI, données réseau, `dev`, service de la page, choix de l'app, panneau des écrans, Test Studio, session. Le studio est l'hôte de dev complet, augmenté d'un front d'édition — inexistant à ce jour : le front actuel ne fait que projeter l'état. Le moteur servi reste celui de la lib ; le runtime de prod et celui de mobile s'y branchent sur les mêmes ports.
+
+**Runtime mobile : à concevoir.** Ce qui est tenu : le moteur est le même, seul l'hôte change ; la famille `Mobile` du catalogue est déjà rendue (`views/mobile.tsx`), et [écarts assumés](docs/fr/support.md#écarts-assumés) liste ce que le navigateur offre et qu'un portage doit reprendre (`BarcodeReader`, `Geolocation`, `NativePenInput`, `NativePdfViewer`, `Export`). Ce qui manque : la forme — coque native autour du binaire, WebView sur le runtime de prod, ou .NET mobile consommant la lib —, donc le rôle du front extrait et qui tient les connecteurs. Rien n'est écrit tant qu'une cible n'est pas choisie.
+
+## Contrat du fil
+
+Ce qui rend le moteur consommable de l'extérieur n'est pas un dépôt de plus mais un contrat lisible par machine et une suite de conformité — le pas est fait pour le moteur (paquet, ports, suites de tests) ; il reste à faire pour le fil, et la [séparation du front](#sortie-de-ce-dépôt) en fait une dépendance. À faire : `protocol.md` doublé d'un schéma versionné (messages, clés de cellule) et des fixtures de conformance sorties de `frontend/react/src/testdata.ts` pour un dossier `conformance/` à la racine, joué par les deux côtés — aujourd'hui le garde-fou [`live.test.tsx`](docs/fr/frontend/testing.md) ne compare que front ↔ runtime de dev, demain deux dépôts. Un port TS aurait de plus besoin des mêmes suites de formules pour confronter la sémantique des valeurs (blank, erreurs, coercions) : c'est le même objet, déjà visé par le repli « compiler l'IR en JS » du [runtime de prod](#plus-tard).
 
 ## Frontend à rendre
 
@@ -52,10 +68,6 @@ Précédents : Copilot Studio exécute Power Fx C# en WASM ; démos et hôtes ti
 Risques de performance, à mesurer sur un prototype : premier rendu d'un écran chargé (galerie de centaines de lignes : ne pousser que l'écran courant, virtualiser), interpréteur sans AOT sur les formules lourdes (`Filter`, `Sort` en mémoire), démarrage (téléchargement du runtime .NET), saisie poussée à chaque frappe (respecter `DelayOutput`), resize continu d'une app réactive à nombreuses formules liées à `App.Width` (la file fusionne les tailles en attente ; le coût d'un recalcul reste à mesurer). La frontière JS ↔ WASM elle-même ne passe qu'un événement et un lot de valeurs par action.
 
 Repli si les mesures sont mauvaises : compiler l'IR en JS, comme Power Apps. Le typage reste en C# ; le coût est une seconde implémentation de la sémantique des valeurs (blank, erreurs, coercions) et de la bibliothèque, vérifiée par les mêmes suites de tests.
-
-**Contrat publié** : ce qui rend le moteur consommable de l'extérieur n'est pas un dépôt de plus mais un contrat lisible par machine et une suite de conformité — le pas est fait pour le moteur (paquet, ports, suites de tests) ; il reste à faire pour le fil. À faire ici, un jour ou l'autre : `protocol.md` doublé d'un schéma versionné (messages, clés de cellule) et des fixtures de conformance sorties de `frontend/react/src/testdata.ts` pour un dossier `conformance/` à la racine, joué par les deux côtés — aujourd'hui le garde-fou [`live.test.tsx`](docs/fr/frontend/testing.md) ne compare que front ↔ runtime de dev. Un port TS aurait de plus besoin des mêmes suites de formules pour confronter la sémantique des valeurs (blank, erreurs, coercions) : c'est le même objet, déjà visé par le repli « compiler l'IR en JS » ci-dessus.
-
-Déclencheur d'une séparation du front : un consommateur du `/ws` hors de ce dépôt, ou le premier commit sérieux d'un port. Tant que le front unique vit ici, la double écriture à chaque champ de message ajouté est évitée (les batchs des galeries et formulaires viennent). L'hôte se build sans Node et se publie sans front (`publish.mjs --no-front`) : un tiers peut l'exécuter tel quel, et `Pp.Canvas` se consommer sans lui.
 
 **Front v2 — htmx + Fluent WC + _hyperscript**, si le low-tech a du sens une fois la valeur prouvée : second consommateur du même protocole, une page HTML avec des `<fluent-*>` (Web Components Fluent, agnostiques du framework, même rendu que v1) et un écouteur WebSocket.
 
