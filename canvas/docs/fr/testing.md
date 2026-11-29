@@ -31,7 +31,7 @@ En mode direct, une ligne prévient sur `stderr` (`mode direct : écritures rée
 
 ## Langue des messages
 
-Le mécanisme (`T`, cultures, `PP_LANG`) vit dans la lib. L'hôte additionne son catalogue au démarrage : `I18n.AddCatalog` sur son `en.json` embarqué (`Program.cs`), qui porte les textes de la CLI et du runtime de dev — le français reste la clé, l'anglais la traduction. `node scripts/i18n-test.mjs` vérifie que chaque texte des trois briques (hôte canvas, Dataworld, front) est traduit ; `--write` ajoute les manquants à `""`.
+Le mécanisme (`T`, cultures, `PP_LANG`) vit dans la lib : elle lit la langue du terminal au premier message, l'hôte n'appelle rien. L'hôte additionne son catalogue au démarrage : `I18n.AddCatalog` sur son `en.json` embarqué (`Program.cs`), qui porte les textes de la CLI et du runtime de dev — le français reste la clé, l'anglais la traduction. `node scripts/i18n-test.mjs` vérifie que chaque texte des trois briques (hôte canvas, Dataworld, front) est traduit ; `--write` ajoute les manquants à `""`.
 
 ## Tests de l'hôte
 

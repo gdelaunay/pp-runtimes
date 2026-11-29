@@ -62,7 +62,7 @@ The catalog followed the engine: **no copy is maintained here**. `Pp.Canvas` del
 | Way | Content | Read by |
 |---|---|---|
 | resource embedded in `Pp.Canvas.dll` | `reference/controls.json`, `reference/app-screen.json`, `reference/hue-snapping.json` | the engine (`Loading/Catalog`, `Typing/BrandPalette`) |
-| loose files (`contentFiles`, copied to the project's output) | `reference/controls.json`, `reference/studio/insert-pane.json` | the front end's conformance tests (`catalog.test.ts`, `render.test.tsx`, through `catalog-file.ts`); Studio's Insert pane for a future editor |
+| loose files (`contentFiles`, copied to the project's output) | `reference/controls.json`, `reference/app-screen.json`, `reference/studio/insert-pane.json` | the front end's conformance tests (`catalog.test.ts`, `render.test.tsx`, through `catalog-file.ts`); Studio's Insert pane for a future editor |
 
 The file way exists because Node cannot read an embedded resource: `npm test` first builds the project that references `Pp.Canvas` (the `pretest` script), which restores the package, then reads `<output>/reference/controls.json`. `PP_CANVAS_CATALOG` gives another path (another build configuration, another machine).
 

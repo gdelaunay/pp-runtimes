@@ -18,8 +18,8 @@ using PpCanvas.Hosting;
 using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
-UseTerminalLanguage();
-// Catalogue hôte : les textes de l'exe s'additionnent à ceux de la lib (i18n/en.json embarqué)
+// Catalogue hôte : les textes de l'exe s'additionnent à ceux de la lib (i18n/en.json embarqué). La langue du terminal
+// (PP_LANG, sinon celle du système) est lue par la lib au premier message : rien à appeler ici.
 AddCatalog(typeof(Apps).Assembly.GetManifestResourceStream("i18n/en.json")!);
 
 if (args is ["--version"])

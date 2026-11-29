@@ -18,7 +18,7 @@
 // - Formulaires : formulaire de l'écran de relevé Screen11 (cartes générées, modes, soumission) et sa copie à une colonne
 //   (Screen16) ; collection Taches et événements collectés dans colFs.
 // - Tables : table de données de l'écran de relevé Screen14 (relevé Studio « DataTable et ModernDataGrid »).
-// Bibliothèques de composants : fixtures/libraries (LibTest, lue par Runtime).
+// Bibliothèques de composants : fixtures/libraries (pptst_libtest, lue par Runtime).
 using PpCanvas.Loading;
 using PpCanvas.Model;
 

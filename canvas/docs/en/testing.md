@@ -31,7 +31,7 @@ In live mode a line warns on `stderr` (`mode direct : écritures réelles sur <u
 
 ## Message language
 
-The mechanism (`T`, cultures, `PP_LANG`) lives in the library. The host adds its own catalog at startup: `I18n.AddCatalog` on its embedded `en.json` (`Program.cs`), which carries the CLI and dev runtime texts — French stays the key, English the translation. `node scripts/i18n-test.mjs` checks that every text of the three bricks (canvas host, Dataworld, front end) is translated; `--write` adds the missing ones as `""`.
+The mechanism (`T`, cultures, `PP_LANG`) lives in the library: it reads the terminal language at the first message, the host calls nothing. The host adds its own catalog at startup: `I18n.AddCatalog` on its embedded `en.json` (`Program.cs`), which carries the CLI and dev runtime texts — French stays the key, English the translation. `node scripts/i18n-test.mjs` checks that every text of the three bricks (canvas host, Dataworld, front end) is translated; `--write` adds the missing ones as `""`.
 
 ## Host tests
 

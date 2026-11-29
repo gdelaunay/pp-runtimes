@@ -62,7 +62,7 @@ Le catalogue a suivi le moteur : **aucune copie n'est maintenue ici**. `Pp.Canva
 | Voie | Contenu | Lu par |
 |---|---|---|
 | ressource embarquée dans `Pp.Canvas.dll` | `reference/controls.json`, `reference/app-screen.json`, `reference/hue-snapping.json` | le moteur (`Loading/Catalog`, `Typing/BrandPalette`) |
-| fichiers libres (`contentFiles`, copiés dans la sortie du projet) | `reference/controls.json`, `reference/studio/insert-pane.json` | les tests de conformance du front (`catalog.test.ts`, `render.test.tsx`, par `catalog-file.ts`) ; le volet Insérer de Studio pour un futur éditeur |
+| fichiers libres (`contentFiles`, copiés dans la sortie du projet) | `reference/controls.json`, `reference/app-screen.json`, `reference/studio/insert-pane.json` | les tests de conformance du front (`catalog.test.ts`, `render.test.tsx`, par `catalog-file.ts`) ; le volet Insérer de Studio pour un futur éditeur |
 
 La voie fichier existe parce que Node ne lit pas une ressource embarquée : `npm test` construit d'abord le projet qui référence `Pp.Canvas` (script `pretest`), qui restaure le paquet, puis lit `<sortie>/reference/controls.json`. `PP_CANVAS_CATALOG` en donne un autre chemin (autre configuration de build, autre machine).
 

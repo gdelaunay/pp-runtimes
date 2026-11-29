@@ -95,7 +95,7 @@ public class FoldersTests
         Assert.DoesNotContain(children, f => f.Name == "libraries");
         // Un dossier d'une app n'est pas une app (pas de Src dessous), ni une bibliothèque de composants
         Assert.False(Folders.IsApp(Path.Combine(Fixtures.Dir("Runtime"), "tests")));
-        Assert.False(Folders.IsApp(Path.Combine(Root, "libraries", "LibTest")));
+        Assert.False(Folders.IsApp(Path.Combine(Root, "libraries", "pptst_libtest")));
         // Les apps passent avant les autres dossiers, les deux listes triées
         Assert.Equal(children, [.. children.OrderByDescending(f => f.App).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)]);
     }
