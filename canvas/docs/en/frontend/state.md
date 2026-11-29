@@ -19,10 +19,10 @@ Holds the mirror of the state published by the runtime, and sends the UI's event
 
 ## Host, choosing an app
 
-What the page does before and around the protocol ([hosting](../engine/hosting.md#host-http) for the routes):
+What the page does before and around the protocol ([hosting](../hosting.md#host-http) for the routes):
 
 - `api.ts`: `apps()`, `open(path)`, `upload(file)` (drop of a `.msapp`/`.zip`, raw bytes with the name in `X-File-Name`), `reload(id)`, `close(id)` (route exposed by the host, without caller in the page), `browse(path)`. A refusal arrives as `HostError` with the engine's message, displayed as is; `HostUnreachable` says it is the engine that did not answer at all (the browser then goes back up to the roots). `fetch` is injectable (tests).
-- `host.tsx`: at startup, the app of `?app=<id>`, otherwise the only open one (`dev <app>`), otherwise the empty app view — "Change app" puts and closes the browsing panel on the stage, the frame staying visible and alive below. Plugging in an app makes a new `Store`/`Client` pair on `/ws/<id>` and writes the id in the URL; the socket lives for the session. Reloading rereads the sources under the same id, so it makes a new pair; a failure unplugs and shows the message. Dragging a `.msapp` or a `.zip` onto the page veils the stage and puts a centered card, in the panels' style ([host](../engine/hosting.md#host-http)).
+- `host.tsx`: at startup, the app of `?app=<id>`, otherwise the only open one (`dev <app>`), otherwise the empty app view — "Change app" puts and closes the browsing panel on the stage, the frame staying visible and alive below. Plugging in an app makes a new `Store`/`Client` pair on `/ws/<id>` and writes the id in the URL; the socket lives for the session. Reloading rereads the sources under the same id, so it makes a new pair; a failure unplugs and shows the message. Dragging a `.msapp` or a `.zip` onto the page veils the stage and puts a centered card, in the panels' style ([host](../hosting.md#host-http)).
 - `explorer.tsx`: floating panel on the left, in the same style as the settings on the right; the levels arrive on demand (`GET /fs`, `openItems` + `onOpenChange`), one list per level, the breadcrumbs go back, the browser keeps the last folder visited (`localStorage`) and the panel reopens there — a vanished folder says so, with restart from the roots. Unpacked folders (spotted by `Src/*.pa.yaml`), export folders, `.msapp` and export `.zip` are openable: "Open" button on an app folder, a click on a file opens directly (one does not go down into a file), the `.zip` carrying an archive icon. The browser giving no file system path, it is the engine that lists its own — names only. A path refused on opening shows as a `MessageBar` below the bar.
 
 ## Keys
@@ -69,4 +69,4 @@ What the page does before and around the protocol ([hosting](../engine/hosting.m
 
 - **Incoming message**: field in `Batch`, handled by `apply`; global status → `Status`.
 - **Outgoing message**: variant of `EventFields`, `Client` method.
-- In both cases: [protocol.md](../protocol.md) and `DevSession` on the runtime side ([hosting](../engine/hosting.md)).
+- In both cases: [protocol.md](../protocol.md) and `DevSession` on the runtime side ([hosting](../hosting.md)).

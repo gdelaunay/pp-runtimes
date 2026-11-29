@@ -1,6 +1,6 @@
 # App viewport
 
-The host page (chrome) and the app it displays in a viewport, scaled in Fixed, at the viewport's size in Responsive. The engine holds `App.Width/Height` and `Screen.Width/Height` ([hosting](../engine/hosting.md)). [Back](../frontend.md)
+The host page (chrome) and the app it displays in a viewport, scaled in Fixed, at the viewport's size in Responsive. The engine holds `App.Width/Height` and `Screen.Width/Height` ([hosting](../hosting.md)). [Back](../frontend.md)
 
 ## Files
 

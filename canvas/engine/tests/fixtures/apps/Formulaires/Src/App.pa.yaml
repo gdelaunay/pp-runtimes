@@ -1,4 +1,0 @@
-App:
-  Properties:
-    OnStart: |-
-      =ClearCollect(Taches, {Titre: "Cadrage : rel_001", Projet: {Value: "A"}, VersionNumber: 5545252})

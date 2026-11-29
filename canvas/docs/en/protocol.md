@@ -1,6 +1,6 @@
 # UI ↔ runtime protocol
 
-Contract between a UI and the dev runtime ([hosting](engine/hosting.md)), the same for any front end. The engine holds the app's state; the UI displays what it publishes and sends back the user's events. [Back](README.md)
+Contract between a UI and the dev runtime ([hosting](hosting.md)), the same for any front end. The engine holds the app's state; the UI displays what it publishes and sends back the user's events. [Back](README.md)
 
 ## Connection
 
@@ -8,11 +8,11 @@ Contract between a UI and the dev runtime ([hosting](engine/hosting.md)), the sa
 dotnet run --project engine/src -- dev [<app folder>] [--port 5180]
 ```
 
-WebSocket on `ws://localhost:5180/ws/<id>`, JSON text messages. The id is the open app's: the page chooses it over HTTP (`POST /app`) before plugging in ([hosting](engine/hosting.md#host-http)); `/ws` without an id only answers if there is a single open app. Each connection has its own app state (two tabs: two states, possibly two different apps). On connection, the runtime starts the app (`App.OnStart`, start screen) and sends the whole screen.
+WebSocket on `ws://localhost:5180/ws/<id>`, JSON text messages. The id is the open app's: the page chooses it over HTTP (`POST /app`) before plugging in ([hosting](hosting.md#host-http)); `/ws` without an id only answers if there is a single open app. Each connection has its own app state (two tabs: two states, possibly two different apps). On connection, the runtime starts the app (`App.OnStart`, start screen) and sends the whole screen.
 
 ## One origin
 
-`pp-canvas dev` serves the front end, the host HTTP **and** the WebSocket on the same origin: `GET /` (and its resources, see [hosting](engine/hosting.md#served-front-end)), `/app`, `/fs`, `/media/<id>/<name>`, `/image/<id>/…`, `/blob/<id>` and `/ws/<id>`. The front end plugs into its own origin. In front end development, Vite (`npm run dev`, `http://localhost:5173`) holds the page and proxies these same paths to the engine: an equivalent way, a single origin for the front end.
+`pp-canvas dev` serves the front end, the host HTTP **and** the WebSocket on the same origin: `GET /` (and its resources, see [hosting](hosting.md#served-front-end)), `/app`, `/fs`, `/media/<id>/<name>`, `/image/<id>/…`, `/blob/<id>` and `/ws/<id>`. The front end plugs into its own origin. In front end development, Vite (`npm run dev`, `http://localhost:5173`) holds the page and proxies these same paths to the engine: an equivalent way, a single origin for the front end.
 
 ## Runtime messages
 
@@ -28,7 +28,7 @@ One message per processed event, with what changed during the action; one messag
 | `effects` | action that ran `Launch`, `Copy`, `Download`, `Print`, `SaveData`, `ClearData` or `Notify` | effects on the browser, in order: `{kind, value?, replace?, data?, type?, timeout?, once?}` — `launch` (URL, parameters included; `replace`: in place of the page), `copy` (text), `download` (URL), `print`, `save` (name, rows in `data`), `clear` (name; absent: all the app's data), `notify` (text; `type`: `Information`, `Error`, `Warning`, `Success`; `timeout` in ms, 0: until closed; `once`: built-in player banner, once per session — closed, it does not come back) |
 | `error` | on error | the event's error: unknown target, vanished row, failing formula |
 | `screen` | new screen | screen tree; the message then carries the whole screen, the previous screen's values no longer count |
-| `transition` | new screen reached through a transition | `ScreenTransition` of the arrival (`Fade`, `Cover`, `UnCover`, `CoverRight`, `UnCoverRight`): the UI animates the screen left and the new one ([support](support.md#navigation-and-app)) |
+| `transition` | new screen reached through a transition | `ScreenTransition` of the arrival (`Fade`, `Cover`, `UnCover`, `CoverRight`, `UnCoverRight`): the UI animates the screen left and the new one ([support](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/support.md)) |
 | `rows` | rows changed | gallery or list key → identities of **all** its loaded rows, in `Items` order ([batches of 100](#what-the-ui-must-do) for a gallery on a table) |
 | `selected` | selection changed | gallery or list key → identities of the selected rows: one for a gallery (none: empty gallery), several for a multiple-choice list (`ComboBox`) |
 | `props` | values changed | cell key → value |
@@ -66,7 +66,7 @@ Then, after `{"seq": 2, "select": "btnAjouter"}`:
 
 ### Screen tree
 
-- `elements`: the screen, then its controls in source order. `control`: catalog type ([reference/controls.json](../../reference/controls.json), without version); `CanvasComponent` for a component instance, whose `component` names the definition; `null`: unknown type. `variant`: the YAML variant when the control has one (gallery: `VariableHeight`, `BrowseLayout_Flexible_*`…), absent otherwise.
+- `elements`: the screen, then its controls in source order. `control`: catalog type ([`reference/controls.json`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/reference.md), without version); `CanvasComponent` for a component instance, whose `component` names the definition; `null`: unknown type. `variant`: the YAML variant when the control has one (gallery: `VariableHeight`, `BrowseLayout_Flexible_*`…), absent otherwise.
 - `components`: controls of each definition used on the screen (their `parent` goes up to the definition). An instance's values are prefixed by its name: `cmpA/lblValeur.Text`.
 - The children of a gallery (`parent` = the gallery, and their descendants) form its template, repeated for each row. A data table (`DataTable`) and a modern grid (`ModernDataGrid`) follow the same rules: their columns are their template (rows, selection, `viewport`, per-row keys like a gallery).
 
@@ -178,13 +178,13 @@ Answer to `Confirm`, without `seq` (it is not an event, the action awaiting it i
 ## Runtime side
 
 - One action at a time (the engine is not thread-safe); an input following a pending input on the same target replaces it, a resize following a pending resize replaces it (only the last size counts), heights following pending heights are added to them (the last per target).
-- A value is only resent if it changes; only the values with a changed dependency are reread ([reactivity](engine/runtime.md#reactivity)).
+- A value is only resent if it changes; only the values with a changed dependency are reread ([reactivity](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/runtime.md)).
 - The tests' `Select` and `SetProperty` take the same path in the engine as `select`, `input` + `change`: the protocol asks for nothing more than the tests.
-- Engine messages (`error`) are in the browser language (`Accept-Language` of the WebSocket opening, [hosting](engine/hosting.md#session)).
+- Engine messages (`error`) are in the browser language (`Accept-Language` of the WebSocket opening, [hosting](hosting.md#session)).
 
 ## Current limits
 
-- Images: the app's media are served by the dev host (`GET /media/<id>/<name>`); an `Image` value naming a media arrives as its URL, a URL or a data URI as is. Image of a Dataverse column: its URL on the host (`/image/<id>/…`), thumbnail (`Value`) or full size (`Full`) ([support](support.md#navigation-and-app)).
-- Theme: the `theme` field carries the full `App.Theme` record (ramp computed by the engine), which the UI mounts as a Fluent theme for the app ([frontend/layout](frontend/layout.md)). Theme parity limits: [support](support.md#navigation-and-app).
-- Screen sizes: `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` and `App.MinScreenWidth/Height` arrive computed. `App.Size` does not exist in Power Apps, the protocol does not carry it; the `App.SizeBreakpoints` table does not arrive over the wire, the protocol sends no table. Default formulas and observations: [support](support.md#navigation-and-app).
-- Sources read when the app is opened: the page's "Reload" button rereads them (`POST /app/<id>/reload`), without restarting the runtime ([hosting](engine/hosting.md#host-http)).
+- Images: the app's media are served by the dev host (`GET /media/<id>/<name>`); an `Image` value naming a media arrives as its URL, a URL or a data URI as is. Image of a Dataverse column: its URL on the host (`/image/<id>/…`), thumbnail (`Value`) or full size (`Full`) ([support](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/support.md)).
+- Theme: the `theme` field carries the full `App.Theme` record (ramp computed by the engine), which the UI mounts as a Fluent theme for the app ([frontend/layout](frontend/layout.md)). Theme parity limits: [support](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/support.md).
+- Screen sizes: `Screen.Size`, `Screen.Orientation`, `Screen.Width/Height` and `App.MinScreenWidth/Height` arrive computed. `App.Size` does not exist in Power Apps, the protocol does not carry it; the `App.SizeBreakpoints` table does not arrive over the wire, the protocol sends no table. Default formulas and observations: [support](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/support.md).
+- Sources read when the app is opened: the page's "Reload" button rereads them (`POST /app/<id>/reload`), without restarting the runtime ([hosting](hosting.md#host-http)).

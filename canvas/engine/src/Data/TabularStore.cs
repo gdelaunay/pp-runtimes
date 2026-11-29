@@ -13,7 +13,7 @@ using PpCanvas.Model;
 
 namespace PpCanvas.Data;
 
-sealed class TabularStore(Connections connections, DataSource source) : ITableStore
+sealed class TabularStore(Connections connections, DataSource source) : ITableStore, IChoiceValues
 {
     Tabular Table => source.Tabular!;
 

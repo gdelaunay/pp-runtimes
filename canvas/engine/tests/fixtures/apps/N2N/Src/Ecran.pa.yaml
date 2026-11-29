@@ -1,4 +1,0 @@
-# Écran minimal : les tests (tests/n2n.yaml) exercent les relations N-N par des formules, sans contrôle rendu
-Screens:
-  Ecran:
-    Children: []

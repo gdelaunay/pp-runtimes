@@ -200,7 +200,9 @@ public class SharePointTests
         var (live, _) = await Live();
         var value = await live.EvalAsync(null,
             $"With({{p: LookUp({List}, ID = 1).'Pièces jointes'}}, CountRows(p) & \"|\" & First(p).DisplayName & \"|\" & First(p).Value)", false, null);
-        var parts = Text(value).Split('|');
+        var lu = Text(value);
+        Assert.NotNull(lu);
+        var parts = lu.Split('|');
         Assert.Equal("2", parts[0]);
         Assert.Equal("business-central-logo-2026.png", parts[1]);
         Assert.StartsWith($"appres://datasources/{List}/table/", parts[2]);

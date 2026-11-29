@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Tests en direct du runtime canvas contre Dataworld : le filet de cohérence entre les deux briques, sans secret.
-# Une instance par suite, sur le schéma et les données de son app (canvas/docs/fr/engine/testing.md).
+# Une instance par suite, sur le schéma et les données de son app (canvas/docs/fr/testing.md).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 url=http://localhost:5555
-apps=canvas/engine/tests/fixtures/apps
+# les fixtures viennent du paquet Pp.Canvas.Fixtures, copi dans la sortie des tests
+apps=canvas/engine/tests/bin/Debug/net10.0/fixtures/apps
 
 dotnet build database/src -c Release --nologo -v q
 dotnet build canvas/engine/tests --nologo -v q

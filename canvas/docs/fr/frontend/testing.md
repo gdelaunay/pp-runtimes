@@ -11,7 +11,7 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 | `client.test.ts` | reconnexion et `close()`, forme de chaque message montant, effets d'un lot (`Launch`, `Copy`, `Download`, `Print`, bandeaux de `Notify` posés dans le store), données de `SaveData` (envoi à la connexion, `save` et `clear`, une entrée de `localStorage` par app) |
 | `style.test.ts` | couleurs, styles de texte, bordure et fond selon `DisplayMode` |
 | `input.test.ts` | rythme d'envoi de la saisie : immédiat, après pause (une seule valeur), flush avant le `change`, stop, délai changé en cours de frappe ; `triggerDelay` d'après `TriggerOutput` |
-| `catalog.test.ts` | `REGISTRY` face à `reference/controls.json` : chaque clé est un type réel du catalogue (un typo part en emprise pointillée sans rien dire), une vue par clé, chaque vue dans le fichier de sa famille |
+| `catalog.test.ts` | `REGISTRY` face au catalogue restauré du paquet `Pp.Canvas` (`catalog-file.ts`, lu après `dotnet build`) : chaque clé est un type réel du catalogue (un typo part en emprise pointillée sans rien dire), une vue par clé, chaque vue dans le fichier de sa famille |
 | `scale.test.ts` | échelle, centrage, bornes de la sous-fenêtre |
 | `theme.test.ts` | thème Fluent de l'app monté depuis le champ `theme` : rampe → `BrandVariants` (10…160), texte sur `Primary`, police, repli sur le défaut de Fluent |
 | `i18n.test.ts` | langue du chrome : français de référence, anglais du catalogue avec les valeurs à leur place, toute autre langue en anglais, texte absent en français |
@@ -27,17 +27,17 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 
 ## Lancer
 
-- `npm test` : tout, `live.test.tsx` sauté sans `PP_DEV_WS`. La CI joue les suites (`.github/workflows/`, lu par les deux forges), vertes sur les deux runners self-hosted ([ROADMAP](../../../ROADMAP.md#distribution)).
-- `npm run test:live`, runtime de dev lancé sur `engine/tests/fixtures/apps/Runtime` :
+- `npm test` : tout, `live.test.tsx` sauté sans `PP_DEV_WS`. Le script `pretest` construit `engine/src` au préalable : le catalogue des contrôles vient du paquet `Pp.Canvas` en fichiers libres, et c'est dans sa sortie que `catalog.test.ts` et `render.test.tsx` le lisent (`PP_CANVAS_CATALOG` pour un autre chemin). La CI joue les suites (`.github/workflows/`, lu par les deux forges), vertes sur les deux runners self-hosted ([ROADMAP](../../../ROADMAP.md#distribution)).
+- `npm run test:live`, runtime de dev lancé sur la fixture `Runtime` (livrée par le paquet `Pp.Canvas.Fixtures` dans la sortie des tests de l'hôte, après un `dotnet build canvas/engine`) :
 
   ```
-  dotnet run --project ../../engine/src -- dev ../../engine/tests/fixtures/apps/Runtime
+  dotnet run --project ../../engine/src -- dev ../../engine/tests/bin/Debug/net10.0/fixtures/apps/Runtime
   PP_DEV_WS=ws://localhost:5180/ws npm run test:live
   ```
 
 - `npm run typecheck` : typage seul (`tsc --noEmit`, `strict` et `noUncheckedIndexedAccess` ; le script `build` l'inclus déjà).
 - `npm run lint` : ESLint (config `eslint.config.js`, plat) avec les règles de `react-hooks` et celles de `typescript-eslint`, volontairement **sans** type-check — `tsc --noEmit` est déjà plus strict sur les types, et il tourne dans `build`. Le linter porte les règles de structure et de hooks que le serveur de langage de l'éditeur ne connaît pas ; il tourne dans `build`.
-- `node scripts/i18n-test.mjs` (racine du dépôt) : chaque texte du chrome a sa traduction anglaise (ceux du moteur et de Dataworld aussi).
+- `node scripts/i18n-test.mjs` (racine du dépôt) : chaque texte du chrome a sa traduction anglaise (ceux de l'hôte et de Dataworld aussi ; ceux du moteur sont vérifiés dans la lib).
 
 ## Méthode
 

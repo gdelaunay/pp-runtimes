@@ -1,9 +1,0 @@
-Table: test_transformation_Voitures
-Records:
-  - ID: 1
-    Title: b7e3c056
-    Test_x002d_choix: [Choix 2, Choix 3]
-    Test_x002d_choix_x002d_2: test-choix-custom
-    Test_x002d_personnes:
-      - { DisplayName: Contoso Members, Email: members@contoso.onmicrosoft.com }
-      - { DisplayName: Contoso Data, Email: data@contoso.onmicrosoft.com }

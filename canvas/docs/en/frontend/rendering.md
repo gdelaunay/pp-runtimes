@@ -1,6 +1,6 @@
 # Control rendering
 
-Builds the tree of the current screen and renders each control from its published properties. What is rendered, control by control: [support](../support.md#rendering). [Back](../frontend.md)
+Builds the tree of the current screen and renders each control from its published properties. What is rendered, control by control: [support](../support.md#rendered-controls). [Back](../frontend.md)
 
 ## Files
 
@@ -73,8 +73,8 @@ The front end knows neither the catalog nor the controls here: it reads publishe
 
 One file per catalog family (`reference/controls.json`): `Classic`, `React`, `FluentV9`, `Mobile`, `MixedReality`. A family becomes a folder when it passes ~700 lines or when a group of its controls shares code beyond the simple common helper — the first case is `classic/`, with the galleries, forms and tables the [ROADMAP](../../../ROADMAP.md#frontend-à-rendre) carries (`classic/gallery.tsx`, `classic/form.tsx`, `classic/inputs.tsx`…). The `React` family is the only one already close to the limit.
 
-- **Classic control**: a view in `views/classic/` (styles through `style.ts`), an entry `'Catalog/Type': View` in `REGISTRY`, a row in [support](../support.md#rendering).
-- **Modern control**: a view in `views/modern.tsx` (`React` family) or `views/fluent-v9.tsx` (`FluentV9` family), a Fluent v9 component wired to the published properties and its interaction modes through `interaction` (`a11y.ts`), an entry in `REGISTRY`, a row in [support](../support.md#rendering).
+- **Classic control**: a view in `views/classic/` (styles through `style.ts`), an entry `'Catalog/Type': View` in `REGISTRY`, a row in [support](../support.md#rendered-controls).
+- **Modern control**: a view in `views/modern.tsx` (`React` family) or `views/fluent-v9.tsx` (`FluentV9` family), a Fluent v9 component wired to the published properties and its interaction modes through `interaction` (`a11y.ts`), an entry in `REGISTRY`, a row in [support](../support.md#rendered-controls).
 - **Container control**: the view renders `children` in its box.
 - **Input**: `useField` (`field.ts`); the pace is passed at each keystroke (`type(next, delay)`), the text → value conversion in `toValue` if it differs from the text.
 - **Icon**: an entry in `classic-icons.json` for `Classic/Icon`, in the `icons.ts` table (outlined and filled) for the modern controls.

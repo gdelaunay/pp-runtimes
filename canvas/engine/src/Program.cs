@@ -19,6 +19,8 @@ using PpCanvas.Testing;
 
 Console.OutputEncoding = Encoding.UTF8;
 UseTerminalLanguage();
+// Catalogue hôte : les textes de l'exe s'additionnent à ceux de la lib (i18n/en.json embarqué)
+AddCatalog(typeof(Apps).Assembly.GetManifestResourceStream("i18n/en.json")!);
 
 if (args is ["--version"])
 {

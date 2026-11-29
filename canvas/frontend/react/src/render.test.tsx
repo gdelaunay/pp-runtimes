@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
+import { readCatalog } from './catalog-file';
 import { Client } from './client';
 import { formatDate, fromIso } from './date';
 import { locale } from './i18n';
@@ -156,8 +157,8 @@ describe('projection d un lot du runtime', () => {
   it('icônes classiques : les 180 valeurs de l\'énumération ont un dessin, formes à part (blanc, aucun) gardées', async () => {
     const { classicIcon } = await import('./classic-icons');
     const { renderToStaticMarkup: render } = await import('react-dom/server');
-    const catalog = JSON.parse((await import('node:fs')).readFileSync(new URL('../../../reference/controls.json', import.meta.url), 'utf-8'));
-    const names: string[] = (catalog.controls ?? catalog)['Classic/Icon'].inputs.Icon.values;
+    const catalog = readCatalog();
+    const names = catalog['Classic/Icon']?.inputs?.Icon?.values ?? [];
     expect(names).toHaveLength(180);
     for (const name of names) expect(classicIcon(name, 20), name).toBeDefined();
     expect(render(classicIcon('Items', 20)!)).toContain('fill="rgb(255,255,255)"');

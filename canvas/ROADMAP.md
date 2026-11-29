@@ -1,16 +1,16 @@
 # Roadmap du runtime canvas
 
-Ce que l'on **va** faire. Ce qui existe déjà : [README](README.md) (présentation) et [docs](docs/fr/) (la technique, au présent) ; la liste complète des limites de parité : [docs/support.md](docs/fr/support.md). Une capacité se démontre sur une fixture, et ses comportements sont relevés et reproduits, avant de la tenir pour faite — un reste ne quitte son plan que par décision explicite.
+Ce que l'on **va** faire, pour l'hôte et le front de ce dépôt. Ce qui existe déjà : [README](README.md) (présentation) et [docs](docs/fr/) (la technique, au présent) ; les limites de parité du moteur : [support de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/support.md), celles du rendu : [docs/support.md](docs/fr/support.md). Une capacité se démontre sur une fixture, et ses comportements sont relevés et reproduits, avant de la tenir pour faite — un reste ne quitte son plan que par décision explicite.
 
 ## Cible
 
-Le runtime complet : le moteur, réactif, qui pousse l'état vers un front ; processus local en dev, dans le navigateur en prod ([plus tard](#plus-tard)).
+Le runtime complet : le moteur (la lib [`Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas)), réactif, qui pousse l'état vers un front ; un hôte par usage — processus local en dev, dans le navigateur en prod ([plus tard](#plus-tard)).
 
 ```
 app : Src/*.pa.yaml + *.msapr (+ tests/*.yaml)
                     ↓
     ┌───────────────────────────────┐
-    │     Runtime (C#)              │
+    │   Runtime (lib Pp.Canvas)     │
     │  éléments de l'app            │
     │  + RecalcEngine (évaluation)  │  ← avec la config d'AppTypes
     │  + cellules et dépendances    │
@@ -31,12 +31,12 @@ Le moteur tient l'état et le publie ; `pp-canvas dev` sert le front à la même
 
 - **Passe de vérification manuelle** du front, contrôle par contrôle contre le player.
 
-Tous les contrôles du catalogue sont rendus, hors non supportés ; tout ce qui a été relevé au player est reporté. Les mesures qui manquent encore au player sont dans la [fiche de relevé](../FICHE-RELEVES.md), avec les mêmes règles de relevé et de fixture.
+Tous les contrôles du catalogue sont rendus, hors non supportés ; tout ce qui a été relevé au player est reporté. Les mesures qui manquent encore — rendu et moteur — se relèvent dans la fiche de relevé de [la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), avec les mêmes règles de relevé et de fixture.
 
 ## Distribution
 
-- Validation du binaire sur une machine sans .NET, y compris lancé seul (`pp-canvas` sans argument : la page s'ouvre sans app et son panneau d'exploration en ouvre une, [hosting](docs/fr/engine/hosting.md#http-de-lhôte)). `linux-x64` joue `pp-canvas test` et sert `pp-canvas dev` (page, `/app`, WebSocket) sous Debian sans .NET (WSL) ; restent un poste Windows sans SDK et `osx-arm64` (publié depuis Windows, jamais lancé : non signé, Gatekeeper à prévoir).
-- **Intégration continue vérifiée sur Forgejo, release à jouer** : `.github/workflows/`, lu par les deux forges (Forgejo en repli) : tests sur Windows et Linux (runners self-hostés) et runtime canvas contre Dataworld, verts. Jamais joués : la release sur étiquette `v*` (gate, publication croisée, binaires attachés à la release) et `powerfx.yml` (chaque lundi, dernière version de Power Fx, `scripts/powerfx-latest.sh`), à lancer à la main avec une version imposée. Reste hors CI le mode direct (`--env`, tests `Live` sur des environnements réels), le seul à demander des secrets.
+- Validation du binaire sur une machine sans .NET, y compris lancé seul (`pp-canvas` sans argument : la page s'ouvre sans app et son panneau d'exploration en ouvre une, [hosting](docs/fr/hosting.md#http-de-lhôte)). `linux-x64` joue `pp-canvas test` et sert `pp-canvas dev` (page, `/app`, WebSocket) sous Debian sans .NET (WSL) ; restent un poste Windows sans SDK et `osx-arm64` (publié depuis Windows, jamais lancé : non signé, Gatekeeper à prévoir).
+- **Intégration continue vérifiée sur Forgejo, release à jouer** : `.github/workflows/`, lu par les deux forges (Forgejo en repli) : tests sur Windows et Linux (runners self-hostés) et runtime canvas contre Dataworld, verts. Jamais jouée : la release sur étiquette `v*` (gate, publication croisée, binaires attachés à la release), à lancer à la main. Reste hors CI le mode direct (`--env`, tests `Live` sur des environnements réels), le seul à demander des secrets.
 - **Cadre juridique** : licence du projet, contenus relevés sur Studio et le player (catalogue, icônes, fixtures), marques et conditions d'utilisation de Studio, à trancher en lisant les conditions ([Et autour](#et-autour-prospectif)). La non-affiliation et les notices tierces sont posées ([README racine](../README.md)).
 
 ## À combler
@@ -45,7 +45,7 @@ Manques de parité avec Power Apps qu'aucun plan ne porte, ou qu'un plan écarte
 
 ## Plus tard
 
-**Runtime de prod en WebAssembly** : comme le player de Power Apps, le runtime tourne dans le client (navigateur), l'état de l'app y vit, l'UI reçoit `onUpdate` dans le même processus. Le runtime de dev et celui de prod partagent le même moteur ; seul l'hôte change (transport, authentification). D'où, dès maintenant : un moteur sans hypothèse d'hôte (ni réseau vers l'UI, ni fichiers, ni processus), entrées et sorties par interfaces. À vérifier le moment venu : Power Fx 1.8.1 sous WASM (taille, interpréteur ou AOT), authentification par MSAL.js à la place d'`Azure.Identity`, CORS de Dataverse et des connecteurs.
+**Runtime de prod en WebAssembly** : comme le player de Power Apps, le runtime tourne dans le client (navigateur), l'état de l'app y vit, l'UI reçoit `onUpdate` dans le même processus. Le runtime de dev et celui de prod partagent le même moteur ; seul l'hôte change (transport, authentification). C'est déjà la forme de la lib : aucun moteur d'hôte (ni réseau vers l'UI, ni fichiers, ni processus), entrées et sorties par ports. À vérifier le moment venu : `Pp.PowerFx` sous WASM (taille, interpréteur ou AOT), authentification par MSAL.js à la place d'`Azure.Identity`, CORS de Dataverse et des connecteurs.
 
 Précédents : Copilot Studio exécute Power Fx C# en WASM ; démos et hôtes tiers dans [références](docs/fr/references.md). Le player de Power Apps, lui, exécute des formules compilées en JS.
 
@@ -53,15 +53,9 @@ Risques de performance, à mesurer sur un prototype : premier rendu d'un écran 
 
 Repli si les mesures sont mauvaises : compiler l'IR en JS, comme Power Apps. Le typage reste en C# ; le coût est une seconde implémentation de la sémantique des valeurs (blank, erreurs, coercions) et de la bibliothèque, vérifiée par les mêmes suites de tests.
 
-**Contrat publié avant séparation** : ce qui rend l'engine consommable de l'extérieur — second front, outil tiers, port TS du moteur — n'est pas un dépôt de plus mais un contrat lisible par machine et une suite de conformité. À faire ici, un jour ou l'autre : `protocol.md` doublé d'un schéma versionné (messages, clés de cellule) et des fixtures de conformance sorties de `frontend/react/src/testdata.ts` pour un dossier `conformance/` à la racine, joué par les deux côtés — aujourd'hui le garde-fou [`live.test.tsx`](docs/fr/frontend/testing.md) ne compare que front ↔ runtime de dev. Un port TS aurait de plus besoin des mêmes suites de formules pour confronter la sémantique des valeurs (blank, erreurs, coercions) : c'est le même objet, déjà visé par le repli « compiler l'IR en JS » ci-dessus.
+**Contrat publié** : ce qui rend le moteur consommable de l'extérieur n'est pas un dépôt de plus mais un contrat lisible par machine et une suite de conformité — le pas est fait pour le moteur (paquet, ports, suites de tests) ; il reste à faire pour le fil. À faire ici, un jour ou l'autre : `protocol.md` doublé d'un schéma versionné (messages, clés de cellule) et des fixtures de conformance sorties de `frontend/react/src/testdata.ts` pour un dossier `conformance/` à la racine, joué par les deux côtés — aujourd'hui le garde-fou [`live.test.tsx`](docs/fr/frontend/testing.md) ne compare que front ↔ runtime de dev. Un port TS aurait de plus besoin des mêmes suites de formules pour confronter la sémantique des valeurs (blank, erreurs, coercions) : c'est le même objet, déjà visé par le repli « compiler l'IR en JS » ci-dessus.
 
-Déclencheur d'une séparation en dépôts : un consommateur du `/ws` hors de ce dépôt, ou le premier commit sérieux d'un port. Tant que le front unique vit ici, le monorepo évite la double écriture à chaque champ de message ajouté (les batchs des galeries et formulaires viennent). Le moteur se build déjà sans Node et se publie sans front (`publish.mjs --no-front`) : un tiers peut l'exécuter tel quel.
-
-**Fork de Power Fx, internes rendus publics** : le moteur compile contre les internes de Power Fx, ouverts au build par Krafs.Publicizer — surface mesurée dans [dépendances](docs/fr/dependencies.md#power-fx-et-ses-internes). C'est l'épine typage + évaluation, pas une périphérie qu'un adaptateur isolerait — d'où le fork plutôt qu'un shim.
-
-Forker `microsoft/Power-Fx`, passer ces membres en `public` et publier un paquet propre remplace une réécriture de métadonnées au build par un diff explicite, ancré sur un commit connu. Le risque de casse n'est pas le moteur : la rétrocompatibilité de Power Fx est excellente, et c'est bien ce qui fera encore tourner des apps dans dix ans. Il s'agit de **posséder** le couplage au lieu de le subir, et de rendre visible ce qui est aujourd'hui magique. Au passage : Power Fx, gardé entier au trimming à cause de Publicizer ([dépendances](docs/fr/dependencies.md)), pourrait être élagué sur une métadonnée réellement publique.
-
-Variante moins coûteuse, à tenter avant : upstreamer la famille `IExternal*` et le hook `IRTransform`. Ce sont les points d'extension que Power Fx prévoit pour ses hôtes ; leur accessibilité `internal` ressemble à un oubli en amont. Ce qui ne remonterait pas resterait dans le fork.
+Déclencheur d'une séparation du front : un consommateur du `/ws` hors de ce dépôt, ou le premier commit sérieux d'un port. Tant que le front unique vit ici, la double écriture à chaque champ de message ajouté est évitée (les batchs des galeries et formulaires viennent). L'hôte se build sans Node et se publie sans front (`publish.mjs --no-front`) : un tiers peut l'exécuter tel quel, et `Pp.Canvas` se consommer sans lui.
 
 **Front v2 — htmx + Fluent WC + _hyperscript**, si le low-tech a du sens une fois la valeur prouvée : second consommateur du même protocole, une page HTML avec des `<fluent-*>` (Web Components Fluent, agnostiques du framework, même rendu que v1) et un écouteur WebSocket.
 
@@ -85,11 +79,11 @@ Variante moins coûteuse, à tenter avant : upstreamer la famille `IExternal*` e
 
 L'`id` est la cible du contrôle (`Label1`, dans une galerie `lblNom#@3`, à échapper par `CSS.escape`), comme en v1. Risque : _hyperscript est peu répandu et se lit mal au-delà de quelques lignes. À vérifier avant de la promettre : les Web Components Fluent couvrent-ils tous les contrôles modernes que couvre React v9 ?
 
-**Autres sources de données** : hors Dataverse, SharePoint, SQL Server, Excel et connecteurs WADL, une source n'est connue que par son nom, non typée ([support](docs/fr/support.md#tables)). Chaque type de source se type et se branche à part, au besoin d'une app.
+**Autres sources de données** : hors Dataverse, SharePoint, SQL Server, Excel et connecteurs WADL, une source n'est connue que par son nom, non typée ([support de la lib](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/support.md)). Chaque type de source se type et se branche à part, au besoin d'une app.
 
 ## Pièges
 
-- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort — d'où les tests en direct qui comparent les deux, à étendre avec chaque nouvelle fonction déléguée ([testing](docs/fr/engine/testing.md#tests-du-moteur)).
+- **Délégation** : une source simulée doit sélectionner les mêmes lignes que la vraie, sinon un test peut réussir à tort — d'où les tests en direct qui comparent les deux, à étendre avec chaque nouvelle fonction déléguée ([testing](docs/fr/testing.md#tests-de-lhôte)).
 - **Réponses simulées** : vérifiées d'après les types de la WADL, pas d'après le comportement du service (champs remplis, erreurs) : un test en direct (`--env`) reste la référence.
 - **Rendu des contrôles classiques** : sans Fluent, réimplémentés d'après WinJS ; la fidélité visuelle (styles, tailles, comportements du player) se vérifie contrôle par contrôle contre Studio. Le vrai travail reste la sémantique runtime (focus, sélection, navigation), pas les composants.
 
