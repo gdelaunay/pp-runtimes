@@ -1,5 +1,6 @@
 // Bandeaux de `Notify`, comme ceux du player (MessageBar Fluent v8 de la page hôte, relevé) : un par appel, le premier en haut,
-// par-dessus l'app ; fond et icône selon le type (Info, ErrorBadge, Completed) ; bouton « Fermer ».
+// par-dessus l'app ; fond et icône selon le type (Info, ErrorBadge, Completed) ; texte en `role=alert` (lu dès son apparition),
+// bouton « Fermer ».
 import { CheckmarkCircle16Regular } from '@fluentui/react-icons/svg/checkmark-circle';
 import { Dismiss12Regular } from '@fluentui/react-icons/svg/dismiss';
 import { ErrorCircle16Regular } from '@fluentui/react-icons/svg/error-circle';
@@ -28,7 +29,7 @@ export function Notices() {
             <span className="notice-icon" aria-hidden="true">
               <Icon />
             </span>
-            <span className="notice-text" aria-live="assertive">
+            <span className="notice-text" role="alert" aria-live="assertive">
               {notice.text}
             </span>
             <button type="button" className="notice-close" aria-label={tr`Fermer`} title={tr`Fermer`} onClick={() => store.dismissNotice(notice.id)}>

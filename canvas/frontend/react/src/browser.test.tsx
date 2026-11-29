@@ -1433,3 +1433,30 @@ describe('pilotage du lecteur audio', () => {
     expect(calls).toEqual(['play', 'pause']);
   });
 });
+
+// Bandeau d'un bouton de réalité mixte (relevé L11) : barre de message de l'hôte, texte en `role=alert` dans un seul span,
+// sans lien (même le « Cliquez ici »), bouton « Fermer »
+describe('bandeau de réalité mixte', () => {
+  it('message en role=alert, sans lien, fermé par Fermer', async () => {
+    const { socket } = await mount(START);
+    await until('bouton MR rendu', () => document.getElementById('mrAffiche') !== null);
+    socket.emit({
+      ack: 0, busy: false,
+      effects: [{
+        kind: 'notify', type: 'Warning', once: true,
+        value: 'Pour afficher cet objet dans votre espace, ouvrez cette application dans l’application mobile Power Apps d’un appareil compatible avec la réalité mixte. Cliquez ici pour afficher la configuration requise de l’appareil et obtenir plus d’informations.',
+      }],
+    });
+    const banner = () => document.querySelector('.notices .notice') as HTMLDivElement | null;
+    await until('bandeau affiché', () => banner() !== null);
+    expect(banner()!.getAttribute('role')).toBe('region');
+    const text = banner()!.querySelector('.notice-text')!;
+    expect(text.getAttribute('role')).toBe('alert');
+    expect(text.getAttribute('aria-live')).toBe('assertive');
+    expect(text.textContent).toContain('Cliquez ici');
+    expect(banner()!.querySelector('a')).toBeNull();
+    expect(banner()!.innerHTML).not.toContain('role="link"');
+    [...banner()!.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Fermer')!.click();
+    await until('bandeau fermé', () => banner() === null);
+  });
+});
