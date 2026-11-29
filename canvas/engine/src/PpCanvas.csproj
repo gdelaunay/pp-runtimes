@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>pp-canvas</AssemblyName>
     <RootNamespace>PpCanvas</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <!-- Contractuel : la lib Pp.Canvas et le fork Power Fx ouvrent leurs internes à ce nom d'assembly (et à
          PpCanvas.Tests) ; le renommer casse l'accès, c'est un changement d'API. -->
     <!-- Messages en anglais : satellite de repli du fork (fr-FR servi par défaut) -->
