@@ -52,11 +52,21 @@ const field: CSSProperties = { width: 43, height: 35, boxSizing: 'border-box', b
  */
 export function PenInputView(props: ViewProps) {
   const { client } = useRuntime();
-  return <PenSurface {...props} onImage={(url) => client.files(props.id, [{ name: '', value: url }])} />;
+  return (
+    <PenSurface
+      {...props}
+      // Relevé : `OnSelect` part à chaque relâchement, un clic sans tracé compris
+      onImage={(url) => client.files(props.id, [{ name: '', value: url }])}
+      onSelect={() => client.select(props.id)}
+    />
+  );
 }
 
 // Surface et barre du stylet ; `onImage` reçoit le dessin (PNG à la taille du contrôle) après chaque trait et chaque effacement
-export function PenSurface({ id, read, box, onImage }: Pick<ViewProps, 'id' | 'read' | 'box'> & { onImage: (url: string) => void }) {
+export function PenSurface({ id, read, box, onImage, onSelect }: Pick<ViewProps, 'id' | 'read' | 'box'> & {
+  onImage: (url: string) => void;
+  onSelect?: () => void;
+}) {
   const mode = displayMode(read);
   const editable = mode === 'Edit';
   const width = num(read('Width')) ?? 368;
@@ -87,7 +97,7 @@ export function PenSurface({ id, read, box, onImage }: Pick<ViewProps, 'id' | 'r
     ctx.globalCompositeOperation = tool === 'erase' ? 'destination-out' : 'source-over';
     ctx.strokeStyle = color;
     ctx.globalAlpha = tool === 'erase' ? 1 : opacity;
-    ctx.lineWidth = tool === 'erase' ? size * 5 : size;
+    ctx.lineWidth = size;
     ctx.lineCap = ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(from.x, from.y);
@@ -130,6 +140,7 @@ export function PenSurface({ id, read, box, onImage }: Pick<ViewProps, 'id' | 'r
           if (!last.current) return;
           last.current = null;
           send();
+          onSelect?.();
         }}
       />
       {bool(read('ShowControls')) !== false && (

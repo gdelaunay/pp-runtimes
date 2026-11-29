@@ -603,6 +603,12 @@ describe('sous-fenêtre de l app', () => {
     expect((sent()[0]!.items as { value: string }[])[0]!.value).toMatch(/^data:image\/png;base64,/);
     (document.querySelector('#penSignature button[aria-label="Effacer tout"]') as HTMLButtonElement).click();
     await until('effacement envoyé', () => sent().length === 2);
+    // Relevé : un simple clic sans tracé joue aussi OnSelect, au relâchement
+    const selects = () => socket.sent.filter((m) => m.select === 'penSignature');
+    expect(selects()).toHaveLength(1); // le trait joue déjà OnSelect
+    at('pointerdown', 30);
+    at('pointerup', 30);
+    await until('select au relâchement', () => selects().length === 2);
   });
 
   // Éditeur de texte enrichi : la frappe envoie HtmlText (balises de CKEditor, texte dans un paragraphe), la sortie OnChange

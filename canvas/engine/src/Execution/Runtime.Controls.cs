@@ -167,6 +167,10 @@ sealed partial class Runtime
         // des sorties : le player web ne capture pas)
         if (e.Control == "NativePenInput" && FileOutputs["NativePenInput"].Contains(property))
             return Coerce(FormulaValue.New(property == "Status" ? "idle" : ""), type);
+        // Stylet : le player web ne reconnaît pas l'écriture, la sortie porte ce message dès le chargement (relevé, avant
+        // comme après les traits)
+        if (e.Control == "PenInput" && property == "RecognizedText")
+            return FormulaValue.New(T($"La reconnaissance n’est pas prise en charge sur cette plateforme."));
         // Pièces jointes modernes : pas de téléversement en cours (l'UI dépose le fichier chez l'hôte puis envoie son URI,
         // relevé : IsUploading faux après l'ajout)
         if (e.Control == "ModernAttachments" && property == "IsUploading") return FormulaValue.New(false);

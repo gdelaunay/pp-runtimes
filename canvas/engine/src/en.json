@@ -23,6 +23,7 @@
   "{0}.{1} : fichier introuvable": "{0}.{1}: file not found",
   "{0}.{1} : réponse invalide ({2})": "{0}.{1}: invalid response ({2})",
   "{0} attendu : {1}": "{0} expected: {1}",
+  "La reconnaissance n’est pas prise en charge sur cette plateforme.": "Handwriting recognition is not supported on this platform.",
   "SetProperty : {0} inconnu": "SetProperty: unknown {0}",
   "Le champ « {0} » est obligatoire.": "Field '{0}' is required.",
   "La valeur doit être de {0} à {1}": "Value must be between {0} and {1}",

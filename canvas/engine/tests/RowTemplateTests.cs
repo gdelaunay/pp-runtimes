@@ -153,12 +153,14 @@ public class RowTemplateTests
         Assert.Equal("", (await Eval("camPhoto.Photo")).ToObject());
     }
 
-    // Stylet : chaque trait dépose le dessin (data URI PNG) dans Image
+    // Stylet : chaque trait dépose le dessin (data URI PNG) dans Image ; RecognizedText porte le message du player web
     [Fact]
     public async Task PenInputImage()
     {
         var runtime = new Runtime(Fixtures.Load("Runtime"));
         await runtime.StartAsync();
+        Assert.Equal("La reconnaissance n’est pas prise en charge sur cette plateforme.",
+            (await runtime.EvalAsync(null, "penSignature.RecognizedText", false, null)).ToObject());
         Assert.Null(await runtime.FilesAsync("penSignature", [("", "data:image/png;base64,iVBORw0KGgo=")]));
         Assert.Equal("data:image/png;base64,iVBORw0KGgo=", (await runtime.EvalAsync(null, "penSignature.Image", false, null)).ToObject());
     }
