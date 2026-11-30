@@ -10,7 +10,7 @@ Le front ne fait que projeter l'état du moteur : rien d'évalué, pas de catalo
 
 ## Sortie de ce dépôt
 
-Le moteur est sorti et publié ; il reste à faire sortir le reste. Ce dépôt est voué à se vider, puis à disparaître — `v0.2.0` est sa baseline (trois binaires, CI sur les deux forges). Les mouvements sont décidés ; leur ordre ne l'est pas.
+Le moteur et Dataworld sont sortis et publiés ; il reste à faire sortir le reste. Ce dépôt est voué à se vider, puis à disparaître — `v0.2.0` est sa baseline (trois binaires, CI sur les deux forges). Les mouvements sont décidés ; leur ordre ne l'est pas.
 
 **Le front part, la fenêtre seulement.** Il devient `pp-canvas-player` : un client mince, branché sur une app qui tourne déjà — il n'en ouvre aucune, n'en charge aucune, ne choisit rien. Le front extrait ne tient que la fenêtre de l'app : l'écran courant, les vues des contrôles, et tout le câblage du fil (`protocol.ts`, `keys.ts`, `store.ts`, `client.ts`, `runtime.tsx`, `render.tsx`, `views/`). Le cadre reste avec l'hôte, donc dans le studio : la sous-fenêtre (`frame.tsx`, `scale.ts` — poignées, zoom, `App.Width`/`App.Height`), le choix de l'app (`api.ts`, `host.tsx`), l'explorateur et le panneau des écrans (`explorer.tsx`, `screens.tsx`), le bandeau, la barre d'erreur, le thème du chrome ([frontend](docs/fr/frontend.md#modules)). Le cadre rend sa taille au moteur par `resize` : le studio devient consommateur du client du front extrait, rien de plus que le fil ne passe. Conséquences : le [contrat du fil](#contrat-du-fil) devient une dépendance de la séparation, plus une intention ; `live.test.tsx` compare deux dépôts au lieu de deux modules ; et ajouter un champ de message se paiera dans les deux.
 
