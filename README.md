@@ -1,7 +1,6 @@
 <div align="center">
 
 <img src="assets/canvas.svg" alt="Canvas" width="72" height="72" />
-<img src="assets/flow.svg" alt="Flow, à venir" width="72" height="72" />
 
 # pp-runtimes
 
@@ -26,7 +25,6 @@ Le runtime canvas ouvre une app exportée (`.msapp` ou `.msapr`) et la restitue 
 | Brique | Rôle |
 |---|---|
 | <img src="assets/canvas.svg" width="28" align="absmiddle" alt="" /> [canvas/](canvas/README.md) | runtime des canvas apps : charge une app exportée, type ses formules comme Studio, joue ses tests Test Studio, l'affiche dans un navigateur |
-| <img src="assets/flow.svg" width="28" align="absmiddle" alt="" /> *flow* | runtime local des flux — pas encore créé dans ce dépôt |
 
 Les briques sont indépendantes : le runtime canvas parle à Dataworld (autre dépôt) comme à un environnement Dataverse, par HTTP. Le cœur canvas partagé (modèle, typage, évaluation, Test Studio) est sorti de ce dépôt : c'est la bibliothèque [`Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), publiée en paquets sur le [feed Forgejo](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) et consommée ici comme n'importe quel paquet — elle servira aussi un pp-studio.
 

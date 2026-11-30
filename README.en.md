@@ -1,7 +1,6 @@
 <div align="center">
 
 <img src="assets/canvas.svg" alt="Canvas" width="72" height="72" />
-<img src="assets/flow.svg" alt="Flow, upcoming" width="72" height="72" />
 
 # pp-runtimes
 
@@ -26,7 +25,6 @@ The canvas runtime opens an exported app (`.msapp` or `.msapr`) and renders it i
 | Part | Role |
 |---|---|
 | <img src="assets/canvas.svg" width="28" align="absmiddle" alt="" /> [canvas/](canvas/README.en.md) | canvas app runtime: loads an exported app, types its formulas like Studio, runs its Test Studio tests, displays it in a browser |
-| <img src="assets/flow.svg" width="28" align="absmiddle" alt="" /> *flow* | local runtime for flows — not created in this repository yet |
 
 The parts are independent: the canvas runtime talks to Dataworld (a separate repository) as it would to a Dataverse environment, over HTTP. The shared canvas core (model, typing, evaluation, Test Studio) has left this repository: it is the [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), published as packages on the [Forgejo feed](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) and consumed here like any package — it will serve a pp-studio as well.
 
