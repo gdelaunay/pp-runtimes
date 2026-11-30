@@ -33,6 +33,7 @@ The parts are independent: the canvas runtime talks to Dataworld (a separate rep
 Nothing to install: `pp-canvas-runtime` is a standalone binary, front end embedded, on the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) (`win-x64`, `linux-x64`, `osx-arm64`).
 
 ```
+pp-canvas-runtime                        # alone: dev, the page opens in the browser
 pp-canvas-runtime dev path/MyApp       # the page on http://localhost:5180
 pp-canvas-runtime test path/MyApp      # the app's Test Studio suites
 ```

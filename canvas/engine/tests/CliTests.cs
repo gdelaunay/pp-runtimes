@@ -8,7 +8,6 @@ public class CliTests
     static int Run(params string[] args) => (int)typeof(PpCanvas.Apps).Assembly.EntryPoint!.Invoke(null, [args])!;
 
     [Theory]
-    [InlineData()]
     [InlineData("inconnue")]
     [InlineData("test")]
     [InlineData("test", "a", "b")]
@@ -19,6 +18,7 @@ public class CliTests
     [InlineData("test", "dossier-absent")]
     [InlineData("dev", "--port", "abc")]
     [InlineData("dev", "--front-port", "abc")]
+    // Sans argument, la CLI démarre dev (serveur) : ce n'est pas un cas de sortie, il n'est pas ici.
     public void UsageOrLoadError(params string[] args) => Assert.Equal(2, Run(args));
 
     [Fact]

@@ -11,6 +11,8 @@
 // options de données valent pour toute app ouverte par ce processus. --front-port : port d'un front de développement (Vite)
 // admis comme origine.
 // pp-canvas-runtime --version : la version.
+// Sans argument (double-clic sur l'exe) : dev — port suivant si celui demandé est pris (DevServer.FreePort), navigateur
+// ouvert sur la page.
 using System.Text;
 using Azure.Identity;
 using PpCanvas;
@@ -27,6 +29,9 @@ if (args is ["--version"])
     Console.WriteLine(typeof(Apps).Assembly.GetName().Version!.ToString(3));
     return 0;
 }
+
+// Aucun argument : dev. Le rappel d'usage sortait sur une fenêtre que le double-clic referme aussitôt.
+if (args.Length == 0) args = ["dev"];
 
 if (args is not [("test" or "dev") and var command, .. var tail])
 {
@@ -63,7 +68,10 @@ try
 {
     if (command == "dev")
     {
-        if (!int.TryParse(options.GetValueOrDefault("--port", "5180"), out var port)) throw new InvalidDataException(T($"--port : nombre attendu"));
+        if (!int.TryParse(options.GetValueOrDefault("--port", "5180"), out var requested)) throw new InvalidDataException(T($"--port : nombre attendu"));
+        // Port demandé déjà pris (autre instance, autre programme) : le suivant libre, plutôt qu'une erreur de bind de Kestrel
+        var port = DevServer.FreePort(requested);
+        if (port != requested) Log.Warn($"port {requested} occupé, bascule sur {port}");
         int? frontPort = null;
         if (options.TryGetValue("--front-port", out var front))
             frontPort = int.TryParse(front, out var n) ? n : throw new InvalidDataException(T($"--front-port : nombre attendu"));

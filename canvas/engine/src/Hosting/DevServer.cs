@@ -2,7 +2,10 @@
 // embarqué dans l'assembly), les apps ouvertes depuis la page (AppRegistry : GET/POST /app, GET /fs pour les choisir),
 // une session par WebSocket sur /ws/<id> (DevSession), les médias d'une app sur /media/<id>/<nom> et les images de ses
 // tables (colonne image Dataverse) sur /image/<id>/<table>/<clé>/<colonne>.
+using System.Diagnostics;
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -70,7 +73,48 @@ static class DevServer
         foreach (var entry in registry.Entries) Console.WriteLine($"  app : {entry.Path}");
         if (registry.Entries.Count == 0) Console.WriteLine(T($"  aucune app : la page propose d'en ouvrir une"));
         if (!WebAssets.HasFront) Console.WriteLine(T($"  front non embarqué : lancer « npm install && npm run build » dans frontend/react, puis recompiler"));
+        // Navigateur ouvert sur la page quand le serveur écoute — pas en front à chaud, où c'est Vite qui tient la page
+        if (frontPort == null) web.Lifetime.ApplicationStarted.Register(() => OpenBrowser($"http://localhost:{port}"));
         await web.RunAsync();
+    }
+
+    // Premier port libre à partir de celui demandé, sur les deux boucles comme UseUrls("localhost") : une sonde sur chaque
+    // adresse qui échoue (déjà liée) passe au suivant. Une famille absente de la machine (IPv6 désactivé) ne compte pas.
+    internal static int FreePort(int from)
+    {
+        for (var port = from; port <= 65535; port++)
+            if (IsFree(port)) return port;
+        throw new InvalidDataException(T($"aucun port libre à partir de {from}"));
+    }
+
+    static bool IsFree(int port)
+    {
+        foreach (var address in new[] { IPAddress.Loopback, IPAddress.IPv6Loopback })
+        {
+            try
+            {
+                var probe = new TcpListener(address, port);
+                probe.Start();
+                probe.Stop();
+            }
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.AddressFamilyNotSupported or SocketError.ProtocolNotSupported) { }
+            catch (SocketException) { return false; }
+        }
+        return true;
+    }
+
+    // Navigateur par défaut (ShellExecute sous Windows, `open`/`xdg-open` ailleurs). Un échec ne doit pas arrêter le
+    // serveur : l'URL est déjà imprimée au-dessus.
+    static void OpenBrowser(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+        {
+            Log.Warn($"navigateur non ouvert : {e.Message}");
+        }
     }
 
     // Locale de la requête et de la session (messages, Language(), Text(), Calendar) : la première langue de Accept-Language

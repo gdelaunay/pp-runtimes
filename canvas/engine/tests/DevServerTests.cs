@@ -1,4 +1,6 @@
-// Garde-fou d'origine du runtime de dev (Hosting/DevServer.Allowed) : boucle locale seule
+// Garde-fou d'origine du runtime de dev (Hosting/DevServer.Allowed) : boucle locale seule, et port libre
+using System.Net;
+using System.Net.Sockets;
 using Microsoft.AspNetCore.Http;
 using PpCanvas.Hosting;
 
@@ -21,5 +23,21 @@ public class DevServerTests
         http.Request.Host = new HostString(host);
         if (origin != null) http.Request.Headers.Origin = origin;
         Assert.Equal(expected, DevServer.Allowed(http, 5180, frontPort));
+    }
+
+    // Un port pris (autre instance) ne fait pas sortir le runtime : le suivant libre est pris
+    [Fact]
+    public void FreePortSkipsBusy()
+    {
+        var taken = new TcpListener(IPAddress.Loopback, 0);
+        taken.Start();
+        var busy = ((IPEndPoint)taken.LocalEndpoint).Port;
+        try
+        {
+            var free = DevServer.FreePort(busy);
+            Assert.True(free > busy);
+            Assert.Equal(free, DevServer.FreePort(free));
+        }
+        finally { taken.Stop(); }
     }
 }

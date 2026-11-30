@@ -33,6 +33,7 @@ Les briques sont indépendantes : le runtime canvas parle à Dataworld (autre d�
 Sans rien installer : `pp-canvas-runtime` est un binaire autonome, front embarqué, sur la [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) (`win-x64`, `linux-x64`, `osx-arm64`).
 
 ```
+pp-canvas-runtime                         # seul : dev, la page s'ouvre dans le navigateur
 pp-canvas-runtime dev chemin/MonApp       # la page sur http://localhost:5180
 pp-canvas-runtime test chemin/MonApp      # les suites Test Studio de l'app
 ```

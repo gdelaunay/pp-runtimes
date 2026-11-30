@@ -29,6 +29,7 @@ Each behavior is the one of Power Apps, taken from the Microsoft docs or checked
 Without an SDK or a build: the binary published on the [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) stands alone — it is standalone and already carries the built front end.
 
 ```
+pp-canvas-runtime                    # alone: dev, the page opens in the browser
 pp-canvas-runtime dev MyApp       # the page on http://localhost:5180
 pp-canvas-runtime test MyApp      # the app's Test Studio suites
 ```

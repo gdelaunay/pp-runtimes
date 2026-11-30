@@ -29,6 +29,7 @@ Chaque comportement est celui de Power Apps, relevé dans la doc Microsoft ou v�
 Sans SDK ni build : le binaire publié sur la [release](https://forgejo.gdelaunay.fr/gdelaunay/pp-runtimes/releases) tient tout seul — il est autonome et porte déjà le front construit.
 
 ```
+pp-canvas-runtime                     # seul : dev, la page s'ouvre dans le navigateur
 pp-canvas-runtime dev MonApp      # la page sur http://localhost:5180
 pp-canvas-runtime test MonApp     # les suites Test Studio de l'app
 ```
