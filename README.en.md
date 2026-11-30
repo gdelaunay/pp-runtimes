@@ -26,7 +26,7 @@ The canvas runtime opens an exported app (`.msapp` or `.msapr`) and renders it i
 | <img src="assets/canvas.svg" width="28" align="absmiddle" alt="" /> [canvas/](canvas/README.en.md) | canvas app runtime: loads an exported app, types its formulas like Studio, runs its Test Studio tests, displays it in a browser |
 | <img src="assets/flow.svg" width="28" align="absmiddle" alt="" /> *flow* | local runtime for flows — not created in this repository yet |
 
-The parts are independent: the canvas runtime talks to Dataworld as it would to a Dataverse environment, over HTTP. The shared canvas core (model, typing, evaluation, Test Studio) has left this repository: it is the [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), published as packages on the [Forgejo feed](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) and consumed here like any package — it will serve a pp-studio as well.
+The parts are independent: the canvas runtime talks to Dataworld (a separate repository) as it would to a Dataverse environment, over HTTP. The shared canvas core (model, typing, evaluation, Test Studio) has left this repository: it is the [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), published as packages on the [Forgejo feed](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) and consumed here like any package — it will serve a pp-studio as well.
 
 ## Getting started
 
@@ -37,7 +37,7 @@ pp-canvas-runtime dev path/MyApp       # the page on http://localhost:5180
 pp-canvas-runtime test path/MyApp      # the app's Test Studio suites
 ```
 
-Dataworld, the local data service, is installed from [its repository](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld): it is no longer built here.
+Dataworld, the local data service, is a .NET tool (`Pp.Dataworld`) installed from the Forgejo feed: see [its repository](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld).
 
 From the repository (prerequisites: .NET 10 SDK and access to the [Forgejo feed](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) — the engine comes from the `Pp.Canvas` package; Node.js for the canvas runtime front end):
 

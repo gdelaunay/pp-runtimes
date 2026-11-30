@@ -26,7 +26,7 @@ Le runtime canvas ouvre une app exportée (`.msapp` ou `.msapr`) et la restitue 
 | <img src="assets/canvas.svg" width="28" align="absmiddle" alt="" /> [canvas/](canvas/README.md) | runtime des canvas apps : charge une app exportée, type ses formules comme Studio, joue ses tests Test Studio, l'affiche dans un navigateur |
 | <img src="assets/flow.svg" width="28" align="absmiddle" alt="" /> *flow* | runtime local des flux — pas encore créé dans ce dépôt |
 
-Les briques sont indépendantes : le runtime canvas parle à Dataworld comme à un environnement Dataverse, par HTTP. Le cœur canvas partagé (modèle, typage, évaluation, Test Studio) est sorti de ce dépôt : c'est la bibliothèque [`Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), publiée en paquets sur le [feed Forgejo](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) et consommée ici comme n'importe quel paquet — elle servira aussi un pp-studio.
+Les briques sont indépendantes : le runtime canvas parle à Dataworld (autre dépôt) comme à un environnement Dataverse, par HTTP. Le cœur canvas partagé (modèle, typage, évaluation, Test Studio) est sorti de ce dépôt : c'est la bibliothèque [`Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas), publiée en paquets sur le [feed Forgejo](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) et consommée ici comme n'importe quel paquet — elle servira aussi un pp-studio.
 
 ## Démarrage
 
@@ -37,7 +37,7 @@ pp-canvas-runtime dev chemin/MonApp       # la page sur http://localhost:5180
 pp-canvas-runtime test chemin/MonApp      # les suites Test Studio de l'app
 ```
 
-Dataworld, le service de données local, s'installe depuis son [dépôt](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld) : il ne se construit plus ici.
+Dataworld, le service de données local, est un outil .NET (`Pp.Dataworld`) à installer depuis le feed Forgejo : voir son [dépôt](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld).
 
 Depuis le dépôt (prérequis : SDK .NET 10 et accès au [feed Forgejo](https://forgejo.gdelaunay.fr/gdelaunay/-/packages) — le moteur vient du paquet `Pp.Canvas` ; Node.js pour le front du runtime canvas) :
 

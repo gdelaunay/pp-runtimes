@@ -78,7 +78,7 @@ La voie fichier existe parce que Node ne lit pas une ressource embarquée : `npm
 
 ## Dataworld (service externe)
 
-Service local séparé sur SQLite qui répond comme la Web API Dataverse. Il a son dépôt, [`pp-dataworld`](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld) (paquet `Pp.Dataworld` sur le feed Forgejo), où vivent sa doc et ses tests : ce dépôt ne le construit plus et ne le joue plus. **Zéro référence de code entre les deux** : l'hôte utilise son `DataverseStore` habituel, pointé par `--dataverse <url>`.
+Service local séparé sur SQLite qui répond comme la Web API Dataverse. Il a son dépôt, [`pp-dataworld`](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld) (outil .NET `Pp.Dataworld` sur le feed Forgejo), où vivent sa doc et ses tests : ce dépôt ne le construit plus et ne le joue plus. **Zéro référence de code entre les deux** : l'hôte utilise son `DataverseStore` habituel, pointé par `--dataverse <url>`.
 
 - Contrat partagé : protocole OData v4 sur `/api/data/v9.2/` et sémantique d'erreur Dataverse. Aucune authentification côté Dataworld (adresse locale : aucun jeton).
 - Format partagé : le `.msapr`. Dataworld en tire le schéma des tables, le moteur en tire le typage.

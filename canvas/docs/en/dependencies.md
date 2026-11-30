@@ -78,7 +78,7 @@ The file way exists because Node cannot read an embedded resource: `npm test` fi
 
 ## Dataworld (external service)
 
-A separate local service on SQLite that answers like the Dataverse Web API. It has its own repository, [`pp-dataworld`](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld) (`Pp.Dataworld` package on the Forgejo feed), where its documentation and its tests live: this repository no longer builds or runs it. **Zero code reference between the two**: the host uses its usual `DataverseStore`, pointed by `--dataverse <url>`.
+A separate local service on SQLite that answers like the Dataverse Web API. It has its own repository, [`pp-dataworld`](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld) (`.NET` tool `Pp.Dataworld` on the Forgejo feed), where its documentation and its tests live: this repository no longer builds or runs it. **Zero code reference between the two**: the host uses its usual `DataverseStore`, pointed by `--dataverse <url>`.
 
 - Shared contract: OData v4 protocol over `/api/data/v9.2/` and Dataverse error semantics. No authentication on the Dataworld side (local address: no token).
 - Shared format: the `.msapr`. Dataworld takes the tables' schema from it, the engine takes the typing.
