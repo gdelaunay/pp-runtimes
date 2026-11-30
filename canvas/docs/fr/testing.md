@@ -60,7 +60,7 @@ Le mécanisme (`T`, cultures, `PP_LANG`) vit dans la lib : elle lit la langue du
 
 | Variable | Suite | Environnement requis |
 |---|---|---|
-| `PP_CANVAS_ENV` | `DataverseTests` | tables de la fixture `Donnees` (solution `pptst_`) et ligne `DATA-001` : `dataworld serve …/fixtures/apps/Donnees/Donnees.msapr --db :memory: --data …/fixtures/apps/Donnees/tests/data` |
+| `PP_CANVAS_ENV` | `DataverseTests` | tables de la fixture `Donnees` (solution `pptst_`) et ligne `DATA-001` : `dataworld serve …/fixtures/apps/Donnees/Donnees.msapr --db :memory: --data <pp-dataworld>/tests/fixtures/data` (graine du [dépôt](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld)) |
 | `PP_CANVAS_ENV` | `DataverseN2NTests` | rapport N-N de `N2N` et son seed (essai `E1` ↔ contact `Anne`) : `dataworld serve …/fixtures/apps/N2N/N2N.msapr --db :memory: --data …/fixtures/apps/N2N/tests/data` |
 | `PP_CANVAS_CONNECTORS_ENV` | `ConnectorTests`, `SharePointTests`, `TabularTests` | connexions actives Office 365 Users et PP Runtime Test API (solution `PPRuntimeTests`) ; liste `test_transformation_Voitures` (SharePoint) ; connexions de la fixture `Tabulaire` (SQL Server, Excel) |
 | `PP_CANVAS_SHAREPOINT_SITE`, `PP_CANVAS_SQL_SERVER` | `SharePointTests`, `TabularTests` | fixtures anonymisées (`contoso`) : URL réelle du site SharePoint et hôte réel du serveur SQL, remis dans le jeu de données des sources (`LiveSource`) |
