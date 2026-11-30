@@ -19,6 +19,8 @@
 
 ---
 
+<img src="assets/canvas-runtime.png" alt="The canvas runtime: a Power Apps canvas app rendered in the browser, screen list on the left, subframe settings on the right" />
+
 The canvas runtime opens an exported app (`.msapp` or `.msapr`) and renders it in a browser: formulas evaluated in Power Fx, typed by inference the way Studio does it, screen by screen. The player's behaviors were documented by observation and reproduced faithfully, down to messages and pixels. Its Test Studio tests run headless against the same engine.
 
 | Part | Role |

@@ -19,6 +19,8 @@
 
 ---
 
+<img src="assets/canvas-runtime.png" alt="Le runtime canvas : une canvas app Power Apps rendue dans le navigateur, panneau des écrans à gauche, réglages de la sous-fenêtre à droite" />
+
 Le runtime canvas ouvre une app exportée (`.msapp` ou `.msapr`) et la restitue dans un navigateur : formules évaluées en Power Fx, typé par inférence comme Studio le fait, écran par écran. Les comportements du player ont été relevés par observation et reproduits fidèlement, jusqu'aux messages et aux pixels. Ses tests Test Studio tournent en tête à tête avec le même moteur.
 
 | Brique | Rôle |
