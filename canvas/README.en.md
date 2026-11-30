@@ -96,7 +96,7 @@ Prerequisite: .NET 10 SDK and access to the Forgejo feed (except for the publish
 |---|---|
 | `… -- test <app> --junit report.xml` | + JUnit report |
 | `… -- test <app> --env https://<org>.crm.dynamics.com` | live tables, lists and connectors |
-| `… -- test <app> --dataverse <url>` | Dataverse tables only (environment or local Dataworld) |
+| `… -- test <app> --dataverse <url>` | Dataverse tables only (an environment or a local Dataworld instance) |
 | `… -- test <app> --libraries <folder>` | library components read from this folder |
 | `… -- --version` | runtime version |
 | `… -- dev [<app>] [--port 5180]` | dev runtime: serves the built front end on `GET /`, on the same origin as its HTTP and its WebSocket. Without `<app>`, the page opens empty and "Change app" shows the browsing panel (`GET /fs`: folders and `.msapp`) to open an app by its path (`POST /app`) or reload it (`POST /app/<id>/reload`), and dragging a `.msapp` or an export `.zip` onto the page opens it too (`POST /app/upload`, cache by hash); with `<app>`, it is opened at startup. One UI per WebSocket (`/ws/<id>`), the app's media on `GET /media/<id>/<name>` (`--env`, `--dataverse`, `--libraries` as for `test`, for any open app; `--front-port <n>`: development front end allowed as origin) |
@@ -143,7 +143,7 @@ Principles: the host assumes nothing about the app and the engine assumes no hos
 | [docs/en/data.md](docs/en/data.md) | Dataverse, tabular connectors, live mode, tokens |
 | [docs/en/testing.md](docs/en/testing.md) | `test` CLI, JUnit report, language, host tests |
 | [docs/en/support.md](docs/en/support.md) | what is rendered, rendering limits |
-| [docs/en/dependencies.md](docs/en/dependencies.md) | host dependencies: packages, feed, pp-toolkit, Dataworld, Microsoft services, front end |
+| [docs/en/dependencies.md](docs/en/dependencies.md) | host dependencies: packages, feed, pp-toolkit, Microsoft services, front end |
 | [docs/en/references.md](docs/en/references.md) | external sources: Power Fx at Microsoft, observed player, Fluent UI, pp-toolkit |
 | [ROADMAP.md](ROADMAP.md) | what comes next (in French) |
 | [`Pp.Canvas` library](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/en/) | the engine: model, loading, typing, runtime, controls, tables, delegation, Test Studio, parity |

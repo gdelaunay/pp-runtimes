@@ -10,7 +10,7 @@ The engine (loading, typing, evaluation, Test Studio) lives in the [`Pp.Canvas` 
 | [data](data.md) | the sources the host plugs in: Dataverse, tabular connectors, live |
 | [testing](testing.md) | the `test` CLI, the JUnit report, language, host tests |
 | [support](support.md) | what is rendered in the browser, and the rendering limits |
-| [dependencies](dependencies.md) | everything the host depends on: packages, resources, pp-toolkit, Dataworld, Microsoft services, front end |
+| [dependencies](dependencies.md) | everything the host depends on: packages, resources, pp-toolkit, Microsoft services, front end |
 | [references](references.md) | external sources: Power Fx at Microsoft, observed player, Fluent UI, Power Fx in the browser |
 
 Overview and quickstart: [README](../../README.en.md). What comes next: [ROADMAP](../../ROADMAP.md) (in French).

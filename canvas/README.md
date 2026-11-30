@@ -96,7 +96,7 @@ Prérequis : SDK .NET 10 et accès au feed Forgejo (sauf pour le binaire publié
 |---|---|
 | `… -- test <app> --junit rapport.xml` | + rapport JUnit |
 | `… -- test <app> --env https://<org>.crm.dynamics.com` | tables, listes et connecteurs en direct |
-| `… -- test <app> --dataverse <url>` | tables Dataverse seules (environnement ou Dataworld local) |
+| `… -- test <app> --dataverse <url>` | tables Dataverse seules (un environnement ou une instance Dataworld locale) |
 | `… -- test <app> --libraries <dossier>` | composants de bibliothèque lus dans ce dossier |
 | `… -- --version` | version du runtime |
 | `… -- dev [<app>] [--port 5180]` | runtime de dev : sert le front construit sur `GET /` à la même origine que son HTTP et son WebSocket. Sans `<app>`, la page s'ouvre vide et « Changer d'app » pose le panneau d'exploration (`GET /fs` : dossiers et `.msapp`) pour ouvrir une app par son chemin (`POST /app`) ou la recharger (`POST /app/<id>/reload`), et glisser un `.msapp` ou un `.zip` d'export sur la page l'ouvre aussi (`POST /app/upload`, cache par empreinte) ; avec `<app>`, elle est ouverte au démarrage. Une UI par WebSocket (`/ws/<id>`), les médias de l'app sur `GET /media/<id>/<nom>` (`--env`, `--dataverse`, `--libraries` comme pour `test`, pour toute app ouverte ; `--front-port <n>` : front de développement admis comme origine) |
@@ -143,7 +143,7 @@ Principes : l'hôte ne suppose rien de l'app et le moteur ne suppose aucun hôte
 | [docs/fr/data.md](docs/fr/data.md) | Dataverse, connecteurs tabulaires, mode direct, jetons |
 | [docs/fr/testing.md](docs/fr/testing.md) | CLI `test`, rapport JUnit, langue, tests de l'hôte |
 | [docs/fr/support.md](docs/fr/support.md) | ce qui est rendu, limites du rendu |
-| [docs/fr/dependencies.md](docs/fr/dependencies.md) | dépendances de l'hôte : paquets, feed, pp-toolkit, Dataworld, services Microsoft, front |
+| [docs/fr/dependencies.md](docs/fr/dependencies.md) | dépendances de l'hôte : paquets, feed, pp-toolkit, services Microsoft, front |
 | [docs/fr/references.md](docs/fr/references.md) | sources externes : Power Fx chez Microsoft, player observé, Fluent UI, pp-toolkit |
 | [ROADMAP.md](ROADMAP.md) | suite du projet |
 | [lib `Pp.Canvas`](https://forgejo.gdelaunay.fr/gdelaunay/pp-canvas/src/branch/main/docs/fr/) | le moteur : modèle, chargement, typage, runtime, contrôles, tables, délégation, Test Studio, parité |

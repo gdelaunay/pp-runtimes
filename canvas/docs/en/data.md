@@ -22,7 +22,7 @@ The row and connector sources the host plugs into the library's ports: Dataverse
 | `--dataverse <url>` | `DataverseStore` for the Dataverse tables; tabular sources stay in memory |
 | `--env <url>` | `TabularStore` for a tabular source, `DataverseStore` for tables, `ConnectorClient` for action connectors; `Connections` built only when the app has connectors or tabular sources |
 
-`--env` and `--dataverse` are exclusive (code 2). A local address is not tokenized: Dataworld (`database/`) answers like the Web API without authentication.
+`--env` and `--dataverse` are exclusive (code 2). A local address is not tokenized: Dataworld answers like the Web API without authentication.
 
 ## Dataverse
 
@@ -50,7 +50,7 @@ Choices: label ↔ value from the app's metadata (Yes/No: boolean value). Date: 
 | relate | `POST <set>(<key>)/<navigation>/$ref`, body `{ "@odata.id": "<other>(<related key>)" }`; already there: **412**, ignored (the player does not make it an error); row or target missing: 404 |
 | unrelate | `DELETE <set>(<key>)/<navigation>(<related key>)/$ref`; absent: 204, no effect |
 
-Contract observed on Dataworld (Dataverse's mirror, [api.md](../../../database/docs/en/api.md)). `$expand` of an N-N navigation and lambda filter (`any` / `all`) of an N-N navigation: not supported by the server, with no consequence — Studio refuses an N-N column in a condition.
+Contract observed on Dataworld (Dataverse's mirror, [api.md](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld/src/branch/main/docs/en/api.md)). `$expand` of an N-N navigation and lambda filter (`any` / `all`) of an N-N navigation: not supported by the server, with no consequence — Studio refuses an N-N column in a condition.
 
 ### Attachments
 

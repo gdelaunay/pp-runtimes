@@ -22,7 +22,7 @@ Les sources de lignes et de connecteurs que l'hôte branche sur les ports de la 
 | `--dataverse <url>` | `DataverseStore` pour les tables Dataverse ; les sources tabulaires restent en mémoire |
 | `--env <url>` | `TabularStore` pour une source tabulaire, `DataverseStore` pour les tables, `ConnectorClient` pour les connecteurs d'action ; `Connections` construit seulement si l'app a des connecteurs ou des sources tabulaires |
 
-`--env` et `--dataverse` sont exclusifs (code 2). Une adresse locale n'est pas jetonisée : Dataworld (`database/`) répond comme la Web API sans authentification.
+`--env` et `--dataverse` sont exclusifs (code 2). Une adresse locale n'est pas jetonisée : Dataworld répond comme la Web API sans authentification.
 
 ## Dataverse
 
@@ -50,7 +50,7 @@ Choix : libellé ↔ valeur d'après les métadonnées de l'app (Oui/Non : valeu
 | associer | `POST <set>(<clé>)/<navigation>/$ref`, corps `{ "@odata.id": "<autre>(<cléLiée>)" }` ; déjà présente : **412**, ignoré (le player n'en fait pas une erreur) ; ligne ou cible absente : 404 |
 | dissocier | `DELETE <set>(<clé>)/<navigation>(<cléLiée>)/$ref` ; absente : 204, sans effet |
 
-Contrat relevé sur Dataworld (miroir de Dataverse, [api.md](../../../database/docs/fr/api.md)). `$expand` d'une navigation N-N et filtre lambda (`any` / `all`) d'une navigation N-N : non pris en charge par le serveur, sans conséquence — Studio refuse une colonne N-N dans une condition.
+Contrat relevé sur Dataworld (miroir de Dataverse, [api.md](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld/src/branch/main/docs/fr/api.md)). `$expand` d'une navigation N-N et filtre lambda (`any` / `all`) d'une navigation N-N : non pris en charge par le serveur, sans conséquence — Studio refuse une colonne N-N dans une condition.
 
 ### Pièces jointes
 

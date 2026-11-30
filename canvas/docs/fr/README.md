@@ -10,7 +10,7 @@ Le moteur (chargement, typage, évaluation, Test Studio) vit dans la lib [`Pp.Ca
 | [data](data.md) | les sources que l'hôte branche : Dataverse, connecteurs tabulaires, direct |
 | [testing](testing.md) | la CLI `test`, le rapport JUnit, la langue, les tests de l'hôte |
 | [support](support.md) | ce qui est rendu dans le navigateur, et les limites du rendu |
-| [dependencies](dependencies.md) | tout ce dont l'hôte dépend : paquets, ressources, pp-toolkit, Dataworld, services Microsoft, front |
+| [dependencies](dependencies.md) | tout ce dont l'hôte dépend : paquets, ressources, pp-toolkit, services Microsoft, front |
 | [references](references.md) | sources externes : Power Fx chez Microsoft, player observé, Fluent UI, Power Fx dans le navigateur |
 
 Présentation et démarrage rapide : [README](../../README.md). Suite du projet : [ROADMAP](../../ROADMAP.md).

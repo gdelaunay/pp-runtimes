@@ -37,7 +37,7 @@ Vitest, environnement `node` par défaut, `jsdom` pour le montage DOM. `npm test
 
 - `npm run typecheck` : typage seul (`tsc --noEmit`, `strict` et `noUncheckedIndexedAccess` ; le script `build` l'inclus déjà).
 - `npm run lint` : ESLint (config `eslint.config.js`, plat) avec les règles de `react-hooks` et celles de `typescript-eslint`, volontairement **sans** type-check — `tsc --noEmit` est déjà plus strict sur les types, et il tourne dans `build`. Le linter porte les règles de structure et de hooks que le serveur de langage de l'éditeur ne connaît pas ; il tourne dans `build`.
-- `node scripts/i18n-test.mjs` (racine du dépôt) : chaque texte du chrome a sa traduction anglaise (ceux de l'hôte et de Dataworld aussi ; ceux du moteur sont vérifiés dans la lib).
+- `node scripts/i18n-test.mjs` (racine du dépôt) : chaque texte du chrome a sa traduction anglaise (ceux de l'hôte aussi ; ceux du moteur sont vérifiés dans la lib).
 
 ## Méthode
 

@@ -16,7 +16,7 @@ Everything `engine/` depends on, and how. The host has a single dependency that 
 | `frontend/react/dist` | embedded resource | `dev` only | `Hosting/WebAssets.cs` |
 | Node.js / Vite | front end build, never launched by the host | no | `frontend/react`, `publish.mjs` |
 | .NET 10 SDK | build tool | yes (except the published binary) | — |
-| Dataworld (`database/`) | OData protocol, no code | no (`--dataverse`) | `Data/DataverseStore.cs` |
+| Dataworld | OData protocol, no code | no (`--dataverse`) | `Data/DataverseStore.cs` |
 | Microsoft services | HTTP, no code | no (`--env`) | `Data/` |
 | React front end | WebSocket protocol, no code | no | `Hosting/DevSession.cs` |
 | xUnit 2.9.3 | NuGet package | tests only | `engine/tests/` |
@@ -76,15 +76,15 @@ The file way exists because Node cannot read an embedded resource: `npm test` fi
 
 **Provenance**: the engine was extracted from this repository into `pp-canvas` (November 2026), where it evolves alone; the host and the library share an author but have two repositories, two CIs and two publications.
 
-## Dataworld (`database/`)
+## Dataworld (external service)
 
-A separate local service on SQLite that answers like the Dataverse Web API. **Zero code reference between the two**: the host uses its usual `DataverseStore`, pointed by `--dataverse <url>`.
+A separate local service on SQLite that answers like the Dataverse Web API. It has its own repository, [`pp-dataworld`](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld) (`Pp.Dataworld` package on the Forgejo feed), where its documentation and its tests live: this repository no longer builds or runs it. **Zero code reference between the two**: the host uses its usual `DataverseStore`, pointed by `--dataverse <url>`.
 
 - Shared contract: OData v4 protocol over `/api/data/v9.2/` and Dataverse error semantics. No authentication on the Dataworld side (local address: no token).
 - Shared format: the `.msapr`. Dataworld takes the tables' schema from it, the engine takes the typing.
 - Dataworld also serves as **observation reference** for many-to-many semantics, measured against it ([data](data.md#many-to-many-relations)).
 - Dataworld translates neither `$expand` of an N-N navigation nor a lambda filter (`any` / `all`): no consequence, Studio refuses an N-N column in a condition.
-- Default port 5555. The host's live tests run against it (`scripts/dataworld-tests.sh`, [testing](testing.md#host-tests)). Dataworld is also driven by pp-toolkit (`pp data`).
+- Default port 5555. The contract stays documented here ([data](data.md#many-to-many-relations)), but the host's live tests run against an instance the developer starts themselves ([testing](testing.md#host-tests)). Dataworld is also driven by pp-toolkit (`pp data`).
 
 ## Microsoft services
 

@@ -31,7 +31,7 @@ In live mode a line warns on `stderr` (`mode direct : écritures réelles sur <u
 
 ## Message language
 
-The mechanism (`T`, cultures, `PP_LANG`) lives in the library: it reads the terminal language at the first message, the host calls nothing. The host adds its own catalog at startup: `I18n.AddCatalog` on its embedded `en.json` (`Program.cs`), which carries the CLI and dev runtime texts — French stays the key, English the translation. `node scripts/i18n-test.mjs` checks that every text of the three bricks (canvas host, Dataworld, front end) is translated; `--write` adds the missing ones as `""`.
+The mechanism (`T`, cultures, `PP_LANG`) lives in the library: it reads the terminal language at the first message, the host calls nothing. The host adds its own catalog at startup: `I18n.AddCatalog` on its embedded `en.json` (`Program.cs`), which carries the CLI and dev runtime texts — French stays the key, English the translation. `node scripts/i18n-test.mjs` checks that every text of the two bricks (canvas host, front end) is translated; `--write` adds the missing ones as `""`.
 
 ## Host tests
 
@@ -56,11 +56,11 @@ The mechanism (`T`, cultures, `PP_LANG`) lives in the library: it reads the term
 | `JUnitReportTests` | report: counts, outcomes, outputs, suite failure, forbidden characters |
 | `I18nTests` | French reference of the host texts, browser language (`Accept-Language`) |
 
-**Live tests**: `LiveFact(variable)` attribute, skipped when the variable is absent. They compare the rows and aggregates of the real source with those of the library's in-memory store — which is what keeps the mocked semantics that of the source. They call real services or Dataworld, and are therefore out of CI by default (except the `scripts/dataworld-tests.sh` job).
+**Live tests**: `LiveFact(variable)` attribute, skipped when the variable is absent. They compare the rows and aggregates of the real source with those of the library's in-memory store — which is what keeps the mocked semantics that of the source. They call real services or Dataworld, and are therefore out of CI by default. The `Dataverse*` suites run locally, against a Dataworld instance the developer starts themselves from [pp-dataworld](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld).
 
 | Variable | Suite | Required environment |
 |---|---|---|
-| `PP_CANVAS_ENV` | `DataverseTests` | the `Donnees` fixture's tables (`pptst_` solution) and row `DATA-001`: `dataworld serve …/fixtures/apps/Donnees/Donnees.msapr --db :memory: --data database/tests/fixtures/data` |
+| `PP_CANVAS_ENV` | `DataverseTests` | the `Donnees` fixture's tables (`pptst_` solution) and row `DATA-001`: `dataworld serve …/fixtures/apps/Donnees/Donnees.msapr --db :memory: --data …/fixtures/apps/Donnees/tests/data` |
 | `PP_CANVAS_ENV` | `DataverseN2NTests` | the `N2N` fixture's N-N report and its seed (trial `E1` ↔ contact `Anne`): `dataworld serve …/fixtures/apps/N2N/N2N.msapr --db :memory: --data …/fixtures/apps/N2N/tests/data` |
 | `PP_CANVAS_CONNECTORS_ENV` | `ConnectorTests`, `SharePointTests`, `TabularTests` | active connections Office 365 Users and PP Runtime Test API (`PPRuntimeTests` solution); list `test_transformation_Voitures` (SharePoint); the `Tabulaire` fixture's connections (SQL Server, Excel) |
 | `PP_CANVAS_SHAREPOINT_SITE`, `PP_CANVAS_SQL_SERVER` | `SharePointTests`, `TabularTests` | anonymized fixtures (`contoso`): real SharePoint site URL and real SQL host, put back in the sources' data set (`LiveSource`) |

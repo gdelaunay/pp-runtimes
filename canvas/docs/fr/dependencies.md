@@ -16,7 +16,7 @@ Tout ce dont `engine/` dépend, et comment. L'hôte n'a plus qu'une dépendance 
 | `frontend/react/dist` | ressource embarquée | `dev` seulement | `Hosting/WebAssets.cs` |
 | Node.js / Vite | build du front, jamais lancé par l'hôte | non | `frontend/react`, `publish.mjs` |
 | SDK .NET 10 | outil de build | oui (sauf binaire publié) | — |
-| Dataworld (`database/`) | protocole OData, aucun code | non (`--dataverse`) | `Data/DataverseStore.cs` |
+| Dataworld | protocole OData, aucun code | non (`--dataverse`) | `Data/DataverseStore.cs` |
 | Services Microsoft | HTTP, aucun code | non (`--env`) | `Data/` |
 | Front React | protocole WebSocket, aucun code | non | `Hosting/DevSession.cs` |
 | xUnit 2.9.3 | paquet NuGet | tests seulement | `engine/tests/` |
@@ -76,15 +76,15 @@ La voie fichier existe parce que Node ne lit pas une ressource embarquée : `npm
 
 **Provenance** : le moteur a été extrait de ce dépôt dans `pp-canvas` (novembre 2026), où il évolue seul ; l'hôte et la lib ont le même auteur, mais deux dépôts, deux CI et deux publications.
 
-## Dataworld (`database/`)
+## Dataworld (service externe)
 
-Service local séparé sur SQLite qui répond comme la Web API Dataverse. **Zéro référence de code entre les deux** : l'hôte utilise son `DataverseStore` habituel, pointé par `--dataverse <url>`.
+Service local séparé sur SQLite qui répond comme la Web API Dataverse. Il a son dépôt, [`pp-dataworld`](https://forgejo.gdelaunay.fr/gdelaunay/pp-dataworld) (paquet `Pp.Dataworld` sur le feed Forgejo), où vivent sa doc et ses tests : ce dépôt ne le construit plus et ne le joue plus. **Zéro référence de code entre les deux** : l'hôte utilise son `DataverseStore` habituel, pointé par `--dataverse <url>`.
 
 - Contrat partagé : protocole OData v4 sur `/api/data/v9.2/` et sémantique d'erreur Dataverse. Aucune authentification côté Dataworld (adresse locale : aucun jeton).
 - Format partagé : le `.msapr`. Dataworld en tire le schéma des tables, le moteur en tire le typage.
 - Dataworld sert aussi de **référence de relevé** pour la sémantique des relations N-N, mesurée contre lui ([données](data.md#relations-n-n)).
 - Dataworld ne traduit ni `$expand` d'une navigation N-N, ni filtre lambda (`any` / `all`) : sans conséquence, Studio refuse une colonne N-N dans une condition.
-- Port par défaut 5555. Les tests en direct de l'hôte tournent contre lui (`scripts/dataworld-tests.sh`, [testing](testing.md#tests-de-lhôte)). Dataworld se pilote aussi par pp-toolkit (`pp data`).
+- Port par défaut 5555. Le contrat reste documenté ici ([données](data.md#relations-n-n)), mais les tests en direct de l'hôte tournent contre une instance que le développeur lance lui-même ([testing](testing.md#tests-de-lhôte)). Dataworld se pilote aussi par pp-toolkit (`pp data`).
 
 ## Services Microsoft
 
