@@ -49,8 +49,6 @@ jobs:
           npm run build
       - name: Runtime canvas
         run: dotnet test canvas/engine
-      - name: Dataworld
-        run: dotnet test database
 
   publish:
     needs: gate

@@ -1,4 +1,0 @@
-<Solution>
-  <Project Path="src/Dataworld.csproj" />
-  <Project Path="tests/Dataworld.Tests.csproj" />
-</Solution>

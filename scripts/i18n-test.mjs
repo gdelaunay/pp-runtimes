@@ -1,5 +1,5 @@
 // Chaque texte à traduire a sa traduction anglaise dans le en.json de sa brique, avec les mêmes {0}, {1}… ; pas de
-// traduction orpheline. Textes : T($"…") et Log.*($"…") en C# (moteur canvas, Dataworld), tr`…` dans le front.
+// traduction orpheline. Textes : T($"…") et Log.*($"…") en C# (moteur canvas), tr`…` dans le front.
 // --write : réécrit les en.json dans l'ordre du code, textes manquants à "" (à traduire), orphelins retirés.
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,6 @@ import { join } from 'node:path';
 const root = join(import.meta.dirname, '..');
 const bricks = [
   { dir: 'canvas/engine/src', catalog: 'canvas/engine/src/en.json', ext: /\.cs$/ },
-  { dir: 'database/src', catalog: 'database/src/en.json', ext: /\.cs$/ },
   { dir: 'canvas/frontend/react/src', catalog: 'canvas/frontend/react/src/en.json', ext: /\.tsx?$/, skip: /\.test\.tsx?$|testdata\.ts$|i18n\.ts$/ },
 ];
 
